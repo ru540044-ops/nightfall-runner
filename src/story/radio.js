@@ -1,6 +1,11 @@
 // 無線セリフ。キー → [[話者, セリフ], ...]。同じキーに `@ch3`（章別）/ `@sky`（勢力別）の差し替えを付けられる
 // 解決順: key@ch{N} → key@{faction} → key。話者: KANA / MIRA / GEN / JIN / SAKAKI / SYSTEM
+import { RADIO_CHAPTERS } from './radio-chapters.js';
+import { RADIO_SIDE } from './radio-side.js';
+import { RADIO_TALK } from './radio-talk.js';
+export { pickAmbient } from './radio-ambient.js';
 export const RADIO = {
+  ...RADIO_CHAPTERS, ...RADIO_SIDE, ...RADIO_TALK,
   // 第1章
   'ch1.enter': [['KANA', 'ランナー、聞こえる？ 私はカナ。腕のタイマー、見えてるよね。日没までに屋上のバッテリーを3つ集めて。'], ['KANA', 'ジャンプ、ダッシュ、縁に向かってジャンプで自動よじ登り。基本はそれだけ。']],
   'ch1.bat.done': [['KANA', '3つ揃った。いい動き。次は紫の光、UVゾーンへ逃げ込んで。夜が来る。']],

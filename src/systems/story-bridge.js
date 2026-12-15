@@ -5,6 +5,7 @@ import { createStoryEngine } from '../story/engine.js';
 import { CHAPTERS } from '../story/chapters.js';
 import { SIDE_QUESTS } from '../story/sideQuests.js';
 import { LOGS } from '../story/logs.js';
+import { RADIO } from '../story/radio.js';
 import { createSaveStore } from '../story/save.js';
 import { locate } from '../world/story-layout.js';
 import { heal } from '../player/health.js';
@@ -12,7 +13,7 @@ import { heal } from '../player/health.js';
 // ストーリーエンジンとゲーム世界の橋渡し（支援の反映・報酬・スポーン・復元・エンディング）
 export function createStoryBridge({ player, zones, pickups, interactables }) {
   const store = createSaveStore();
-  const engine = createStoryEngine({ bus, chapters: CHAPTERS, sides: SIDE_QUESTS, logs: LOGS, locate, store });
+  const engine = createStoryEngine({ bus, chapters: CHAPTERS, sides: SIDE_QUESTS, logs: LOGS, locate, store, radioHas: (k) => !!RADIO[k] });
   const p = player.p;
   let maxHp = PLAYER.maxHp;
 

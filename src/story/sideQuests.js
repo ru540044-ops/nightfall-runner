@@ -1,5 +1,6 @@
 // サイド依頼。メイン進行の合間に日記(Journal)から受注できる（同時受注は最大3）。
 // { id, title, giver, desc, unlock(state), objectives[], reward:{hp,bio,perk,log,radio} }
+import { SIDE_EXTRA } from './sideQuests-extra.js';
 const ch = (n) => (s) => s.chapter >= n;
 const uv = (id, title, desc, n) => ({ id, title, giver: 'KANA', desc, unlock: ch(n), objectives: [{ id: 'on', type: 'interact', target: id, text: title }], reward: { bio: 25, radio: 'uv.on' } });
 
@@ -41,4 +42,5 @@ export const SIDE_QUESTS = {
     id: 'iron_patrol', title: '前哨の巡回（ヴァンガード専用）', giver: 'GEN', desc: '前哨の周りの感染体を5体排除せよ。', unlock: (s) => s.chapter >= 3 && s.flags.faction === 'iron',
     objectives: [{ id: 'k', type: 'kill', enemy: 'any', count: 5, text: '感染体を5体倒す' }], reward: { hp: 20, radio: 'side.iron.done' },
   },
+  ...SIDE_EXTRA,
 };

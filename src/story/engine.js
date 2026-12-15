@@ -125,7 +125,7 @@ export function createStoryEngine({ bus, chapters, sides, logs, locate = () => n
       const s = sides[id];
       if (st.ended || !s || st.side.active[id] || st.side.done[id] || !s.unlock(st) || Object.keys(st.side.active).length >= MAX_ACTIVE_SIDE) return false;
       st.side.active[id] = { idx: 0, p: 0 };
-      activate(at(sideList(id), 0), st.side.active[id], true); radio('side.accept');
+      activate(at(sideList(id), 0), st.side.active[id], true); radio(radioHas(`side.${id}.accept`) ? `side.${id}.accept` : 'side.accept');
       settleAll(); return true;
     },
     isUsed: (id) => !!st.used[id],

@@ -1,9 +1,11 @@
 // 環境ログ（端末で見つかるテキスト/録音）。配置座標は world/story-layout.js の TERMINALS、無線セリフは radio.js
 // cat: diary(住民の日記) / radio(無線録音) / research(サカキ博士の研究メモ)
+import { LOGS_EXTRA } from './logs-extra.js';
 export { RADIO, pickRadio } from './radio.js';
 const L = (cat, title, text) => ({ cat, title, text });
 
 export const LOGS = {
+  ...LOGS_EXTRA,
   dia_first: L('diary', '封鎖初日', '軍のヘリが去った。サイレンが止むと、本当の静けさが来た。窓の外では誰かが走り続けている。'),
   dia_night: L('diary', '最初の夜', '夜になると声が聞こえる。叫びではない、呼ぶ声だ。ドアの下に紫の光を貼ったら、少し眠れた。'),
   dia_garden: L('diary', '屋上の菜園', 'トマトが赤くなった。ミラは「空の畑」と呼んだ。夜が来る前に収穫して、みんなで分けた。'),

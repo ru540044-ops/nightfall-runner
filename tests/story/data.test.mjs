@@ -5,7 +5,8 @@ import { join } from 'node:path';
 import { CHAPTERS } from '../../src/story/chapters.js';
 import { SIDE_QUESTS } from '../../src/story/sideQuests.js';
 import { LOGS } from '../../src/story/logs.js';
-import { RADIO, pickRadio } from '../../src/story/radio.js';
+import { RADIO, pickRadio, pickAmbient } from '../../src/story/radio.js';
+import { AMBIENT } from '../../src/story/radio-ambient.js';
 import { CHOICES } from '../../src/story/choices.js';
 import { TYPES } from '../../src/story/objective-types.js';
 import { locate, TERMINALS, SPAWNS, allInteractables } from '../../src/world/story-layout.js';
@@ -51,14 +52,25 @@ test('参照されている無線キーがすべて存在する', () => {
   for (const [k, lines] of Object.entries(RADIO)) for (const l of lines) { assert.equal(l.length, 2, k); assert.ok(l[1].length > 3); }
   assert.ok(pickRadio('ch4.help.done', { chapter: 4, faction: 'sky' })[0][0] === 'MIRA', '勢力別差し替え');
 });
-test('ログは 24 件、端末と 1 対 1 で対応し、カテゴリが妥当', () => {
-  assert.equal(Object.keys(LOGS).length, 24); assert.equal(TERMINALS.length, 24);
+test('ログは 40 件、端末と 1 対 1 で対応し、カテゴリが妥当', () => {
+  assert.equal(Object.keys(LOGS).length, 40); assert.equal(TERMINALS.length, 40);
   assert.deepEqual(TERMINALS.map((t) => t[0]).sort(), Object.keys(LOGS).sort());
   for (const l of Object.values(LOGS)) { assert.ok(['diary', 'radio', 'research'].includes(l.cat)); assert.ok(l.title && l.text); }
 });
-test('サイド依頼は 12 件で報酬のログ/無線が有効', () => {
-  const s = Object.values(SIDE_QUESTS); assert.equal(s.length, 12);
-  for (const q of s) { assert.ok(q.title && q.desc && q.objectives.length); assert.equal(typeof q.unlock, 'function'); if (q.reward.log) assert.ok(LOGS[q.reward.log]); }
+test('サイド依頼は 20 件で報酬のログ/無線・受注台詞が有効', () => {
+  const s = Object.values(SIDE_QUESTS); assert.equal(s.length, 20);
+  for (const q of s) { assert.ok(RADIO[`side.${q.id}.accept`], `受注台詞: ${q.id}`); assert.ok(RADIO[q.reward.radio], `完了台詞: ${q.id}`); assert.ok(q.title && q.desc && q.objectives.length); assert.equal(typeof q.unlock, 'function'); if (q.reward.log) assert.ok(LOGS[q.reward.log]); }
+});
+test('無線台詞は 150 行以上で、環境無線が章・昼夜ごとに引ける', () => {
+  const n = Object.values(RADIO).reduce((a, l) => a + l.length, 0); assert.ok(n >= 150, `行数 ${n}`);
+  for (const phase of ['day', 'night']) for (let c = 1; c <= 6; c++) assert.ok(pickAmbient(phase, c, () => 0), `ambient ${phase} ch${c}`);
+  assert.equal(pickAmbient('day', undefined), null);
+  for (const a of [...AMBIENT.day, ...AMBIENT.night]) for (const l of a.lines) assert.equal(l.length, 2);
+});
+test('NPC は章ごとの会話を持つ', () => {
+  for (const [id, chs] of [['npc_mira', [2, 3, 4, 5, 6]], ['npc_gen', [3, 4, 5, 6]], ['npc_jin', [4, 5, 6]], ['npc_saka', [4, 5, 6]]])
+    for (const c of chs) assert.ok(pickRadio(`talk.${id}`, { chapter: c })?.length >= 1, `${id} ch${c}`);
+  assert.ok(pickRadio('talk.npc_mira', { chapter: 3 }).length >= 2, '会話は複数行');
 });
 test('配置 id は重複せず、全て有効な座標', () => {
   const ids = allInteractables().map((i) => i.id); assert.equal(new Set(ids).size, ids.length);

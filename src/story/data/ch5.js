@@ -5,11 +5,11 @@ export default {
   spawn: [-14, 20, 8], mods: { nightHunters: 1 },
   radio: { enter: 'ch5.enter', exit: 'ch5.exit' },
   objectives: () => [
-    { id: 'night', type: 'surviveNight', text: '長い夜を耐え抜く（ハンターが常駐）', radio: { done: 'ch5.night.done' } },
-    { id: 'kanaChoice', type: 'choice', choice: 'kana', text: 'カナか、データか' },
+    { id: 'night', type: 'surviveNight', text: '長い夜を耐え抜く（ハンターが常駐）', radio: { start: 'ch5.night.start', done: 'ch5.night.done' } },
+    { id: 'kanaChoice', type: 'choice', choice: 'kana', text: 'カナか、データか', radio: { start: 'ch5.kanaChoice.start' } },
     { id: 'after', byFlag: { flag: 'kana', values: {
-      save: { type: 'reachPoint', point: 'kana_spot', r: 4, text: 'カナの通信塔へ向かう', radio: { done: 'ch5.save.done' } },
-      data: { type: 'interact', target: 'npc_saka', text: 'サカキの端末から研究データを回収する', radio: { done: 'ch5.data.done' } },
+      save: { type: 'reachPoint', point: 'kana_spot', r: 4, text: 'カナの通信塔へ向かう', radio: { start: 'ch5.after.save.start', done: 'ch5.save.done' } },
+      data: { type: 'interact', target: 'npc_saka', text: 'サカキの端末から研究データを回収する', radio: { start: 'ch5.after.data.start', done: 'ch5.data.done' } },
     } } },
   ],
   next: () => 6,
