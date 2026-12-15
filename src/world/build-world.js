@@ -2,6 +2,7 @@ import { Mesh, PlaneGeometry, MeshLambertMaterial } from 'three';
 import { SolidBuilder } from './solid-builder.js';
 import { Collision } from './collision.js';
 import { buildWindows } from './windows.js';
+import { reservedXZ } from './story-layout.js';
 import { BUILDINGS, BRIDGES, FIRE_ESCAPES, CARS, DUMPSTERS, BOUNDS, START, ZONES, BATTERIES } from './layout.js';
 
 function rng(seed) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -11,7 +12,7 @@ const PROPS = [[2.2, 1.2, 1.6, 0x6a6e70], [1.5, 1.5, 1.5, 0x6b5a3f], [2.4, 3, 2.
 // 建物・屋上小物・橋・非常階段・車を生成し、衝突と描画メッシュを返す
 export function buildWorld(scene) {
   const col = new Collision(), s = new SolidBuilder(col), rand = rng(7);
-  const reserved = [[START.x, START.z], ...ZONES.map((z) => [z.x, z.z]), ...BATTERIES.map((b) => [b[0], b[2]])];
+  const reserved = [[START.x, START.z], ...ZONES.map((z) => [z.x, z.z]), ...BATTERIES.map((b) => [b[0], b[2]]), ...reservedXZ()];
   BUILDINGS.forEach((b, i) => {
     s.boxC(b.x, 0, b.z, b.w, b.h, b.d, CONCRETE[i % 4]);
     const n = 4;

@@ -4,16 +4,22 @@
 > セッション開始時に先頭部分が自動で読み込まれる。
 
 ## 現在の状況（Current State）
-- フェーズ: プレイアブルなプロトタイプ完成（Playwright の iPhone 横向きエミュレーションで検証済み）。実機 iOS は未検証
-- 次にやること: ①実機 iPhone/iPad (Safari/Chrome) で FPS・タッチ感度の確認と調整 ②Vercel に Import して公開確認 ③ゲームバランス調整（GAME_DESIGN.md の数値）④見た目の強化（敵のアニメ、屋上の小物、ポストプロセスは重いので慎重に）
+- フェーズ: プロトタイプ + ストーリー基盤（全6章・分岐・サイド依頼・ログ・セーブ）完成。Playwright の iPhone 横向きエミュレーションと Node 単体テスト(30件)で検証済み。実機 iOS は未検証
+- 次にやること: ⓪ストーリー量の積み増し（セリフ・ログ・依頼はデータ追加のみ。章ごとに専用の戦闘/探索イベントを追加）①実機 iPhone/iPad (Safari/Chrome) で FPS・タッチ感度の確認と調整 ②Vercel に Import して公開確認 ③ゲームバランス調整（GAME_DESIGN.md の数値）④見た目の強化（敵のアニメ、屋上の小物、ポストプロセスは重いので慎重に）
 
 ## 完了タスク（Done）
+- [2026-12-15] ストーリー拡張（計画: docs/superpowers/plans/2026-12-15-story-system.md）。`docs/STORY_BIBLE.md`（世界観・人物・6章・分岐・5エンディング・サイド12・ログ24）、`src/story/`（engine / objective-types / chapters + data/ch1-6 / choices / endings / sideQuests / logs / radio / save）、ゲーム側（world/story-layout・interactables、systems/interact・story-bridge・radio-script 刷新、perks を stamina/biomarker/melee に反映、`enemy:killed` 追加、章5・6のハンター常駐）、UI（クエストトラッカー・方位マーカー・ジャーナル・選択ダイアログ・章カード・ログポップ・CONTINUE/NEW GAME・ACTボタン）。`npm test` 30件 + Playwright 統合検証（章進行・CONTINUE復元・選択UI・エンディング・`?nostory`）合格、`npm run build` 成功、コンソールエラー 0。B2/C2 の高さを 22→20（B3→B2 の +4m がジャンプ到達限界のため）
 - [2026-12-15] NIGHTFALL RUNNER プロトタイプ実装（計画: docs/superpowers/plans/2026-12-15-nightfall-runner-prototype.md）。FPS 移動/ダッシュ/ジャンプ/スライド/マントル/スタミナ/落下ダメージ、鉄パイプ・キック、敵4種(バイター/ランナー/ナイトハンター/ハウラー)、昼夜90s、バイオマーカー、チェイス、UVゾーン、無線HUD+Web Audio生成音、バーチャルスティック+視点ドラッグ+6ボタン、デバッグ昼夜切替、タイトル/ゲームオーバー/クリア。全ファイル 300 行以内、vite build 成功、自動テスト(ジャンプ越え・マントル・落下・スタミナ切れ・戦闘・チェイス・UV解除)合格、コンソールエラー 0
 - [2026-12-15] superpowers 導入（.claude/skills, SessionStart フック, CLAUDE.md ルール）
 - [2026-12-15] 記憶ルール（PROGRESS / GAME_DESIGN）、Three.js 規約、three@0.187.0 / cannon-es@0.20.0 固定、vite@7.3.8
 - [2026-12-15] ui-ux-pro-max スキル導入、UI スタイル基盤 `src/styles/`（tokens/base/hud/comms/controls/screens）、`preview/ui-preview.html`
 
 ## 未解決の課題・決定待ち（Open）
+- ストーリーの「量」はまだ骨組み（セリフ約60行・ログ24・依頼12）。DL2 の約半分の規模にするには、章ごとの専用イベント（ボス/護衛/防衛戦）、NPC の会話シーン、追加エリアが必要
+- 章再開は章の開始地点（プレイヤー位置は保存しない）。章の途中セーブ地点は未対応
+- 発電機はビジュアルが色変化のみ（ライト/演出なし）。ログは文章のみで音声なし
+- NPC は柱状の簡易表示（人型モデル化は未対応）
+- 実機 iOS でジャーナル/ダイアログのスクロール・タップ感を要確認
 - 実機 iOS での性能・タッチ操作未確認（ヘッドレスの SwiftShader では 50〜60FPS、動的解像度あり）
 - Vercel へのデプロイは未実施（この環境に認証がないため。リポジトリを Import すれば vercel.json で自動ビルド）
 - cannon-es は未使用（自作 AABB 採用）。不要なら package.json から削除可
@@ -25,6 +31,7 @@
 - フォント（Oswald 等）の配信方法（現状はシステムフォントにフォールバック）
 
 ## 決定事項ログ（Decisions）
+- 2026-12-15: `src/story/` は 400 行上限（他は 300）。ストーリーは bus イベントのみ入力の純ロジック。選択は 4 フラグ + gens の 5 軸に限定。起動/解放の可否とエンディングは `endings.js` の 1 関数で判定（全180通りをテスト）。章内の選択結果で目標が変わる場合は `byFlag` を使う。セーブは localStorage `nightfall.save.v1`（schema v1 + migrate）。`?nostory` で従来サンドボックス
 - 2026-12-15: 物理は自作 AABB に変更（箱ビル中心で十分、マントル判定が容易）。スライド用に 6 つ目のボタン SLIDE を追加（依頼の5ボタン+1）。バッテリー取得で HP+10・感染+20。ビル高低差は ±4m 以内に（ジャンプ+マントル到達限界のため）
 - 描画方針: Lambert + 頂点カラー結合、影なし、動的ライトは懐中電灯+UV2灯のみ、敵は1体1ドローコール
 - 2026-12-15: 物理は cannon-es（WASM 不要・軽量）。three は exact pin。UI は素の CSS + CSS 変数（Tailwind は未導入）

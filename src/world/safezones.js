@@ -17,6 +17,8 @@ export function createSafezones(scene) {
   const lights = [0, 1].map(() => { const l = new PointLight(0x9a5cff, 0, 26, 2); g.add(l); return l; });
   scene.add(g);
   return {
+    // 入っているゾーン番号（なければ -1）
+    zoneAt(x, z, y) { return ZONES.findIndex((q) => Math.abs(y - q.y) < 4 && Math.hypot(x - q.x, z - q.z) < r); },
     contains(x, z, y, margin = 0) {
       for (const q of ZONES) if (Math.abs(y - q.y) < 4 && Math.hypot(x - q.x, z - q.z) < r + margin) return true;
       return false;

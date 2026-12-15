@@ -55,7 +55,8 @@ export function createSpawner(scene) {
         for (const h of pools.howler) if (!h.active) { const s = HOWLER_SPOTS[howlerSlot++ % HOWLER_SPOTS.length]; h.spawn(s[0], s[1], s[2]); }
       } else for (const h of pools.howler) if (h.active && Math.hypot(h.x - ctx.player.x, h.z - ctx.player.z) > 12) h.deactivate();
       // ハンターはチェイスレベル分だけ出現
-      if (ctx.night && ctx.chaseLevel > 0) top('hunter', ctx.chaseLevel, ctx, CHASE.hunterSpawnMin, CHASE.hunterSpawnMax);
+      const hunters = Math.max(ctx.chaseLevel, ctx.mods.nightHunters);
+      if (ctx.night && hunters > 0) top('hunter', hunters, ctx, CHASE.hunterSpawnMin, CHASE.hunterSpawnMax);
       if (!ctx.night) for (const h of pools.hunter) if (h.active) h.deactivate();
     },
   };

@@ -21,7 +21,7 @@
       <div class="bio-label label">INFECTION</div>
       <div class="comms" id="comms">
         <div class="comms__portrait"></div>
-        <div><div class="comms__name">RADIO // RAIS</div><div class="comms__text" id="comms-t"></div></div>
+        <div><div class="comms__name" id="comms-n">RADIO // KANA</div><div class="comms__text" id="comms-t"></div></div>
         <span class="comms__signal"></span>
       </div>
     </div>
@@ -30,10 +30,16 @@
       <div class="bar bar--hp" id="hp"><i></i></div>
       <div class="bar bar--stamina" id="st"><i></i></div>
       <div class="label" id="bat">BATTERY 0/12</div>
+      <button class="quest" id="quest" type="button" hidden>
+        <span class="label" id="q-ch">CH.1</span><span class="quest__obj" id="q-obj"></span><span class="label" id="q-side"></span>
+      </button>
     </div>
+    <div class="waypoint" id="wp" hidden><i></i><span id="wp-d"></span></div>
+    <div class="act-prompt" id="act-prompt" hidden><span id="act-label"></span></div>
     <div class="chase" id="chase" hidden>PURSUIT</div>
     <div class="crosshair"></div>
     <div class="debug" id="debug">
+      <button class="btn-dbg" id="btn-journal" type="button">JOURNAL</button>
       <button class="btn-dbg" id="dbg-phase">DAY / NIGHT</button>
       <span class="label" id="fps">--</span>
     </div>
@@ -45,21 +51,26 @@
       <button class="btn-act btn-act--sprint" data-btn="dash">DASH</button>
       <button class="btn-act btn-act--light" data-btn="light">LIGHT</button>
       <button class="btn-act btn-act--slide" data-btn="slide">SLIDE</button>
+      <button class="btn-act btn-act--act" data-btn="act" id="btn-act" hidden>ACT</button>
     </div>
   </div>
 
   <section class="screen" id="scr-title">
     <h1 class="title">Nightfall <em>Runner</em></h1>
     <p class="subtitle">Survive the night</p>
-    <div class="menu"><button class="btn-main btn-main--primary" id="btn-start">Start</button></div>
+    <div class="menu"><button class="btn-main btn-main--primary" id="btn-continue" hidden>Continue</button><button class="btn-main" id="btn-start">New Game</button></div>
     <p class="hint" id="hint"></p>
   </section>
   <section class="screen" id="scr-dead" hidden>
     <h1 class="title"><em>You Died</em></h1><p class="subtitle" id="dead-why"></p>
     <div class="menu"><button class="btn-main btn-main--primary" id="btn-retry">Retry</button></div>
   </section>
+  <div class="chapter-card" id="chapter-card" hidden><div class="label" id="cc-n"></div><div class="chapter-card__t" id="cc-t"></div></div>
+  <div class="log-pop" id="log-pop" hidden><div class="label" id="lp-h"></div><div class="log-pop__t" id="lp-t"></div></div>
+  <section class="screen screen--dlg" id="scr-choice" hidden></section>
+  <section class="screen screen--journal" id="scr-journal" hidden></section>
   <section class="screen" id="scr-win" hidden>
-    <h1 class="title">Mission <em>Complete</em></h1><p class="subtitle">All batteries recovered</p>
+    <h1 class="title" id="end-title">Mission <em>Complete</em></h1><p class="subtitle" id="end-sub"></p><p class="hint" id="end-text"></p>
     <div class="menu"><button class="btn-main btn-main--primary" id="btn-again">Play again</button></div>
   </section>
 </div>

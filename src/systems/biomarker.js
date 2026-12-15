@@ -10,7 +10,7 @@ export function createBiomarker() {
     update(dt) {
       const dark = game.phase === 'night' && game.nightFactor > 0.5 && !game.inSafe;
       if (game.inSafe) game.bio += BIO.recoverSafe * dt;
-      else if (dark) game.bio -= BIO.drain * dt;
+      else if (dark) game.bio -= BIO.drain * game.perks.bioDrain * dt;
       else if (game.phase === 'day') game.bio += BIO.recoverDay * dt;
       game.bio = Math.max(0, Math.min(BIO.max, game.bio));
       if (game.bio <= 0 && !game.inSafe) damage(BIO.damagePerSec * dt, 'infection');

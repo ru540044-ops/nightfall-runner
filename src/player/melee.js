@@ -2,6 +2,7 @@ import { Group, Mesh, CylinderGeometry, BoxGeometry, MeshBasicMaterial } from 't
 import { MELEE, STAMINA } from '../config/player.js';
 import { input } from '../input/input-state.js';
 import { bus } from '../core/events.js';
+import { game } from '../core/state.js';
 
 // 鉄パイプ攻撃とキック。ビューモデルはカメラに追従する簡易ジオメトリ
 export function createMelee(camera, getEnemies) {
@@ -20,7 +21,7 @@ export function createMelee(camera, getEnemies) {
       const dx = e.x - p.x, dz = e.z - p.z, d = Math.hypot(dx, dz);
       if (d > cfg.range || Math.abs(e.y - p.y) > 2.2) continue;
       if (d > 0.01 && (dx * fx + dz * fz) / d < cfg.cone) continue;
-      e.hurt(cfg.dmg, fx, fz, cfg.knock, cfg.stagger);
+      e.hurt(cfg.dmg * game.perks.meleeDmg, fx, fz, cfg.knock, cfg.stagger);
       bus.emit('hit', { kind: act.kind });
     }
   }

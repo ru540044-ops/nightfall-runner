@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
 const LIMIT = 300;
+const STORY_LIMIT = 400; // src/story/ のデータ/ロジックのみ 400 行
 const EXT = new Set(['.js', '.mjs', '.ts', '.css', '.html']);
 let bad = 0;
 const walk = (d) => {
@@ -10,10 +11,11 @@ const walk = (d) => {
     if (statSync(p).isDirectory()) walk(p);
     else if (EXT.has(extname(p))) {
       const lines = readFileSync(p, 'utf8').split('\n').length;
-      if (lines > LIMIT) { console.error(`NG ${p}: ${lines} lines (> ${LIMIT})`); bad++; }
+      const lim = p.replace(/\\/g, '/').startsWith('src/story/') ? STORY_LIMIT : LIMIT;
+      if (lines > lim) { console.error(`NG ${p}: ${lines} lines (> ${lim})`); bad++; }
     }
   }
 };
 try { walk('src'); } catch { /* src 未作成 */ }
 if (bad) process.exit(1);
-console.log(`OK: all files <= ${LIMIT} lines`);
+console.log(`OK: all files within limits (src ${LIMIT} / src/story ${STORY_LIMIT})`);

@@ -9,7 +9,8 @@
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
-    "check:size": "node scripts/check-file-size.mjs"
+    "check:size": "node scripts/check-file-size.mjs",
+    "test": "node --test --test-reporter=spec tests/story/*.test.mjs"
   },
   "dependencies": {
     "three": "0.187.0",

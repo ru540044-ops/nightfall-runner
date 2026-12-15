@@ -8,6 +8,9 @@ export const game = {
   stamina: STAMINA.max, maxStamina: STAMINA.max, exhausted: false,
   bio: BIO.max, maxBio: BIO.max,
   chase: 0, inSafe: false, lightOn: false,
+  perks: { staminaRegen: 1, bioDrain: 1, meleeDmg: 1, maxHpBonus: 0 }, // ストーリーの支援（choices.js が計算）
+  mods: { nightHunters: 0 },        // 章ごとの出現修飾
+  prompt: null,                       // 近くの操作物 { id, kind, label }
   batteries: 0, batteryTotal: BATTERY.total,
   time: 0,
 };

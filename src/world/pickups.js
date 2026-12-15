@@ -19,12 +19,14 @@ export function createPickups(scene) {
   }
   draw(0);
   return {
+    // セーブ復元: 取得済みの番号を消す（イベントは出さない）
+    restore(list) { list.forEach((i) => { got[i] = true; }); },
     update(t, p) {
       draw(t);
       BATTERIES.forEach((b, i) => {
         if (got[i] || Math.abs(p.y - b[1]) > 2.5 || Math.hypot(p.x - b[0], p.z - b[2]) > BATTERY.radius) return;
         got[i] = true; game.batteries++;
-        bus.emit('pickup', { count: game.batteries, total: BATTERY.total });
+        bus.emit('pickup', { count: game.batteries, total: BATTERY.total, index: i, item: 'battery' });
       });
     },
   };

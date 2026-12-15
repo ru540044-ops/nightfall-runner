@@ -11,7 +11,7 @@ export function createStamina() {
     get exhausted() { return game.exhausted; },
     update(dt) {
       if (delay > 0) delay -= dt;
-      else if (game.stamina < STAMINA.max) game.stamina = Math.min(STAMINA.max, game.stamina + STAMINA.regen * dt);
+      else if (game.stamina < STAMINA.max) game.stamina = Math.min(STAMINA.max, game.stamina + STAMINA.regen * game.perks.staminaRegen * dt);
       if (game.exhausted && game.stamina >= STAMINA.recoverAt) game.exhausted = false;
     },
   };

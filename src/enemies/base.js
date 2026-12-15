@@ -2,6 +2,7 @@ import { Mesh } from 'three';
 import { ENEMIES } from '../config/enemies.js';
 import { buildHumanoid, bodyMaterial, eyeGeometry, eyeMaterial } from './models.js';
 import { canSee } from './senses.js';
+import { bus } from '../core/events.js';
 
 const geoCache = {};
 const lerpAngle = (a, b, t) => { let d = ((b - a + Math.PI) % (Math.PI * 2) + Math.PI * 2) % (Math.PI * 2) - Math.PI; return a + d * t; };
@@ -32,7 +33,7 @@ export class Enemy {
     this.hp -= dmg; this.kx = dx * knock * (this.type === 'hunter' ? 0.5 : 1); this.kz = dz * knock * (this.type === 'hunter' ? 0.5 : 1);
     this.stagger = Math.max(this.stagger, this.type === 'hunter' ? stagger * 0.4 : stagger);
     if (this.state === 'idle') { this.state = 'chase'; }
-    if (this.hp <= 0) { this.state = 'dying'; this.deadT = 0; }
+    if (this.hp <= 0) { this.state = 'dying'; this.deadT = 0; bus.emit('enemy:killed', { type: this.type }); }
   }
   hear(n, ctx) {
     if (!this.alive || this.cfg.hearMul <= 0 || this.state === 'chase') return;
