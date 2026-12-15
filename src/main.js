@@ -36,6 +36,8 @@ import { createStoryToasts } from './ui/story-toasts.js';
 import { createJournal } from './ui/journal.js';
 import { createChoiceDialog } from './ui/choice-dialog.js';
 import { diff } from './core/settings.js';
+import { createTutorial } from './ui/tutorial.js';
+import { createSettingsScreen } from './ui/settings-screen.js';
 import { createEncounterHud } from './ui/encounter-hud.js';
 import { createEscort } from './systems/escort.js';
 import { bindEncounters } from './enemies/encounters.js';
@@ -69,6 +71,7 @@ bindSfx(); createScreens(touch, { canContinue: !!story && story.canContinue() })
 const storyHud = story ? createStoryHud({ engine: story.engine, camera: gfx.camera, locate }) : null;
 if (story) { createStoryToasts(); createJournal(story.engine); createChoiceDialog(story.engine); }
 if (!story) document.getElementById('btn-journal').hidden = true;
+createSettingsScreen(); const tutorial = createTutorial(touch);
 initStick(document.getElementById('stick')); initLook(document.getElementById('look'));
 initButtons(document.getElementById('actions')); initKeyboardMouse(canvas);
 
@@ -97,7 +100,7 @@ function update(dt) {
     bio.update(dt); chase.update(dt);
     refreshCtx(); spawner.update(dt, ctx);
     pickups.update(game.time, p);
-    interact?.update(p); escort?.update(dt); story?.update(dt);
+    interact?.update(p); escort?.update(dt); story?.update(dt); tutorial.update(dt);
   }
   atmosphere.update(game.nightFactor); world.setWindowGlow(game.nightFactor);
   zones.update(p.x, p.y, p.z, game.nightFactor); ambience.update(dt);
@@ -106,4 +109,5 @@ function update(dt) {
 }
 startLoop(gfx.renderer, update);
 // 検証用フック（?debug 付き or dev のみ）
-if (import.meta.env.DEV || location.search.includes('debug')) window.__nr = { input, game, p, spawner, world, bus, gfx, player, story, interactables, radio, escort };
+const dbgOn = import.meta.env.DEV || location.search.includes('debug'); document.body.classList.toggle('dbg', dbgOn);
+if (dbgOn) window.__nr = { input, game, p, spawner, world, bus, gfx, player, story, interactables, radio, escort };

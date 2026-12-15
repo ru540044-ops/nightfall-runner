@@ -20,6 +20,7 @@ export function initKeyboardMouse(canvas) {
     if (e.code === 'KeyF') input.press('light');
     if (e.code === 'KeyE') input.press('act');
     if (e.code === 'KeyJ' || e.code === 'Tab') { bus.emit('ui:journal'); e.preventDefault(); }
+    if (e.code === 'KeyP') bus.emit('ui:settings');
     if (e.code === 'KeyN') bus.emit('debug:togglePhase');
     if (e.code.startsWith('Arrow') || e.code === 'Space') e.preventDefault();
     upd();

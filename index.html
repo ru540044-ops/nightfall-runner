@@ -40,6 +40,7 @@
     <div class="crosshair"></div>
     <div class="debug" id="debug">
       <button class="btn-dbg" id="btn-journal" type="button">JOURNAL</button>
+      <button class="btn-dbg" id="btn-settings" type="button">SETTINGS</button>
       <button class="btn-dbg" id="dbg-phase">DAY / NIGHT</button>
       <span class="label" id="fps">--</span>
     </div>
@@ -58,7 +59,7 @@
   <section class="screen" id="scr-title">
     <h1 class="title">Nightfall <em>Runner</em></h1>
     <p class="subtitle">Survive the night</p>
-    <div class="menu"><button class="btn-main btn-main--primary" id="btn-continue" hidden>Continue</button><button class="btn-main" id="btn-start">New Game</button></div>
+    <div class="menu"><button class="btn-main btn-main--primary" id="btn-continue" hidden>Continue</button><button class="btn-main" id="btn-start">New Game</button><button class="btn-main" id="btn-settings-title">Settings</button></div>
     <p class="hint" id="hint"></p>
   </section>
   <section class="screen" id="scr-dead" hidden>
@@ -66,11 +67,13 @@
     <div class="menu"><button class="btn-main btn-main--primary" id="btn-retry">Retry</button></div>
   </section>
   <div class="chapter-card" id="chapter-card" hidden><div class="label" id="cc-n"></div><div class="chapter-card__t" id="cc-t"></div></div>
+  <div class="tutorial" id="tutorial" hidden><span class="label" id="tut-n"></span><div class="tutorial__t" id="tut-text"></div><button type="button" class="tutorial__skip" id="tut-skip">SKIP</button></div>
   <div class="enc-bar enc-bar--boss" id="boss-bar" hidden><div class="label">ALPHA HUNTER</div><div class="enc-bar__track"><i id="boss-fill"></i></div></div>
   <div class="enc-bar enc-bar--escort" id="escort-bar" hidden><div class="label">MIRA</div><div class="enc-bar__track"><i id="escort-fill"></i></div></div>
   <div class="log-pop" id="log-pop" hidden><div class="label" id="lp-h"></div><div class="log-pop__t" id="lp-t"></div></div>
   <section class="screen screen--dlg" id="scr-choice" hidden></section>
   <section class="screen screen--journal" id="scr-journal" hidden></section>
+  <section class="screen screen--journal" id="scr-settings" hidden></section>
   <section class="screen" id="scr-win" hidden>
     <h1 class="title" id="end-title">Mission <em>Complete</em></h1><p class="subtitle" id="end-sub"></p><p class="hint" id="end-text"></p>
     <div class="menu"><button class="btn-main btn-main--primary" id="btn-again">Play again</button></div>

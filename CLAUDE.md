@@ -62,11 +62,12 @@
 - Python の検索ツール（`.claude/skills/ui-ux-pro-max/scripts/search.py`）は使える場合のみ利用。動かなければスキップして上記規約で進める。
 
 ## コード構成（src/）
-`story/`=章・選択・サイド依頼・ログ・セーブ（DOM/three 非依存の純ロジック、1ファイル400行まで）/ `main.js`=配線のみ / `config/`=数値の定義元 / `core/`=renderer・loop・events・state / `input/`=タッチ・キーボード / `world/`=ビル・衝突(AABB)・UVゾーン・大気 / `player/`=移動・マントル・スタミナ・近接 / `enemies/`=敵4種+スポナー / `systems/`=昼夜・バイオマーカー・チェイス・無線台本 / `audio/`=Web Audio 生成音 / `ui/`=HUD・無線・画面。モジュール間は `core/events.js` の bus で通信する。物理は自作 AABB（cannon-es は未使用）。デプロイは Vercel（`vercel.json`、Vite ビルド → dist）。
+`story/`=章・選択・サイド依頼・ログ・セーブ（DOM/three 非依存の純ロジック、1ファイル400行まで）/ `main.js`=配線のみ / `config/`=数値の定義元 / `core/`=renderer・loop・events・state / `input/`=タッチ・キーボード / `world/`=ビル・衝突(AABB)・UVゾーン・大気 / `player/`=移動・マントル・スタミナ・近接 / `enemies/`=敵4種+スポナー / `systems/`=昼夜・バイオマーカー・チェイス・無線台本 / `audio/`=Web Audio 生成音 / `ui/`=HUD・無線・画面・設定・チュートリアル。`core/settings.js`=ユーザー設定（localStorage `nightfall.settings.v1`、難易度は `config/difficulty.js`）。モジュール間は `core/events.js` の bus で通信する。物理は自作 AABB（cannon-es は未使用）。デプロイは Vercel（`vercel.json`、Vite ビルド → dist）。
 
 ## ストーリー（docs/STORY_BIBLE.md が正本）
 - 全6章・選択分岐・サイド依頼・環境ログ・5 エンディングはデータ駆動。**章を足す**=`src/story/data/chN.js` + `chapters.js` に 1 行。**セリフ**=`story/radio.js`、**ログ**=`story/logs.js` + `world/story-layout.js` の `TERMINALS`、**サイド依頼**=`story/sideQuests.js`、**分岐/結末**=`choices.js` / `endings.js`。
 - ストーリー層は bus イベント（pickup / enemy:killed / safe:enter / phase / interact / log:found）だけを入力にする。ゲーム内部を直接触らない。`systems/story-bridge.js` が支援(perks)・報酬・復元を世界へ反映する。
+- 護衛・防衛戦・ボスは目標の `spawn` / 新目標タイプ（`escort`/`defend`/`boss`）で表現し、出現は bus `story:spawn` 経由（`enemies/encounters.js` / `systems/escort.js`）。章途中のチェックポイントは `engine.setCheckpoint`（セーブの `cp`）。
 - 変更したら `npm test`（Node 単体テスト: 章進行・分岐・エンディング全180通り・セーブ往復・データ整合）を必ず実行する。セーブは localStorage `nightfall.save.v1`（スキーマ変更時は `save.js` の MIGRATIONS を追加）。
 - `?nostory` を付けるとストーリー無効の従来サンドボックスで起動できる（回帰確認用）。
 

@@ -16,6 +16,7 @@
 .btn-main:focus-visible, .btn-act:focus-visible { outline: 2px solid var(--c-comms); outline-offset: 3px; }
 .menu { display: grid; gap: var(--sp-3); }
 .debug { position: absolute; left: 50%; bottom: calc(var(--safe-b) + var(--sp-2)); transform: translateX(-50%);
-  display: flex; gap: var(--sp-3); align-items: center; }
-.btn-dbg { pointer-events: auto !important; min-height: 40px; padding: 0 var(--sp-3); background: rgba(10,14,14,0.6);
-  color: var(--c-text); border: 1px solid var(--c-line); font-family: var(--font-display); letter-spacing: 0.15em; font-size: 11px; touch-action: manipulation; }
+  display: flex; gap: var(--sp-2); align-items: center; white-space: nowrap; }
+#fps { display: none; } body.dbg #fps { display: inline; } /* FPS 表示は ?debug / dev のみ */
+.btn-dbg { pointer-events: auto !important; min-height: var(--tap-min); padding: 0 var(--sp-2); background: rgba(10,14,14,0.6);
+  color: var(--c-text); border: 1px solid var(--c-line); font-family: var(--font-display); letter-spacing: 0.08em; font-size: 11px; touch-action: manipulation; }
