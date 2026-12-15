@@ -8,6 +8,7 @@
 - 次にやること: ⓪ストーリー量の積み増し（セリフ・ログ・依頼はデータ追加のみ。章ごとに専用の戦闘/探索イベントを追加）①実機 iPhone/iPad (Safari/Chrome) で FPS・タッチ感度の確認と調整 ②Vercel に Import して公開確認 ③ゲームバランス調整（GAME_DESIGN.md の数値）④見た目の強化（敵のアニメ、屋上の小物、ポストプロセスは重いので慎重に）
 
 ## 完了タスク（Done）
+- [2026-12-15] バランス調整と敵AI（計画 3）。難易度プリセット（`config/difficulty.js`）+ 設定基盤（`core/settings.js`、localStorage `nightfall.settings.v1`、UIは計画5で追加）。バイオマーカー 60s→70s、UV内 HP 回復を追加、敵数・敵ダメージ・感染速度に難易度を反映。敵の詰まり対策（壁沿い回り込み、登れない高さで諦め）、増援は同じ足場に出現。Node テスト 46件（設定・難易度・敵AI）。ヘッドレスで HARD の出現数・UV回復を確認
 - [2026-12-15] 章ごとの専用イベント（計画 2）。新目標タイプ `escort`/`defend`/`boss`（objective-types）、`spawn` フィールドで engine が `story:spawn`（escort/boss/wave/clear）を発行、敵側は `enemies/encounters.js` が受けて増援・ボスを出す（空きが無ければ最遠の同種を再利用。増援は `hunt` フラグで追跡継続・間引き対象外）、`enemies/boss.js`（ハンター派生、HP650）、`systems/escort.js`（ミラ。ルート追従・待機・被ダメ・やり直し）、`ui/encounter-hud.js`（ボス/護衛の体力バー）。チェックポイント: セーブに `cp`（旧セーブ互換）、目標切替/UV到達で自動保存、CONTINUE で復帰、`story:checkpoint` で通知。`npm test` 39件、Playwright で護衛(ルート完走+待ち伏せ)/防衛3波/ボス戦(出現・体力バー・撃破→最終選択)を確認、コンソールエラー 0
 - [2026-12-15] ストーリー増量（計画 docs/superpowers/plans/2026-12-15-non-graphics-content.md の 1）。無線 約150行（章の目標開始・サイド受注/完了・NPC章別会話・章別sys差し替え）+ 環境無線 20行（`radio-ambient.js`、radio-script が 45〜90 秒の静寂で再生）、ログ 24→40（端末 40、屋上 +8・路地 +8）、サイド依頼 12→20、POINTS に alley_w/roof_ne/roof_sw/depot。engine はサイド受注時に `side.<id>.accept` を優先再生。`npm test` 32件合格・build 成功・全 55 操作物が有効な地面上（Playwright）
 - [2026-12-15] ストーリー拡張（計画: docs/superpowers/plans/2026-12-15-story-system.md）。`docs/STORY_BIBLE.md`（世界観・人物・6章・分岐・5エンディング・サイド12・ログ24）、`src/story/`（engine / objective-types / chapters + data/ch1-6 / choices / endings / sideQuests / logs / radio / save）、ゲーム側（world/story-layout・interactables、systems/interact・story-bridge・radio-script 刷新、perks を stamina/biomarker/melee に反映、`enemy:killed` 追加、章5・6のハンター常駐）、UI（クエストトラッカー・方位マーカー・ジャーナル・選択ダイアログ・章カード・ログポップ・CONTINUE/NEW GAME・ACTボタン）。`npm test` 30件 + Playwright 統合検証（章進行・CONTINUE復元・選択UI・エンディング・`?nostory`）合格、`npm run build` 成功、コンソールエラー 0。B2/C2 の高さを 22→20（B3→B2 の +4m がジャンプ到達限界のため）
@@ -33,6 +34,7 @@
 - フォント（Oswald 等）の配信方法（現状はシステムフォントにフォールバック）
 
 ## 決定事項ログ（Decisions）
+- 2026-12-15: 感染減少を 60s→70s、UV 内で HP を回復（2/s）に変更（夜 90s を UV の使い方次第で越えられ、HP 回復手段の乏しさを補うため）。難易度は感染/ダメージ/出現数/UV回復の 4 係数。実機でのプレイ感は未検証なので数値は要調整
 - 2026-12-15: グラフィック（3D の見た目: 空・質感・ライティング・敵モデル等）は別の AI が担当。こちらはストーリー・ゲームプレイ・バランス・音・設定・テストを担当し、グラフィック領域のファイルは変更しない（境界は docs/superpowers/plans/2026-12-15-non-graphics-content.md）
 - 2026-12-15: `src/story/` は 400 行上限（他は 300）。ストーリーは bus イベントのみ入力の純ロジック。選択は 4 フラグ + gens の 5 軸に限定。起動/解放の可否とエンディングは `endings.js` の 1 関数で判定（全180通りをテスト）。章内の選択結果で目標が変わる場合は `byFlag` を使う。セーブは localStorage `nightfall.save.v1`（schema v1 + migrate）。`?nostory` で従来サンドボックス
 - 2026-12-15: 物理は自作 AABB に変更（箱ビル中心で十分、マントル判定が容易）。スライド用に 6 つ目のボタン SLIDE を追加（依頼の5ボタン+1）。バッテリー取得で HP+10・感染+20。ビル高低差は ±4m 以内に（ジャンプ+マントル到達限界のため）

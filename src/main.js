@@ -35,6 +35,7 @@ import { createStoryHud } from './ui/quest-tracker.js';
 import { createStoryToasts } from './ui/story-toasts.js';
 import { createJournal } from './ui/journal.js';
 import { createChoiceDialog } from './ui/choice-dialog.js';
+import { diff } from './core/settings.js';
 import { createEncounterHud } from './ui/encounter-hud.js';
 import { createEscort } from './systems/escort.js';
 import { bindEncounters } from './enemies/encounters.js';
@@ -75,7 +76,7 @@ const p = player.p;
 const ctx = {
   player: p, eye: [0, 0, 0], collision: world.collision, safezones: zones,
   night: false, inSafe: false, chaseActive: false, chaseLevel: 0, despawnDelay: CHASE.despawnDelay,
-  hitPlayer: (d, x, z) => player.takeHit(d, x, z),
+  hitPlayer: (d, x, z) => player.takeHit(d * diff().dmg, x, z),
 };
 const refreshCtx = () => {
   ctx.eye = player.eyePos; ctx.night = game.phase === 'night'; ctx.inSafe = game.inSafe;

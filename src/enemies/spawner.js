@@ -7,6 +7,7 @@ import { NightHunter } from './night-hunter.js';
 import { Howler } from './howler.js';
 import { Boss } from './boss.js';
 import { bus } from '../core/events.js';
+import { diff } from '../core/settings.js';
 
 const CLS = { biter: Biter, runner: Runner, hunter: NightHunter, howler: Howler, boss: Boss };
 
@@ -43,13 +44,17 @@ export function createSpawner(scene) {
     pools,
     all, alive: () => all.filter((e) => e.alive),
     init(ctx) {
-      for (let i = 0; i < ENEMY_COUNT.day.biter; i++) top('biter', i + 1, ctx, 25, 90);
-      for (let i = 0; i < ENEMY_COUNT.day.runner; i++) top('runner', i + 1, ctx, 30, 90);
+      this.lastCtx = ctx;
+      const n = (v) => Math.max(1, Math.round(v * diff().count));
+      for (let i = 0; i < n(ENEMY_COUNT.day.biter); i++) top('biter', i + 1, ctx, 25, 90);
+      for (let i = 0; i < n(ENEMY_COUNT.day.runner); i++) top('runner', i + 1, ctx, 30, 90);
     },
     update(dt, ctx) {
+      this.lastCtx = ctx;
       for (const e of all) if (e.active) e.update(dt, ctx);
       tick -= dt; if (tick > 0) return; tick = 1;
-      const want = ENEMY_COUNT[ctx.night ? 'night' : 'day'];
+      const w0 = ENEMY_COUNT[ctx.night ? 'night' : 'day'], k = diff().count;
+      const want = { biter: Math.max(1, Math.round(w0.biter * k)), runner: Math.max(1, Math.round(w0.runner * k)) };
       top('biter', want.biter, ctx, 25, 90); top('runner', want.runner, ctx, 28, 90);
       trim('biter', want.biter, ctx); trim('runner', want.runner, ctx);
       // ハウラーは固定スポット
