@@ -9,7 +9,8 @@ import { RADIO, pickRadio, pickAmbient } from '../../src/story/radio.js';
 import { AMBIENT } from '../../src/story/radio-ambient.js';
 import { CHOICES } from '../../src/story/choices.js';
 import { TYPES } from '../../src/story/objective-types.js';
-import { locate, TERMINALS, SPAWNS, allInteractables } from '../../src/world/story-layout.js';
+import { ENEMY_POOL } from '../../src/config/enemies.js';
+import { locate, TERMINALS, SPAWNS, allInteractables, ROUTES } from '../../src/world/story-layout.js';
 
 const flagSets = [];
 for (const faction of [null, 'sky', 'iron', 'none']) for (const kana of [null, 'save', 'data']) flagSets.push({ faction, jin: null, kana, final: null });
@@ -39,12 +40,17 @@ test('全目標のタイプが存在し、必須パラメータを持ち、対�
     if (o.type === 'choice') assert.ok(CHOICES[o.choice]);
     if (o.type === 'holdZone' || (o.type === 'reachZone' && o.zone !== 'any')) assert.ok(locate('zone:' + o.zone));
     if (o.type === 'counter') assert.ok(o.counter && o.value > 0);
+    if (['defend', 'boss', 'escort'].includes(o.type)) assert.ok(locate(o.point), `${owner}: point ${o.point}`);
+    if (o.type === 'defend') for (const w of o.waves) for (const t of ['biter', 'runner', 'hunter']) assert.ok((w[t] || 0) <= ENEMY_POOL[t], `${owner}: 波の ${t} 数がプール上限以下`);
+    if (o.spawn?.kind === 'escort') { assert.ok(ROUTES[o.spawn.route], `${owner}: route`); for (const i of Object.keys(o.spawn.ambush || {})) assert.ok(+i > 0 && +i < ROUTES[o.spawn.route].length); }
+    if (o.spawn?.kind === 'boss') assert.equal(o.spawn.at.length, 3);
   }
 });
 test('参照されている無線キーがすべて存在する', () => {
   const keys = new Set(['sys.night', 'sys.day', 'sys.chase', 'sys.chaseUp', 'sys.safe', 'sys.lowBio', 'sys.dead', 'side.new', 'side.accept', 'uv.on']);
   for (const c of Object.values(CHAPTERS)) { c.radio?.enter && keys.add(c.radio.enter); c.radio?.exit && keys.add(c.radio.exit); }
-  for (const [, o] of allObjectives()) { o.radio?.start && keys.add(o.radio.start); o.radio?.done && keys.add(o.radio.done); }
+  for (const [, o] of allObjectives()) { o.radio?.start && keys.add(o.radio.start); o.radio?.done && keys.add(o.radio.done); if (o.radio?.wave) o.waves.forEach((_, i) => keys.add(`${o.radio.wave}.${i}`)); }
+  for (const k of ['escort.ambush', 'escort.down', 'escort.retry', 'escort.done']) keys.add(k);
   for (const s of Object.values(SIDE_QUESTS)) { s.reward?.radio && keys.add(s.reward.radio); s.radio?.done && keys.add(s.radio.done); }
   for (const [id, c] of Object.entries(CHOICES)) for (const o of c.options) keys.add(`choice.${id}.${o.id}`);
   for (const k of allInteractables().filter((i) => i.kind === 'talk')) keys.add('talk.' + k.id);

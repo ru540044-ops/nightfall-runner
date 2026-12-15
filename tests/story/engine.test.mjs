@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { setup, advanceTo, stand } from './helpers.mjs';
+import { setup, advanceTo, stand, defend } from './helpers.mjs';
 
 test('新規ゲームは第1章から始まり、目標が順に進む', () => {
   const s = setup(); s.story.begin({ fresh: true });
@@ -41,7 +41,7 @@ test('選択ダイアログは選択肢が開き、選ぶまで章は進まな�
 });
 test('第5章の第3目標は kana の選択で変わる', () => {
   for (const [kana, re] of [['save', /通信塔/], ['data', /研究データ/]]) {
-    const s = setup(); s.story.begin({ fresh: true }); advanceTo(s, 5);
+    const s = setup(); s.story.begin({ fresh: true }); advanceTo(s, 5); defend(s);
     s.bus.emit('phase', { phase: 'night' }); s.bus.emit('phase', { phase: 'day' });
     s.story.choose('kana', kana);
     assert.match(s.story.snapshot().objective.text, re);

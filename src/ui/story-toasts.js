@@ -19,6 +19,7 @@ export function createStoryToasts() {
     clearTimeout(t2); t2 = setTimeout(() => { pop.hidden = true; }, ms);
   };
   bus.on('story:log', ({ cat, title, text }) => toast(`LOG // ${CAT[cat] || ''} — ${title}`, text, 7000));
+  bus.on('story:checkpoint', () => pop.hidden && toast('CHECKPOINT', '進行状況を保存しました', 1800));
   bus.on('story:sideDone', ({ title }) => toast('SIDE QUEST COMPLETE', title, 3500));
   bus.on('story:sideOffer', ({ title }) => toast('NEW SIDE QUEST', title + '（JOURNALから受注）', 3500));
 }

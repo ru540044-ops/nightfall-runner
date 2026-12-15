@@ -1,0 +1,9 @@
+/* ボス/護衛対象の体力バー（transform のみで更新） */
+.enc-bar { position: absolute; left: 50%; top: calc(var(--safe-t) + 52px); transform: translateX(-50%); width: min(46vw, 380px); pointer-events: none; z-index: 3; text-align: center; }
+.enc-bar[hidden] { display: none; }
+.enc-bar__track { height: 8px; margin-top: 2px; background: rgba(0, 0, 0, 0.6); border: 1px solid var(--c-line); overflow: hidden; }
+.enc-bar__track i { display: block; height: 100%; transform-origin: left; transform: scaleX(1); will-change: transform; }
+.enc-bar--boss .label { color: var(--c-danger); }
+.enc-bar--boss i { background: var(--c-hp); }
+.enc-bar--escort .label { color: var(--c-comms); }
+.enc-bar--escort i { background: var(--c-comms); }

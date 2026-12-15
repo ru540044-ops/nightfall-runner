@@ -8,6 +8,7 @@ export function newState() {
     flags: { faction: null, jin: null, kana: null, final: null },
     counters: { batteries: 0, gens: 0, supplies: 0, kills: 0 },
     side: { active: {}, done: {}, seen: {} }, logs: {}, used: {}, ended: null,
+    cp: null, // チェックポイント [x,y,z]（章の途中再開位置。null なら章の開始地点）
   };
 }
 // 将来の互換用。バージョンごとに変換を追加する

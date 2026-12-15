@@ -6,7 +6,11 @@ export const GENERATORS = { uv_a: [-28, 0, -2], uv_b: [-36, 20, 14], uv_c: [-18,
 export const SUPPLIES = { sup_1: [-33, 20, -34], sup_2: [18, 18, -24], sup_3: [30, 20, -36], sup_4: [-30, 20, 6], sup_5: [20, 16, 6], sup_6: [44, 20, 16] };
 export const DEVICES = { relay_tower: [38, 20, -38] };
 export const TALKS = { npc_mira: [-8, 20, 16], npc_gen: [14, 0, -2], npc_jin: [-34, 0, -14], npc_saka: [38, 20, -24] };
-export const POINTS = { bridge_mid: [-14, 20, -9], sky_gate: [-14, 20, 8], child_spot: [44, 0, -14], kana_spot: [34, 20, 10], alley_w: [-44, 0, -6], roof_ne: [46, 20, -38], roof_sw: [-46, 20, 20], depot: [22, 0, -3] };
+export const POINTS = { bridge_mid: [-14, 20, -9], sky_gate: [-14, 20, 8], child_spot: [44, 0, -14], kana_spot: [34, 20, 10], alley_w: [-44, 0, -6], roof_ne: [46, 20, -38], roof_sw: [-46, 20, 20], depot: [22, 0, -3],
+  esc_a: [-34, 0, -9], defend_pt: [-18, 20, -26], core_boss: [34, 20, -24] };
+// 護衛ルート（地上の通り。直線で結ぶ。途中に UV ゾーン(10,0,-9)がある）
+export const ROUTES = { alley_escort: [[-34, 0, -9], [-12, 0, -9], [10, 0, -9], [22, 0, -3]] };
+export const BOSS_SPAWN = [28, 20, -36];
 export const LABELS = { uv: 'UV発電機を復旧する', supply: '補給箱を開ける', device: '中継器を操作する', talk: '話す', terminal: '端末を調べる' };
 export const NPC_COLORS = { npc_mira: 0x6ec6ff, npc_gen: 0xff9a3c, npc_jin: 0x7aff9a, npc_saka: 0xf0f0f0 };
 

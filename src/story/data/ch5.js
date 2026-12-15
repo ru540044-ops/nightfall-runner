@@ -5,6 +5,9 @@ export default {
   spawn: [-14, 20, 8], mods: { nightHunters: 1 },
   radio: { enter: 'ch5.enter', exit: 'ch5.exit' },
   objectives: () => [
+    { id: 'defend', type: 'defend', point: 'defend_pt', r: 30, needNight: true, delay: 5, gap: 6, text: 'UV発電機を防衛する',
+      waves: [{ biter: 4, runner: 1 }, { biter: 3, runner: 3 }, { runner: 3, hunter: 1 }],
+      radio: { start: 'ch5.defend.start', wave: 'ch5.def.wave', done: 'ch5.defend.done' } },
     { id: 'night', type: 'surviveNight', text: '長い夜を耐え抜く（ハンターが常駐）', radio: { start: 'ch5.night.start', done: 'ch5.night.done' } },
     { id: 'kanaChoice', type: 'choice', choice: 'kana', text: 'カナか、データか', radio: { start: 'ch5.kanaChoice.start' } },
     { id: 'after', byFlag: { flag: 'kana', values: {

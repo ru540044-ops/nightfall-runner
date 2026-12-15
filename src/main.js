@@ -35,6 +35,9 @@ import { createStoryHud } from './ui/quest-tracker.js';
 import { createStoryToasts } from './ui/story-toasts.js';
 import { createJournal } from './ui/journal.js';
 import { createChoiceDialog } from './ui/choice-dialog.js';
+import { createEncounterHud } from './ui/encounter-hud.js';
+import { createEscort } from './systems/escort.js';
+import { bindEncounters } from './enemies/encounters.js';
 
 // 起動と配線のみ。ロジックは各モジュールに置く
 const touch = matchMedia('(pointer: coarse)').matches || 'ontouchstart' in window;
@@ -56,7 +59,9 @@ const dayNight = createDayNight(), bio = createBiomarker(), chase = createChase(
 const hud = createHud(), comms = createComms(), debug = createDebugPanel();
 const interactables = storyOn ? createInteractables(scene, { isUsed: (id) => !!story?.engine.isUsed(id), logFound: (l) => !!story?.engine.state.logs[l] }) : null;
 const interact = interactables ? createInteract(interactables) : null;
-story = storyOn ? createStoryBridge({ player, zones, pickups, interactables }) : null;
+const escort = storyOn ? createEscort({ scene, collision: world.collision, player, spawner }) : null;
+if (storyOn) { bindEncounters(spawner); createEncounterHud(); }
+story = storyOn ? createStoryBridge({ player, zones, pickups, interactables, escort }) : null;
 const radio = createRadio((t, who) => comms.show(t, who), () => ({ chapter: story?.engine.state.chapter, faction: story?.engine.state.flags.faction }));
 bindSfx(); createScreens(touch, { canContinue: !!story && story.canContinue() });
 const storyHud = story ? createStoryHud({ engine: story.engine, camera: gfx.camera, locate }) : null;
@@ -90,7 +95,7 @@ function update(dt) {
     bio.update(dt); chase.update(dt);
     refreshCtx(); spawner.update(dt, ctx);
     pickups.update(game.time, p);
-    interact?.update(p); story?.update(dt);
+    interact?.update(p); escort?.update(dt); story?.update(dt);
   }
   atmosphere.update(game.nightFactor); world.setWindowGlow(game.nightFactor);
   zones.update(p.x, p.y, p.z, game.nightFactor); setAmbience(game.nightFactor);
@@ -99,4 +104,4 @@ function update(dt) {
 }
 startLoop(gfx.renderer, update);
 // 検証用フック（?debug 付き or dev のみ）
-if (import.meta.env.DEV || location.search.includes('debug')) window.__nr = { input, game, p, spawner, world, bus, gfx, player, story, interactables, radio };
+if (import.meta.env.DEV || location.search.includes('debug')) window.__nr = { input, game, p, spawner, world, bus, gfx, player, story, interactables, radio, escort };

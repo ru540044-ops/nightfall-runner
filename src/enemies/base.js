@@ -13,25 +13,25 @@ export class Enemy {
     this.type = type; this.cfg = ENEMIES[type]; this.radius = 0.35; this.h = 1.8 * this.cfg.scale;
     geoCache[type] ||= buildHumanoid(type);
     this.mesh = new Mesh(geoCache[type], bodyMaterial); this.mesh.rotation.order = 'YXZ';
-    if (type === 'hunter' || type === 'howler') this.mesh.add(new Mesh(eyeGeometry, eyeMaterial));
+    if (type === 'hunter' || type === 'howler' || type === 'boss') this.mesh.add(new Mesh(eyeGeometry, eyeMaterial));
     this.mesh.visible = false; scene.add(this.mesh);
     this.active = false; this.state = 'dead'; this.x = this.y = this.z = 0;
-    this.canClimb = false; this.ignoreLedge = false;
+    this.canClimb = false; this.ignoreLedge = false; this.heavy = false; this.hunt = false;
   }
   spawn(x, y, z) {
     this.x = x; this.y = y; this.z = z; this.vy = 0; this.kx = this.kz = 0; this.yaw = Math.random() * 6.28;
     this.hp = this.cfg.hp; this.state = 'idle'; this.active = true; this.mesh.visible = true; this.deadT = 0;
     this.stagger = 0; this.cd = 0.5; this.senseT = Math.random() * 0.3; this.sees = false; this.lostT = 0;
     this.home = [x, z]; this.wanderT = 0; this.wdx = this.wdz = 0; this.target = null; this.climbing = null;
-    this.phase = Math.random() * 6; this.mesh.rotation.set(0, 0, 0); this.attackT = 0;
+    this.phase = Math.random() * 6; this.mesh.rotation.set(0, 0, 0); this.attackT = 0; this.hunt = false;
   }
   deactivate() { this.active = false; this.state = 'dead'; this.mesh.visible = false; }
   get alive() { return this.active && this.state !== 'dead' && this.state !== 'dying'; }
 
   hurt(dmg, dx, dz, knock, stagger) {
     if (!this.alive) return;
-    this.hp -= dmg; this.kx = dx * knock * (this.type === 'hunter' ? 0.5 : 1); this.kz = dz * knock * (this.type === 'hunter' ? 0.5 : 1);
-    this.stagger = Math.max(this.stagger, this.type === 'hunter' ? stagger * 0.4 : stagger);
+    this.hp -= dmg; const kn = this.heavy ? (this.type === 'boss' ? 0.15 : 0.5) : 1; this.kx = dx * knock * kn; this.kz = dz * knock * kn;
+    this.stagger = Math.max(this.stagger, this.heavy ? stagger * (this.type === 'boss' ? 0.15 : 0.4) : stagger);
     if (this.state === 'idle') { this.state = 'chase'; }
     if (this.hp <= 0) { this.state = 'dying'; this.deadT = 0; bus.emit('enemy:killed', { type: this.type }); }
   }
@@ -88,7 +88,7 @@ export class Enemy {
     this.sense(dt, ctx, c.sight, c.fov);
     this.lostT = this.sees ? 0 : this.lostT + dt;
     const far = Math.hypot(p.x - this.x, p.z - this.z) > c.lose;
-    if (this.type !== 'hunter' && (far || this.lostT > 6)) { this.state = 'idle'; return; }
+    if (!this.heavy && !this.hunt && (far || this.lostT > 6)) { this.state = 'idle'; return; }
     if (this.type === 'hunter' && !ctx.chaseActive) { this.state = 'leaving'; return; }
     if (Math.hypot(p.x - this.x, p.z - this.z) > c.reach * 0.8) this.walkTo(dt, p.x, p.z, c.chase, ctx);
     this.attack(dt, ctx);

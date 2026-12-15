@@ -11,7 +11,7 @@ import { locate } from '../world/story-layout.js';
 import { heal } from '../player/health.js';
 
 // ストーリーエンジンとゲーム世界の橋渡し（支援の反映・報酬・スポーン・復元・エンディング）
-export function createStoryBridge({ player, zones, pickups, interactables }) {
+export function createStoryBridge({ player, zones, pickups, interactables, escort }) {
   const store = createSaveStore();
   const engine = createStoryEngine({ bus, chapters: CHAPTERS, sides: SIDE_QUESTS, logs: LOGS, locate, store, radioHas: (k) => !!RADIO[k] });
   const p = player.p;
@@ -29,17 +29,26 @@ export function createStoryBridge({ player, zones, pickups, interactables }) {
   bus.on('story:uv', () => interactables?.refresh());
 
   function teleport([x, y, z]) { p.x = x; p.y = y; p.z = z; p.vx = p.vy = p.vz = 0; p.peakY = y; p.mantle = null; }
+  // チェックポイント: 目標が切り替わった時・UVゾーンに入った時（接地中のみ）。章の途中でも CONTINUE で戻れる
+  let ready = false, lastCp = -99;
+  function checkpoint() {
+    if (!ready || game.status !== 'playing' || !p.grounded || p.mantle || game.time - lastCp < 15) return;
+    lastCp = game.time; engine.setCheckpoint([p.x, p.y, p.z]);
+  }
+  bus.on('story:objective', () => setTimeout(checkpoint, 400));
+  bus.on('safe:enter', checkpoint);
   bus.on('start', ({ fresh } = {}) => {
+    ready = false;
     const r = engine.begin({ fresh: !!fresh });
     const st = engine.state;
     game.batteries = st.counters.batteries;
     pickups.restore(Object.keys(st.used).filter((k) => k.startsWith('bat')).map((k) => +k.slice(3)));
     if (r.restored) teleport(r.spawn);
-    interactables?.refresh();
+    interactables?.refresh(); ready = true; lastCp = game.time;
   });
   return {
     engine, store,
     canContinue: () => { const s = store.load(); return !!s && !s.ended; },
-    update(dt) { engine.update(dt, { pos: [p.x, p.y, p.z], zone: zones.zoneAt(p.x, p.z, p.y) }); },
+    update(dt) { engine.update(dt, { pos: [p.x, p.y, p.z], zone: zones.zoneAt(p.x, p.z, p.y), night: game.phase === 'night', escort: escort?.ctx || null }); },
   };
 }

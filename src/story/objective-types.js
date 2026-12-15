@@ -58,6 +58,37 @@ export const TYPES = {
     done: (o, tr, st) => tr.p >= 1 || !!st.logs[o.log],
     target: (o) => `log:${o.log}`,
   },
+  // 防衛戦: point の周り(r 以内)で waves を順に迎撃。各波は counts 分の撃破で終了。needNight なら夜になるまで始まらない
+  defend: {
+    onActivate: (o, tr) => { tr.w = 0; tr.k = 0; tr.spawned = false; tr.t = o.delay ?? 4; },
+    onEvent: (o, tr, name) => { if (name === 'enemy:killed' && tr.spawned) tr.k++; },
+    onTick: (o, tr, dt, ctx, st, locate, emit) => {
+      if (tr.w >= o.waves.length) return;
+      if (o.needNight && !ctx.night) { if (tr.spawned) { tr.spawned = false; tr.t = 3; } return; } // 朝になったら波をやり直す
+      if (!near(ctx.pos, locate(o.point), o.r || 30)) return;
+      if (!tr.spawned) {
+        tr.t -= dt; if (tr.t > 0) return;
+        const w = o.waves[tr.w]; tr.spawned = true; tr.k = 0;
+        emit('story:spawn', { kind: 'wave', center: locate(o.point), ...w }); if (o.radio?.wave) emit('story:radio', { key: `${o.radio.wave}.${tr.w}` });
+      } else if (tr.k >= (o.waves[tr.w].biter || 0) + (o.waves[tr.w].runner || 0) + (o.waves[tr.w].hunter || 0)) { tr.w++; tr.p = tr.w; tr.spawned = false; tr.t = o.gap ?? 5; }
+    },
+    done: (o, tr) => tr.w >= o.waves.length,
+    label: (o, tr) => `WAVE ${Math.min(tr.w + 1, o.waves.length)}/${o.waves.length}`,
+    target: (o) => o.point,
+  },
+  // ボス撃破（出現は目標の spawn: { kind:'boss', at:[x,y,z] } を engine が bus に流す）
+  boss: {
+    onEvent: (o, tr, name, d) => { if (name === 'enemy:killed' && d.type === 'boss') tr.p = 1; },
+    done: (o, tr) => tr.p >= 1,
+    target: (o) => o.point || null,
+  },
+  // 護衛: spawn: { kind:'escort', route } の NPC を終点まで届ける。到着は escort システムが ctx.escort.arrived で伝える
+  escort: {
+    onTick: (o, tr, dt, ctx) => { tr.label = ctx.escort?.label || ''; if (ctx.escort?.arrived) tr.p = 1; },
+    done: (o, tr) => tr.p >= 1,
+    label: (o, tr) => tr.label || '',
+    target: (o) => o.point || null,
+  },
   // 任意の bus イベントを 1 回待つ
   event: {
     onEvent: (o, tr, name) => { if (name === o.event) tr.p = 1; },

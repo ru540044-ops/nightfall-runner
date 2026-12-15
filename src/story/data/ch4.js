@@ -12,6 +12,9 @@ export default {
   objectives: (f) => [
     { id: 'memo', type: 'findLog', log: 'res_saka_1', text: 'サカキ博士の研究メモ（端末）を探す', radio: { start: 'ch4.memo.start', done: 'ch4.memo.done' } },
     HELP[f.faction] || HELP.none,
+    { id: 'escort', type: 'escort', point: 'esc_a', text: '路地でミラと合流し、倉庫まで護衛する',
+      spawn: { kind: 'escort', route: 'alley_escort', ambush: { 1: { biter: 3 }, 2: { runner: 2, biter: 2 } } },
+      radio: { start: 'ch4.escort.start', done: 'ch4.escort.done' } },
     { id: 'jin', type: 'interact', target: 'npc_jin', text: '路地でジンと対峙する', radio: { start: 'ch4.jin.start' } },
     { id: 'jinChoice', type: 'choice', choice: 'jin', text: 'ジンの処遇を決める', radio: { start: 'ch4.jinChoice.start' } },
   ],

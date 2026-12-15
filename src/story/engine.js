@@ -11,6 +11,7 @@ export function createStoryEngine({ bus, chapters, sides, logs, locate = () => n
   // byFlag 目標: 実行時のフラグ値で中身を差し替える（章内の選択結果で目標が変わる場合に使う）
   const at = (list, i) => { const o = list[i]; if (!o || !o.byFlag) return o; const v = o.byFlag.values[st.flags[o.byFlag.flag]]; return v ? { ...o, ...v } : null; };
   const radio = (key) => key && bus.emit('story:radio', { key });
+  const emit = (n, d) => bus.emit(n, d);
   const changed = () => { store?.save(st); bus.emit('story:changed'); };
   const perks = () => bus.emit('story:perks', computePerks(st, sides));
   const trackers = () => [['main', st.main, mainList], ...Object.keys(st.side.active).map((id) => [id, st.side.active[id], sideList(id)])];
@@ -18,6 +19,7 @@ export function createStoryEngine({ bus, chapters, sides, logs, locate = () => n
   function activate(o, tr, quiet) {
     TYPES[o.type].onActivate?.(o, tr, st);
     if (!quiet) radio(o.radio?.start);
+    if (o.spawn) bus.emit('story:spawn', { ...o.spawn, at: o.spawn.at || null, objective: o.id });
     if (o.type === 'choice') bus.emit('story:choice', { id: o.choice });
     bus.emit('story:objective', { id: o.id, text: o.text });
   }
@@ -26,6 +28,7 @@ export function createStoryEngine({ bus, chapters, sides, logs, locate = () => n
     while (tr.idx < list.length && at(list, tr.idx) && TYPES[at(list, tr.idx).type].done(at(list, tr.idx), tr, st) && guard++ < 30) {
       const o = at(list, tr.idx);
       radio(o.radio?.done);
+      if (o.spawn) bus.emit('story:spawn', { kind: 'clear', objective: o.id });
       tr.idx++; tr.p = 0; delete tr.armed; delete tr.got;
       if (tr.idx < list.length) activate(at(list, tr.idx), tr);
     }
@@ -35,7 +38,7 @@ export function createStoryEngine({ bus, chapters, sides, logs, locate = () => n
 
   function enterChapter(n, restore = false) {
     const def = chapters[n];
-    st.chapter = n; if (!restore) st.main = { idx: 0, p: 0 };
+    st.chapter = n; if (!restore) { st.main = { idx: 0, p: 0 }; st.cp = null; }
     mainList = def.objectives(st.flags);
     bus.emit('story:chapter', { n, title: def.title, summary: def.summary, spawn: def.spawn, mods: def.mods || {}, restore });
     if (!restore) radio(def.radio?.enter);
@@ -101,14 +104,14 @@ export function createStoryEngine({ bus, chapters, sides, logs, locate = () => n
       st.phase = 'day'; // 起動時は常に昼（保存されない一時値）
       perks();
       enterChapter(st.chapter, restored);
-      return { restored, spawn: chapters[st.chapter].spawn };
+      return { restored, spawn: (restored && st.cp) || chapters[st.chapter].spawn };
     },
     update(dt, ctx) {
       if (st.ended) return;
       for (const [id, tr, list] of trackers()) {
         const o = at(list, tr.idx); if (!o) continue;
         const t = TYPES[o.type]; if (!t.onTick) continue;
-        const before = tr.p; t.onTick(o, tr, dt, ctx, st, locate);
+        const before = tr.p; t.onTick(o, tr, dt, ctx, st, locate, emit);
         if (t.done(o, tr, st) || (o.type !== 'holdZone' && tr.p !== before)) { settleAll(); break; }
       }
     },
@@ -128,6 +131,8 @@ export function createStoryEngine({ bus, chapters, sides, logs, locate = () => n
       activate(at(sideList(id), 0), st.side.active[id], true); radio(radioHas(`side.${id}.accept`) ? `side.${id}.accept` : 'side.accept');
       settleAll(); return true;
     },
+    // チェックポイント保存（章の途中再開位置）。ゲーム側が安全な場所で呼ぶ
+    setCheckpoint(pos) { if (st.ended || !Array.isArray(pos)) return; st.cp = pos.map((v) => Math.round(v * 100) / 100); changed(); bus.emit('story:checkpoint', {}); },
     isUsed: (id) => !!st.used[id],
     perks: () => computePerks(st, sides),
     targets() {

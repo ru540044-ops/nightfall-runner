@@ -5,9 +5,10 @@ import { Biter } from './biter.js';
 import { Runner } from './runner.js';
 import { NightHunter } from './night-hunter.js';
 import { Howler } from './howler.js';
+import { Boss } from './boss.js';
 import { bus } from '../core/events.js';
 
-const CLS = { biter: Biter, runner: Runner, hunter: NightHunter, howler: Howler };
+const CLS = { biter: Biter, runner: Runner, hunter: NightHunter, howler: Howler, boss: Boss };
 
 // 敵プールの生成・出現/消滅管理。同時出現数は config で制限
 export function createSpawner(scene) {
@@ -16,7 +17,7 @@ export function createSpawner(scene) {
   const all = Object.values(pools).flat();
   let tick = 0, howlerSlot = 0;
 
-  const activeOf = (t) => pools[t].filter((e) => e.alive);
+  const activeOf = (t) => pools[t].filter((e) => e.alive && !e.hunt); // 増援(hunt)は通常の出現数に数えず、間引きもしない
   function pickPoint(ctx, min, max) {
     const p = ctx.player, c = [];
     for (const [x, y, z] of SPAWN_POINTS) {
@@ -39,6 +40,7 @@ export function createSpawner(scene) {
   bus.on('noise', (n) => { for (const e of all) if (e.active) e.hear(n); });
 
   return {
+    pools,
     all, alive: () => all.filter((e) => e.alive),
     init(ctx) {
       for (let i = 0; i < ENEMY_COUNT.day.biter; i++) top('biter', i + 1, ctx, 25, 90);
