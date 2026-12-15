@@ -69,6 +69,6 @@ export function updateMovement(p, dt, col, stamina) {
   // 足音ノイズ（ダッシュ時）
   p.noiseT -= dt;
   if (p.dashing && p.noiseT <= 0) { p.noiseT = 0.4; bus.emit('noise', { x: p.x, y: p.y, z: p.z, r: 16 }); }
-  if (p.grounded && speed > 1 && p.slide <= 0) { p.stepT -= dt * speed; if (p.stepT <= 0) { p.stepT = 2.2; bus.emit('step', { dash: p.dashing }); } }
+  if (p.grounded && speed > 1 && p.slide <= 0) { p.stepT -= dt * speed; if (p.stepT <= 0) { p.stepT = 2.2; bus.emit('step', { dash: p.dashing, y: p.y, crouch: p.crouch }); } }
   if (p.y < -5) damage(999, 'fall');
 }

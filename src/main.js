@@ -26,7 +26,7 @@ import { initLook } from './input/look-drag.js';
 import { initButtons } from './input/touch-buttons.js';
 import { initKeyboardMouse } from './input/keyboard-mouse.js';
 import { bindSfx } from './audio/sfx.js';
-import { setAmbience } from './audio/synth.js';
+import { createAmbience } from './audio/ambient.js';
 import { createHud } from './ui/hud.js';
 import { createComms } from './ui/comms.js';
 import { createDebugPanel } from './ui/debug-panel.js';
@@ -64,6 +64,7 @@ const escort = storyOn ? createEscort({ scene, collision: world.collision, playe
 if (storyOn) { bindEncounters(spawner); createEncounterHud(); }
 story = storyOn ? createStoryBridge({ player, zones, pickups, interactables, escort }) : null;
 const radio = createRadio((t, who) => comms.show(t, who), () => ({ chapter: story?.engine.state.chapter, faction: story?.engine.state.flags.faction }));
+const ambience = createAmbience();
 bindSfx(); createScreens(touch, { canContinue: !!story && story.canContinue() });
 const storyHud = story ? createStoryHud({ engine: story.engine, camera: gfx.camera, locate }) : null;
 if (story) { createStoryToasts(); createJournal(story.engine); createChoiceDialog(story.engine); }
@@ -99,7 +100,7 @@ function update(dt) {
     interact?.update(p); escort?.update(dt); story?.update(dt);
   }
   atmosphere.update(game.nightFactor); world.setWindowGlow(game.nightFactor);
-  zones.update(p.x, p.y, p.z, game.nightFactor); setAmbience(game.nightFactor);
+  zones.update(p.x, p.y, p.z, game.nightFactor); ambience.update(dt);
   hud.update(dt); storyHud?.update(dt, innerWidth, innerHeight); debug.update(dt, { pr: gfx.pixelRatio }); gfx.adapt(dt);
   gfx.renderer.render(scene, gfx.camera);
 }
