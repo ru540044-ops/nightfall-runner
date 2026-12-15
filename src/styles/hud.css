@@ -1,30 +1,38 @@
-/* HUD: HP / スタミナ / バイオマーカー。transform と opacity のみアニメ（軽量） */
-.hud-vitals {
-  position: absolute; left: calc(var(--safe-l) + var(--sp-3)); top: calc(var(--safe-t) + var(--sp-3));
-  width: min(30vw, 240px); display: grid; gap: var(--sp-2); pointer-events: none;
-}
-.bar { position: relative; height: 10px; background: rgba(255,255,255,0.08);
+/* HUD: 左上=感染タイマー+無線 / 右上=HP・スタミナ・昼夜・バッテリー。transform/opacity のみアニメ */
+.hud-left { position: absolute; left: calc(var(--safe-l) + var(--sp-3)); top: calc(var(--safe-t) + var(--sp-3));
+  width: min(46vw, 340px); display: grid; grid-template-columns: 58px 1fr; column-gap: var(--sp-3); row-gap: var(--sp-2); align-items: center; }
+.bio-label { grid-column: 2; grid-row: 1; align-self: center; }
+.comms { grid-column: 1 / -1; }
+.hud-right { position: absolute; right: calc(var(--safe-r) + var(--sp-3)); top: calc(var(--safe-t) + var(--sp-3));
+  width: min(30vw, 240px); display: grid; gap: var(--sp-2); justify-items: end; text-align: right; }
+.hud-right .bar { width: 100%; }
+.bar { position: relative; height: 10px; background: rgba(255,255,255,0.1);
   clip-path: polygon(0 0, 100% 0, calc(100% - 8px) 100%, 0 100%); overflow: hidden; }
 .bar > i { position: absolute; inset: 0; transform-origin: left center; transform: scaleX(var(--v, 1));
-  transition: transform var(--t-mid) var(--ease); background: var(--fill, var(--c-hp)); will-change: transform; }
+  background: var(--fill, var(--c-hp)); will-change: transform; }
 .bar--hp { --fill: var(--c-hp); height: 12px; }
 .bar--stamina { --fill: var(--c-stamina); height: 6px; }
+.bar--stamina.is-empty { --fill: #7a6a2a; }
 .bar--hp.is-low > i { animation: hp-pulse 0.8s ease-in-out infinite; }
 @keyframes hp-pulse { 50% { opacity: 0.45; } }
 
-/* バイオマーカー: 円形ゲージ（conic-gradient は値更新時のみ再描画） */
-.biomarker {
-  position: absolute; right: calc(var(--safe-r) + var(--sp-3)); top: calc(var(--safe-t) + var(--sp-3));
-  width: 64px; height: 64px; border-radius: 50%; pointer-events: none;
-  background: conic-gradient(var(--bio, var(--c-bio)) calc(var(--v, 1) * 360deg), rgba(255,255,255,0.08) 0);
-  display: grid; place-items: center;
-}
+.biomarker { position: relative; width: 58px; height: 58px; border-radius: 50%;
+  background: conic-gradient(var(--bio, var(--c-bio)) calc(var(--v, 1) * 360deg), rgba(255,255,255,0.1) 0);
+  display: grid; place-items: center; }
 .biomarker::before { content: ""; position: absolute; inset: 5px; border-radius: 50%; background: var(--c-panel-solid); }
-.biomarker > span { position: relative; font-family: var(--font-display); font-size: 13px; letter-spacing: 0.08em; }
+.biomarker > span { position: relative; font-family: var(--font-display); font-size: 17px; letter-spacing: 0.04em; }
 .biomarker.is-warn { --bio: var(--c-bio-warn); }
-.biomarker.is-danger { --bio: var(--c-danger); }
+.biomarker.is-danger { --bio: var(--c-danger); animation: hp-pulse 0.6s ease-in-out infinite; }
+.biomarker.is-safe { --bio: var(--c-uv); }
 
-/* ダメージビネット（opacity のみ変更） */
-.vignette { position: absolute; inset: 0; pointer-events: none; opacity: 0; transition: opacity var(--t-mid);
-  background: radial-gradient(ellipse at center, transparent 55%, rgba(216,50,42,0.55) 100%); }
-.vignette.is-hit { opacity: 1; transition-duration: 40ms; }
+.chase { position: absolute; left: 50%; top: calc(var(--safe-t) + var(--sp-3)); transform: translateX(-50%);
+  font-family: var(--font-display); letter-spacing: 0.3em; color: var(--c-danger); font-size: 16px;
+  border: 1px solid var(--c-danger); padding: 4px 14px; background: rgba(60,0,0,0.5); animation: hp-pulse 0.5s steps(2) infinite; }
+.chase[hidden] { display: none; }
+.crosshair { position: absolute; left: 50%; top: 50%; width: 6px; height: 6px; margin: -3px; border-radius: 50%; background: rgba(255,255,255,0.55); }
+
+.vignette { position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  background: radial-gradient(ellipse at center, transparent 45%, rgba(190,20,20,0.75) 100%); }
+.dmg-flash { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: rgba(255,20,20,0.35); }
+
+.hud-left .label, .hud-right .label { color: #c9d6cd; text-shadow: 0 1px 3px #000, 0 0 6px rgba(0,0,0,0.8); }

@@ -1,16 +1,10 @@
-/* 無線通信ウィンドウ */
-.comms {
-  position: absolute; left: 50%; top: calc(var(--safe-t) + var(--sp-3)); transform: translateX(-50%);
-  width: min(34vw, 380px); display: flex; gap: var(--sp-3); align-items: center;
-  padding: var(--sp-2) var(--sp-3); background: var(--c-panel);
-  border-left: 3px solid var(--c-comms); border-top: 1px solid var(--c-line);
-  backdrop-filter: none; /* 重いので使わない */
-  opacity: 0; transform: translate(-50%, -8px); transition: opacity var(--t-mid), transform var(--t-mid) var(--ease);
-  pointer-events: none;
-}
-.comms.is-open { opacity: 1; transform: translate(-50%, 0); }
-.comms__portrait { width: 40px; height: 40px; flex: none; background: #1b2624; border: 1px solid var(--c-line); }
-.comms__name { font-family: var(--font-display); font-size: 12px; letter-spacing: 0.14em; color: var(--c-comms); }
-.comms__text { font-size: 13px; line-height: 1.4; }
+/* 無線通信ウィンドウ（左上・感染タイマーの下） */
+.comms { display: flex; gap: var(--sp-3); align-items: center; padding: var(--sp-2) var(--sp-3);
+  background: var(--c-panel); border-left: 3px solid var(--c-comms); border-top: 1px solid var(--c-line);
+  opacity: 0; transform: translateX(-8px); transition: opacity var(--t-mid), transform var(--t-mid) var(--ease); }
+.comms.is-open { opacity: 1; transform: none; }
+.comms__portrait { width: 36px; height: 36px; flex: none; background: #1b2624; border: 1px solid var(--c-line); }
+.comms__name { font-family: var(--font-display); font-size: 11px; letter-spacing: 0.14em; color: var(--c-comms); }
+.comms__text { font-size: 12px; line-height: 1.35; min-height: 2.7em; }
 .comms__signal { margin-left: auto; width: 6px; height: 6px; border-radius: 50%; background: var(--c-comms); animation: blink 1s steps(2) infinite; }
 @keyframes blink { 50% { opacity: 0.2; } }

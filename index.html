@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="theme-color" content="#07090a">
+  <title>NIGHTFALL RUNNER</title>
+</head>
+<body>
+<div id="app">
+  <canvas id="game"></canvas>
+  <div class="vignette" id="vignette"></div>
+  <div class="dmg-flash" id="dmg"></div>
+  <div class="look-zone" id="look"></div>
+
+  <div class="ui-layer" id="hud" hidden>
+    <div class="hud-left">
+      <div class="biomarker" id="bio"><span id="bio-t">60</span></div>
+      <div class="bio-label label">INFECTION</div>
+      <div class="comms" id="comms">
+        <div class="comms__portrait"></div>
+        <div><div class="comms__name">RADIO // RAIS</div><div class="comms__text" id="comms-t"></div></div>
+        <span class="comms__signal"></span>
+      </div>
+    </div>
+    <div class="hud-right">
+      <div class="label" id="phase">DAY 1:30</div>
+      <div class="bar bar--hp" id="hp"><i></i></div>
+      <div class="bar bar--stamina" id="st"><i></i></div>
+      <div class="label" id="bat">BATTERY 0/12</div>
+    </div>
+    <div class="chase" id="chase" hidden>PURSUIT</div>
+    <div class="crosshair"></div>
+    <div class="debug" id="debug">
+      <button class="btn-dbg" id="dbg-phase">DAY / NIGHT</button>
+      <span class="label" id="fps">--</span>
+    </div>
+    <div class="stick" id="stick"><div class="stick__knob"></div></div>
+    <div class="actions" id="actions">
+      <button class="btn-act btn-act--jump" data-btn="jump">JUMP</button>
+      <button class="btn-act btn-act--attack" data-btn="attack">PIPE</button>
+      <button class="btn-act btn-act--kick" data-btn="kick">KICK</button>
+      <button class="btn-act btn-act--sprint" data-btn="dash">DASH</button>
+      <button class="btn-act btn-act--light" data-btn="light">LIGHT</button>
+      <button class="btn-act btn-act--slide" data-btn="slide">SLIDE</button>
+    </div>
+  </div>
+
+  <section class="screen" id="scr-title">
+    <h1 class="title">Nightfall <em>Runner</em></h1>
+    <p class="subtitle">Survive the night</p>
+    <div class="menu"><button class="btn-main btn-main--primary" id="btn-start">Start</button></div>
+    <p class="hint" id="hint"></p>
+  </section>
+  <section class="screen" id="scr-dead" hidden>
+    <h1 class="title"><em>You Died</em></h1><p class="subtitle" id="dead-why"></p>
+    <div class="menu"><button class="btn-main btn-main--primary" id="btn-retry">Retry</button></div>
+  </section>
+  <section class="screen" id="scr-win" hidden>
+    <h1 class="title">Mission <em>Complete</em></h1><p class="subtitle">All batteries recovered</p>
+    <div class="menu"><button class="btn-main btn-main--primary" id="btn-again">Play again</button></div>
+  </section>
+</div>
+<script type="module" src="/src/main.js"></script>
+</body>
+</html>

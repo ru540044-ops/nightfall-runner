@@ -58,8 +58,11 @@
 - UI を作る・変える前に `ui-ux-pro-max` スキルを使い、`.claude/skills/ui-ux-pro-max/references/pro-rules.md` の項目を満たす（アクセシビリティ、44px タップ、コントラスト 4.5:1、reduced-motion 等）。
 - スタイル基盤は `src/styles/`（`tokens.css` が色・余白・フォントの唯一の定義元。生の色値をコンポーネントに書かない）。HUD=`hud.css`、無線=`comms.css`、仮想操作=`controls.css`、タイトル/メニュー=`screens.css`。
 - 方向性: 暗い背景＋警告色（赤=HP, 黄=スタミナ, 緑/橙/赤=バイオマーカー, 青=無線）、斜め切り欠き・大文字の condensed フォントで Dying Light 系の緊迫感。アニメは `transform`/`opacity` のみ。`backdrop-filter`/重い `filter` は不使用。
-- 見た目確認: `preview/ui-preview.html`（Playwright の iPhone 横向きエミュレーションでスクリーンショット）。
+- 見た目確認: `npm run build && npx vite preview` を起動し `/?debug` を開く（`window.__nr` で状態を操作可能）。Playwright の iPhone 横向きエミュレーション（viewport 844x390, hasTouch, `--use-angle=swiftshader`）でスクリーンショットと挙動を検証する。
 - Python の検索ツール（`.claude/skills/ui-ux-pro-max/scripts/search.py`）は使える場合のみ利用。動かなければスキップして上記規約で進める。
+
+## コード構成（src/）
+`main.js`=配線のみ / `config/`=数値の定義元 / `core/`=renderer・loop・events・state / `input/`=タッチ・キーボード / `world/`=ビル・衝突(AABB)・UVゾーン・大気 / `player/`=移動・マントル・スタミナ・近接 / `enemies/`=敵4種+スポナー / `systems/`=昼夜・バイオマーカー・チェイス・無線台本 / `audio/`=Web Audio 生成音 / `ui/`=HUD・無線・画面。モジュール間は `core/events.js` の bus で通信する。物理は自作 AABB（cannon-es は未使用）。デプロイは Vercel（`vercel.json`、Vite ビルド → dist）。
 
 ## 作業規約
 - 開発ブランチ: `claude/superpowers-dev-workflow-gl03a0`。ユーザーの明示依頼なしに PR は作らない。
