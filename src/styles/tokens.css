@@ -1,0 +1,34 @@
+/* デザイントークン（Dying Light 系: 暗い背景 + 警告色アクセント）。生の色値はここだけで定義する */
+:root {
+  --c-bg: #07090a;
+  --c-panel: rgba(10, 14, 14, 0.72);
+  --c-panel-solid: #0d1211;
+  --c-line: rgba(220, 235, 225, 0.18);
+  --c-text: #e8efe9;
+  --c-text-dim: #8a9a90;
+  --c-hp: #d8322a;
+  --c-hp-low: #ff3b30;
+  --c-stamina: #e9c23a;
+  --c-bio: #5fd18a;          /* バイオマーカー（良好） */
+  --c-bio-warn: #e98a2f;     /* 感染警戒 */
+  --c-uv: #7a5cff;
+  --c-comms: #4fc3f7;
+  --c-danger: #ff3b30;
+
+  --font-display: "Oswald", "Bebas Neue", "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --font-ui: system-ui, -apple-system, "Hiragino Sans", "Noto Sans JP", sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+
+  --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px; --sp-5: 24px;
+  --radius: 4px;
+  --tap-min: 44px;           /* 最小タップ領域 */
+
+  /* セーフエリア（iPhone ノッチ / ホームバー） */
+  --safe-t: env(safe-area-inset-top, 0px);
+  --safe-r: env(safe-area-inset-right, 0px);
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --safe-l: env(safe-area-inset-left, 0px);
+
+  --t-fast: 120ms; --t-mid: 220ms;
+  --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+}

@@ -40,6 +40,28 @@
 - iOS の音声は初回ユーザー操作後に AudioContext を resume する。ライブラリ追加は最小限・軽量なものに限る。
 - 実機相当の確認には Playwright の iPhone/iPad エミュレーションを使い、タッチ操作・FPS を確認する。
 
+## 記憶・コンテキスト維持（claude-mem 相当 / ファイルベース）
+外部デーモン（claude-mem の worker 等）は Web 版で動かないため使わず、リポジトリ内の文書で代替する。
+- `docs/PROGRESS.md`: 現在の状況・完了タスク・未解決課題・決定事項。
+- `docs/GAME_DESIGN.md`: ゲーム仕様・数値バランスの正本。
+- セッション開始時（フックで先頭を自動注入）に両方を読み、仕様を前提にして作業する。
+- **作業完了ごと（コミット前）に必ず更新する**: 完了タスク追記、「次にやること」更新、未解決課題の追加/解消、仕様・数値を変えたら GAME_DESIGN.md も同時に更新（理由を PROGRESS.md の決定事項に記録）。更新なしで完了報告しない。
+- 仕様と実装が食い違ったら、勝手に直さずユーザーに確認する。
+
+## Three.js / 物理エンジン規約（Context7 相当）
+- バージョン固定: `three@0.187.0`, `cannon-es@0.20.0`（exact pin、無断で更新しない）。詳細と非推奨 API 一覧は **`docs/THREEJS_RULES.md`**（コード作成前に必ず読む）。
+- API に確信がなければ推測せず `node_modules/three/src` を grep して確認する。`Clock`/`Geometry`/`outputEncoding`/`useLegacyLights` などの非推奨・削除 API は使用禁止。
+- `WebGLRenderer` + `setAnimationLoop` + `Timer`、DPR 上限 2、`dispose()` 徹底、毎フレーム生成禁止。
+- 依存を追加・更新したら `npm install` で lock を更新し、`npm audit` を確認する。
+
+## UI/UX 規約（ui-ux-pro-max 取り込み）
+- UI を作る・変える前に `ui-ux-pro-max` スキルを使い、`.claude/skills/ui-ux-pro-max/references/pro-rules.md` の項目を満たす（アクセシビリティ、44px タップ、コントラスト 4.5:1、reduced-motion 等）。
+- スタイル基盤は `src/styles/`（`tokens.css` が色・余白・フォントの唯一の定義元。生の色値をコンポーネントに書かない）。HUD=`hud.css`、無線=`comms.css`、仮想操作=`controls.css`、タイトル/メニュー=`screens.css`。
+- 方向性: 暗い背景＋警告色（赤=HP, 黄=スタミナ, 緑/橙/赤=バイオマーカー, 青=無線）、斜め切り欠き・大文字の condensed フォントで Dying Light 系の緊迫感。アニメは `transform`/`opacity` のみ。`backdrop-filter`/重い `filter` は不使用。
+- 見た目確認: `preview/ui-preview.html`（Playwright の iPhone 横向きエミュレーションでスクリーンショット）。
+- Python の検索ツール（`.claude/skills/ui-ux-pro-max/scripts/search.py`）は使える場合のみ利用。動かなければスキップして上記規約で進める。
+
 ## 作業規約
 - 開発ブランチ: `claude/superpowers-dev-workflow-gl03a0`。ユーザーの明示依頼なしに PR は作らない。
+- ファイルサイズ検査: `npm run check:size`（src/ 配下 300 行超でエラー）を完了前に実行する。
 - 完了報告の前に検証を実行し、結果を事実のまま報告する。

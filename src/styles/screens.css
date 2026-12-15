@@ -1,0 +1,18 @@
+/* タイトル画面 / メニュー */
+.screen { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; gap: var(--sp-5);
+  text-align: center; background: radial-gradient(ellipse at 50% 40%, #12201c 0%, var(--c-bg) 70%); pointer-events: auto; }
+.screen[hidden] { display: none; }
+.title { margin: 0; font-family: var(--font-display); font-weight: 700; text-transform: uppercase;
+  font-size: clamp(28px, min(9vw, 15vh), 80px); letter-spacing: 0.08em; line-height: 0.95; }
+.title em { font-style: normal; color: var(--c-hp); }
+.subtitle { margin: 0; color: var(--c-text-dim); letter-spacing: 0.3em; font-size: 12px; text-transform: uppercase; }
+.btn-main {
+  min-height: 52px; min-width: 220px; padding: 0 var(--sp-5); color: var(--c-text); background: transparent;
+  border: 1px solid var(--c-text); font-family: var(--font-display); letter-spacing: 0.25em; font-size: 15px;
+  text-transform: uppercase; border-radius: var(--radius); border-left-width: 4px;
+  touch-action: manipulation; transition: background var(--t-fast), color var(--t-fast);
+}
+.btn-main:active { background: var(--c-text); color: var(--c-bg); }
+.btn-main--primary { border-color: var(--c-hp); background: rgba(216,50,42,0.18); }
+.btn-main:focus-visible, .btn-act:focus-visible { outline: 2px solid var(--c-comms); outline-offset: 3px; }
+.menu { display: grid; gap: var(--sp-3); }

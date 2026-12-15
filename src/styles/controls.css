@@ -1,0 +1,23 @@
+/* スマホ用バーチャル操作: 左=移動スティック / 右=アクションボタン。親指到達圏に配置 */
+.stick {
+  position: absolute; left: calc(var(--safe-l) + var(--sp-5)); bottom: calc(var(--safe-b) + var(--sp-5));
+  width: 132px; height: 132px; border-radius: 50%; touch-action: none;
+  background: rgba(255,255,255,0.05); border: 1px solid var(--c-line);
+}
+.stick__knob { position: absolute; left: 50%; top: 50%; width: 56px; height: 56px; margin: -28px 0 0 -28px;
+  border-radius: 50%; background: rgba(232,239,233,0.22); border: 1px solid var(--c-text-dim);
+  transform: translate(var(--dx, 0px), var(--dy, 0px)); will-change: transform; }
+.actions { position: absolute; right: calc(var(--safe-r) + var(--sp-5)); bottom: calc(var(--safe-b) + var(--sp-5));
+  width: 190px; height: 170px; }
+.btn-act {
+  position: absolute; min-width: var(--tap-min); min-height: var(--tap-min); border-radius: 50%;
+  background: rgba(10,14,14,0.55); border: 1.5px solid var(--c-text-dim); color: var(--c-text);
+  font-family: var(--font-display); font-size: 12px; letter-spacing: 0.1em; touch-action: none;
+  display: grid; place-items: center; transition: transform 60ms, background var(--t-fast);
+}
+.btn-act:active, .btn-act.is-down { transform: scale(0.92); background: rgba(232,239,233,0.2); border-color: var(--c-text); }
+.btn-act--jump { right: 0; bottom: 0; width: 76px; height: 76px; }
+.btn-act--attack { right: 86px; bottom: 28px; width: 64px; height: 64px; border-color: var(--c-hp); }
+.btn-act--sprint { right: 6px; bottom: 90px; width: 56px; height: 56px; border-color: var(--c-stamina); }
+.btn-act--vault { right: 74px; bottom: 98px; width: 56px; height: 56px; font-size: 10px; }
+@media (hover: hover) and (pointer: fine) { .stick, .actions { opacity: 0.5; } } /* PC では控えめ */

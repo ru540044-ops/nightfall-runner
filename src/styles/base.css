@@ -1,0 +1,25 @@
+/* iOS Safari / Chrome 向けベース: 拡大・選択・バウンス・コールアウト抑止 */
+*, *::before, *::after { box-sizing: border-box; }
+html, body {
+  margin: 0; height: 100%; background: var(--c-bg); color: var(--c-text);
+  font-family: var(--font-ui); overflow: hidden; overscroll-behavior: none;
+  -webkit-text-size-adjust: 100%;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-user-select: none; user-select: none;
+  -webkit-touch-callout: none;
+}
+#app { position: fixed; inset: 0; height: 100dvh; }
+canvas#game { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; }
+.ui-layer {
+  position: absolute; inset: 0; pointer-events: none;
+  padding: calc(var(--safe-t) + var(--sp-3)) calc(var(--safe-r) + var(--sp-3))
+           calc(var(--safe-b) + var(--sp-3)) calc(var(--safe-l) + var(--sp-3));
+}
+.ui-layer > * { pointer-events: auto; }
+.label {
+  font-family: var(--font-display); letter-spacing: 0.12em; text-transform: uppercase;
+  font-size: 11px; color: var(--c-text-dim);
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
