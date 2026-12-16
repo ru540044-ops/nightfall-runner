@@ -5,6 +5,7 @@ import { SAFEZONE_RADIUS } from '../config/systems.js';
 // UV セーフゾーン。動的ライトは 2 灯だけ使い回し（近い 2 ゾーンに割り当て）
 export function createSafezones(scene) {
   const r = SAFEZONE_RADIUS, glow = new MeshBasicMaterial({ color: 0xa066ff });
+  glow.color.setRGB(1.5, 0.75, 3.2); // HDR: Bloom に拾わせる（LOW では 1 に丸められ従来と同じ紫）
   const disc = new MeshBasicMaterial({ color: 0x7a3dff, transparent: true, opacity: 0.28, side: DoubleSide, depthWrite: false });
   const post = new BoxGeometry(0.25, 3.6, 0.25), discGeo = new CircleGeometry(r, 24);
   const g = new Group();

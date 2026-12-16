@@ -26,3 +26,4 @@ export const eyeGeometry = (() => {
 })();
 export const bodyMaterial = new MeshLambertMaterial({ vertexColors: true });
 export const eyeMaterial = new MeshBasicMaterial({ color: 0xff2a1a });
+eyeMaterial.color.setRGB(3.2, 0.25, 0.12); // HDR: 夜に Bloom で光る

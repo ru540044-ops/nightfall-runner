@@ -5,6 +5,8 @@ import { TIERS } from '../gfx/quality.js';
 import { SolidBuilder } from './solid-builder.js';
 import { Collision } from './collision.js';
 import { reservedXZ } from './story-layout.js';
+import { signPlacements, createNeonSigns } from '../gfx/lights/neon-signs.js';
+import { createSpills } from '../gfx/lights/neon-spill.js';
 import { BUILDINGS, BRIDGES, FIRE_ESCAPES, CARS, DUMPSTERS, BOUNDS, START, ZONES, BATTERIES } from './layout.js';
 
 function rng(seed) { return () => { seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
@@ -47,5 +49,6 @@ export function buildWorld(scene, tier = TIERS.mid) {
   ground.rotation.x = -Math.PI / 2; ground.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
   const facades = fb.build(tier);
   scene.add(solids, ground, ...facades);
-  return { collision: col, setWindowGlow: (nf) => fb.setGlow(nf) };
+  const signs = signPlacements(BUILDINGS, 5, reserved, FIRE_ESCAPES), neon = createNeonSigns(scene, signs), spills = createSpills(scene, signs);
+  return { collision: col, setWindowGlow: (nf) => { fb.setGlow(nf); neon.setGlow(nf); spills.setGlow(nf); } };
 }
