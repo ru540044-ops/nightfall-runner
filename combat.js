@@ -25,22 +25,25 @@ function prop(camera){
  return {hold,pose(t,show,phase,kind='melee',busy=false){
   arm.visible=show
   if(!show)return
+  // A phone held upright is narrow: bring the hand in and stand the weapon up so it can be seen.
+  const narrow=Math.max(0,Math.min(1,(1.1-camera.aspect)/.65))
+  club.scale.setScalar(1-(kind==='melee'||kind==='sweep'?.36:.16)*narrow)
   const bob=.009*Math.sin(phase),kick=Math.max(0,1-t/.2),shake=busy?Math.sin(performance.now()*.09)*.012:0
-  if(kind==='gun'||kind==='spray'||kind==='saw'){
-   arm.position.set(.23+shake,-.25+bob-shake,-.46+(kind==='gun'?kick*.08:busy?-.08:0))
-   club.rotation.set(-Math.PI/2+(kind==='gun'?kick*.3:kind==='saw'?.52:0),kind==='saw'?.34+shake*9:.04,0)
+  if(kind==='gun'||kind==='spray'||kind==='saw'||kind==='rocket'){
+   arm.position.set(.23-.11*narrow+shake,-.25+bob-shake,-.46+(kind==='gun'||kind==='rocket'?kick*.08:busy?-.08:0))
+   club.rotation.set(-Math.PI/2+(kind==='gun'||kind==='rocket'?kick*.3:kind==='saw'?.52:0),kind==='saw'?.34+shake*9:.04,0)
    return
   }
-  if(kind==='bow'){arm.position.set(.19,-.21+bob,-.55+kick*.06);club.rotation.set(0,.42,-.24);return}
+  if(kind==='bow'){arm.position.set(.19-.07*narrow,-.21+bob,-.55+kick*.06);club.rotation.set(0,.42,-.24);return}
   if(kind==='throw'){
    const out=smoothstep(t,0,.18),back=smoothstep(t,.3,.51)
-   arm.position.set(.3,-.28+bob+.2*(out-back),-.45-.3*(out-back));club.rotation.set(-.3-1.6*(out-back),0,-.2);return
+   arm.position.set(.3-.15*narrow,-.28+bob+.2*(out-back),-.45-.3*(out-back));club.rotation.set(-.3-1.6*(out-back),0,-.2);return
   }
   const wind=smoothstep(t,0,.105),strike=smoothstep(t,.105,.24),back=smoothstep(t,.265,.51)
   const arc=strike-back,guard=wind-back
   const wide=kind==='sweep'?1.8:1
-  arm.position.set(.34+.09*guard-.32*arc*wide,-.32+.12*guard-.076*arc+bob,-.44-.16*arc)
-  club.rotation.set(-.63-.29*arc*wide,0,-.37-.7*guard+2.73*arc*(kind==='sweep'?1.15:1))
+  arm.position.set(.34-.19*narrow+.09*guard*(1-.6*narrow)-.32*arc*wide*(1-.5*narrow),-.32-.025*narrow+.12*guard-.076*arc+bob,-.44-.08*narrow-.16*arc)
+  club.rotation.set(-.63-.29*arc*wide,0,-.37+.22*narrow-.7*guard+2.73*arc*(kind==='sweep'?1.15:1))
  }}
 }
 
@@ -176,12 +179,13 @@ export function combat(scene,camera,crowd,player,sound,hooks){
    if(off<room&&clearPath(eye,at))hits.push({foe,along,at})
   }
   hits.sort((a,b)=>a.along-b.along)
-  if(!s.cone)hits=hits.slice(0,1)
+  if(!s.cone&&!s.pierce)hits=hits.slice(0,1)
   if(s.cone){for(let i=0;i<6;i++)trace(muzzle,eye.clone().addScaledVector(aim,s.reach*.8).add(new T.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(4)));fx.burst('spark',muzzle,8,3)}
+  else if(s.pierce){trace(muzzle,eye.clone().addScaledVector(aim,s.reach));for(let i=1;i<24;i++)fx.burst('zap',eye.clone().addScaledVector(aim,i*1.3),2,1.5)}
   else trace(muzzle,hits[0]?.at??eye.clone().addScaledVector(aim,Math.min(30,s.reach)))
   for(const h of hits){if(s.boom)explode(h.at);hurt(h.foe,s.dmg,aim.clone(),{knock:s.knock,stun:s.stun,cut:s.cut});if(s.zap)shock(h.foe)}
   if(hits.length){flash=.1}
-  if(s.cone){sound(90,25,.35,.4);sound(600,80,.15,.2)}else if(s.kind==='bow')sound(500,160,.18,.14);else sound(700,120,.07,.12)
+  if(s.cone||s.pierce){sound(90,25,.35,.4);sound(s.pierce?1800:600,80,.15,.2)}else if(s.kind==='bow')sound(500,160,.18,.14);else sound(700,120,.07,.12)
  }
  function shock(from){
   fx.burst('zap',chest(from),16,4)
@@ -197,7 +201,8 @@ export function combat(scene,camera,crowd,player,sound,hooks){
   const flame=s.kind==='spray'
   if(flame){
    camera.getWorldPosition(eye);camera.getWorldDirection(aim)
-   for(let i=1;i<=6;i++)fx.burst('spark',eye.clone().addScaledVector(aim,i*s.reach/6.5).add(new T.Vector3(0,-.25,0)),3,.6+i*.45)
+   const long=Math.round(s.reach*.85)
+   for(let i=1;i<=long;i++)fx.burst('spark',eye.clone().addScaledVector(aim,i*s.reach/(long+.5)).add(new T.Vector3(0,-.25,0)),3,.6+i*.45)
    sound(130+Math.random()*60,60,.12,.09)
   }else sound(95+Math.random()*25,80,.11,.13)
   let any=false
@@ -216,27 +221,31 @@ export function combat(scene,camera,crowd,player,sound,hooks){
  }
  // Fire bottles and bombs fly in an arc.
  const thrown=[],fires=[]
- function lob(type,grade,power){
+ function lob(type,s){
   camera.getWorldPosition(eye);camera.getWorldDirection(aim)
-  const mesh=model(type,null,undefined,grade);mesh.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.onBeforeCompile=()=>{}}})
+  // A rocket flies straight; everything else is thrown in an arc.
+  const rocket=s.kind==='rocket'
+  const mesh=rocket?new T.Group():model(type,null,undefined,s.grade);if(rocket){const shell=new T.Mesh(new T.ConeGeometry(.11,.45,8),new T.MeshBasicMaterial({color:new T.Color(5,1.4,.3)}));shell.rotation.x=Math.PI;mesh.add(shell)}mesh.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.onBeforeCompile=()=>{}}})
   mesh.scale.setScalar(1.2);scene.add(mesh)
   const p=eye.clone().addScaledVector(aim,.6)
-  thrown.push({type,power,mesh,p,v:aim.clone().multiplyScalar(15).add(new T.Vector3(0,3.2,0)),age:0})
-  sound(300,90,.2,.12)
+  thrown.push({rocket,effect:s.fx,dmg:s.dmg,knock:s.knock,mesh,p,v:aim.clone().multiplyScalar(rocket?32:15).add(new T.Vector3(0,rocket?0:3.2,0)),age:0})
+  if(rocket){sound(160,40,.4,.3);fx.burst('spark',p,14,4)}else sound(300,90,.2,.12)
  }
  function fly(dt){
   for(let i=thrown.length-1;i>=0;i--){
-   const o=thrown[i];o.age+=dt;o.v.y-=16*dt
+   const o=thrown[i];o.age+=dt;if(!o.rocket)o.v.y-=16*dt
    const next=o.p.clone().addScaledVector(o.v,dt)
    const foe=crowd.agents.find(a=>!a.dead&&Math.hypot(a.p.x-next.x,a.p.z-next.z)<.7&&next.y>a.p.y&&next.y<a.p.y+2)
    const solid=blocks.some(b=>next.x>b.x&&next.x<b.X&&next.z>b.z&&next.z<b.Z&&next.y>b.y&&next.y<b.Y)
    if(foe||solid||o.age>3||next.y<-40){
     scene.remove(o.mesh);thrown.splice(i,1)
-    if(o.type==='bomb')explode(o.p,o.power)
-    else{fires.push({p:o.p.clone(),life:6*o.power,wait:0,power:o.power});sound(900,100,.3,.2);fx.boom(o.p)}
+    if(o.effect==='blast')explode(o.p,o.dmg/6)
+    else if(o.effect==='fire'){const power=o.dmg/2;fires.push({p:o.p.clone(),life:6*power,wait:0,power});sound(900,100,.3,.2);fx.boom(o.p)}
+    else if(foe){hurt(foe,o.dmg,o.v.clone(),{knock:o.knock});sound(240,60,.12,.2)}
     continue
    }
-   o.p.copy(next);o.mesh.position.copy(next);o.mesh.rotation.x+=dt*9
+   o.p.copy(next);o.mesh.position.copy(next)
+   if(o.rocket){o.mesh.quaternion.setFromUnitVectors(new T.Vector3(0,-1,0),o.v.clone().normalize());fx.burst('spark',next,3,1.2)}else o.mesh.rotation.x+=dt*9
   }
   for(let i=fires.length-1;i>=0;i--){
    const f=fires[i];f.life-=dt;f.wait-=dt
@@ -262,8 +271,8 @@ export function combat(scene,camera,crowd,player,sound,hooks){
   if(queue>0&&!blocked&&t>=.51&&player.energy>=s.cost/(player.vigor||1)){
    player.energy-=s.cost/(player.vigor||1);t=queue=0;readied=2.3
    if(s.kind==='melee'||s.kind==='sweep')sound(210,49,.21,.085)
-   else if(s.kind==='throw'){lob(hooks.weapon().type,s.grade,s.power);hooks.wear()}
-   else if(s.kind==='gun'||s.kind==='bow'){shoot(s);hooks.wear()}
+   else if(s.kind==='throw'||s.kind==='rocket'){lob(hooks.weapon().type,s);hooks.wear()}
+   else if(s.kind==='gun'||s.kind==='bow'){shoot(s);if(s.kick){flash=Math.max(flash,.075)}hooks.wear()}
    else if(grind(s))hooks.wear()
    else if(s.kind==='spray')hooks.wear()
   }

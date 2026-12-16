@@ -240,3 +240,8 @@ body:not(.playing) #level{display:none}
 #talk .say{display:grid;grid-template-columns:1fr 1fr;gap:6px}
 #talk button{margin:0;width:100%;min-height:42px;padding:4px 8px;font:700 13px Rajdhani,sans-serif;color:#eaf4ff;background:#16293a;border:1px solid #ffffff45;border-radius:10px;clip-path:none;box-shadow:none;text-shadow:none;transform:none;letter-spacing:.02em;touch-action:manipulation}
 .talking nav,.talking #tools,.talking #radar,.talking #hint,.talking #marker{display:none!important}
+#bag em.tier{display:inline-block;font-style:normal;font-weight:700;color:#0b161a;background:var(--c);border-radius:5px;padding:0 6px;margin-right:6px}
+#bag .strength{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:4px 0 0}
+#bag .strength button{width:100%;margin:0;padding:0 2px;border-color:var(--c);border-width:2px;color:var(--c);white-space:nowrap}
+#bag .strength button.on{background:var(--c);color:#0b161a}
+@media(orientation:landscape){#bag .strength{grid-template-columns:repeat(7,1fr)}}

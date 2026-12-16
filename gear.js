@@ -1,27 +1,8 @@
 // Weapons, fusing, materials, floor pickups and the bag screen.
 import * as T from 'three'
+import {WEAPONS,PRICES,TIERS,ofTier,shape} from './arsenal'
 
-export const WEAPONS={
- pipe:{name:'鉄パイプ',dmg:1,reach:2.45,cool:.51,cost:.12,knock:3.3,dur:Infinity},
- knife:{name:'ナイフ',dmg:1,reach:2.15,cool:.3,cost:.06,knock:2,dur:30},
- bat:{name:'金属バット',dmg:1.6,reach:2.6,cool:.52,cost:.12,knock:7,dur:28},
- machete:{name:'マチェット',dmg:2.2,reach:2.55,cool:.44,cost:.11,knock:3,dur:24,cut:true},
- spear:{name:'手製の槍',dmg:1.6,reach:3.7,cool:.55,cost:.11,knock:4,dur:22},
- axe:{name:'消防斧',dmg:3.4,reach:2.65,cool:.78,cost:.19,knock:6,dur:20,cut:true},
- katana:{name:'刀',dmg:3,reach:2.95,cool:.34,cost:.09,knock:3,dur:18,cut:true},
- pan:{name:'フライパン',dmg:1.4,reach:2.3,cool:.4,cost:.08,knock:9,dur:40},
- shovel:{name:'スコップ',dmg:2,reach:3,cool:.6,cost:.13,knock:7,dur:30},
- trident:{name:'三つ又の槍',dmg:2.5,reach:3.9,cool:.6,cost:.12,knock:4,dur:20},
- sledge:{name:'大ハンマー',kind:'sweep',dmg:4.5,reach:3,cool:1,cost:.22,knock:13,dur:18},
- scythe:{name:'大鎌',kind:'sweep',dmg:2.4,reach:3.4,cool:.68,cost:.15,knock:4,dur:22,cut:true},
- chainsaw:{name:'チェーンソー',kind:'saw',dmg:.75,reach:2.5,cool:.1,cost:0,knock:1,dur:180,cut:true,auto:true},
- bow:{name:'弓矢',kind:'bow',dmg:2.6,reach:45,cool:.65,cost:.05,knock:4,dur:30},
- nailgun:{name:'釘打ち銃',kind:'gun',dmg:1.1,reach:30,cool:.16,cost:0,knock:1.5,dur:80,auto:true},
- shotgun:{name:'散弾銃',kind:'gun',dmg:4,reach:14,cool:.9,cost:0,knock:12,dur:14,cone:.27},
- flamer:{name:'火炎放射器',kind:'spray',dmg:.5,reach:7,cool:.1,cost:0,knock:.4,dur:160,auto:true},
- molotov:{name:'火炎瓶',kind:'throw',dmg:2,reach:20,cool:.8,cost:.05,knock:2,dur:4},
- bomb:{name:'手作り爆弾',kind:'throw',dmg:7,reach:20,cool:.9,cost:.05,knock:9,dur:3}
-}
+export {WEAPONS,PRICES,TIERS}
 // Three grades for everything you make or find.
 export const GRADES={
  poor:{label:'貧相',prefix:'ボロい',price:.5,dmg:.6,dur:.5,knock:.7,reach:-.1},
@@ -32,8 +13,6 @@ const sturdy=(type,grade)=>Math.max(1,Math.round(WEAPONS[type].dur*GRADES[grade]
 const cost=(type,grade)=>Math.round(PRICES[type]*GRADES[grade].price)
 // How often each grade falls: [貧相, 普通] (the rest is 豪華).
 const ODDS={walker:[.65,.32],runner:[.4,.52],bloater:[.1,.6],ripper:[.1,.55]}
-// Scrap needed to make each one in the bag.
-export const PRICES={knife:6,pan:7,bat:8,molotov:8,shovel:10,machete:12,spear:12,bomb:12,axe:18,bow:18,trident:20,sledge:22,katana:24,scythe:24,nailgun:24,chainsaw:30,shotgun:32,flamer:36}
 export const MATS={
  nails:{name:'釘の束',dmg:1,dur:8,text:'威力 +1'},
  saw:{name:'丸ノコ刃',dmg:2,dur:10,cut:true,text:'威力 +2・手足が飛ぶ'},
@@ -44,14 +23,15 @@ export const MATS={
  uvlamp:{name:'UVランプ',dmg:.5,dur:12,stun:2.6,text:'長く気絶させる'},
  claw:{name:'変異爪',dmg:3,dur:12,cut:true,text:'威力 +3'}
 }
+// What each kind of enemy drops: chances per strength tier, then materials.
 const LOOT={
- walker:{weapons:['pipe','bat','knife','pan','shovel'],mats:['nails','rock','fuel'],chance:.55},
- runner:{weapons:['knife','machete','spear','bow','nailgun'],mats:['spring','battery','nails'],chance:.6},
- bloater:{weapons:['axe','sledge','chainsaw','bomb','shotgun'],mats:['fuel','claw','uvlamp'],chance:1},
- ripper:{weapons:['katana','trident','scythe','flamer','molotov'],mats:['claw','saw','battery'],chance:.9}
+ walker:{tiers:{1:.4,2:.35,3:.2,4:.05},mats:['nails','rock','fuel'],chance:.55},
+ runner:{tiers:{2:.25,3:.35,4:.3,5:.1},mats:['spring','battery','nails'],chance:.6},
+ bloater:{tiers:{4:.3,5:.34,6:.3,7:.06},mats:['fuel','claw','uvlamp'],chance:1},
+ ripper:{tiers:{4:.25,5:.39,6:.3,7:.06},mats:['claw','saw','battery'],chance:.9}
 }
 const SLOTS=20
-const HELP={melee:'殴る・斬る',sweep:'まとめて薙ぎ払う',saw:'押しっぱなしで切り刻む',bow:'遠くを射る',gun:'遠くを撃つ',spray:'押しっぱなしで焼き払う',throw:'投げて爆発・炎上'}
+const HELP={melee:'殴る・斬る',sweep:'まとめて薙ぎ払う',saw:'押しっぱなしで切り刻む',bow:'遠くを射る',gun:'遠くを撃つ',spray:'押しっぱなしで焼き払う',throw:'投げる',rocket:'撃って大爆発'}
 
 // The camera lamp sits just ahead of the glove; keep it from washing out held objects.
 export function dim(material){
@@ -144,13 +124,13 @@ export function model(type,mat,look=held,grade='std'){
  }else if(type==='katana'){
   add(cyl,'grip',0,0,0,.025,.25,.025);add(cyl,'alloy',0,.14,0,.06,.018,.06)
   add(box,'steel',0,.5,0,.042,.7,.012);add(cone,'steel',.004,.88,0,.022,.08,.007);add(box,'rust',-.015,.45,0,.008,.55,.014);tip=.72
- }
+ }else if(type)tip=shape(type,add,{box,cyl,cone,ball,ring})
  if(type&&grade!=='std'){
   for(const mesh of g.children){
    const key=Object.keys(look).find(k=>look[k]===mesh.material),next=REMAKE[grade][key]
    if(next)mesh.material=look[next]
   }
-  const low=type==='bow'?-.02:type==='molotov'||type==='bomb'?.03:-.1
+  const low=['bow','sling','crossbow'].includes(type)?-.02:['molotov','bomb','pebble'].includes(type)?.03:-.1
   if(grade==='poor')for(let i=0;i<3;i++)add(cyl,'rag',0,low+.1+i*.07,0,.037,.022,.037,.25*(i-1),0,.3*(1-i))
   else{
    add(ball,'gem',0,low-.04,0,.045,.055,.045);add(ring,'gold',0,low+.01,0,.045,.045,.045,Math.PI/2)
@@ -168,19 +148,19 @@ export function model(type,mat,look=held,grade='std'){
   if(mat==='uvlamp'){add(cyl,'grip',0,y,0,.06,.07,.06);add(ball,'uv',0,y+.09,0,.07,.09,.07)}
   if(mat==='claw')for(let i=-1;i<2;i++)add(cone,'bone',.08,y+i*.075,0,.028,.19,.028,0,0,-1.25)
   // On a bow the extra sits on the arrow head.
-  if(type==='bow')g.children.slice(first).forEach(m=>m.position.z-=.43)
+  if(['bow','sling','crossbow'].includes(type))g.children.slice(first).forEach(m=>m.position.z-=.43)
  }
  return g
 }
 
 export function weaponStats(w){
  const a=WEAPONS[w.type],m=w.mat?MATS[w.mat]:{},rank=w.grade||'std',g=GRADES[rank]
- return {grade:rank,power:g.dmg,name:(w.mat?MATS[w.mat].name+'・':'')+g.prefix+a.name,kind:a.kind||'melee',auto:!!a.auto,cone:a.cone||0,dmg:+(a.dmg*g.dmg+(m.dmg||0)).toFixed(2),reach:a.reach+g.reach+(w.mat?.15:0),cool:a.cool,cost:a.cost,
-  knock:a.knock*g.knock+(m.knock||0),cut:a.cut||m.cut,zap:m.zap,boom:m.boom,stun:m.stun||.65}
+ return {grade:rank,tier:a.tier,power:g.dmg,fx:a.fx,pierce:!!a.pierce,kick:!!a.kick,name:(w.mat?MATS[w.mat].name+'・':'')+g.prefix+a.name,kind:a.kind||'melee',auto:!!a.auto,cone:a.cone||0,dmg:+(a.dmg*g.dmg+(m.dmg||0)).toFixed(2),reach:a.reach+g.reach+(w.mat?.15:0),cool:a.cool,cost:a.cost,
+  knock:a.knock*g.knock+(m.knock||0),cut:a.cut||m.cut,zap:a.zap||m.zap,boom:m.boom,stun:Math.max(a.stun||0,m.stun||0)||.65}
 }
 
 export function gear(scene,player,hooks){
- let weapons,mats,scrap,bandages,index,grade='std',opened=false,tab='weapons',drops=[],toastTime=0
+ let weapons,mats,scrap,bandages,index,grade='std',tier=1,opened=false,tab='weapons',drops=[],toastTime=0
  const toastEl=document.createElement('div');toastEl.id='toast'
  const bag=document.createElement('div');bag.id='bag';bag.hidden=true
  document.body.append(toastEl,bag)
@@ -211,7 +191,7 @@ export function gear(scene,player,hooks){
   const w=current()
   if(!mats[k])return
   if(w.mat)return toast('もう合成してある')
-  if(WEAPONS[w.type].kind==='throw')return toast('投げる物には合成できない')
+  if(['throw','rocket'].includes(WEAPONS[w.type].kind))return toast('投げる物・ロケットには合成できない')
   mats[k]--;w.mat=k;w.matDur=MATS[k].dur||1;hooks.changed();hooks.sound(420,900,.35,.14)
   toast('合成！ '+weaponStats(w).name)
  }
@@ -221,7 +201,7 @@ export function gear(scene,player,hooks){
   const price=cost(type,rank)
   if(weapons.length>=SLOTS)return toast('武器がいっぱい（どれか捨てる）')
   if(scrap<price)return toast('ネジが足りない')
-  scrap-=price;weapons.push({type,grade:rank,mat:null,dur:sturdy(type,rank)});index=weapons.length-1
+  scrap-=price;tier=WEAPONS[type].tier;weapons.push({type,grade:rank,mat:null,dur:sturdy(type,rank)});index=weapons.length-1
   hooks.changed();hooks.sound(300,900,.3,.14);toast(weaponStats(current()).name+' を作った')
  }
  function drop(item,x,y,z){
@@ -230,7 +210,9 @@ export function gear(scene,player,hooks){
   let body
   if(item.kind==='weapon'){body=model(item.type,item.mat,floor,item.grade);body.rotation.z=1.15;body.scale.setScalar(1.25)}
   else{body=new T.Group();const m=model(null,item.type,floor);m.scale.setScalar(1.6);body.add(m)}
-  const halo=new T.Mesh(new T.RingGeometry(.3,.4,24),new T.MeshBasicMaterial({color:item.kind!=='weapon'?new T.Color(.4,2.2,3):item.grade==='rich'?new T.Color(4,1,4):item.grade==='poor'?new T.Color(.8,.8,.75):new T.Color(3,2.2,.4),transparent:true,opacity:.75,side:T.DoubleSide,depthWrite:false}))
+  // The ring shows how strong a weapon is; the strongest glow widest.
+  const strength=item.kind==='weapon'?WEAPONS[item.type].tier:0
+  const halo=new T.Mesh(new T.RingGeometry(.3,strength>5?.5:.4,24),new T.MeshBasicMaterial({color:strength?new T.Color(TIERS[strength-1].color).multiplyScalar(strength>4?3:1.6):new T.Color(.4,2.2,3),transparent:true,opacity:.75,side:T.DoubleSide,depthWrite:false}))
   halo.rotation.x=-Math.PI/2;halo.position.y=.04
   body.position.y+=.55
   group.add(body,halo);group.position.set(x,y,z);scene.add(group)
@@ -241,9 +223,11 @@ export function gear(scene,player,hooks){
   scrap+=2+(Math.random()*4|0)
   const at=()=>[foe.p.x+Math.random()*1.4-.7,foe.p.y,foe.p.z+Math.random()*1.4-.7]
   if(Math.random()<table.chance){
-   const type=pick(table.weapons)
+   let t=Math.random(),n=0
+   for(const [k,p] of Object.entries(table.tiers)){n=+k;if((t-=p)<0)break}
+   const type=pick(ofTier(n).filter(k=>k!=='pipe'))
    const roll=Math.random(),odds=ODDS[foe.type||'walker'],rank=roll<odds[0]?'poor':roll<odds[0]+odds[1]?'std':'rich'
-   drop({kind:'weapon',type,grade:rank,mat:null,dur:type==='pipe'?Math.round(26*GRADES[rank].dur):sturdy(type,rank)},...at())
+   drop({kind:'weapon',type,grade:rank,mat:null,dur:sturdy(type,rank)},...at())
   }
   if(Math.random()<.65)drop({kind:'mat',type:pick(table.mats)},...at())
   if(Math.random()<.14){bandages++;toast('包帯を手に入れた')}
@@ -254,7 +238,7 @@ export function gear(scene,player,hooks){
   else{
    if(weapons.length>=SLOTS){if(!d.warned){toast('武器がいっぱい（持ち物で捨てる）');d.warned=true}return false}
    weapons.push({type:item.type,grade:item.grade,mat:item.mat,dur:item.dur,matDur:item.matDur})
-   toast(weaponStats({...item,mat:null}).name+' を拾った')
+   toast(`【${TIERS[WEAPONS[item.type].tier-1].name}】${weaponStats({...item,mat:null}).name} を拾った`)
   }
   hooks.sound(520,1040,.16,.1)
   return true
@@ -273,18 +257,20 @@ export function gear(scene,player,hooks){
  const button=(act,text,off)=>`<button type="button" data-act="${act}"${off?' disabled':''}>${text}</button>`
  function card(title,sub,buttons,on){return `<div class="card${on?' on':''}"><div><b>${title}</b><small>${sub}</small></div><div>${buttons}</div></div>`}
  const ranks=(act,on)=>`<div class="ranks">${Object.entries(GRADES).map(([k,g])=>`<button type="button" data-act="${act}:${k}" class="${k}${on===k?' on':''}">${g.label}</button>`).join('')}</div>`
+ const badge=n=>`<em class="tier" style="--c:${TIERS[n-1].color}">${TIERS[n-1].name}</em>`
+ const rate=s=>`威力 ${s.dmg}${s.auto?'・連射':''}`
  function draw(){
   const scroll=bag.querySelector('.list')?.scrollTop||0
   let html=''
   if(tab==='weapons'){
    html=weapons.map((w,i)=>{
     const s=weaponStats(w)
-    return card(s.name,`${GRADES[s.grade].label}　威力 ${s.dmg}　耐久 ${w.dur===Infinity?'∞':w.dur}${w.mat?'　合成 '+w.matDur:''}`,
+    return card(s.name,`${badge(s.tier)}${s.grade==='std'?'':GRADES[s.grade].label+'　'}${rate(s)}　耐久 ${w.dur===Infinity?'∞':w.dur}${w.mat?'　合成 '+w.matDur:''}`,
      i===index?'<i>装備中</i>':button('equip:'+i,'装備')+button('toss:'+i,'捨てる'),i===index)
-   }).join('')+card('包帯 × '+bandages,'体力を45%回復',button('heal','使う',!bandages))+'<h3>武器を作る（ネジを使う）</h3>'+ranks('grade',grade)+
-   Object.keys(PRICES).map(k=>{
+   }).join('')+card('包帯 × '+bandages,'体力を45%回復',button('heal','使う',!bandages))+`<h3>武器を作る（全${Object.keys(WEAPONS).length}種類・ネジを使う）</h3><div class="strength">${TIERS.map((x,i)=>`<button type="button" data-act="tier:${i+1}" class="${tier===i+1?'on':''}" style="--c:${x.color}">${x.name}</button>`).join('')}</div>`+ranks('grade',grade)+
+   ofTier(tier).filter(k=>PRICES[k]).map(k=>{
     const s=weaponStats({type:k,grade,mat:null}),price=cost(k,grade)
-    return card(s.name,`${HELP[s.kind]}　威力 ${s.dmg}　耐久 ${sturdy(k,grade)}　ネジ ${price}`,button('craft:'+k,'作る',scrap<price||weapons.length>=SLOTS))
+    return card(s.name,`${badge(s.tier)}${HELP[s.kind]}　${rate(s)}　耐久 ${sturdy(k,grade)}　ネジ ${price}`,button('craft:'+k,'作る',scrap<price||weapons.length>=SLOTS))
    }).join('')
   }else if(tab==='mats'){
    const w=current()
@@ -313,6 +299,7 @@ export function gear(scene,player,hooks){
   if(act==='fuse')fuse(arg)
   if(act==='craft')craft(arg)
   if(act==='grade')grade=arg
+  if(act==='tier')tier=+arg
   if(act==='hgrade')hooks.build.act(act,arg)
   if(act==='go'){if(hooks.towns.go(arg))return close()}
   if(act==='part'||act==='make'||act==='forget'){if(hooks.build.act(act,arg))return close()}
