@@ -9,6 +9,7 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import {city,shelters,lines} from './city'
+import {hubs,beams,STREET} from './world'
 import {sky} from './surface'
 const $=q=>document.querySelector(q)
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
@@ -48,10 +49,10 @@ let lastDay=-1
 function lighting(day){
  let u=skybox.material.uniforms,dusk=Math.sin(day*Math.PI)
  u.day.value=day;u.sun.value.set(-.39,.055+.255*day,-.9).normalize()
- renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=day>0&&(Math.abs(sun.target.position.z-camera.position.z+9)>3||Math.abs(sun.target.position.x-camera.position.x)>4||Math.abs((sun.userData.day??-1)-day)>.04)
+ renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=day>0&&(Math.abs(sun.target.position.z-camera.position.z+9)>3||Math.abs(sun.target.position.x-camera.position.x)>4||Math.abs(sun.target.position.y-Math.min(0,camera.position.y-2))>3||Math.abs((sun.userData.day??-1)-day)>.04)
  if(renderer.shadowMap.needsUpdate){
  sun.userData.day=day
- sun.target.position.set(camera.position.x,0,camera.position.z-9)
+ sun.target.position.set(camera.position.x,Math.min(0,camera.position.y-2),camera.position.z-9)
  sun.position.copy(sun.target.position).addScaledVector(u.sun.value,75)
  }
  sun.intensity=day*5.25;sun.color.set(0xffcc8e).lerp(new T.Color(0xff7a36),dusk)
@@ -70,7 +71,11 @@ function lighting(day){
 }
 import {swarm} from "./infected"
 const crowd=swarm(scene,uv.userData.detail)
-let immune=45,safe=false,checkpoint=0
+const IMMUNE=90
+// Original route shelters first, then the ones out in the city. Any order.
+const spots=[...shelters.map(h=>({x:0,y:h.y-2,z:h.z-2})),...hubs]
+const visited=new Set()
+let immune=IMMUNE,safe=false,checkpoint=0,lastSpot=-1,cleared=false
 import {gloves} from "./hands"
 const reach=gloves(camera)
 function render(day){
@@ -83,36 +88,39 @@ function render(day){
   crowd.draw(camera,elapsed,0)
   const roots=deep.saved()
   $('#depthTrack').hidden=deep.descent
-  $('#depthTrack').classList.toggle('secured',roots===3)
+  $('#depthTrack').classList.toggle('secured',roots===deep.roots.length)
   document.querySelectorAll('#depthTrack i').forEach((e,k)=>e.classList.toggle('lit',deep.roots[k].on))
-  $('#depthTrack span').textContent=roots===3?'NETWORK RESTORED':'UV ROOTS'
+  $('#depthTrack span').textContent=roots===deep.roots.length?'NETWORK RESTORED':'UV ROOTS'
   deep.guide(camera)
   $('#breach').textContent='RETURN ↑'
   document.body.classList.toggle('gliding',!!player.glide)
   $('section b').textContent=deep.descent?'THE BREACH':'DEEP ZONE'
-  $('section div').textContent=deep.descent?'Jump to glide':roots===3?'Network restored':'Awaken the UV roots'
+  $('section div').textContent=deep.descent?'Jump to glide':roots===deep.roots.length?'Network restored':'Awaken the UV roots  '+roots+' / '+deep.roots.length
   $('#time').textContent=Math.max(0,Math.round(-player.p.y))+' m'
   $('#phase').textContent=deep.descent?'DIVE':'DEPTH'
   $('#sun').textContent='↓'
   composer.render();return
  }
  scene.background=null;hemi.color.set(0x92bcff);uv.userData.inside.intensity=26
- for(const mesh of skyline.children)if(mesh.userData.center!=null){
-  mesh.visible=Math.abs(mesh.userData.center-camera.position.z)<(day<.1?60:125)
+ const range=55+55*day
+ for(const mesh of skyline.children)if(mesh.userData.center){
+  const d=Math.hypot(mesh.userData.center.x-camera.position.x,mesh.userData.center.y-camera.position.z)
+  mesh.visible=d<range+40;mesh.castShadow=mesh.userData.shadow&&d<62
  }
  const foes=crowd.agents.filter(a=>a.p.distanceToSquared(camera.position)<256)
  foes.sort((a,b)=>a.p.distanceToSquared(camera.position)-b.p.distanceToSquared(camera.position))
  uv.userData.feet.forEach((f,i)=>foes[i]?f.set(foes[i].p.x,foes[i].p.z):f.set(800,800))
  crowd.draw(camera,elapsed,day);lighting(day);skybox.position.copy(camera.position)
  camera.updateMatrixWorld()
- const atRim=player.p.z>10&&Math.abs(player.p.x)<4
- const goal=atRim?new T.Vector3(0,-2.8,24):target(camera.position)
+ const atRim=player.p.z>10&&player.p.z<30&&Math.abs(player.p.x)<4&&player.p.y>-3
+ const spot=target(camera.position)
+ const goal=atRim?new T.Vector3(0,-2.8,24):new T.Vector3(spot.x,spot.y+2,spot.z)
  let p=goal.clone().project(camera)
- const hub=shelters.reduce((a,b)=>camera.position.distanceTo(a)<camera.position.distanceTo(b)?a:b)
- uv.position.copy(hub);uv.position.z+=2
- uv.userData.inside.position.copy(hub);uv.userData.inside.position.z-=2
- $('section b').textContent='0'+Math.min(checkpoint+1,3)+'  /  03    '+['OLD TOWN','CROSSING','TERMINAL'][Math.min(checkpoint,2)]
- $('section div').textContent=checkpoint===1?'Cross to the next UV shelter':checkpoint===2?'Reach extraction':'Reach the UV shelter' 
+ const hub=spots.reduce((a,b)=>camera.position.distanceTo(a)<camera.position.distanceTo(b)?a:b)
+ uv.position.set(hub.x,hub.y+2,hub.z);uv.userData.inside.position.set(hub.x,hub.y+.8,hub.z-2)
+ beams.forEach((b,i)=>{b.material.color.set(visited.has(i)?0x35d6a0:0x9b4dff);b.material.opacity=visited.has(i)?.1:.2+.18*(1-day)})
+ $('section b').textContent='UV SHELTERS  '+visited.size+' / '+spots.length
+ $('section div').textContent=visited.size===0?'Reach the UV shelter':cleared?'City secured. Explore freely':'Light up any shelter'
  if(atRim){
   $('section b').textContent='THE BREACH'
   $('section div').textContent='Drop into the deep zone'
@@ -120,9 +128,9 @@ function render(day){
  const marker=$('#marker')
  const dx=p.z>1?(p.x>0?-1:1):p.x
  marker.style.left=T.MathUtils.clamp(50+50*dx,8,92)+'%';marker.style.top=T.MathUtils.clamp(46-50*p.y,36,64)+'%'
- $('#marker div i').textContent=atRim?'↓':shelters.includes(goal)?'✚':dx<-.32?'❮':dx>.32?'❯':'◆'
- marker.classList.toggle('waypoint',!shelters.includes(goal))
- marker.hidden=camera.position.distanceTo(goal)<(shelters.includes(goal)?14:3)
+ $('#marker div i').textContent=atRim?'↓':dx<-.32?'❮':dx>.32?'❯':'✚'
+ marker.classList.toggle('waypoint',atRim)
+ marker.hidden=cleared||camera.position.distanceTo(goal)<(atRim?3:9)
  $('#marker span').textContent=Math.round(camera.position.distanceTo(goal))+' m'
  const minutes=Math.floor(940+390*(1-day))
  $('#time').textContent=Math.floor(minutes/60)+':'+String(minutes%60).padStart(2,'0')
@@ -131,14 +139,10 @@ function render(day){
  composer.render()
 }
 function target(p){
- if(checkpoint===1){
-  const side=p.x<0?-1:1
-  if(p.z>-82&&Math.abs(p.x)<7)return new T.Vector3(0,-2,-86)
-  if(p.z>-92&&Math.abs(p.x)<17)return new T.Vector3(side*22,-2,-86)
-  if(p.z>-124)return new T.Vector3(side*22,-1,-126)
-  if(Math.abs(p.x)>5)return new T.Vector3(0,-1,-126)
- }
- return shelters[Math.min(checkpoint,2)]
+ if(!visited.has(0))return spots[0]
+ let best=spots[0],near=Infinity
+ spots.forEach((h,i)=>{const d=p.distanceTo(h);if(!visited.has(i)&&d<near){near=d;best=h}})
+ return best
 }
 function frame(i){
  reach(i===1?1:0,2,0)
@@ -148,7 +152,7 @@ function frame(i){
  [-1.32,-149,.36,0,0,2],[-6.32,-199,0,0,0,2],
  [-2.32,-86,.68,-4,Math.PI/2,1],[-6.32,-202,0,0,0,2],[-2.32,-63,.37,0,0,0],[-6.32,-201,0,0,0,2],[-2.32,-61,0,0,0,0]][i]
  checkpoint=cp;camera.position.set(x,y,z);camera.rotation.set(i===1?-.44:-.125,yaw,i===1?.055:0,'YXZ')
- ultraviolet=i===11;document.body.classList.toggle('uv',ultraviolet);immune=(i===3||i===11)?8:45;biomarker()
+ ultraviolet=i===11;document.body.classList.toggle('uv',ultraviolet);immune=(i===3||i===11)?8:IMMUNE;biomarker()
  $("#menu").hidden=i!==0;$("#help").hidden=i!==0
  action.reset();crowd.reset();player.reset()
  $('#wound').style.opacity=0
@@ -179,7 +183,9 @@ let pursuit=0
 const modes=[1,.43,0]
 function daylight(){
  if(mode>=0)return modes[mode]
- return 1-T.MathUtils.smoothstep(elapsed,1.2,6.4)
+ // 2.5 min day, dusk, 2.5 min night, dawn.
+ const t=elapsed%380,s=T.MathUtils.smoothstep
+ return t<150?1:t<190?1-s(t,150,190):t<340?0:s(t,340,380)
 }
 let stepId=0,heart=0
 function ambience(dt,d){
@@ -202,11 +208,10 @@ function sound(f,to,duration,vol=.12){
 function reset(retry=false){
  deep.enable(false);if(!retry)deep.clear()
  player.reset();action.reset();pursuit=0;hp=100;attack=0;won=false
- if(!retry||checkpoint===3){elapsed=0;checkpoint=0}
- if(checkpoint){
-  const h=shelters[checkpoint-1];player.p.set(0,h.y-2,h.z-2)
- }
- crowd.reset();immune=45;safe=false
+ if(!retry){elapsed=0;visited.clear();lastSpot=-1;cleared=false}
+ checkpoint=visited.size
+ if(lastSpot>=0){const h=spots[lastSpot];player.p.set(h.x,h.y,h.z)}
+ crowd.reset();immune=IMMUNE;safe=false
 }
 function pause(){
  document.body.classList.remove("playing");clearTouch()
@@ -264,15 +269,18 @@ function update(dt){
   sound(104,27,.25)
   if(player.tumble)sound(240,650,.34,.07)
  }
- if(!deep.active&&p.y<-13){reset(true);sound(182,29,.54)}
- const entered=shelters.findIndex(h=>Math.abs(p.x)<1.75&&Math.abs(h.z-2-p.z)<3.25&&Math.abs(p.y-h.y+2)<1.9)
+ if(!deep.active&&p.y<-30){reset(true);sound(182,29,.54)}
+ const entered=spots.findIndex(h=>Math.abs(p.x-h.x)<2.2&&Math.abs(p.z-h.z)<3.25&&Math.abs(p.y-h.y)<1.9)
  safe=deep.active?deep.safe:entered>=0
- if(safe){player.energy=1;if(deep.active)hp=Math.min(100,hp+dt*8)}
- if(entered===checkpoint){checkpoint++;hp=100;immune=45;sound(360,720,.42)}
+ if(safe){player.energy=1;if(deep.active||entered>=0)hp=Math.min(100,hp+dt*8)}
+ if(!deep.active&&entered>=0){
+  lastSpot=entered
+  if(!visited.has(entered)){visited.add(entered);checkpoint=visited.size;hp=100;immune=IMMUNE;sound(360,720,.42)}
+ }
  const day=deep.active?0:daylight()
  if(player.fallDamage){hp-=player.fallDamage;player.fallDamage=0;attack=.92}
  if(deep.active&&deep.toxic){immune=Math.max(0,immune-5*dt);hp-=16*dt;attack=Math.max(attack,.73)}
- immune=T.MathUtils.clamp(immune+dt*(safe?12:day<.28?-1:3),0,45)
+ immune=T.MathUtils.clamp(immune+dt*(safe?24:day<.28?-1:6),0,IMMUNE)
  const {nearest:d,source,count}=deep.active?deep.hunt(dt,safe,ultraviolet):crowd.chase(p,dt,day,safe,ultraviolet,player.yaw)
  pursuit=safe||day>.28?0:Math.max(count,pursuit-dt*1.6)
  ambience(dt,d);attack-=dt
@@ -284,15 +292,14 @@ function update(dt){
  }
  if(hp<=0||immune<=0)reset(true)
  biomarker();hud(day)
- if(checkpoint===3){
-  won=true;pause();document.exitPointerLock?.();sound(330,880,.7)
+ if(!cleared&&visited.size===spots.length){
+  cleared=true;pause();document.exitPointerLock?.();sound(330,880,.7);$('h1').textContent='CITY SECURED'
  }
  $('#health').textContent=Math.ceil(hp);$('#meter').style.transform='scaleX('+hp/100+')'
  $('#wound').style.opacity=Math.min(1,Math.max(0,attack-.39)*1.72+(hp===25?.16:0))
- $('#hint').textContent=!active?'':player.boost?'ROLL  /  SPEED BOOST':player.ride?.t>.83||(!player.ground&&player.peak-p.y>.65&&player.v.y< -5)?(touch?'Tap slide to roll':'C  /  Roll'):player.ride?'ZIPLINE':player.climb?'MANTLE':player.wall?'WALL RUN':
- checkpoint===1&&p.z< -77&&p.z> -91&&Math.abs(p.x)<5?'←  Choose a bridge  →':
- lines.some(([a])=>p.distanceTo(a)<5)?(touch?'Walk into the zipline':'E　Ride zipline'):p.z<-14&&p.z>-22?'Sprint along right wall + jump':
- p.z<0&&p.z>-8?(touch?'Push forward to climb':'Hold SPACE to climb'):''
+ $('#hint').textContent=!active?'':player.boost?'ROLL  /  SPEED BOOST':player.ride?.t>.83||(!player.ground&&player.peak-p.y>.65&&player.v.y< -5&&p.y>STREET+.5)?(touch?'Tap slide to roll':'C  /  Roll'):player.ride?'ZIPLINE':player.ladder?(touch?'Stick up to climb  /  jump to let go':'W / S climb  /  SPACE let go'):player.climb?'MANTLE':player.wall?'WALL RUN':
+ lines.some(([a])=>p.distanceTo(a)<5)?(touch?'Walk into the zipline':'E　Ride zipline'):p.y<STREET+.5?'Walk into a yellow ladder to climb':visited.size===0&&Math.abs(p.x)<7&&p.z<-14&&p.z>-22?'Sprint along right wall + jump':
+ visited.size===0&&Math.abs(p.x)<7&&p.z<0&&p.z>-8?(touch?'Push forward to climb':'Hold SPACE to climb'):''
  if(touch){
   const cable=!deep.active&&lines.some(([a])=>p.distanceTo(a)<5)
   document.body.classList.toggle('cable',cable)
@@ -302,12 +309,12 @@ function update(dt){
   deepHint()
   action.draw();reach(0,2,0);return
  }
- if(p.z>10&&Math.abs(p.x)<4)$('#hint').textContent='DIVE   /   Jump into the breach'
+ if(p.z>10&&p.z<30&&Math.abs(p.x)<4&&p.y>-3)$('#hint').textContent='DIVE   /   Jump into the breach'
  player.pose(dt,camera);action.draw()
- reach(action.swinging?0:player.tumble?.93:player.climb?1.15:player.ride?0:player.slide?.7:player.ground?0:1,dt,player.stride*.28)
+ reach(action.swinging?0:player.tumble?.93:player.climb||player.ladder?1.15:player.ride?0:player.slide?.7:player.ground?0:1,dt,player.stride*.28)
 }
 function deepHint(){
-  $('#hint').textContent=deep.descent?(player.glide?'GLIDING':'Jump to glide'):deep.toxic?'MIASMA':deep.safe?(deep.saved()===3?'RESTORED  /  Pause to return':'UV ROOT  /  SAFE'):deep.flowers.length===0?(touch?'Tap ✧ to light the dark':'G  /  Throw flare'):''
+  $('#hint').textContent=deep.descent?(player.glide?'GLIDING':'Jump to glide'):deep.toxic?'MIASMA':deep.safe?(deep.saved()===deep.roots.length?'RESTORED  /  Pause to return':'UV ROOT  /  SAFE'):deep.flowers.length===0?(touch?'Tap ✧ to light the dark':'G  /  Throw flare'):''
 }
 function loop(now){
  if(import.meta.env.DEV&&window.testGame)return
@@ -356,8 +363,9 @@ if(!import.meta.env.DEV||!location.search.includes('review'))frame(0)
 function biomarker(){
  const bio=$('#bio')
  bio.classList.toggle('low',immune<=10);bio.classList.toggle('safe',safe)
- $('#bio strong').textContent='00:'+String(Math.ceil(immune)).padStart(2,'0')
- $('#bio div').style.transform='scaleX('+immune/45+')'
+ const s=Math.ceil(immune)
+ $('#bio strong').textContent=String(s/60|0).padStart(2,'0')+':'+String(s%60).padStart(2,'0')
+ $('#bio div').style.transform='scaleX('+immune/IMMUNE+')'
  $('#bio span').textContent=safe?'UV SAFE':'IMMUNITY'
 }
 if(import.meta.env.DEV&&location.search.includes('test')){

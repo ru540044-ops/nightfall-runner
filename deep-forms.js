@@ -50,7 +50,9 @@ export function batch(src,parent){
  const groups=new Map()
  src.traverse(o=>{
   if(!o.isMesh)return
-  const key=o.material.uuid+o.geometry.uuid
+  // Split by sector so that far sectors are culled.
+  const e=o.matrixWorld.elements
+  const key=o.material.uuid+o.geometry.uuid+Math.floor(e[12]/64)+','+Math.floor(e[14]/64)
   if(!groups.has(key))groups.set(key,[])
   groups.get(key).push(o)
  })

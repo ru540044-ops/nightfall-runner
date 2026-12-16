@@ -1,4 +1,5 @@
 import * as T from 'three'
+import {roamers} from './world'
 export function infected(scene){
  const group=new T.Group(),body=new T.Group(),head=new T.Group()
  group.add(body);body.add(head)
@@ -79,7 +80,7 @@ export function swarm(scene,detail){
  const regions=[
   [0,1,-38,-26,3],[0,-4,-67,-57,6],
   ...[-22,22].flatMap(x=>[[x,-4,-95,-80,4],[x,-3,-116,-102,5],[x,-3,-138,-122,4]]),
-  [0,-3,-157,-144,3],[0,-8,-188,-175,5],[0,-8,-207,-195,7]
+  [0,-3,-157,-144,3],[0,-8,-188,-175,5],[0,-8,-207,-195,7],...roamers
  ]
  const agents=[]
  for(const [x,y,min,max,count] of regions){

@@ -1,5 +1,6 @@
 import {Vector3,MathUtils} from 'three'
 import {blocks,lines} from './city'
+import {ladders,STREET,BOUNDS} from './world'
 const {damp,clamp,smoothstep}=MathUtils
 const V=Vector3
 export class Runner{
@@ -12,7 +13,7 @@ export class Runner{
  reset(){
   this.p.set(0,0,6);this.v.set(0,0,0)
   Object.assign(this,{yaw:0,pitch:-.065,ground:true,grace:.1,jump:0,slide:0,wall:0,
-   energy:1,tired:false,boost:0,tumble:0,peak:0,ride:null,climb:null,impact:0,zipBuffer:0,slideBuffer:0,held:false,stride:0,roll:0,fov:75,height:1.68,wallTime:0})
+   energy:1,tired:false,boost:0,tumble:0,peak:0,ride:null,climb:null,ladder:null,impact:0,zipBuffer:0,slideBuffer:0,held:false,stride:0,roll:0,fov:75,height:1.68,wallTime:0})
  }
  step(dt,k){
   const {p,v,yaw}=this
@@ -32,6 +33,18 @@ export class Runner{
    if(t>=1){this.climb=null;this.ground=true;v.copy(c.dir).multiplyScalar(4)}
    return
   }
+  if(this.ladder){
+   const l=this.ladder,f=k.forward||Number(!!k.KeyW)-Number(!!k.KeyS)
+   p.x=damp(p.x,l.x,14,dt);p.z=damp(p.z,l.z,14,dt);v.set(0,0,0);this.ground=false;this.peak=p.y
+   p.y+=dt*(f>.2?9:f<-.2?-9:0)
+   if(this.jump){this.jump=0;this.ladder=null;v.set(l.nx*5,4,l.nz*5);return}
+   if(p.y<=l.bottom){p.y=l.bottom;this.ladder=null;this.ground=true}
+   else if(p.y>=l.top){
+    p.y=l.top;this.ladder=null
+    this.climb={a:p.clone(),b:new V(l.x-l.nx*1.3,l.top,l.z-l.nz*1.3),t:0,dir:new V(-l.nx,0,-l.nz)}
+   }
+   return
+  }
   // Walking or jumping up to a cable grabs it; the button also works from farther back.
   for(const [start,end] of lines){
    if(this.ride)break
@@ -40,10 +53,10 @@ export class Runner{
    if(below>1&&below<4.6&&(near||tapped)){this.ride={t:0,a:p.clone(),start,end};this.ground=false}
   }
   if(this.ride){
-   const r=this.ride,t=Math.min(1,r.t+=dt/2.2)
+   const r=this.ride,t=Math.min(1,r.t+=dt/Math.max(2.2,r.start.distanceTo(r.end)/24))
    p.lerpVectors(r.start,r.end,t*(.64+.36*t));p.y-=2+.48*Math.sin(Math.PI*t)
    p.lerp(r.a,1-smoothstep(t,0,.12))
-   v.set(0,-2,-10)
+   v.subVectors(r.end,r.start).setY(0).setLength(10).setY(-2)
    if(t>=1){this.ride=null;this.peak=p.y}
    return
   }
@@ -51,6 +64,12 @@ export class Runner{
   const forward=k.forward||Number(!!k.KeyW)-Number(!!k.KeyS)
   const wish=dir.clone().multiplyScalar(forward)
   wish.addScaledVector(new V(-dir.z,0,dir.x),k.horizontal||(+!!k.KeyD-!!k.KeyA)).clampLength(0,1)
+  // Push into a ladder to take hold of it.
+  if(forward>.2)for(const l of ladders){
+   if(Math.abs(p.x-l.x)>1||Math.abs(p.z-l.z)>1||p.y<l.bottom-.5||p.y>l.top-.3)continue
+   if(-(wish.x*l.nx+wish.z*l.nz)<.3)continue
+   this.ladder=l;this.slide=this.jump=0;return
+  }
   if(this.tumble>.18&&wish.lengthSq()<.1)wish.copy(dir)
   const sprint=(k.ShiftLeft||k.ShiftRight||this.assist&&forward>.9)&&!this.tired&&wish.lengthSq()>.12
   this.energy=clamp(this.energy+dt*(sprint&&this.ground&&!this.boost?-.073:.141),0,1)
@@ -71,12 +90,12 @@ export class Runner{
   if(this.wall){this.wallTime+=dt;v.y=Math.max(v.y,-.68)}
   // Jump by itself at a roof edge, only when there is somewhere to land ahead.
   const run=Math.hypot(v.x,v.z)
-  if(this.assist&&this.ground&&!this.slide&&forward>.5&&run>4.5&&p.z<9){
+  if(this.assist&&this.ground&&!this.slide&&forward>.5&&run>4.5&&p.y>STREET+.5&&Math.hypot(p.x,p.z-17)>14){
    const floor=(d,low,high)=>{
     const x=p.x+v.x/run*d,z=p.z+v.z/run*d
     return blocks.some(b=>x>b.x-.26&&x<b.X+.26&&z>b.z-.26&&z<b.Z+.26&&b.Y>p.y+low&&b.Y<p.y+high)
    }
-   if(!floor(.35,-.6,.6)&&[1.5,2.5,3.5,4.5,5.5].some(d=>floor(d,-4.5,1.2)))this.jump=.01
+   if(!floor(.35,-.6,.6)&&(run>8?[1.5,2.5,3.5,4.5,5.5,6.5,7.5,8]:[1.5,2.5,3.5,4.5,5.5]).some(d=>floor(d,-4.5,1.2)))this.jump=.01
   }
   if(this.jump&&(this.grace||this.wall)){
    v.y=this.wall?6:7.7
@@ -100,6 +119,7 @@ export class Runner{
     p[axis]=before<=lo?lo:hi;v[axis]=0
    }
   }
+  p.x=clamp(p.x,BOUNDS.x0,BOUNDS.x1);p.z=clamp(p.z,BOUNDS.z0,BOUNDS.z1)
   this.ground=false
   const next=p.y+dt*v.y
   for(const b of blocks){

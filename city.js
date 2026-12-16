@@ -1,5 +1,6 @@
 import * as T from 'three'
 import {rand,surface} from './surface'
+import {openCity,hubs} from './world'
 export const blocks=[],start=new T.Vector3(0,4,-37),end=new T.Vector3(0,.65,-60),goal=new T.Vector3(0,-2,-70)
 export const shelters=[goal,new T.Vector3(0,-1,-134),new T.Vector3(0,-6,-211)]
 export const lines=[[start,end],[new T.Vector3(0,0,-155),new T.Vector3(0,-3.35,-176)]]
@@ -65,11 +66,6 @@ export function city(scene){
   }
   for(let i=0;i<3;i++)B(col,x+(rand()-.5)*w*.64,y+.8,z+(rand()-.5)*d*.65,2+rand()*2,1.6,3)
   pipe(dark,.09,[x,y,z],[x,y+rand()*9+2,z])
- }
- for(let i=-4;i<=4;i++)for(let j=-10;j<=1;j++){
-  if(!i||Math.abs(i)===1&&(j===-4||j===-5||j===-6))continue
-  const y=i===1&&j===-1?8:rand()*(Math.abs(i)>2||j<-4?50:27)-14
-  tower(i*22+rand()*5-2,y,j*24,12+rand()*6,13+rand()*6)
  }
  function hvac(x,y,z){
   solid(x,y+.8,z,2.55,1.6,1.7)
@@ -230,11 +226,15 @@ export function city(scene){
  M(0x737876,2.85,2.65,-22,1,3.3,13)
  solid(2.85,2.65,-22,1,3.3,13)
  for(let i=0;i<5;i++)M(yellow,2.26,2.2,-18-i*2,.09,.13,1.65)
+ const street=surface('street')
+ const finish=openCity({put,box,stone,plain,concrete,street,rust,glass,lit,glow,beacon,B,M,pipe,solid,hvac,tank,lines,scene})
  for(const [start,end] of lines){
  for(let p of [start,end]){
-  if(p===end)for(const side of [-1,1])M(yellow,side*1.45,p.y-3.82,p.z,.16,1.8,.16)
-  for(let s of [-1,1])M(yellow,s*1.45,p.y-1.5,p.z,.16,3.2,.16)
-  M(yellow,0,p.y,p.z,3.3,.18,.18)
+  // Posts stand across the direction of travel.
+  const tx=Math.abs(end.z-start.z)>=Math.abs(end.x-start.x)?1:0,tz=1-tx
+  if(p===end)for(const side of [-1,1])M(yellow,p.x+side*1.45*tx,p.y-3.4,p.z+side*1.45*tz,.16,1.8,.16)
+  for(let s of [-1,1])M(yellow,p.x+s*1.45*tx,p.y-1.5,p.z+s*1.45*tz,.16,3.2,.16)
+  M(yellow,p.x,p.y,p.z,tx?3.3:.18,.18,tz?3.3:.18)
  }
  pipe(dark,.045,[...start],[...end])
  }
@@ -270,7 +270,7 @@ export function city(scene){
  for(const [m,geos] of batches)for(const [g,items] of geos){
   const zones=new Map()
   for(const item of items){
-   const key=Math.floor(item[0].elements[14]/36)
+   const key=Math.floor(item[0].elements[12]/56)+','+Math.floor(item[0].elements[14]/56)
    if(!zones.has(key))zones.set(key,[])
    zones.get(key).push(item)
   }
@@ -280,10 +280,12 @@ export function city(scene){
   const mesh=new T.InstancedMesh(g,m,items.length)
   items.forEach(([matrix,c],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,c)})
   mesh.receiveShadow=true;mesh.castShadow=m!==glass
-  mesh.userData.center=zone*36+18
+  const [cx,cz]=zone.split(',').map(Number)
+  mesh.userData.center=new T.Vector2((cx+.5)*56,(cz+.5)*56);mesh.userData.shadow=mesh.castShadow
   scene.add(mesh)
   }
  }
+ finish([...shelters.map(h=>({x:0,y:h.y-2,z:h.z-2})),...hubs])
  light.userData.detail=concrete;light.userData.feet=road.userData.feet;light.userData.inside=inside;light.userData.lit=lit;return light
 }
 // The collapsed service bridge meets the shaft rim behind the starting roof.

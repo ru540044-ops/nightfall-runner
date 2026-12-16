@@ -1,6 +1,6 @@
 import * as T from 'three'
 import {group,mesh,box,gem,rock,orb,rod,cone,matte,glow,red,ice,cyan,gold,V,TAU,rand,up,batch} from './deep-forms'
-import {world,floor,depth} from './cavern'
+import {world,floor,depth,pools} from './cavern'
 import {blocks} from './city'
 import {diver} from './diver'
 const {sin,cos,hypot,PI}=Math
@@ -141,7 +141,8 @@ export function depths(scene,player,crowd,sound){
   effects.visible=on;lights.visible=on;base.visible=on
  }
  // Underground pack shares the same combat targets and death states as the city.
- for(const [x,z] of [[-3,14],[5,8],[-6,0],[-9,-6],[7,-7],[13,-12],[18,-24],[-18,-24],[-29,-20],[-21,-33],[30,-23],[12,4],[1,-30],[0,-13]]){
+ for(const [x,z] of [[-3,14],[5,8],[-6,0],[-9,-6],[7,-7],[13,-12],[18,-24],[-18,-24],[-29,-20],[-21,-33],[30,-23],[12,4],[1,-30],[0,-13],
+  [-50,-46],[-55,-58],[52,-50],[62,-48],[-54,48],[-62,44],[50,44],[60,36],[-46,6],[46,4],[4,-58],[-20,52],[30,44],[-44,-20]]){
   const home=globalPoint(x,floor(x,z),z)
   crowd.agents.push({mutant:true,home,p:home.clone(),phase:rand()*TAU,kick:new V(),hp:2,dead:false,stun:0})
  }
@@ -175,7 +176,7 @@ export function depths(scene,player,crowd,sound){
     if(gap<1)next.addScaledVector(a.p.clone().sub(b.p),dt*(1-gap)*8)
    }
    const y=ground(next.x,next.z)
-   if(Math.abs(next.x)<41&&next.z>9&&next.z<91&&y<a.p.y+.38)a.p.copy(next)
+   if(Math.abs(next.x)<75&&next.z>-25&&next.z<125&&y<a.p.y+.38)a.p.copy(next)
    a.p.y=ground(a.p.x,a.p.z)
   }
   return {count,nearest,source}
@@ -256,7 +257,7 @@ export function depths(scene,player,crowd,sound){
    const r=hypot(q.x,q.z-24)
    if(r>7.45){q.x*=7.45/r;q.z=24+(q.z-24)*7.45/r}
   }
-  q.x=clamp(q.x,-42,42);q.z=clamp(q.z,8,92)
+  q.x=clamp(q.x,-76,76);q.z=clamp(q.z,-26,126)
   for(const o of obstacles){
    const dx=q.x+o.x,dz=q.z-50+o.z,d=hypot(dx,dz)
    if(d<o.r+.23&&q.y<o.top-70&&d>.001){
@@ -367,6 +368,7 @@ export function depths(scene,player,crowd,sound){
   const add=(q,color,power,radius)=>sources.push({q,color,power,radius})
   for(const a of roots){
    const f=smoothstep(a.age,0,1.25)
+   a.group.visible=a.p.distanceTo(p)<(a.on?80:55)||p.y>-49
    a.aurora.visible=a.on
    a.aurora.rotation.y=-a.age*.28
    a.shaft.opacity=.46+.24*sin(age*2)+.46*Math.exp(-a.age)
@@ -379,7 +381,7 @@ export function depths(scene,player,crowd,sound){
    add(a.p.clone().add(new V(0,3,0)),0xffae41,10+f*84,7+f*18)
   }
   addFlares(add)
-  for(const [x,z] of [[6,13],[-10,-9],[16,-14],[0,-34],[-31,9]]){
+  for(const [x,z] of pools){
    add(globalPoint(x,floor(x,z)+1,z),0xff1334,19,9)
   }
   sources.sort((a,b)=>p.distanceToSquared(a.q)-p.distanceToSquared(b.q))

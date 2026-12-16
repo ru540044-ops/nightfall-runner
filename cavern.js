@@ -1,13 +1,15 @@
 import * as T from 'three'
 import {V,up,box,rod,cone,gem,rock,orb,matte,glow,cyan,red,ice,gold,mesh,link,group,rand,strand,surface,batch,TAU} from './deep-forms'
 const {sin,cos,hypot}=Math
-export const portals=[[0,4],[-26,-29],[26,-26]]
-export const pools=[[6,13,4.9,6.9],[-10,-9,6,4],[16,-14,7,5],[0,-34,9,4],[-31,9,6,5]]
-export const cliffs=[[-16,6,6,5], [14,2,5,6],[-25,-14,7,5],[29,-8,7,4],[2,-20,6,5],[-9,29,5,6],[23,25,9,8]]
+export const portals=[[0,4],[-26,-29],[26,-26],[-58,-52],[60,-55],[-60,52],[58,44]]
+export const pools=[[6,13,4.9,6.9],[-10,-9,6,4],[16,-14,7,5],[0,-34,9,4],[-31,9,6,5],
+ [40,52,8,6],[-55,-8,9,7],[46,-34,10,6],[-28,-60,9,5],[14,-62,7,6]]
+export const cliffs=[[-16,6,6,5], [14,2,5,6],[-25,-14,7,5],[29,-8,7,4],[2,-20,6,5],[-9,29,5,6],[23,25,9,8],
+ [48,30,9,6],[-52,-32,10,7],[40,-58,8,5],[-60,25,9,8],[55,-10,7,5],[-35,58,10,6],[20,62,8,5],[-8,-52,6,7]]
 export function floor(x,z){
  let h=.64*sin(x*.22+z*.08)+.33*cos(z*.36)+.17*cos(x*.63+z*.35)+.12*sin(x*.9-z*.7)
  for(const [i,j,r,k] of cliffs)h+=k*(1-T.MathUtils.smoothstep(hypot(x-i,z-j),r-1,r+.7))
- return h+Math.max(0,Math.max(Math.abs(x),Math.abs(z))-40)*1.95
+ return h+Math.max(0,Math.max(Math.abs(x),Math.abs(z))-76)*1.95
 }
 export function depth(x,z){return Math.min(...pools.map(([a,b,r,d])=>hypot((x-a)/r,(z-b)/d)))}
 function crust(w,d,n,h){
@@ -21,10 +23,10 @@ function crust(w,d,n,h){
 export function world(scene){
  const base=group(scene),outer=group(scene),staticProps=new T.Group()
  const stone=surface(0x647f89),basalt=surface(0x445c6a),soil=surface(0x92a59c),timber=matte(0x543c32)
- soil.map.repeat.set(21,21)
- const ground=new T.Mesh(crust(104,104,192,floor),soil);base.add(ground)
- const roof=new T.Mesh(crust(104,104,60,(x,z)=>24+sin(x*.35)*cos(z*.26)*3),basalt)
- basalt.map.repeat.set(9,9)
+ soil.map.repeat.set(37,37)
+ const ground=new T.Mesh(crust(184,184,256,floor),soil);base.add(ground)
+ const roof=new T.Mesh(crust(184,184,96,(x,z)=>24+sin(x*.35)*cos(z*.26)*3),basalt)
+ basalt.map.repeat.set(16,16)
  const faces=roof.geometry.index.array,vertices=roof.geometry.attributes.position
  const ids=[]
  for(let i=0;i<faces.length;i+=3){
@@ -80,12 +82,17 @@ export function world(scene){
   let x=rand()*78-39,z=rand()*78-39
   if(Math.abs(x)>10&&portals.every(([a,b])=>hypot(x-a,z-b)>6))fungus(x,z,5+rand()*13)
  }
- for(let i=0;i<1000;i++){
-  const x=rand()*83-41,z=rand()*83-41,r=.06+rand()**4*.46
+ // Outer caverns.
+ for(let i=0;i<84;i++){
+  const x=rand()*148-74,z=rand()*148-74
+  if(Math.max(Math.abs(x),Math.abs(z))>38&&portals.every(([a,b])=>hypot(x-a,z-b)>8))fungus(x,z,6+rand()*14)
+ }
+ for(let i=0;i<2600;i++){
+  const x=rand()*155-77,z=rand()*155-77,r=.06+rand()**4*.46
   mesh(staticProps,rock,stone,x,floor(x,z),z,r,r*.75,r,rand(),rand())
  }
- for(let i=0;i<340;i++){
-  const x=rand()*82-41,z=rand()*82-41,y=floor(x,z)
+ for(let i=0;i<760;i++){
+  const x=rand()*154-77,z=rand()*154-77,y=floor(x,z)
   for(let j=0;j<6;j++)mesh(staticProps,cone,sea,x+rand()*.55,y+.24,z+rand()*.55,.065,.21+rand()*.78,.06,rand()-.45,0,rand()-.46)
  }
  // Pitted shaft and the ledge
@@ -132,7 +139,7 @@ export function world(scene){
   mesh(staticProps,box,timber,x,y+4.2,z,6.4,.43,.56,0,.03,.05)
   for(let i=0;i<4;i++)mesh(staticProps,box,timber,x,floor(x,z-i*.82)+.1,z-i*.82,2.3,.14,.21)
  }
- for(const [x,z] of [[-5,0],[6,-6],[20,-23],[-30,-26]]){
+ for(const [x,z] of [[-5,0],[6,-6],[20,-23],[-30,-26],[50,-50],[-50,-48],[-52,46],[50,40],[0,-70],[66,4]]){
   const g=group(staticProps,x,floor(x,z),z)
   mesh(g,box,stone,0,.4,0,3,.92,3)
   mesh(g,cone,stone,0,2.1,0,1.45,3.2,1.45)
@@ -147,7 +154,8 @@ export function world(scene){
  }
  // Clusters of soft pin-light fungi and tilted mineral spires.
  const luminous=glow(0x258aaa),amber=glow(0xda7628)
- for(const [x,z] of [[-3,16],[-2.7,22],[4.7,21],[5,5],[-4,7],[-7,-1],[2,-18],[-17,-22],[29,-29],[20,-18],[-30,-21],[2,24]]){
+ for(const [x,z] of [[-3,16],[-2.7,22],[4.7,21],[5,5],[-4,7],[-7,-1],[2,-18],[-17,-22],[29,-29],[20,-18],[-30,-21],[2,24],
+  [-46,-46],[-57,-44],[48,-46],[57,-46],[-50,46],[-60,42],[48,38],[56,34],[-44,0],[44,8],[0,56],[-14,-44],[30,-48],[34,38],[-34,34]]){
   for(let i=0;i<13;i++){
    const a=rand()*TAU,d=rand()*2.5,b=x+cos(a)*d,c=z+sin(a)*d
    const h=.16+rand()**2*.58,y=floor(b,c)
@@ -157,7 +165,7 @@ export function world(scene){
    mesh(staticProps,rock,sea,b,y+h*1.07,c,h*.32,h*.15,h*.32,0,a,.16)
   }
  }
- for(const [x,z] of [[-3,12],[-6,5],[6,1],[12,8],[8,17],[18,-20],[-14,-24]]){
+ for(const [x,z] of [[-3,12],[-6,5],[6,1],[12,8],[8,17],[18,-20],[-14,-24],[-54,-56],[55,-58],[-56,56],[62,48],[36,20],[-40,-18],[8,-48]]){
   for(let j=0;j<6;j++){
    const u=x+rand()*2,v=z+rand(),y=floor(u,v),h=.5+rand()*1.9
    const axis=new V(rand()-.5,1,rand()-.5).normalize()
@@ -215,7 +223,7 @@ export function world(scene){
    strand(aurora,shaft,j%2?.014:.032,pts)
   }
   beam.visible=false
-  return {x,y,z,beam,aurora,shaft,ring,veins,trunk,age:0,on:false}
+  return {x,y,z,group:g,beam,aurora,shaft,ring,veins,trunk,age:0,on:false}
  })
  return {base,outer,roots,obstacles,hazard,ground,roof}
 }

@@ -13,7 +13,7 @@ function texture(ctx,color=false){
  return t
 }
 export function surface(type){
- const n=512, c=canvas(n),rust=type==='rust',road=type==='road'
+ const n=512, c=canvas(n),rust=type==='rust',road=type==='road'||type==='street',route=type==='road'
  c.fillStyle='#aaa';c.fillRect(0,0,n,n)
  for(let k=4;k<=n;k*=2){
   const a=canvas(k),d=a.createImageData(k,k)
@@ -50,7 +50,7 @@ export function surface(type){
  for(let i=0;i<d.data.length;i+=4)d.data.fill(255-d.data[i]*.48,i,i+3)
  rough.putImageData(d,0,0)
  const m=new T.MeshStandardMaterial({map:texture(col,true),roughnessMap:texture(rough),bumpMap:texture(c),bumpScale:road?.016:.024,metalness:rust?.5:0})
- if(road)m.userData.feet=Array.from({length:8},()=>new T.Vector2(800,800))
+ if(route)m.userData.feet=Array.from({length:8},()=>new T.Vector2(800,800))
  m.customProgramCacheKey=()=>type
  m.onBeforeCompile=s=>{
  s.vertexShader='varying vec2 coords;\n'+s.vertexShader.replace('#include <uv_vertex>',`
@@ -59,12 +59,15 @@ export function surface(type){
  vec3 a=abs(normalize(mat3(instanceMatrix)*normal));
  coords=(a.y>.65?p.xz:(a.x>.65?p.zy:p.xy))*.28;
  vMapUv=coords; vBumpMapUv=coords; vRoughnessMapUv=coords;`)
-  if(road)s.uniforms.feet={value:m.userData.feet}
-  if(road)s.fragmentShader='uniform vec2 feet[8]; varying vec2 coords;\n'+s.fragmentShader.replace('#include <map_fragment>',`
+  if(route)s.uniforms.feet={value:m.userData.feet}
+  if(road)s.fragmentShader=(route?'uniform vec2 feet[8]; ':'')+'varying vec2 coords;\n'+s.fragmentShader.replace('#include <map_fragment>',`
   #include <map_fragment>
   float stain=texture2D(map,coords*.163).g;
   float wet=smoothstep(.28,.63,stain);
   diffuseColor.rgb*=mix(.48,1.0,wet);
+  vec2 joints=abs(fract(coords*.67)-.5);
+  diffuseColor.rgb*=.64+.36*smoothstep(.001,.006,min(joints.x,joints.y));
+  `+(route?`
   vec2 world=coords/.28;
   float nearest=8.;
   for(int i=0;i<8;i++){
@@ -79,9 +82,7 @@ export function surface(type){
   float pipeDist=piped?abs(world.x-3.64)-.58:10.;
   float contact=min(min(base,pipeDist),6.7-abs(world.x));
   diffuseColor.rgb*=mix(.36,1.,smoothstep(-.16,.47,contact));
-  vec2 joints=abs(fract(coords*.67)-.5);
-  diffuseColor.rgb*=.64+.36*smoothstep(.001,.006,min(joints.x,joints.y));
-  `).replace('#include <roughnessmap_fragment>',`
+  `:'')).replace('#include <roughnessmap_fragment>',`
   #include <roughnessmap_fragment>
   roughnessFactor=mix(.24,roughnessFactor,wet);
   `)
