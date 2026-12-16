@@ -40,7 +40,7 @@ const POOR={
  fence:[...hidden(PIECES.fence.boxes),...[-1.35,-.8,-.15,.45,1,1.38].map((x,i)=>v(x,[.55,.66,.42,.6,.5,.65][i],-1.5,.11,[1.1,1.32,.84,1.2,1,1.3][i],.1,'rot')),v(-.1,.82,-1.5,2.7,.09,.06,'dark')],
  bed:[b(0,.22,0,1.15,.16,2,'sack'),v(0,.34,-.72,.66,.12,.36,'grime'),v(.12,.32,.45,.9,.05,.8,'tarp')],
  table:[b(0,.36,0,.95,.72,.8,'rot'),v(0,.18,0,.99,.07,.84,'dark'),v(0,.55,0,.99,.07,.84,'dark'),v(.18,.82,.05,.16,.2,.16,'tin')],
- lamp:[v(0,.3,0,.55,.6,.55,'tin'),b(0,1.05,0,.09,1.5,.09,'rot'),v(.02,1.9,0,.2,.3,.2,'uv'),v(0,2.09,0,.34,.06,.34,'tin')]
+ lamp:[v(0,.3,0,.55,.6,.55,'tin'),v(0,1.05,0,.09,1.5,.09,'rot'),v(.02,1.9,0,.2,.3,.2,'uv'),v(0,2.09,0,.34,.06,.34,'tin')]
 }
 const cornice=v(0,3.04,-1.5,3.02,.16,.34,'gold')
 const RICH={
@@ -117,17 +117,42 @@ function texture(kind){
 }
 const turned=([x,y,z,w,h,d,m,k],q)=>{for(let i=0;i<q;i++)[x,z,w,d]=[z,-x,d,w];return [x,y,z,w,h,d,m,k]}
 const AHEAD=[[0,-1],[-1,0],[0,1],[1,0]]
+const boxesOf=(t,i,k,base,q,g)=>shapes(t,g).map(src=>{
+ const [x,y,z,w,h,d,m,kind]=turned(src,q),cx=i*CELL+x,cy=base+y,cz=k*CELL+z
+ return {x:cx-w/2,X:cx+w/2,y:cy-h/2,Y:cy+h/2,z:cz-d/2,Z:cz+d/2,m,kind}
+})
+// A preset turned by q quarters, as [piece, cell x, cell z, storey, turns] around the world point x,z.
+function layout(h,q,x,z){
+ const span=n=>{const all=h.pieces.map(p=>p[n]);return [Math.min(...all),Math.max(...all)]}
+ const [x0,x1]=span(1),[z0,z1]=span(2)
+ const list=h.pieces.map(([t,px,pz,s,r])=>{
+  let dx=px-(x0+x1)/2,dz=pz-(z0+z1)/2
+  for(let n=0;n<q;n++)[dx,dz]=[dz,-dx]
+  return {t,dx,dz,s,r:(r+q)%4}
+ })
+ const ox=list[0].dx-Math.floor(list[0].dx),oz=list[0].dz-Math.floor(list[0].dz)
+ const ci=Math.round(x/CELL),ck=Math.round(z/CELL)
+ return list.map(o=>[o.t,ci+Math.round(o.dx-ox),ck+Math.round(o.dz-oz),o.s,o.r])
+}
+// All the boxes of a preset house, for scenery that is not the player's own.
+export const stamp=(index,x,z,base,q,grade)=>layout(HOUSES[index],q,x,z).flatMap(([t,i,k,s,r])=>boxesOf(t,i,k,base+s*H,r,grade||HOUSES[index].grade||'std'))
 
-export function house(scene,player,hooks){
- const root=new T.Group();scene.add(root)
+let shared
+export function materials(){
+ if(shared)return shared
  const M=(color,extra)=>new T.MeshStandardMaterial({color,roughness:.82,...extra})
- const looks={wood:M(0xffffff,{map:texture('wood')}),plaster:M(0xffffff,{map:texture('plaster')}),tile:M(0xffffff,{map:texture('tile')}),
+ return shared={wood:M(0xffffff,{map:texture('wood')}),plaster:M(0xffffff,{map:texture('plaster')}),tile:M(0xffffff,{map:texture('tile')}),
   dark:M(0x3a2c22),white:M(0xe8e2d2),cloth:M(0x8a2f35),glass:M(0x8fc4d8,{roughness:.12,metalness:.4,transparent:true,opacity:.34,depthWrite:false}),
   uv:M(0xd2a8ff,{emissive:0x8a32ff,emissiveIntensity:2.6}),
   rot:M(0xffffff,{map:texture('rot'),roughness:1}),tin:M(0xffffff,{map:texture('tin'),roughness:.7,metalness:.3}),sack:M(0x8d7d55,{roughness:1}),grime:M(0x9a9482,{roughness:1}),tarp:M(0x2f6a78,{roughness:.9}),
   marble:M(0xffffff,{map:texture('marble'),roughness:.24}),parquet:M(0xffffff,{map:texture('parquet'),roughness:.3}),blue:M(0xffffff,{map:texture('blue'),roughness:.3,metalness:.2}),
   gold:M(0xffc23d,{metalness:.55,roughness:.24,emissive:0x5c3a00,emissiveIntensity:.6}),royal:M(0x7a1230,{roughness:.6}),ivory:M(0xf4eedc,{roughness:.3}),
-  crystal:M(0xfff1c4,{emissive:0xffb347,emissiveIntensity:2.4})}
+  crystal:M(0xfff1c4,{emissive:0xffb347,emissiveIntensity:2.4}),soil:M(0x4a3524,{roughness:1}),leaf:M(0x5f8a2e,{roughness:1}),flame:M(0xffb13b,{emissive:0xff5a10,emissiveIntensity:3})}
+}
+
+export function house(scene,player,hooks){
+ const root=new T.Group();scene.add(root)
+ const looks=materials()
  const cube=new T.BoxGeometry(),meshes={}
  for(const [name,material] of Object.entries(looks)){
   const mesh=meshes[name]=new T.InstancedMesh(cube,material,CAP)
@@ -140,10 +165,6 @@ export function house(scene,player,hooks){
   if(s==='w')return `w:${i*2+AHEAD[q][0]}:${k*2+AHEAD[q][1]}:${y}`
   return `${s}:${i}:${k}:${y}`
  }
- const boxesOf=(t,i,k,base,q,g)=>shapes(t,g).map(src=>{
-  const [x,y,z,w,h,d,m,kind]=turned(src,q),cx=i*CELL+x,cy=base+y,cz=k*CELL+z
-  return {x:cx-w/2,X:cx+w/2,y:cy-h/2,Y:cy+h/2,z:cz-d/2,Z:cz+d/2,m,kind}
- })
  const dummy=new T.Object3D()
  function redraw(){
   for(const m of Object.values(meshes))m.count=0
@@ -224,17 +245,10 @@ export function house(scene,player,hooks){
  }
  function preset(index){
   const h=HOUSES[index],q=quarter(),spot=player.p,look=h.grade||grade
-  // Centre the plan, turn it to face the runner and set it just ahead.
-  const span=n=>{const all=h.pieces.map(p=>p[n]);return [Math.min(...all),Math.max(...all)]}
-  const [x0,x1]=span(1),[z0,z1]=span(2),far=(z1-z0+1)*CELL/2+4.5
-  const list=h.pieces.map(([t,x,z,s,r])=>{
-   let dx=x-(x0+x1)/2,dz=z-(z0+z1)/2
-   for(let n=0;n<q;n++)[dx,dz]=[dz,-dx]
-   return {t,dx,dz,s,r:(r+q)%4}
-  })
-  const ox=list[0].dx-Math.floor(list[0].dx),oz=list[0].dz-Math.floor(list[0].dz)
-  const ci=Math.round((spot.x+AHEAD[q][0]*far)/CELL),ck=Math.round((spot.z+AHEAD[q][1]*far)/CELL),base=level(ci*CELL,ck*CELL)
-  const next=list.map(o=>[o.t,ci+Math.round(o.dx-ox),ck+Math.round(o.dz-oz),base+o.s*H,o.r,look])
+  // Turn the plan to face the runner and set it just ahead.
+  const deep=h.pieces.map(p=>p[2]),far=(Math.max(...deep)-Math.min(...deep)+1)*CELL/2+4.5
+  const x=spot.x+AHEAD[q][0]*far,z=spot.z+AHEAD[q][1]*far,base=level(Math.round(x/CELL)*CELL,Math.round(z/CELL)*CELL)
+  const next=layout(h,q,x,z).map(([t,i,k,s,r])=>[t,i,k,base+s*H,r,look])
   // Not inside a building: clutter on a roof is fine, a tall wall in the way is not.
   const buried=next.some(([,i,k])=>blocks.some(o=>!o.home&&o.Y>base+2.5&&o.y<base+2&&o.x<i*CELL+1.4&&o.X>i*CELL-1.4&&o.z<k*CELL+1.4&&o.Z>k*CELL-1.4))
   if(buried){hooks.toast('建物にぶつかる。広い所を向いて');return false}

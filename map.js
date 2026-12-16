@@ -1,7 +1,7 @@
 // Corner radar, and a full city map on tap (or the M key).
 import {loaded,districtAt,districts,BOUNDS} from './world'
 
-export function cityMap(player,spots,visited,isOpen){
+export function cityMap(player,spots,visited,isOpen,sites=[]){
  const small=document.createElement('canvas'),full=document.createElement('canvas')
  small.id='radar';full.id='citymap';full.hidden=true
  small.width=small.height=240
@@ -28,6 +28,8 @@ export function cityMap(player,spots,visited,isOpen){
   // Original route roofs.
   g.fillStyle=districts[0].map
   for(const [a,b] of [[-5,11],[-21,-8],[-40,-25],[-92,-55],[-140,-120],[-158,-143],[-190,-172],[-218,-193]])g.fillRect(-7,a,14,b-a)
+  g.fillStyle='#ffd23d'
+  for(const s of sites)g.fillRect(s.x0,s.z0,s.x1-s.x0,s.z1-s.z0)
   g.restore()
   // Shelters; the ones outside the radar stick to its rim.
   let near
@@ -67,6 +69,13 @@ export function cityMap(player,spots,visited,isOpen){
    c.beginPath();c.arc(X(s.x),Y(s.z),3.2*dpr,0,7);c.fillStyle=visited.has(i)?'#35d6a0':'#c58cff';c.fill()
    c.strokeStyle='#fff';c.lineWidth=dpr;c.stroke()
   })
+  c.font=`700 ${10*dpr}px sans-serif`;c.textAlign='center'
+  for(const s of sites){
+   const size=(5+s.pop/12)*dpr
+   c.fillStyle='#ffd23d';c.fillRect(X(s.x)-size/2,Y(s.z)-size/2,size,size);c.strokeStyle='#07121b';c.lineWidth=dpr;c.strokeRect(X(s.x)-size/2,Y(s.z)-size/2,size,size)
+   c.lineWidth=3*dpr;const ly=s.id==='fort'?Y(s.z)+size/2+11*dpr:Y(s.z)-size/2-3*dpr
+   c.strokeText(`${s.name} ${s.pop}人`,X(s.x),ly);c.fillStyle='#fff3b8';c.fillText(`${s.name} ${s.pop}人`,X(s.x),ly)
+  }
   arrow(c,X(player.p.x),Y(player.p.z),-player.yaw,8*dpr)
   c.font=`600 ${11*dpr}px Rajdhani,sans-serif`;c.textAlign='left';c.fillStyle='#dbeaff'
   // The legend sits beside the map, or above it on an upright screen.

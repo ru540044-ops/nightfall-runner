@@ -206,3 +206,16 @@ body:not(.playing) #level{display:none}
 #level small.show{animation:expgain 1.3s ease-out}
 @keyframes expgain{0%{opacity:0;transform:translateY(8px)}15%,70%{opacity:1;transform:none}100%{opacity:0}}
 @media(orientation:landscape){.playing.housing #piecebar{left:calc(var(--left) + clamp(156px,20vw,238px) + 80px)}}
+/* Settlements and talk */
+#bag .tabs{gap:4px}
+#bag .tabs button{min-width:0;padding:0 2px;font-size:12px}
+#talkbtn{position:fixed;z-index:5;left:50%;top:58%;transform:translateX(-50%);margin:0;min-height:46px;padding:0 20px;width:auto;white-space:nowrap;font:700 15px Rajdhani,sans-serif;color:#06201f;background:#8ff5ee;border:2px solid #fff;border-radius:24px;box-shadow:0 3px 14px #0008;clip-path:none;text-shadow:none;touch-action:manipulation}
+#talk{position:fixed;z-index:8;left:50%;transform:translateX(-50%);bottom:max(10px,env(safe-area-inset-bottom));width:min(560px,calc(100% - 20px));max-height:72%;overflow-y:auto;padding:12px;border-radius:16px;background:#0a1420f0;border:1px solid #8ff5ee80;color:#eaf4ff}
+#talk[hidden],#talkbtn[hidden]{display:none}
+#talk .who{display:flex;gap:9px;align-items:baseline}
+#talk .who b{font-size:17px;color:#8ff5ee}
+#talk .who small{opacity:.7}
+#talk p{margin:8px 0 10px;font-size:15px;line-height:1.55}
+#talk .say{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+#talk button{margin:0;width:100%;min-height:42px;padding:4px 8px;font:700 13px Rajdhani,sans-serif;color:#eaf4ff;background:#16293a;border:1px solid #ffffff45;border-radius:10px;clip-path:none;box-shadow:none;text-shadow:none;transform:none;letter-spacing:.02em;touch-action:manipulation}
+.talking nav,.talking #tools,.talking #radar,.talking #hint,.talking #marker{display:none!important}

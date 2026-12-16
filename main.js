@@ -17,6 +17,9 @@ import {intro} from './intro'
 import {house,PIECES,HOUSES} from './home'
 import {GRADES} from './gear'
 import {levels} from './level'
+import {villages} from './village'
+import {talker} from './talk'
+import {SITES} from './sites'
 import {sky} from './surface'
 const $=q=>document.querySelector(q)
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
@@ -87,7 +90,7 @@ import {gloves} from "./hands"
 const reach=gloves(camera)
 function render(day){
  deep.show(elapsed)
- build.show(!deep.active);home.show(!deep.active);inv.show(!deep.active);toolbar()
+ build.show(!deep.active);home.show(!deep.active);town.show(!deep.active);inv.show(!deep.active);toolbar()
  skyline.visible=skybox.visible=!deep.active
  if(deep.active){
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false
@@ -184,14 +187,40 @@ function frame(i){
 
 import {Runner} from './motion'
 const player=new Runner(),keys={}
-const chart=cityMap(player,spots,visited,()=>active)
+const chart=cityMap(player,spots,visited,()=>active,SITES)
 const level=levels()
 player.vigor=level.vigor
 let active=false,won=false,hp=level.maxHp,elapsed=0,last=0,attack=0,mode=-1,audio
 const deep=depths(scene,player,crowd,sound)
 const build=builder(scene,camera,player,crowd,{sound,toast:m=>inv.toast(m),spend:n=>inv.spend(n),hurt:(...a)=>action.hurt(...a)})
 const home=house(scene,player,{sound,toast:m=>inv.toast(m)})
-crowd.house(home)
+const town=villages(scene,player)
+// Neither walls of the player's home nor a settlement's let the infected through.
+crowd.house({block(p){home.block(p);town.block(p)}})
+const talk=talker({
+ opened(npc){town.talk(npc);clearTouch();Object.keys(keys).forEach(k=>delete keys[k]);mouseHeld=false;document.exitPointerLock?.()},
+ closed(){town.talk(null);if(active&&!touch)renderer.domElement.requestPointerLock?.()?.catch(()=>{})},
+ day:()=>daylight(),toast:m=>inv.toast(m),
+ spend:n=>inv.spend(n),gain:n=>inv.gain(n),bandage:()=>inv.bandage(),material:()=>inv.material(),repairable:()=>inv.repairable(),repair:()=>{inv.repair();action.show()},
+ heal(){if(hp>=level.maxHp)return false;hp=level.maxHp;immune=IMMUNE;vitals();sound(440,880,.4,.1);return true},
+ stamina(){player.energy=1;player.tired=false},
+ reward(screws,exp){inv.gain(screws);sound(520,1040,.3,.12);if(level.earn(exp))grown();else inv.toast(`ネジ +${screws}　経験値 +${exp}`)}
+})
+const villageMenu={
+ menu(card,button){
+  const {p}=player
+  return '<h3>人が暮らす場所</h3>'+SITES.map(s=>card(s.name,`${s.kind}　人口 ${s.pop}人　${Math.round(Math.hypot(s.x-p.x,s.z-p.z))}m`,button('go:'+s.id,'行く',deep.active))).join('')+
+   (talk.errand?`<p>依頼中：${talk.errand.place}の${talk.errand.name}　${talk.errand.got} / ${talk.errand.need}</p>`:'')
+ },
+ go(id){
+  if(deep.active)return false
+  grip(false);housing(false)
+  const at=town.arrive(id)
+  player.reset();player.p.set(at.x,at.y,at.z);player.yaw=at.yaw
+  inv.toast(SITES.find(s=>s.id===id).name+' に着いた')
+  return true
+ }
+}
 let mouseHeld=false
 // The bag's building page also offers ready-made houses.
 const workshop={
@@ -208,7 +237,7 @@ const workshop={
   return build.act(kind,arg)
  }
 }
-const inv=gear(scene,player,{sound,build:workshop,
+const inv=gear(scene,player,{sound,build:workshop,towns:villageMenu,
  changed:()=>action.show(),
  heal(n){if(hp>=level.maxHp){inv.toast('体力は満タン');return false}hp=Math.min(level.maxHp,hp+level.maxHp*n/100);vitals();return true},
  opened(){clearTouch();Object.keys(keys).forEach(k=>delete keys[k]);document.exitPointerLock?.()},
@@ -306,7 +335,7 @@ function reset(retry=false){
 }
 function pause(){
  document.body.classList.remove("playing");clearTouch()
- active=false;grip(false);housing(false);mouseHeld=false;inv.close();$("#help").hidden=false;Object.keys(keys).forEach(k=>delete keys[k])
+ active=false;grip(false);housing(false);mouseHeld=false;inv.close();talk.close();talk.prompt(null);$("#help").hidden=false;Object.keys(keys).forEach(k=>delete keys[k])
  $('#menu').hidden=false;$('#hint').textContent=''
  $('h1').textContent=won?'SHELTER REACHED':''
  $('button').innerHTML=(won?'RUN AGAIN':'RESUME')+' <span>❯❯</span>'
@@ -327,12 +356,14 @@ onmousemove=e=>{
  player.yaw-=e.movementX*.002
  player.pitch=T.MathUtils.clamp(player.pitch-e.movementY*.002,-1.39,1.39)
 }
-addEventListener('mousedown',e=>{if(e.button===0&&active&&!touch&&!inv.isOpen){if(build.on)build.grab();else if(home.on)home.place();else{mouseHeld=true;action.request()}}})
+addEventListener('mousedown',e=>{if(e.button===0&&active&&!touch&&!inv.isOpen&&!talk.active){if(build.on)build.grab();else if(home.on)home.place();else{mouseHeld=true;action.request()}}})
 addEventListener('mouseup',()=>{mouseHeld=false})
 addEventListener('wheel',e=>{if(active&&build.on&&!inv.isOpen)build.push(-Math.sign(e.deltaY)*.7)},{passive:true})
 onkeydown=e=>{
  if(e.code==='Tab'||e.code==='KeyI'){e.preventDefault();if(active&&!e.repeat)inv.isOpen?inv.close():inv.open();return}
  if(inv.isOpen){if(e.code==='Escape')inv.close();return}
+ if(talk.active){if(e.code==='Escape'||e.code==='KeyE')talk.close();return}
+ if(e.code==='KeyE'&&talk.near&&!e.repeat){talk.open(talk.near);return}
  if(e.repeat)return
  if(active){
   const gripKey=build.on&&{KeyE:'grab',KeyF:'glue',KeyR:'turn',KeyZ:'split',KeyB:'save'}[e.code]
@@ -357,8 +388,10 @@ onkeyup=e=>keys[e.code]=false
 function vitals(){$('#health').textContent=Math.ceil(hp);$('#meter').style.transform='scaleX('+hp/level.maxHp+')'}
 // Every downed enemy drops loot and gives experience; a new level refills health and stamina.
 function downed(foe){
- inv.loot(foe)
- if(!level.kill(foe.type))return
+ inv.loot(foe);talk.kill()
+ if(level.kill(foe.type))grown()
+}
+function grown(){
  player.vigor=level.vigor;hp=level.maxHp;player.energy=1;vitals()
  sound(330,990,.6,.16);inv.toast(`レベルアップ！ Lv ${level.lv}　体力 ${level.maxHp}`)
 }
@@ -366,7 +399,7 @@ function update(dt){
  dt=action.tick(dt,safe)
  elapsed+=dt
  const {p}=player
- if(!deep.active){stream(p);wander(crowd.agents,p);build.tick(dt)}else{if(build.on)grip(false);if(home.on)housing(false)}
+ if(!deep.active){stream(p);wander(crowd.agents,p);build.tick(dt);town.tick(dt)}else{if(build.on)grip(false);if(home.on)housing(false)}
  inv.tick(dt)
  const before=player.ground
  for(let left=dt;left>0;left-=1/120){
@@ -383,7 +416,7 @@ function update(dt){
  }
  if(!deep.active&&p.y<-30){reset(true);sound(182,29,.54)}
  const entered=spots.findIndex(h=>Math.abs(p.x-h.x)<2.2&&Math.abs(p.z-h.z)<3.25&&Math.abs(p.y-h.y)<1.9)
- safe=deep.active?deep.safe:entered>=0||home.safe(p)
+ safe=deep.active?deep.safe:entered>=0||home.safe(p)||town.safe(p)
  if(safe){player.energy=1;hp=Math.min(level.maxHp,hp+dt*level.maxHp*.08)}
  if(!deep.active&&entered>=0){
   lastSpot=entered
@@ -424,6 +457,7 @@ function update(dt){
  if(p.z>10&&p.z<30&&Math.abs(p.x)<4&&p.y>-3)$('#hint').textContent='DIVE   /   Jump into the breach'
  if(build.on)$('#hint').textContent=build.held?(build.snap?'緑の枠が出たら「接着」':'近づけると緑の枠が出る'):build.aimed?'「掴む」で持ち上げる':'板やタイヤに照準を合わせる'
  else if(build.riding?.parts.some(a=>a.type==='stick'))$('#hint').textContent=build.riding.on?'向いた方向に進む（翼があれば上を向くと上昇）':'「起動」で出発'
+ if(town.safe(p)&&!player.climb&&!player.ladder)$('#hint').textContent=''
  if(home.on)$('#hint').textContent=home.plan?.ok===false?'赤：置けない（向きや場所を変える）':'緑の所に「置く」で建つ'
  player.pose(dt,camera);home.tick(dt,camera);action.draw()
  reach(build.held?.8:action.swinging?0:player.tumble?.93:player.climb||player.ladder||player.cling?1.15:player.ride?0:player.slide?.7:player.ground?0:1,dt,player.stride*.28)
@@ -440,7 +474,8 @@ function loop(now){
   if(slow>=10){scale=Math.max(.68,scale-.16);size();slow=0}
  }
  const dt=Math.max(0,Math.min(.1,frameMs/1000));last=now
- if(!inv.isOpen)update(dt)
+ if(!inv.isOpen&&!talk.active)update(dt)
+ talk.prompt(active&&!inv.isOpen&&!deep.active&&!build.on&&!home.on?town.near:null)
  render(daylight())
  chart(now,active&&!deep.active)
  if(active)requestAnimationFrame(loop)

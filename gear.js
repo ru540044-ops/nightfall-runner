@@ -290,9 +290,10 @@ export function gear(scene,player,hooks){
    const w=current()
    html=`<p>装備中の <b>${weaponStats(w).name}</b> にくっつける</p>`+(Object.keys(MATS).filter(k=>mats[k]).map(k=>
     card(MATS[k].name+' × '+mats[k],MATS[k].text,button('fuse:'+k,'合成',!!w.mat))).join('')||'<p>素材がない。敵を倒すと落とす。</p>')
-  }else html=hooks.build.menu(card,button,scrap,ranks)
+  }else if(tab==='towns')html=hooks.towns.menu(card,button)
+  else html=hooks.build.menu(card,button,scrap,ranks)
   bag.innerHTML=`<header2><b>持ち物</b><span>ネジ ${scrap}</span>${button('close','✕')}</header2>
-<div class="tabs">${[['weapons','武器'],['mats','素材・合成'],['build','組立・設計図']].map(([k,n])=>`<button type="button" data-act="tab:${k}" class="${tab===k?'on':''}">${n}</button>`).join('')}</div><div class="list">${html}</div>`
+<div class="tabs">${[['weapons','武器'],['mats','素材・合成'],['build','組立・設計図'],['towns','集落']].map(([k,n])=>`<button type="button" data-act="tab:${k}" class="${tab===k?'on':''}">${n}</button>`).join('')}</div><div class="list">${html}</div>`
   bag.querySelector('.list').scrollTop=scroll
  }
  bag.addEventListener('click',e=>{
@@ -313,6 +314,7 @@ export function gear(scene,player,hooks){
   if(act==='craft')craft(arg)
   if(act==='grade')grade=arg
   if(act==='hgrade')hooks.build.act(act,arg)
+  if(act==='go'){if(hooks.towns.go(arg))return close()}
   if(act==='part'||act==='make'||act==='forget'){if(hooks.build.act(act,arg))return close()}
   draw()
  })
@@ -326,6 +328,10 @@ export function gear(scene,player,hooks){
   stats:()=>weaponStats(current()),
   spend(n){if(scrap<n){toast('ネジが足りない（敵を倒すと増える）');return false}scrap-=n;return true},
   gain(n){scrap+=n},
+  bandage(){bandages++},
+  material(){const list=Object.keys(MATS),k=list[Math.random()*list.length|0];mats[k]=(mats[k]||0)+1;return MATS[k].name},
+  repairable(){const w=current();return w.dur!==Infinity&&w.dur<sturdy(w.type,w.grade||'std')},
+  repair(){const w=current();w.dur=sturdy(w.type,w.grade||'std')},
   get isOpen(){return opened},
   get state(){return {weapons,mats,scrap,bandages,index,drops}},
   show(v){for(const d of drops)if(!v)d.group.visible=false}

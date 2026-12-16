@@ -2,6 +2,7 @@
 // each 2x2 group of cells is built on approach and freed when left behind. Everything is
 // seeded by cell number, so a place looks the same every time it is rebuilt.
 import * as T from 'three'
+import {siteCell,siteAt} from './sites'
 
 export const STREET=-18
 export const BOUNDS={x0:-996,x1:996,z0:-1001,z1:1001}
@@ -10,7 +11,7 @@ const CW=24,CD=26,I=41,J=38
 const LOAD=165,DROP=215
 
 // The original route keeps its own buildings.
-const reserved=(i,j)=>i===0?j*CD>-212&&j*CD<30:Math.abs(i)===1&&j>=-5&&j<=-3
+const reserved=(i,j)=>siteCell(i,j)||(i===0?j*CD>-212&&j*CD<30:Math.abs(i)===1&&j>=-5&&j<=-3)
 function seeded(i,j,salt=0){
  let s=(Math.imul(i+512,73856093)^Math.imul(j+512,19349663)^Math.imul(salt+1,83492791))>>>0
  const next=()=>{s=(s+0x6D2B79F5)>>>0;let t=Math.imul(s^s>>>15,1|s);t^=t+Math.imul(t^t>>>7,61|t);return((t^t>>>14)>>>0)/4294967296}
@@ -223,7 +224,8 @@ function build(ci,cj){
   for(let i=ci*2;i<ci*2+2;i++)for(let j=cj*2;j<cj*2+2;j++){
    if(Math.abs(i)>I||Math.abs(j)>J)continue
    const r=seeded(i,j,1)
-   streetside(i,j,seeded(i,j,2))
+   // No parked cars or lamps along the edge of a settlement.
+   if(!siteAt(i*CW+12,j*CD,4))streetside(i,j,seeded(i,j,2))
    const c=cell(i,j)
    if(!c)continue
    chunk.cells.push(c)
@@ -290,7 +292,7 @@ export function wander(agents,p){
   let x,y,min,max
   if(c&&!c.park&&!c.kind&&Math.random()<.35){x=c.x;y=c.y;min=c.z-c.d/2+2;max=c.z+c.d/2-2}
   else{x=Math.round((tx-12)/CW)*CW+12;y=STREET;min=tz-12;max=tz+12}
-  if(Math.hypot(x-p.x,(min+max)/2-p.z)<30||Math.abs(x)>BOUNDS.x1||Math.abs(tz)>BOUNDS.z1||Math.abs(x)<30&&tz>-240&&tz<50)continue
+  if(siteAt(x,(min+max)/2,16)||Math.hypot(x-p.x,(min+max)/2-p.z)<30||Math.abs(x)>BOUNDS.x1||Math.abs(tz)>BOUNDS.z1||Math.abs(x)<30&&tz>-240&&tz<50)continue
   list.forEach((a,k)=>{
    a.x=x;a.min=min;a.max=max;a.home.set(x+[-1.6,.6,1.9][k%3],y,min+(max-min)*(k+1)/(list.length+1))
    a.p.copy(a.home);a.dead=a.gone=false;a.hp=a.full??2;a.stun=0;a.kick.setScalar(0)

@@ -20,8 +20,9 @@ export function levels(){
  count();draw()
  return {
   // Returns true when this kill reached a new level.
-  kill(type){
-   const got=EXP[type]||EXP.walker,before=lv
+  kill(type){return this.earn(EXP[type]||EXP.walker)},
+  earn(got){
+   const before=lv
    total+=got;count();draw()
    gain.textContent='+'+got+' EXP';gain.classList.remove('show');void gain.offsetWidth;gain.classList.add('show')
    try{localStorage.setItem('nr-exp',total)}catch{}
