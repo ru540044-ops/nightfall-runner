@@ -1,5 +1,6 @@
 // Weapons, fusing, materials, floor pickups and the bag screen.
 import * as T from 'three'
+import {TYPES} from './breeds'
 import {WEAPONS,PRICES,TIERS,ofTier,shape} from './arsenal'
 
 export {WEAPONS,PRICES,TIERS}
@@ -219,14 +220,17 @@ export function gear(scene,player,hooks){
   drops.push({item,group,body,base:body.position.y,age:0,warned:false})
  }
  function loot(foe){
-  const table=LOOT[foe.type||'walker'],pick=list=>list[Math.random()*list.length|0]
-  scrap+=2+(Math.random()*4|0)
+  const like=TYPES[foe.type]?.loot||'walker',table=LOOT[like],pick=list=>list[Math.random()*list.length|0]
+  // The big ones are worth the trouble.
+  const rounds=foe.type==='king'?6:foe.type==='giant'?3:1
+  scrap+=2+(Math.random()*4|0)+(rounds>1?rounds*18:0)
+  if(rounds>1)toast(`${TYPES[foe.type].name}を倒した！　ネジ +${rounds*18}`)
   const at=()=>[foe.p.x+Math.random()*1.4-.7,foe.p.y,foe.p.z+Math.random()*1.4-.7]
-  if(Math.random()<table.chance){
+  for(let round=0;round<rounds;round++)if(rounds>1||Math.random()<table.chance){
    let t=Math.random(),n=0
    for(const [k,p] of Object.entries(table.tiers)){n=+k;if((t-=p)<0)break}
    const type=pick(ofTier(n).filter(k=>k!=='pipe'))
-   const roll=Math.random(),odds=ODDS[foe.type||'walker'],rank=roll<odds[0]?'poor':roll<odds[0]+odds[1]?'std':'rich'
+   const roll=Math.random(),odds=ODDS[like],rank=roll<odds[0]?'poor':roll<odds[0]+odds[1]?'std':'rich'
    drop({kind:'weapon',type,grade:rank,mat:null,dur:sturdy(type,rank)},...at())
   }
   if(Math.random()<.65)drop({kind:'mat',type:pick(table.mats)},...at())

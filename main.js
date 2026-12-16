@@ -81,7 +81,7 @@ function lighting(day){
   scene.environment?.dispose();scene.environment=pm.fromScene(env,0,.1,500,{size:32}).texture;lastDay=day
  }
 }
-import {swarm} from "./infected"
+import {swarm,TYPES} from "./infected"
 const crowd=swarm(scene,uv.userData.detail)
 const IMMUNE=90
 // Original route shelters first, then the ones out in the city. Any order.
@@ -248,7 +248,20 @@ const inv=gear(scene,player,{sound,build:workshop,towns:villageMenu,
  opened(){clearTouch();Object.keys(keys).forEach(k=>delete keys[k]);document.exitPointerLock?.()},
  closed(){if(active&&!touch)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
 })
-const action=combat(scene,camera,crowd,player,sound,{stats:()=>inv.stats(),weapon:()=>inv.current(),wear:()=>inv.wear(),loot:f=>downed(f),busy:()=>build.on||home.on,held:()=>!build.on&&!home.on&&!!(keys.Strike||keys.KeyQ||mouseHeld)})
+const action=combat(scene,camera,crowd,player,sound,{stats:()=>inv.stats(),weapon:()=>inv.current(),wear:()=>inv.wear(),loot:f=>downed(f),busy:()=>build.on||home.on,held:()=>!build.on&&!home.on&&!!(keys.Strike||keys.KeyQ||mouseHeld),burst:at=>{if(at.distanceTo(player.p)<4.5)harm(35,at)}})
+// A hit that did not come from a claw: an exploding body or a mouthful of acid.
+function harm(amount,from){
+ if(safe||!active)return
+ hp-=amount;attack=Math.max(attack,.8);sound(138,27,.4,.3)
+ const delta=from.clone().sub(player.p)
+ $('#wound').style.setProperty('--side',delta.x*Math.cos(player.yaw)-delta.z*Math.sin(player.yaw)<0?'0%':'100%')
+}
+crowd.on({
+ harm,
+ detonate:a=>action.hurt(a,999,new T.Vector3(0,0,1),{blast:true,knock:9}),
+ scream:()=>{sound(900,1700,.5,.16);sound(700,300,.7,.1);inv.toast('叫び声！ゾンビが暴れ出した')},
+ seen:type=>{if(!['walker','runner','bloater','ripper'].includes(type))inv.toast(`${TYPES[type].name}が現れた！`)}
+})
 
 const army=troops(scene,player,{agents:crowd.agents,hurt:(...a)=>action.hurt(...a),toast:m=>inv.toast(m),sound,pieces:()=>home.pieces,building:()=>home.building})
 // Buttons for the bag, the grip hand and the weapon.
@@ -450,7 +463,7 @@ function update(dt){
  pursuit=safe||day>.28?0:Math.max(count,pursuit-dt*1.6)
  ambience(dt,d);attack-=dt
  if(d<1.5&&attack<=0&&!player.tumble&&(deep.active||!home.walled(source.p,p))){
-  attack=.96;hp-=25;sound(138,27,.46,.36)
+  attack=.96;hp-=TYPES[source.type]?.dmg??25;sound(138,27,.46,.36)
   const delta=source.p.clone().sub(p)
   const side=delta.x*Math.cos(player.yaw)-delta.z*Math.sin(player.yaw)
   $('#wound').style.setProperty('--side',side<0?'0%':'100%')

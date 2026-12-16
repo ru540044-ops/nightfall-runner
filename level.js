@@ -1,5 +1,6 @@
 // Experience from downed infected raises the health ceiling and the stamina. It is saved in the browser.
-const EXP={walker:12,runner:16,ripper:25,bloater:30},TOP=50
+import {TYPES} from './breeds'
+const TOP=50
 const need=lv=>30+(lv-1)*20
 
 export function levels(){
@@ -20,7 +21,7 @@ export function levels(){
  count();draw()
  return {
   // Returns true when this kill reached a new level.
-  kill(type){return this.earn(EXP[type]||EXP.walker)},
+  kill(type){return this.earn((TYPES[type]||TYPES.walker).exp)},
   earn(got){
    const before=lv
    total+=got;count();draw()

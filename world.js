@@ -280,22 +280,25 @@ export function stream(p){
 }
 
 // Wandering infected: move the ones left behind to streets and roofs near the runner.
-for(let n=0;n<14;n++)roamers.push([-960,STREET,-960+n,-950+n,3])
+for(let n=0;n<36;n++)roamers.push([-960,STREET,-960+n,-950+n,5])
 export function wander(agents,p){
  const groups=new Map()
  for(const a of agents)if(a.roam!=null){if(!groups.has(a.roam))groups.set(a.roam,[]);groups.get(a.roam).push(a)}
  for(const list of groups.values()){
-  if(list.some(a=>a.p.distanceTo(p)<100))continue
-  const angle=Math.random()*Math.PI*2,far=35+Math.random()*55
+  if(list.some(a=>a.p.distanceTo(p)<85))continue
+  const angle=Math.random()*Math.PI*2,far=24+Math.random()*50
   const tx=p.x+Math.cos(angle)*far,tz=p.z+Math.sin(angle)*far
   const c=cell(Math.round(tx/CW),Math.round(tz/CD))
   let x,y,min,max
-  if(c&&!c.park&&!c.kind&&Math.random()<.35){x=c.x;y=c.y;min=c.z-c.d/2+2;max=c.z+c.d/2-2}
+  // Down on the street, a good share of the hordes gather on the one you are walking.
+  const mine=p.y<STREET+3&&Math.random()<.35,mz=p.z+(Math.random()<.5?-1:1)*(24+Math.random()*48)
+  if(mine){x=Math.round((p.x-12)/CW)*CW+12;y=STREET;min=mz-12;max=mz+12}
+  else if(c&&!c.park&&!c.kind&&Math.random()<(p.y>STREET+3?.75:.12)){x=c.x;y=c.y;min=c.z-c.d/2+2;max=c.z+c.d/2-2}
   else{x=Math.round((tx-12)/CW)*CW+12;y=STREET;min=tz-12;max=tz+12}
-  if(siteAt(x,(min+max)/2,16)||Math.hypot(x-p.x,(min+max)/2-p.z)<30||Math.abs(x)>BOUNDS.x1||Math.abs(tz)>BOUNDS.z1||Math.abs(x)<30&&tz>-240&&tz<50)continue
+  if(siteAt(x,(min+max)/2,16)||Math.hypot(x-p.x,(min+max)/2-p.z)<22||Math.abs(x)>BOUNDS.x1||Math.abs((min+max)/2)>BOUNDS.z1||Math.abs(x)<30&&min<50&&max>-240)continue
   list.forEach((a,k)=>{
-   a.x=x;a.min=min;a.max=max;a.home.set(x+[-1.6,.6,1.9][k%3],y,min+(max-min)*(k+1)/(list.length+1))
-   a.p.copy(a.home);a.dead=a.gone=false;a.hp=a.full??2;a.stun=0;a.kick.setScalar(0)
+   a.x=x;a.min=min;a.max=max;a.home.set(x+[-1.6,.6,1.9,-.5,1.2][k%5],y,min+(max-min)*(k+1)/(list.length+1))
+   a.p.copy(a.home);a.dead=a.gone=false;a.hp=a.full??2;a.stun=0;a.kick.setScalar(0);a.rage=a.leap=a.lift=a.rest=0
   })
  }
 }

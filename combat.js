@@ -1,6 +1,7 @@
 import * as T from 'three'
 import {blocks} from './city'
 import {model,dim} from './gear'
+import {TYPES} from './breeds'
 
 const {smoothstep}=T.MathUtils
 // Draw the player's glove and the equipped weapon in camera space.
@@ -107,24 +108,27 @@ export function combat(scene,camera,crowd,player,sound,hooks){
  const {pose,hold}=prop(camera),fx=spray(scene)
  let t=1,freeze=0,flash=0,queue=0,readied=0,slowmo=0
  function request(){queue=.18}
- const chest=foe=>{const c=foe.p.clone();c.y+=1.25;return c}
+ const girth=foe=>TYPES[foe.type]?.girth||0,tall=foe=>Math.max(1,TYPES[foe.type]?.size||1)
+ const chest=foe=>{const c=foe.p.clone();c.y+=foe.type==='crawler'?.45:1.25*tall(foe);return c}
 
  // Every way of hurting an enemy goes through here: swings, chains, blasts, vehicles.
  function hurt(foe,damage,dir,{knock=3.3,stun=.65,cut=false,blast=false,ally=false}={}){
   if(foe.dead)return false
   foe.stun=stun;foe.hp-=damage
-  foe.kick.copy(dir).setY(0).normalize().multiplyScalar(knock*(foe.type==='bloater'?.5:1))
+  foe.kick.copy(dir).setY(0).normalize().multiplyScalar(knock*(TYPES[foe.type]?.push??1))
   const at=chest(foe).addScaledVector(dir,-.18)
   fx.burst('blood',at,ally?6:14)
   if(foe.hp>0)return false
   foe.dead=true;foe.stun=Math.min(.65,stun)
-  const mode=blast||foe.type==='bloater'?'explode':cut||knock>12?'dismember':Math.random()<.35?'dismember':'topple'
+  const mode=blast||foe.type==='bloater'||foe.type==='exploder'?'explode':cut||knock>12?'dismember':Math.random()<.35?'dismember':'topple'
   crowd.die(foe,mode,dir,knock)
   fx.burst('blood',at,mode==='topple'?26:60,4.5)
   // A soldier's kill still pays out, without stopping the world for it.
   if(!ally)slowmo=.3
   hooks.loot(foe)
   sound(120,30,ally?.2:.5,ally?.1:.3)
+  // Its sac goes off, taking whatever stands close.
+  if(foe.type==='exploder'){explode(at,.8);hooks.burst?.(at)}
   return true
  }
  function explode(at,power=1){
@@ -159,7 +163,7 @@ export function combat(scene,camera,crowd,player,sound,hooks){
  // How far off the line of sight an enemy is, and how far along it.
  function sighted(foe){
   let best={off:1e9,along:0,at:null}
-  for(const h of [1.55,1.15,.6]){
+  for(const h of [1.55*tall(foe),1.15*tall(foe),.6*tall(foe),.3]){
    const c=foe.p.clone();c.y+=h
    const v=c.clone().sub(eye),along=v.dot(aim)
    if(along<0)continue
@@ -176,7 +180,7 @@ export function combat(scene,camera,crowd,player,sound,hooks){
    if(foe.dead)continue
    const {off,along,at}=sighted(foe)
    if(!at||along>s.reach)continue
-   const room=s.cone?along*s.cone+.5:.45+along*.04*assist
+   const room=(s.cone?along*s.cone+.5:.45+along*.04*assist)+girth(foe)
    if(off<room&&clearPath(eye,at))hits.push({foe,along,at})
   }
   hits.sort((a,b)=>a.along-b.along)
@@ -210,7 +214,7 @@ export function combat(scene,camera,crowd,player,sound,hooks){
   for(const foe of crowd.agents){
    if(foe.dead||Math.abs(foe.p.y-player.p.y)>1.8)continue
    const diff=foe.p.clone().sub(player.p).setY(0),d=diff.length()
-   if(d>s.reach||diff.normalize().dot(front)<(flame?.85:.55)&&d>.7)continue
+   if(d>s.reach+girth(foe)||diff.normalize().dot(front)<(flame?.85:.55)&&d>.7)continue
    any=true
    hurt(foe,s.dmg,front,{knock:s.knock,stun:flame?.3:.45,cut:s.cut})
    if(s.zap)shock(foe)
@@ -236,7 +240,7 @@ export function combat(scene,camera,crowd,player,sound,hooks){
   for(let i=thrown.length-1;i>=0;i--){
    const o=thrown[i];o.age+=dt;if(!o.rocket)o.v.y-=16*dt
    const next=o.p.clone().addScaledVector(o.v,dt)
-   const foe=crowd.agents.find(a=>!a.dead&&Math.hypot(a.p.x-next.x,a.p.z-next.z)<.7&&next.y>a.p.y&&next.y<a.p.y+2)
+   const foe=crowd.agents.find(a=>!a.dead&&Math.hypot(a.p.x-next.x,a.p.z-next.z)<.7+girth(a)&&next.y>a.p.y&&next.y<a.p.y+2*tall(a))
    const solid=blocks.some(b=>next.x>b.x&&next.x<b.X&&next.z>b.z&&next.z<b.Z&&next.y>b.y&&next.y<b.Y)
    if(foe||solid||o.age>3||next.y<-40){
     scene.remove(o.mesh);thrown.splice(i,1)
@@ -286,7 +290,7 @@ export function combat(scene,camera,crowd,player,sound,hooks){
    for(const foe of crowd.agents){
     if(foe.dead||Math.abs(foe.p.y-player.p.y)>1.45)continue
     const diff=foe.p.clone().sub(player.p),d=diff.length()
-    if(d>s.reach)continue
+    if(d>s.reach+girth(foe))continue
     const facing=diff.normalize().dot(front)
     const wide=s.kind==='sweep'
     if(facing<(wide?.05:.43)||!wide&&d-facing>score)continue
