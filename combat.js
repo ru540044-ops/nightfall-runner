@@ -110,20 +110,21 @@ export function combat(scene,camera,crowd,player,sound,hooks){
  const chest=foe=>{const c=foe.p.clone();c.y+=1.25;return c}
 
  // Every way of hurting an enemy goes through here: swings, chains, blasts, vehicles.
- function hurt(foe,damage,dir,{knock=3.3,stun=.65,cut=false,blast=false}={}){
+ function hurt(foe,damage,dir,{knock=3.3,stun=.65,cut=false,blast=false,ally=false}={}){
   if(foe.dead)return false
   foe.stun=stun;foe.hp-=damage
   foe.kick.copy(dir).setY(0).normalize().multiplyScalar(knock*(foe.type==='bloater'?.5:1))
   const at=chest(foe).addScaledVector(dir,-.18)
-  fx.burst('blood',at,14)
+  fx.burst('blood',at,ally?6:14)
   if(foe.hp>0)return false
   foe.dead=true;foe.stun=Math.min(.65,stun)
   const mode=blast||foe.type==='bloater'?'explode':cut||knock>12?'dismember':Math.random()<.35?'dismember':'topple'
   crowd.die(foe,mode,dir,knock)
   fx.burst('blood',at,mode==='topple'?26:60,4.5)
-  slowmo=.3
+  // A soldier's kill still pays out, without stopping the world for it.
+  if(!ally)slowmo=.3
   hooks.loot(foe)
-  sound(120,30,.5,.3)
+  sound(120,30,ally?.2:.5,ally?.1:.3)
   return true
  }
  function explode(at,power=1){

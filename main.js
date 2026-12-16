@@ -15,6 +15,7 @@ import {gear} from './gear'
 import {builder} from './build'
 import {intro} from './intro'
 import {house,PIECES,PAGES} from './home'
+import {troops,MODES} from './troops'
 import {BUILDINGS} from './estates'
 import {GRADES} from './gear'
 import {levels} from './level'
@@ -249,6 +250,7 @@ const inv=gear(scene,player,{sound,build:workshop,towns:villageMenu,
 })
 const action=combat(scene,camera,crowd,player,sound,{stats:()=>inv.stats(),weapon:()=>inv.current(),wear:()=>inv.wear(),loot:f=>downed(f),busy:()=>build.on||home.on,held:()=>!build.on&&!home.on&&!!(keys.Strike||keys.KeyQ||mouseHeld)})
 
+const army=troops(scene,player,{agents:crowd.agents,hurt:(...a)=>action.hurt(...a),toast:m=>inv.toast(m),sound,pieces:()=>home.pieces,building:()=>home.building})
 // Buttons for the bag, the grip hand and the weapon.
 function bar(id,buttons){
  const el=document.createElement('div');el.id=id
@@ -272,12 +274,12 @@ function housing(value){
 }
 const press={
  house:()=>housing(!home.on),place:()=>home.place(),spin:()=>home.turn(),destroy:()=>home.destroy(),rank:()=>home.rank(),
- up:()=>home.lift(1),down:()=>home.lift(-1),leave:()=>housing(false),page:()=>turnPage(),
+ up:()=>home.lift(1),down:()=>home.lift(-1),leave:()=>housing(false),page:()=>turnPage(),troops:()=>army.cycle(),
  bag:()=>inv.open(),grip:()=>grip(!build.on),swap:()=>{inv.cycle();action.show()},power:()=>build.power(),
  grab:()=>build.grab(),glue:()=>build.glue(),turn:()=>build.rotate(),far:()=>build.push(1),near:()=>build.push(-1),
  split:()=>build.split(),save:()=>build.save(),jump:()=>{player.jump=.25},done:()=>grip(false)
 }
-const tools=bar('tools',[['bag','持ち物'],['grip','組立'],['house','建築'],['swap',''],['power','起動']])
+const tools=bar('tools',[['bag','持ち物'],['grip','組立'],['house','建築'],['troops','部隊'],['swap',''],['power','起動']])
 const gripbar=bar('gripbar',[['grab','掴む'],['glue','接着'],['turn','回転'],['far','遠く'],['near','近く'],['split','ばらす'],['save','設計図に保存'],['jump','ジャンプ'],['done','やめる']])
 const piecebar=bar('piecebar',[...Object.entries(PIECES).filter(([,v])=>v.page).map(([k,v])=>['piece:'+k,v.name]),['page','']])
 // The parts do not fit on one screen, so the bar shows one page of them at a time.
@@ -299,11 +301,12 @@ for(const el of [tools,gripbar,piecebar,housebar])el.addEventListener('pointerdo
  const [name,arg]=b.dataset.k.split(':')
  name==='piece'?home.pick(arg):press[name]()
 })
-const [,,,swapButton,powerButton]=tools.children,[grabButton,glueButton]=gripbar.children
+const [,,,troopButton,swapButton,powerButton]=tools.children,[grabButton,glueButton]=gripbar.children
 let shownWeapon=''
 function toolbar(){
  const w=inv.current(),label=inv.stats().name+(w.dur===Infinity?'':' '+w.dur)
  if(label!==shownWeapon)swapButton.textContent=shownWeapon=label
+ const order='部隊：'+MODES[army.mode];if(troopButton.textContent!==order)troopButton.textContent=order
  const device=!deep.active&&build.device()
  powerButton.hidden=!device;powerButton.textContent=device?.on?'停止':'起動'
  powerButton.classList.toggle('on',!!device?.on)
@@ -345,7 +348,7 @@ function reset(retry=false){
  if(!retry){elapsed=0;visited.clear();lastSpot=-1;cleared=false}
  checkpoint=visited.size
  if(lastSpot>=0){const h=spots[lastSpot];player.p.set(h.x,h.y,h.z)}
- crowd.reset();immune=IMMUNE;safe=false
+ crowd.reset();army.reset();immune=IMMUNE;safe=false
  stream(player.p)
 }
 function pause(){
@@ -385,7 +388,7 @@ onkeydown=e=>{
   const gripKey=build.on&&{KeyE:'grab',KeyF:'glue',KeyR:'turn',KeyZ:'split',KeyB:'save'}[e.code]
   const houseKey=home.on&&{KeyE:'place',KeyR:'spin',KeyZ:'destroy',KeyF:'up',KeyB:'down',KeyQ:'rank'}[e.code]
   if(home.on&&/^Digit/.test(e.code)){const k=Object.keys(PIECES)[(+e.code[5]+9)%10];if(k)home.pick(k);return}
-  const name=gripKey||houseKey||{KeyV:'grip',KeyH:'house',KeyX:'swap',KeyT:deep.active?null:'power'}[e.code]
+  const name=gripKey||houseKey||{KeyV:'grip',KeyH:'house',KeyX:'swap',KeyY:'troops',KeyT:deep.active?null:'power'}[e.code]
   if(name){press[name]();return}
  }
  keys[e.code]=true
@@ -426,6 +429,7 @@ function update(dt){
   }
  }
  deep.pulse(dt)
+ army.show(!deep.active);if(!deep.active)army.tick(dt)
  if(!before&&player.ground){
   sound(104,27,.25)
   if(player.tumble)sound(240,650,.34,.07)
