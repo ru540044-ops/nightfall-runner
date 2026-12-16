@@ -24,7 +24,7 @@ export const RIDES={
 const CEILING=STREET+90
 
 export function rides(scene,camera,player,crowd,hooks){
- const garage=new Map(),input={wheel:0,held:new Set()}
+ const garage=new Map(),owned=new Set(),input={wheel:0,held:new Set()}
  let driving=null,grade='std',look=0,lastYaw=0,view='chase',engine=0,clock=0
  const index=()=>GRADE.indexOf(grade)
  const spec=(v,key)=>RIDES[v.type][key][GRADE.indexOf(v.grade)]
@@ -250,19 +250,22 @@ export function rides(scene,camera,player,crowd,hooks){
  }
  function buy(type){
   if(!RIDES[type])return false
-  if(garage.has(id(type,grade)))return call(type,grade)
+  if(owned.has(id(type,grade)))return call(type,grade)
   const v=make(type,grade)
   if(!park(v)){disposeRide(v.model);hooks.toast('ここは狭い。広い道で作ってね');return false}
   if(!hooks.spend(RIDES[type].price[index()])){disposeRide(v.model);return false}
-  garage.set(id(type,grade),v);scene.add(v.model.group);show(v,0)
+  garage.set(id(type,grade),v);owned.add(id(type,grade));scene.add(v.model.group);show(v,0)
   hooks.sound(200,900,.7,.14);hooks.toast(spec(v,'names')+' ができた！　近づいて「乗る」')
   return true
  }
  function call(type,g){
-  const v=garage.get(id(type,g))
-  if(!v||v===driving)return false
+  const key=id(type,g)
+  if(!owned.has(key))return false
+  const made=!garage.has(key),v=garage.get(key)||make(type,g)
+  if(v===driving)return false
   const old=[v.p.clone(),v.yaw]
-  if(!park(v)){v.p.copy(old[0]);v.yaw=old[1];hooks.toast('ここは狭い。広い道で呼んでね');return false}
+  if(!park(v)){v.p.copy(old[0]);v.yaw=old[1];if(made)disposeRide(v.model);hooks.toast('ここは狭い。広い道で呼んでね');return false}
+  if(made){garage.set(key,v);scene.add(v.model.group)}
   show(v,0);hooks.toast(spec(v,'names')+' を呼んだ')
   return true
  }
@@ -315,9 +318,9 @@ export function rides(scene,camera,player,crowd,hooks){
 
  function menu(card,button,scrap,ranks){
   const rows=Object.entries(RIDES).map(([k,r])=>{
-   const i=index(),have=garage.has(id(k,grade))
+   const i=index(),have=owned.has(id(k,grade))
    return card(r.names[i],`${r.label}　時速 ${Math.round(r.speed[i]*3.6)}km${r.climb?'　空を飛ぶ':''}　${have?'持っている':'ネジ '+r.price[i]}`,
-    have?button('rcall:'+k,'呼ぶ',garage.get(id(k,grade))===driving):button('rbuy:'+k,'作る',scrap<r.price[i]))
+    have?button('rcall:'+k,'呼ぶ',!!driving&&garage.get(id(k,grade))===driving):button('rbuy:'+k,'作る',scrap<r.price[i]))
   }).join('')
   return '<h3>乗り物（ハンドルで運転）</h3><p>ネジは敵を倒すと手に入る。一度作れば何度でも呼べる。</p>'+ranks('rgrade',grade)+rows
  }
@@ -330,9 +333,11 @@ export function rides(scene,camera,player,crowd,hooks){
  function reset(){
   if(driving)leave(true)
   for(const v of garage.values()){scene.remove(v.model.group);disposeRide(v.model)}
-  garage.clear();release()
+ 
+  garage.clear();owned.clear();release()
  }
  return {tick,aim,menu,act,buy,call,enter,leave,reset,release,flip,nearest,input,
+  data:()=>[...owned],load(list){for(const k of list||[])if(RIDES[k.split('.')[0]])owned.add(k)},
   show(v){for(const r of garage.values())r.model.group.visible=v},
   get driving(){return driving},get garage(){return garage},
   // How much of a claw gets through to the driver.

@@ -327,7 +327,28 @@ export function gear(scene,player,hooks){
  }
  function close(){if(!opened&&bag.hidden)return;opened=false;bag.hidden=true;document.body.classList.remove('bagged');hooks.closed?.()}
  reset()
- return {reset,current,cycle,wear,loot,tick,toast,open,close,drop,fuse,craft,makeMat,
+ // What comes out of a chest.
+ function prize(level){
+  const odds=level==='boss'?{4:.15,5:.35,6:.34,7:.16}:{2:.26,3:.34,4:.22,5:.11,6:.05,7:.02}
+  const n=roll(odds),luck=Math.random()
+  if(luck<.5&&weapons.length<SLOTS){
+   const type=pick(ofTier(n).filter(k=>k!=='pipe')),rank=Math.random()<(level==='boss'?.5:.2)?'rich':'std'
+   weapons.push({type,grade:rank,mat:null,dur:sturdy(type,rank)});hooks.changed()
+   return {tier:n,name:weaponStats(weapons.at(-1)).name}
+  }
+  if(luck<.8){const k=pick(matsOfTier(n));mats[k]=(mats[k]||0)+1;return {tier:n,name:'素材 '+MATS[k].name}}
+  const screws=[10,18,30,50,80,130,250][n-1];scrap+=screws
+  return {tier:n,name:'ネジ '+screws+'個'}
+ }
+ function data(){return {weapons:weapons.map(w=>({...w,dur:w.dur===Infinity?-1:w.dur})),mats,scrap,bandages,index}}
+ function load(d){
+  const list=(d?.weapons||[]).filter(w=>WEAPONS[w.type]).map(w=>({...w,dur:w.dur<0?Infinity:w.dur,mat:MATS[w.mat]?w.mat:null}))
+  if(!list.length)return
+  weapons=list;index=Math.min(d.index||0,list.length-1);scrap=d.scrap||0;bandages=d.bandages||0
+  mats=Object.fromEntries(Object.entries(d.mats||{}).filter(([k])=>MATS[k]))
+  hooks.changed()
+ }
+ return {prize,data,load,reset,current,cycle,wear,loot,tick,toast,open,close,drop,fuse,craft,makeMat,
   stats:()=>weaponStats(current()),
   spend(n){if(scrap<n){toast('ネジが足りない（敵を倒すと増える）');return false}scrap-=n;return true},
   gain(n){scrap+=n},

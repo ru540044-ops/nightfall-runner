@@ -273,3 +273,60 @@ body:not(.playing) #level{display:none}
 .mapping #drive{display:none!important}
 #tools button[data-k=ride]{background:#d4ff50;color:#0b161a;border-color:#fff}
 #bag .tabs button{font-size:11px}
+
+/* Kill chains, missions, chests and picks */
+#thrill{display:none;font-family:Rajdhani,sans-serif}
+.playing #thrill{display:block}
+.playing.bagged #thrill,.playing.talking #thrill,.playing.mapping #thrill,#thrill.away{display:none}
+#combo{position:fixed;z-index:3;right:var(--right);top:52.5%;text-align:right;pointer-events:none;text-shadow:0 2px 6px #000,0 0 14px #000}
+#combo[hidden]{display:none}
+#combo b{display:block;font-size:30px;font-style:italic;letter-spacing:.04em;color:#fff}
+#combo small{display:block;font-size:13px;font-weight:700;color:#d4ff50;min-height:16px}
+#combo i{display:block;width:120px;height:5px;margin:3px 0 0 auto;border-radius:3px;background:#d4ff50;transform-origin:right}
+#combo.hot b{color:#ffd23a;font-size:36px}#combo.hot i{background:#ffd23a}
+#combo.fire b{color:#ff5a3a;font-size:44px;text-shadow:0 0 18px #ff7a1a,0 2px 6px #000}#combo.fire i{background:#ff5a3a}
+#combo.pop b{animation:pop .22s ease-out}
+#combo b{transform-origin:right}
+@keyframes pop{from{transform:scale(1.55)}to{transform:scale(1)}}
+#floats b{position:fixed;z-index:3;pointer-events:none;opacity:0;font-size:19px;font-weight:700;color:#fff;text-shadow:0 1px 3px #000,0 0 3px #000;translate:-50% -50%;white-space:nowrap}
+#floats b.go{animation:rise .75s ease-out forwards}
+#floats b.crit{color:#ffd23a;font-size:28px}#floats b.gain{color:#d4ff50;font-size:15px}#floats b.quiet{color:#ffb08a;font-size:14px}
+@keyframes rise{0%{opacity:1;transform:translateY(0) scale(1.4)}20%{transform:translateY(-10px) scale(1)}100%{opacity:0;transform:translateY(-52px)}}
+#missions{position:fixed;z-index:3;left:var(--left);top:calc(var(--top) + 156px);width:168px;pointer-events:none}
+#missions div{position:relative;display:flex;justify-content:space-between;gap:6px;font-size:11px;font-weight:700;color:#eaf4ff;background:#07121bb3;border-radius:6px;padding:3px 7px 4px;margin-bottom:3px;overflow:hidden}
+#missions span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#missions em{font-style:normal;color:#d4ff50}
+#missions i{position:absolute;left:0;bottom:0;height:2px;background:#d4ff50}
+.driving #missions,.housing #missions,.grip #missions{display:none}
+#chest{position:fixed;z-index:4;right:var(--right);top:43%;margin:0;min-width:58px;min-height:52px;padding:4px 8px;border-radius:14px;border:2px solid #fff6c8;background:linear-gradient(180deg,#ffe58a,#c98a10);color:#241500;font:700 13px Rajdhani,sans-serif;line-height:1.1;text-shadow:none;box-shadow:0 0 16px #ffcb3a;transform:none;clip-path:none;animation:beckon 1.1s ease-in-out infinite;display:block}
+#chest[hidden]{display:none}
+#chest b{display:block;font-size:16px}
+@keyframes beckon{50%{transform:scale(1.12) rotate(-3deg)}}
+#boss{position:fixed;z-index:3;left:50%;translate:-50% 0;top:calc(var(--top) + 254px);width:min(320px,76vw);text-align:center;pointer-events:none}
+#boss[hidden]{display:none}
+#boss span{font-size:13px;font-weight:700;color:#ffd6d0;text-shadow:0 1px 3px #000}
+#boss div{height:10px;border-radius:5px;background:#000a;border:1px solid #ff8a7a;overflow:hidden}
+#boss i{display:block;height:100%;background:linear-gradient(90deg,#8f0f18,#ff4d3a)}
+@media(orientation:landscape){#boss{top:calc(var(--top) + 52px)}#combo{top:34%;right:calc(var(--right) + 125px)}}
+@media(orientation:portrait){.playing:not(.housing):not(.bagged) #toast{top:40%}}
+#shout{position:fixed;z-index:6;left:0;right:0;top:47%;text-align:center;pointer-events:none;opacity:0;text-shadow:0 3px 10px #000,0 0 22px #000}
+#shout b{display:block;font-size:clamp(30px,9vw,52px);font-style:italic;color:#ffe04a}
+#shout small{display:block;font-size:15px;font-weight:700;color:#fff}
+#shout.go{animation:shout 1.8s ease-out forwards}
+@keyframes shout{0%{opacity:0;transform:scale(2)}12%{opacity:1;transform:scale(1)}78%{opacity:1}100%{opacity:0;transform:translateY(-26px)}}
+#reward{position:fixed;inset:0;z-index:12;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;background:#04080ee0;color:#eaf4ff;text-align:center}
+#reward[hidden]{display:none}
+#reward h2{margin:0;font-size:28px;color:#d4ff50;letter-spacing:.06em}
+#reward p{margin:0;font-size:14px}
+#reward .picks{display:flex;flex-direction:column;gap:10px;width:min(330px,100%)}
+#reward button{font:700 16px Rajdhani,sans-serif;color:#eaf4ff;background:#0f1d2e;border:2px solid #d4ff50;border-radius:14px;margin:0;padding:10px 14px;min-height:64px;text-shadow:none;box-shadow:none;transform:none;clip-path:none;touch-action:manipulation}
+#reward .picks button{display:grid;grid-template-columns:44px 1fr;text-align:left;align-items:center;column-gap:8px}
+#reward .picks em{grid-row:span 2;font-style:normal;font-size:28px;text-align:center}
+#reward .picks small{font-size:13px;color:#b9d0e6}
+#reward.wait button{opacity:.55}
+#reward .prize{--c:#9aa6b2;width:min(280px,90%);border:3px solid var(--c);border-radius:18px;padding:22px 10px;background:#0b1520;box-shadow:0 0 24px var(--c)}
+#reward .prize em{display:inline-block;font-style:normal;font-weight:700;background:var(--c);color:#0b161a;border-radius:6px;padding:0 12px}
+#reward .prize b{display:block;margin-top:10px;font-size:22px}
+#reward.won .prize{animation:beckon .7s ease-in-out 3}
+#reward [data-ok]{min-width:180px;background:#d4ff50;color:#0b161a}
+@media(orientation:landscape){#shout{top:34%}#reward .picks{flex-direction:row;width:min(760px,100%)}#reward .picks button{flex:1}}

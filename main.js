@@ -16,6 +16,7 @@ import {builder} from './build'
 import {intro} from './intro'
 import {house,PIECES,PAGES} from './home'
 import {troops,MODES} from './troops'
+import {thrill} from './thrill'
 import {rides} from './rides'
 import {BUILDINGS} from './estates'
 import {GRADES} from './gear'
@@ -249,11 +250,11 @@ const inv=gear(scene,player,{sound,build:workshop,towns:villageMenu,rides:{menu:
  opened(){clearTouch();Object.keys(keys).forEach(k=>delete keys[k]);document.exitPointerLock?.()},
  closed(){if(active&&!touch)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
 })
-const action=combat(scene,camera,crowd,player,sound,{stats:()=>inv.stats(),weapon:()=>inv.current(),wear:()=>inv.wear(),loot:f=>downed(f),busy:()=>build.on||home.on||!!car.driving,held:()=>!build.on&&!home.on&&!car.driving&&!!(keys.Strike||keys.KeyQ||mouseHeld),burst:at=>{if(at.distanceTo(player.p)<4.5)harm(35,at)},gold:n=>inv.gain(n),leech:n=>{hp=Math.min(level.maxHp,hp+n);vitals()}})
+const action=combat(scene,camera,crowd,player,sound,{stats:()=>inv.stats(),weapon:()=>inv.current(),wear:()=>inv.wear(),loot:(f,ally)=>downed(f,ally),boost:()=>spree.strike(),hit:(...a)=>spree.hit(...a),busy:()=>build.on||home.on||!!car.driving,held:()=>!build.on&&!home.on&&!car.driving&&!!(keys.Strike||keys.KeyQ||mouseHeld),burst:at=>{if(at.distanceTo(player.p)<4.5)harm(35,at)},gold:n=>inv.gain(n),leech:n=>{hp=Math.min(level.maxHp,hp+n);vitals()}})
 // A hit that did not come from a claw: an exploding body or a mouthful of acid.
 function harm(amount,from){
  if(safe||!active)return
- amount*=car.armor
+ amount*=car.armor*spree.guard
  if(!amount)return
  hp-=amount;attack=Math.max(attack,.8);sound(138,27,.4,.3)
  const delta=from.clone().sub(player.p)
@@ -268,6 +269,29 @@ crowd.on({
 
 const army=troops(scene,player,{agents:crowd.agents,hurt:(...a)=>action.hurt(...a),toast:m=>inv.toast(m),sound,pieces:()=>home.pieces,building:()=>home.building})
 const car=rides(scene,camera,player,crowd,{keys,sound,toast:m=>inv.toast(m),spend:n=>inv.spend(n),hurt:(...a)=>action.hurt(...a)})
+const spree=thrill(camera,{sound,
+ gain:n=>inv.gain(n),exp:n=>{if(level.earn(n))grown()},heal:n=>{hp=Math.min(level.maxHp,hp+n);vitals()},
+ prize:l=>inv.prize(l),blast:at=>{at.y+=1;action.explode(at,.7)},
+ raid:(n,wave)=>safe||deep.active||player.p.y>-15?null:crowd.raid(player.p,n,wave),calm:()=>crowd.calm(),
+ // Pick a moment when stopping costs nothing.
+ calmEnough:()=>active&&!inv.isOpen&&!talk.active&&!chart.isOpen&&!deep.active&&!player.ride&&!player.climb,
+ pause(){clearTouch();car.release();Object.keys(keys).forEach(k=>delete keys[k]);mouseHeld=false;document.exitPointerLock?.()},
+ resume(){last=performance.now();if(active&&!touch)renderer.domElement.requestPointerLock?.()?.catch(()=>{})},
+ perked(k){perks();if(k==='vital'){hp=Math.min(level.maxHp,hp+30);vitals()}}
+})
+function perks(){level.perks(spree.hearts,spree.wind);player.haste=spree.haste;player.vigor=level.vigor}
+// Progress stays between visits; RESTART wipes the bag, the vehicles and the squads.
+const SAVE='nr-save'
+let saving=0
+function save(){try{localStorage.setItem(SAVE,JSON.stringify({inv:inv.data(),rides:car.data(),kills:army.data(),spree:spree.data()}))}catch{}}
+function restore(){
+ let d=null
+ try{d=JSON.parse(localStorage.getItem(SAVE))}catch{}
+ if(d){inv.load(d.inv);car.load(d.rides);army.load(d.kills)}
+ spree.load(d?.spree,level.lv);perks()
+}
+addEventListener('pagehide',save)
+addEventListener('visibilitychange',()=>{if(document.hidden)save()})
 // Buttons for the bag, the grip hand and the weapon.
 function bar(id,buttons){
  const el=document.createElement('div');el.id=id
@@ -362,7 +386,7 @@ function sound(f,to,duration,vol=.12){
 }
 function reset(retry=false){
  deep.enable(false);if(!retry)deep.clear()
- car.leave(true)
+ car.leave(true);spree.reset(!retry)
  if(!retry){inv.reset();build.reset();car.reset()}else{grip(false);housing(false);inv.close()}
  player.reset();action.reset();pursuit=0;hp=level.maxHp;attack=0;won=false
  if(!retry){elapsed=0;visited.clear();lastSpot=-1;cleared=false}
@@ -387,17 +411,18 @@ $('button').onclick=()=>{
  active=true;$("#help").hidden=true;$('#menu').hidden=true;last=performance.now()
  requestAnimationFrame(loop)
 }
-document.onpointerlockchange=()=>{if(!document.pointerLockElement&&!inv.isOpen)pause()}
+document.onpointerlockchange=()=>{if(!document.pointerLockElement&&!inv.isOpen&&!spree.choosing)pause()}
 window.onblur=()=>{if(active)pause()}
 onmousemove=e=>{
  if(!active||touch)return
  player.yaw-=e.movementX*.002
  player.pitch=T.MathUtils.clamp(player.pitch-e.movementY*.002,-1.39,1.39)
 }
-addEventListener('mousedown',e=>{if(e.button===0&&active&&!touch&&!inv.isOpen&&!talk.active&&!chart.isOpen&&!car.driving){if(build.on)build.grab();else if(home.on)home.place();else{mouseHeld=true;action.request()}}})
+addEventListener('mousedown',e=>{if(e.button===0&&active&&!touch&&!spree.choosing&&!inv.isOpen&&!talk.active&&!chart.isOpen&&!car.driving){if(build.on)build.grab();else if(home.on)home.place();else{mouseHeld=true;action.request()}}})
 addEventListener('mouseup',()=>{mouseHeld=false})
 addEventListener('wheel',e=>{if(active&&build.on&&!inv.isOpen)build.push(-Math.sign(e.deltaY)*.7)},{passive:true})
 onkeydown=e=>{
+ if(spree.choosing)return
  if(e.code==='Tab'||e.code==='KeyI'){e.preventDefault();if(active&&!e.repeat)inv.isOpen?inv.close():inv.open();return}
  if(inv.isOpen){if(e.code==='Escape')inv.close();return}
  if(chart.isOpen)return
@@ -433,13 +458,16 @@ onkeydown=e=>{
 onkeyup=e=>keys[e.code]=false
 function vitals(){$('#health').textContent=Math.ceil(hp);$('#meter').style.transform='scaleX('+hp/level.maxHp+')'}
 // Every downed enemy drops loot and gives experience; a new level refills health and stamina.
-function downed(foe){
+function downed(foe,ally){
  inv.loot(foe);talk.kill();army.kill()
  if(level.kill(foe.type))grown()
+ // Kills your soldiers make do not add to your own chain.
+ if(!ally)spree.kill(foe,{car:!!car.driving})
 }
 function grown(){
  player.vigor=level.vigor;hp=level.maxHp;player.energy=1;vitals()
  sound(330,990,.6,.16);inv.toast(`レベルアップ！ Lv ${level.lv}　体力 ${level.maxHp}`)
+ spree.levelled()
 }
 function update(dt){
  dt=action.tick(dt,safe)
@@ -447,6 +475,7 @@ function update(dt){
  const {p}=player
  if(!deep.active){stream(p);wander(crowd.agents,p);build.tick(dt);town.tick(dt)}else{if(build.on)grip(false);if(home.on)housing(false)}
  inv.tick(dt)
+ if((saving+=dt)>3){saving=0;save()}
  const before=player.ground
  for(let left=dt;left>0;left-=1/120){
   if(deep.active)deep.step(Math.min(left,1/120),keys)
@@ -457,6 +486,7 @@ function update(dt){
  }
  deep.pulse(dt)
  car.show(!deep.active);if(!deep.active)car.tick(dt)
+ spree.show(!deep.active);spree.tick(dt)
  army.show(!deep.active);if(!deep.active)army.tick(dt)
  if(!before&&player.ground){
   sound(104,27,.25)
@@ -478,7 +508,7 @@ function update(dt){
  pursuit=safe||day>.28?0:Math.max(count,pursuit-dt*1.6)
  ambience(dt,d);attack-=dt
  if(d<1.5&&attack<=0&&!player.tumble&&(deep.active||!home.walled(source.p,p))){
-  attack=.96;const bite=(TYPES[source.type]?.dmg??25)*car.armor;hp-=bite;sound(138,27,.46,.36)
+  attack=.96;const bite=(TYPES[source.type]?.dmg??25)*car.armor*spree.guard;hp-=bite;sound(138,27,.46,.36)
   if(!bite)attack=.3
   const delta=source.p.clone().sub(p)
   const side=delta.x*Math.cos(player.yaw)-delta.z*Math.sin(player.yaw)
@@ -508,7 +538,7 @@ function update(dt){
  else if(build.riding?.parts.some(a=>a.type==='stick'))$('#hint').textContent=build.riding.on?'向いた方向に進む（翼があれば上を向くと上昇）':'「起動」で出発'
  if(town.safe(p)&&!player.climb&&!player.ladder)$('#hint').textContent=''
  if(home.on)$('#hint').textContent=home.plan?.ok===false?'赤：置けない（向きや場所を変える）':'緑の所に「置く」で建つ'
- player.pose(dt,camera);car.aim(dt);home.tick(dt,camera);action.draw()
+ player.pose(dt,camera);car.aim(dt);spree.quake(dt);home.tick(dt,camera);action.draw()
  if(car.driving)$('#hint').textContent=car.status
  reach(build.held?.8:action.swinging?0:player.tumble?.93:player.climb||player.ladder||player.cling?1.15:player.ride?0:player.slide?.7:player.ground?0:1,dt,player.stride*.28)
 }
@@ -524,13 +554,14 @@ function loop(now){
   if(slow>=10){scale=Math.max(.68,scale-.16);size();slow=0}
  }
  const dt=Math.max(0,Math.min(.1,frameMs/1000));last=now
- if(!inv.isOpen&&!talk.active&&!chart.isOpen)update(dt)
+ if(!inv.isOpen&&!talk.active&&!chart.isOpen&&!spree.choosing)update(dt)
  talk.prompt(active&&!inv.isOpen&&!deep.active&&!chart.isOpen&&!build.on&&!home.on?town.near:null)
  render(daylight())
  chart(now,active&&!deep.active)
  if(active)requestAnimationFrame(loop)
 }
 reset()
+restore();hp=level.maxHp;vitals()
 
 onresize=()=>{size();if(!active)render(daylight())}
 
@@ -541,7 +572,14 @@ function flash(){
 }
 const clearTouch=controls(player,keys,{active:()=>active,pause,flash,strike:action.request,flare:fast=>deep.launch(fast),back})
 $('#cycle').onclick=()=>{mode=mode===2?-1:mode+1;$('#cycle').textContent=['AUTO','DAY','DUSK','NIGHT'][mode+1];render(daylight())}
-$('#restart').onclick=()=>{reset();$('button').click()}
+// Wiping saved progress takes a second tap.
+let sure=0
+$('#restart').onclick=()=>{
+ const button=$('#restart')
+ if(!sure){button.textContent='持ち物も消える。もう一度';sure=setTimeout(()=>{sure=0;button.textContent='RESTART'},3000);return}
+ clearTimeout(sure);sure=0;button.textContent='RESTART'
+ reset();save();$('button').click()
+}
 $('#breach').onclick=()=>{
  if(deep.active)back()
  else{if(won)reset();action.reset();player.reset();player.p.set(0,0,13.5);player.yaw=Math.PI;player.pitch=-.58}

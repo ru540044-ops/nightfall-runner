@@ -93,7 +93,7 @@ export class Runner{
   this.energy=clamp(this.energy+dt*(sprint&&this.ground&&!this.boost?-.073/(this.vigor||1):.141),0,1)
   if(this.energy<=0)this.tired=true
   if(this.energy>.27)this.tired=false
-  let speed=this.boost?10+3.6*smoothstep(this.boost,0,.6):sprint?9.8:5.8
+  let speed=(this.boost?10+3.6*smoothstep(this.boost,0,.6):sprint?9.8:5.8)*(this.haste||1)
   if(!this.tumble&&this.slide===0&&(k.KeyC||this.slideBuffer)&&this.ground&&Math.hypot(v.x,v.z)>5&&!this.held){
    this.slide=.78;v.multiplyScalar(1.15);this.held=true
   }

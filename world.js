@@ -285,7 +285,7 @@ export function wander(agents,p){
  const groups=new Map()
  for(const a of agents)if(a.roam!=null){if(!groups.has(a.roam))groups.set(a.roam,[]);groups.get(a.roam).push(a)}
  for(const list of groups.values()){
-  if(list.some(a=>a.p.distanceTo(p)<85))continue
+  if(list.some(a=>a.hunt||a.p.distanceTo(p)<85))continue
   const angle=Math.random()*Math.PI*2,far=24+Math.random()*50
   const tx=p.x+Math.cos(angle)*far,tz=p.z+Math.sin(angle)*far
   const c=cell(Math.round(tx/CW),Math.round(tz/CD))

@@ -113,9 +113,13 @@ export function combat(scene,camera,crowd,player,sound,hooks){
  const chest=foe=>{const c=foe.p.clone();c.y+=foe.type==='crawler'?.45:1.25*tall(foe);return c}
 
  // Every way of hurting an enemy goes through here: swings, chains, blasts, vehicles.
- function hurt(foe,damage,dir,{knock=3.3,stun=.65,cut=false,blast=false,ally=false}={}){
+ function hurt(foe,damage,dir,{knock=3.3,stun=.65,cut=false,blast=false,ally=false,quiet=false}={}){
   if(foe.dead)return false
+  // The runner's own blows can be strengthened or critical; soldiers' are not.
+  const own=ally?null:hooks.boost?.()
+  if(own)damage*=own.power
   foe.stun=stun;foe.hp-=damage
+  if(!ally)hooks.hit?.(foe,damage,own?.crit,quiet)
   foe.kick.copy(dir).setY(0).normalize().multiplyScalar(knock*(TYPES[foe.type]?.push??1))
   const at=chest(foe).addScaledVector(dir,-.18)
   fx.burst('blood',at,ally?6:14)
@@ -125,9 +129,9 @@ export function combat(scene,camera,crowd,player,sound,hooks){
   crowd.die(foe,mode,dir,knock)
   fx.burst('blood',at,mode==='topple'?26:60,4.5)
   // A soldier's kill still pays out, without stopping the world for it.
-  if(!ally)slowmo=.3
-  hooks.loot(foe)
-  sound(120,30,ally?.2:.5,ally?.1:.3)
+  if(!ally&&!quiet)slowmo=own?.crit?.4:.22
+  hooks.loot(foe,ally)
+  sound(120,30,ally||quiet?.2:.5,ally||quiet?.1:.3)
   // Its sac goes off, taking whatever stands close.
   if(foe.type==='exploder'){explode(at,.8);hooks.burst?.(at)}
   return true
@@ -169,7 +173,7 @@ export function combat(scene,camera,crowd,player,sound,hooks){
    b.left-=dt;b.wait-=dt
    if(b.wait<=0){
     b.wait=.5;fx.burst(b.look,chest(foe),6,1.6)
-    hurt(foe,b.dps*.5,foe.p.clone().sub(player.p),{knock:0,stun:foe.stun,ally:true})
+    hurt(foe,b.dps*.5,foe.p.clone().sub(player.p),{knock:0,stun:foe.stun,quiet:true})
    }
    if(b.left<=0)foe.burn=null
   }

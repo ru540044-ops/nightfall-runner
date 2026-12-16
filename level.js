@@ -4,7 +4,7 @@ const TOP=50
 const need=lv=>30+(lv-1)*20
 
 export function levels(){
- let total=0,lv=1,rest=0
+ let total=0,lv=1,rest=0,extra={hp:0,wind:1}
  try{total=Math.max(0,Number(localStorage.getItem('nr-exp'))||0)}catch{}
  const box=document.createElement('div');box.id='level'
  box.innerHTML='<b></b><div><i></i></div><small></small>'
@@ -31,7 +31,9 @@ export function levels(){
   },
   get lv(){return lv},
   get total(){return total},
-  get maxHp(){return 100+(lv-1)*15},
-  get vigor(){return 1+(lv-1)*.06}
+  // Health and stamina from the picks made on level up.
+  perks(hp,wind){extra={hp,wind}},
+  get maxHp(){return 100+(lv-1)*15+extra.hp},
+  get vigor(){return (1+(lv-1)*.06)*extra.wind}
  }
 }

@@ -267,5 +267,5 @@ export function troops(scene,player,hooks){
   const next=ORDER.find(kind=>NEED[kind]===kills)
   if(next){hooks.toast(`${kills}体倒した！ ${KINDS[next].name}が仲間になる`);nextSquad=Math.min(nextSquad,clock+2)}
  }
- return {tick,cycle,reset,kill,show(v){mesh.visible=v},get ready(){return kills>=NEED.spear},get mode(){return mode},get list(){return soldiers}}
+ return {tick,cycle,reset,kill,data:()=>kills,load(n){kills=n||0},show(v){mesh.visible=v},get ready(){return kills>=NEED.spear},get mode(){return mode},get list(){return soldiers}}
 }

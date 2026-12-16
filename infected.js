@@ -2,6 +2,7 @@ import * as T from 'three'
 import {roamers} from './world'
 
 import {TYPES,breed} from './breeds'
+import {blocks} from './city'
 export {TYPES}
 
 // Blotched, veined, rotting skin drawn once; every part tints it with its own colour.
@@ -457,6 +458,42 @@ export function swarm(scene,detail){
   fall(dt)
  }
  let home=null,events={}
+ // A raider walks round the city's walls rather than through them.
+ const walled=(x,y,z)=>blocks.some(b=>!b.soft&&x>b.x-.3&&x<b.X+.3&&z>b.z-.3&&z<b.Z+.3&&b.Y>y+.5&&b.y<y+1.6)
+ function stalk(a,dx,dz){
+  const {x,y,z}=a.p
+  if(!walled(x+dx,y,z+dz)){a.p.x+=dx;a.p.z+=dz}
+  else if(!walled(x+dx*1.4,y,z))a.p.x+=dx*1.4
+  else if(!walled(x,y,z+dz*1.4))a.p.z+=dz*1.4
+ }
+ // Gather the farthest of the crowd into a band around the runner, led by a boss.
+ function raid(p,count,wave){
+  const floor=(x,z)=>blocks.some(b=>!b.soft&&x>b.x&&x<b.X&&z>b.z&&z<b.Z&&Math.abs(b.Y-p.y)<.6)
+  const places=[]
+  for(let tries=0;tries<600&&places.length<=count;tries++){
+   const turn=Math.random()*Math.PI*2,far=13+Math.random()*16,x=p.x+Math.cos(turn)*far,z=p.z+Math.sin(turn)*far
+   if(floor(x,z)&&!walled(x,p.y,z))places.push([x,z])
+  }
+  if(places.length<7)return null
+  const spare=agents.filter(a=>a.roam!=null&&!a.boss&&!a.mutant).sort((a,b)=>b.p.distanceToSquared(p)-a.p.distanceToSquared(p)).slice(0,places.length)
+  let boss=null
+  spare.forEach((a,i)=>{
+   const [x,z]=places[i]
+   if(!i){a.was=a.type;a.type=wave%3===2?'king':'giant';a.boss=true;a.full=40+wave*30;boss=a}
+   else a.full=TYPES[a.type].hp
+   a.hp=a.full;a.p.set(x,p.y,z);a.hunt=true;a.dead=a.gone=false;a.stun=0;a.kick.setScalar(0);a.rage=8;a.lift=a.leap=a.rest=0;a.burn=null
+  })
+  return boss
+ }
+ // The raid is over: the boss withdraws; its followers fight on until left behind.
+ function calm(){
+  for(const a of agents){
+   if(!a.boss)continue
+   const dead=a.dead
+   a.boss=a.hunt=false;a.type=a.was;a.full=TYPES[a.type].hp
+   if(!dead){a.hp=a.full;a.p.copy(a.home);a.dead=a.gone=true;a.rest=0}
+  }
+ }
  const seen=new Set()
  function chase(p,dt,day,safe,uv,yaw){
   let nearest=Infinity,source=null,count=0
@@ -469,20 +506,26 @@ export function swarm(scene,detail){
   }
   for(const a of agents){
    if(a.mutant)continue
+   // A raider left far behind goes back to its own street.
+   if(a.hunt&&!a.boss&&a.p.distanceTo(p)>60){a.hunt=false;a.p.copy(a.home)}
    if(a.stun>0){
     a.stun=Math.max(0,a.stun-dt);a.leap=a.lift=0
     a.p.addScaledVector(a.kick,dt)
     a.kick.multiplyScalar(Math.exp(-6*dt))
-    a.p.x=T.MathUtils.clamp(a.p.x,a.x-3,a.x+2.8)
-    a.p.z=T.MathUtils.clamp(a.p.z,a.min,a.max)
+    if(!a.hunt){
+     a.p.x=T.MathUtils.clamp(a.p.x,a.x-3,a.x+2.8)
+     a.p.z=T.MathUtils.clamp(a.p.z,a.min,a.max)
+    }
     continue
    }
    if(a.dead){
     // The streets fill up again once you have moved away.
+    a.hunt=false
     if(a.roam!=null&&(a.rest+=dt)>30&&a.home.distanceTo(p)>22){a.p.copy(a.home);a.dead=a.gone=false;a.hp=a.full;a.rest=a.lift=a.rage=0}
     continue
    }
-   if(Math.abs(p.y-a.home.y)>2.2||p.z<a.min-3||p.z>a.max+3||Math.abs(p.x-a.x)>7)continue
+   // Raiders come after you wherever you are on their level; the rest keep to their stretch.
+   if(a.hunt?Math.abs(p.y-a.p.y)>3:Math.abs(p.y-a.home.y)>2.2||p.z<a.min-3||p.z>a.max+3||Math.abs(p.x-a.x)>7)continue
    const kind=TYPES[a.type]
    const delta=p.clone().sub(a.p);delta.y=0
    const d=delta.length()
@@ -496,7 +539,7 @@ export function swarm(scene,detail){
    else if(a.leap>0){
     a.leap=Math.max(0,a.leap-dt);a.lift=Math.sin(Math.PI*(1-a.leap/.6))*1.7
     if(d>1)a.p.addScaledVector(a.dir,dt*9.5)
-   }else if(a.type==='spitter'){
+   }else if(a.type==='spitter'&&(!a.hunt||d<13)){
     // Keeps its distance and spits.
     if(d<15&&d>9)a.p.addScaledVector(delta,dt*pace)
     else if(d<5)a.p.addScaledVector(delta,-dt*pace*.7)
@@ -505,6 +548,8 @@ export function swarm(scene,detail){
      const from=a.p.clone();from.y+=1.5;const to=p.clone();to.y+=1.2
      spits.push({from,to,t:0,life:.45+d*.05})
     }
+   }else if(a.hunt){
+    if(d>1.05+kind.reach)stalk(a,delta.x*dt*Math.max(2.4,pace),delta.z*dt*Math.max(2.4,pace))
    }else if(d<15&&d>1.05+kind.reach)a.p.addScaledVector(delta,dt*pace)
    if(awake&&a.type==='leaper'&&a.wait<=0&&d<8&&d>3){a.leap=.6;a.wait=4;a.dir=delta.clone()}
    if(awake&&a.type==='screamer'&&a.wait<=0&&d<14){
@@ -513,12 +558,14 @@ export function swarm(scene,detail){
     events.scream?.(a)
    }
    for(const b of agents){
-    if(b.dead||a===b||b.min!==a.min||a.x!==b.x)continue
+    if(b.dead||a===b||(a.hunt?!b.hunt:b.min!==a.min||a.x!==b.x))continue
     const gap=a.p.distanceTo(b.p),room=.85+kind.girth
     if(gap<room)a.p.addScaledVector(a.p.clone().sub(b.p),dt*(room-gap)*9)
    }
-   a.p.x=T.MathUtils.clamp(a.p.x,a.x-3,a.x+2.8)
-   a.p.z=T.MathUtils.clamp(a.p.z,a.min,a.max)
+   if(!a.hunt){
+    a.p.x=T.MathUtils.clamp(a.p.x,a.x-3,a.x+2.8)
+    a.p.z=T.MathUtils.clamp(a.p.z,a.min,a.max)
+   }
    home?.block(a.p)
    if(awake){
     if(d<13)count++
@@ -532,8 +579,8 @@ export function swarm(scene,detail){
   return {nearest,source,count}
  }
  function reset(){
-  for(const a of agents){a.p.copy(a.home);a.dead=a.gone=false;a.hp=a.full??2;a.stun=0;a.kick.setScalar(0);a.rage=a.leap=a.lift=a.rest=0}
+  for(const a of agents){if(a.boss){a.boss=false;a.type=a.was;a.full=TYPES[a.type].hp}a.hunt=false;a.p.copy(a.home);a.dead=a.gone=false;a.hp=a.full??2;a.stun=0;a.kick.setScalar(0);a.rage=a.leap=a.lift=a.rest=0}
   corpses.length=0;debris.count=0;spits.length=0;splats.clear();seen.clear()
  }
- return {draw,chase,agents,die,reset,house(h){home=h},on(e){events=e},get corpses(){return corpses.length}}
+ return {draw,chase,raid,calm,agents,die,reset,house(h){home=h},on(e){events=e},get corpses(){return corpses.length}}
 }
