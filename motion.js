@@ -1,0 +1,115 @@
+import {Vector3,MathUtils} from 'three'
+import {blocks,lines} from './city'
+const {damp,clamp,smoothstep}=MathUtils
+const V=Vector3
+export class Runner{
+ constructor(){
+  this.p=new V(0,0,6);this.v=new V()
+  this.reset()
+ }
+ reset(){
+  this.p.set(0,0,6);this.v.set(0,0,0)
+  Object.assign(this,{yaw:0,pitch:-.065,ground:true,grace:.1,jump:0,slide:0,wall:0,
+   energy:1,tired:false,boost:0,tumble:0,peak:0,ride:null,climb:null,impact:0,zipBuffer:0,slideBuffer:0,held:false,stride:0,roll:0,fov:75,height:1.68,wallTime:0})
+ }
+ step(dt,k){
+  const {p,v,yaw}=this
+  this.boost=Math.max(0,this.boost-dt)
+  this.tumble=Math.max(0,this.tumble-dt)
+  if(this.ground)this.peak=p.y
+  else this.peak=Math.max(this.peak,p.y)
+  this.impact*=Math.exp(-9*dt)
+  this.slide=Math.max(0,this.slide-dt)
+  this.jump=Math.max(0,this.jump-dt)
+  this.zipBuffer=Math.max(0,this.zipBuffer-dt);this.slideBuffer=Math.max(0,this.slideBuffer-dt)
+  this.grace=this.ground?.12:Math.max(0,this.grace-dt)
+  if(this.climb){
+   const c=this.climb,t=Math.min(1,c.t+=dt/.43)
+   p.lerpVectors(c.a,c.b,smoothstep(t,.36,1))
+   p.y=MathUtils.lerp(c.a.y,c.b.y,smoothstep(t,0,.78))+.12*Math.sin(Math.PI*t)
+   if(t>=1){this.climb=null;this.ground=true;v.copy(c.dir).multiplyScalar(4)}
+   return
+  }
+  for(const [start,end] of lines)if(!this.ride&&(k.KeyE||this.zipBuffer)&&p.clone().add(new V(0,1.65,0)).distanceTo(start)<2.6){
+   this.ride={t:0,a:p.clone(),start,end};this.ground=false
+  }
+  if(this.ride){
+   const r=this.ride,t=Math.min(1,r.t+=dt/2.2)
+   p.lerpVectors(r.start,r.end,t*(.64+.36*t));p.y-=2+.48*Math.sin(Math.PI*t)
+   p.lerp(r.a,1-smoothstep(t,0,.12))
+   v.set(0,-2,-10)
+   if(t>=1){this.ride=null;this.peak=p.y}
+   return
+  }
+  const dir=new V(-Math.sin(yaw),0,-Math.cos(yaw))
+  const forward=k.forward||Number(!!k.KeyW)-Number(!!k.KeyS)
+  const wish=dir.clone().multiplyScalar(forward)
+  wish.addScaledVector(new V(-dir.z,0,dir.x),k.horizontal||(+!!k.KeyD-!!k.KeyA)).clampLength(0,1)
+  if(this.tumble>.18&&wish.lengthSq()<.1)wish.copy(dir)
+  const sprint=(k.ShiftLeft||k.ShiftRight)&&!this.tired&&wish.lengthSq()>.12
+  this.energy=clamp(this.energy+dt*(sprint&&this.ground&&!this.boost?-.073:.141),0,1)
+  if(this.energy<=0)this.tired=true
+  if(this.energy>.27)this.tired=false
+  let speed=this.boost?10+3.6*smoothstep(this.boost,0,.6):sprint?9.8:5.8
+  if(!this.tumble&&this.slide===0&&(k.KeyC||this.slideBuffer)&&this.ground&&Math.hypot(v.x,v.z)>5&&!this.held){
+   this.slide=.78;v.multiplyScalar(1.15);this.held=true
+  }
+  if(!k.KeyC)this.held=false
+  for(const a of ['x','z'])v[a]=damp(v[a],wish[a]*speed,this.tumble?4:this.slide?.83:this.ground?14:3.4,dt)
+  if(this.ground)this.wallTime=0
+  this.wall=0
+  for(const b of blocks){
+   if(b.Z-b.z<10||this.ground||b.Y<p.y+1||p.z<b.z||p.z>b.Z||forward<.2||Math.abs(v.z)<4||this.wallTime>.95)continue
+   if(Math.abs(b.x-p.x)<.54||Math.abs(b.X-p.x)<.54)this.wall=p.x<b.x?1:-1
+  }
+  if(this.wall){this.wallTime+=dt;v.y=Math.max(v.y,-.68)}
+  if(this.jump&&(this.grace||this.wall)){
+   v.y=this.wall?6:7.7
+   if(this.wall)v.x=-this.wall*6
+   this.ground=false;this.grace=this.jump=this.slide=0
+  }
+  v.y-=dt*(this.wall?5:21)
+  const r=.26
+  for(const axis of ['x','z']){
+   const other=axis==='x'?'z':'x'
+   const before=p[axis]
+   p[axis]+=v[axis]*dt
+   for(const b of blocks){
+    if(b.Y<=p.y+.001||b.y>p.y+this.height||p[other]<=b[other]-r||p[other]>=b[other.toUpperCase()]+r)continue
+    const lo=b[axis]-r,hi=b[axis.toUpperCase()]+r
+    if(p[axis]<=lo||p[axis]>=hi)continue
+    if(k.Space&&forward>.2&&!this.ground&&b.Y-p.y<1.65&&v.y<3){
+     const dest=p.clone();dest.y=b.Y;dest[axis]=before<=lo?lo+.72:hi-.72
+     this.climb={a:p.clone(),b:dest,t:0,dir};v.set(0,0,0);return
+    }
+    p[axis]=before<=lo?lo:hi;v[axis]=0
+   }
+  }
+  this.ground=false
+  const next=p.y+dt*v.y
+  for(const b of blocks){
+   if(p.x<=b.x-r||p.x>=b.X+r||p.z<=b.z-r||p.z>=b.Z+r||p.y<b.Y||next>b.Y)continue
+   p.y=b.Y;this.ground=true
+   if(v.y<-9&&this.peak-b.Y>2&&this.slideBuffer>0){
+    this.tumble=.5;this.boost=1.35;this.impact=.08
+    this.slideBuffer=0;this.held=true
+    v.x=dir.x*13.6;v.z=dir.z*13.6
+    this.energy=clamp(this.energy+.25,0,1)
+   }else if(v.y<-3)this.impact=clamp(-v.y*.024,0,.4)
+   v.y=0;break
+  }
+  if(!this.ground)p.y=next
+ }
+ pose(dt,camera){
+  const speed=Math.hypot(this.v.x,this.v.z),bob=this.ground&&!this.slide?Math.min(1,speed/9):0
+  const rollArc=Math.sin(Math.PI*this.tumble/.5)
+  this.stride+=dt*speed*1.85
+  this.height=damp(this.height,this.slide?.74:1.68,13,dt)
+  this.roll=damp(this.roll,-this.wall*.19+(this.slide?.09:0)+this.impact*.14,10,dt)
+  this.fov=damp(this.fov,(camera.aspect<.8?90:75)+5*rollArc+clamp((speed-5)*2.1,0,14),6,dt)
+  camera.position.copy(this.p)
+  camera.position.y+=this.height-.84*rollArc+Math.sin(this.stride)*.047*bob-this.impact
+  camera.rotation.set(this.pitch-this.impact*.14-.36*rollArc,this.yaw,this.roll+.31*rollArc+Math.sin(this.stride*.5)*.013*bob,'YXZ')
+  camera.fov=this.fov;camera.updateProjectionMatrix()
+ }
+}
