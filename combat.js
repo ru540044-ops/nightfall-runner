@@ -50,9 +50,10 @@ function prop(camera){
 
 function spray(scene){
  const pool=[],q=new T.Object3D(),axis=new T.Vector3(0,1,0)
- for(const kind of ['spark','blood','zap']){
-  const n={spark:40,blood:160,zap:40}[kind]
-  const material=kind==='blood'?new T.MeshStandardMaterial({color:0x76090b,emissive:0x400304,roughness:.5}):new T.MeshBasicMaterial({color:kind==='spark'?new T.Color(6,2,.23):new T.Color(.6,3,6)})
+ const glow={spark:[6,2,.23],zap:[.6,3,6],venom:[.7,5,.15],ice:[2.4,4.5,6]}
+ for(const kind of ['spark','blood','zap','venom','ice']){
+  const n=kind==='blood'?160:60
+  const material=kind==='blood'?new T.MeshStandardMaterial({color:0x76090b,emissive:0x400304,roughness:.5}):new T.MeshBasicMaterial({color:new T.Color(...glow[kind])})
   const mesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),material,n)
   mesh.count=0;mesh.frustumCulled=false;scene.add(mesh)
   pool.push({kind,mesh,next:0,parts:Array.from({length:n},()=>({p:new T.Vector3(),v:new T.Vector3(),life:0}))})
@@ -106,7 +107,7 @@ function clearPath(a,b){
 
 export function combat(scene,camera,crowd,player,sound,hooks){
  const {pose,hold}=prop(camera),fx=spray(scene)
- let t=1,freeze=0,flash=0,queue=0,readied=0,slowmo=0
+ let t=1,freeze=0,flash=0,queue=0,readied=0,slowmo=0,leeched=0
  function request(){queue=.18}
  const girth=foe=>TYPES[foe.type]?.girth||0,tall=foe=>Math.max(1,TYPES[foe.type]?.size||1)
  const chest=foe=>{const c=foe.p.clone();c.y+=foe.type==='crawler'?.45:1.25*tall(foe);return c}
@@ -138,19 +139,40 @@ export function combat(scene,camera,crowd,player,sound,hooks){
    hurt(foe,6*power,foe.p.clone().sub(at),{knock:9,stun:1,blast:true})
   }
  }
+ // One blow from the weapon in hand, with whatever is fused to it.
+ function strike(foe,s,dir,stun=s.stun){
+  if(foe.dead)return
+  const killed=hurt(foe,s.dmg,dir,{knock:s.knock,stun,cut:s.cut})
+  if(killed&&s.gold)hooks.gold?.(s.gold)
+  if(s.drain&&leeched<=0){leeched=.35;hooks.leech?.(s.drain)}
+  if(s.ice){fx.burst('ice',chest(foe),16,2.6);if(!foe.dead)foe.kick.setScalar(0)}
+  if(s.dot&&!foe.dead)foe.burn={dps:s.dot[0],left:s.dot[1],wait:.3,look:s.dot[2]}
+  if(s.zap)shock(foe,s.zap)
+  if(s.splash){
+   fx.burst('spark',chest(foe),14,6)
+   for(const o of crowd.agents)if(o!==foe&&!o.dead&&o.p.distanceTo(foe.p)<3)hurt(o,s.dmg*s.splash,o.p.clone().sub(foe.p),{knock:7,stun:.9})
+  }
+ }
  function land(best,front){
   const s=hooks.stats()
-  if(s.boom)explode(chest(best))
-  hurt(best,s.dmg,front,{knock:s.knock,stun:s.stun,cut:s.cut})
-  if(s.zap){
-   fx.burst('zap',chest(best),16,4)
-   for(const foe of crowd.agents){
-    if(foe===best||foe.dead||foe.p.distanceTo(best.p)>5)continue
-    fx.burst('zap',chest(foe),10,3);hurt(foe,1.5,foe.p.clone().sub(best.p),{knock:1,stun:1.4})
-   }
-   sound(1600,200,.25,.12)
-  }
+  if(s.boom)explode(chest(best),s.boom)
+  strike(best,s,front)
   hooks.wear()
+ }
+ // Fire, poison and bleeding keep on hurting.
+ function smoulder(dt){
+  leeched-=dt
+  for(const foe of crowd.agents){
+   const b=foe.burn
+   if(!b)continue
+   if(foe.dead){foe.burn=null;continue}
+   b.left-=dt;b.wait-=dt
+   if(b.wait<=0){
+    b.wait=.5;fx.burst(b.look,chest(foe),6,1.6)
+    hurt(foe,b.dps*.5,foe.p.clone().sub(player.p),{knock:0,stun:foe.stun,ally:true})
+   }
+   if(b.left<=0)foe.burn=null
+  }
  }
  // Arrows, nails and shot: a short bright streak from the muzzle.
  const streaks=Array.from({length:10},()=>{
@@ -188,15 +210,15 @@ export function combat(scene,camera,crowd,player,sound,hooks){
   if(s.cone){for(let i=0;i<6;i++)trace(muzzle,eye.clone().addScaledVector(aim,s.reach*.8).add(new T.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(4)));fx.burst('spark',muzzle,8,3)}
   else if(s.pierce){trace(muzzle,eye.clone().addScaledVector(aim,s.reach));for(let i=1;i<24;i++)fx.burst('zap',eye.clone().addScaledVector(aim,i*1.3),2,1.5)}
   else trace(muzzle,hits[0]?.at??eye.clone().addScaledVector(aim,Math.min(30,s.reach)))
-  for(const h of hits){if(s.boom)explode(h.at);hurt(h.foe,s.dmg,aim.clone(),{knock:s.knock,stun:s.stun,cut:s.cut});if(s.zap)shock(h.foe)}
+  for(const h of hits){if(s.boom)explode(h.at,s.boom);strike(h.foe,s,aim.clone())}
   if(hits.length){flash=.1}
   if(s.cone||s.pierce){sound(90,25,.35,.4);sound(s.pierce?1800:600,80,.15,.2)}else if(s.kind==='bow')sound(500,160,.18,.14);else sound(700,120,.07,.12)
  }
- function shock(from){
+ function shock(from,power=1.5){
   fx.burst('zap',chest(from),16,4)
   for(const foe of crowd.agents){
    if(foe===from||foe.dead||foe.p.distanceTo(from.p)>5)continue
-   fx.burst('zap',chest(foe),10,3);hurt(foe,1.5,foe.p.clone().sub(from.p),{knock:1,stun:1.4})
+   fx.burst('zap',chest(foe),10,3);hurt(foe,power,foe.p.clone().sub(from.p),{knock:1,stun:1.4})
   }
   sound(1600,200,.25,.12)
  }
@@ -216,9 +238,8 @@ export function combat(scene,camera,crowd,player,sound,hooks){
    const diff=foe.p.clone().sub(player.p).setY(0),d=diff.length()
    if(d>s.reach+girth(foe)||diff.normalize().dot(front)<(flame?.85:.55)&&d>.7)continue
    any=true
-   hurt(foe,s.dmg,front,{knock:s.knock,stun:flame?.3:.45,cut:s.cut})
-   if(s.zap)shock(foe)
-   if(s.boom)explode(chest(foe))
+   strike(foe,s,front,s.ice||(flame?.3:.45))
+   if(s.boom)explode(chest(foe),s.boom)
    if(!flame)break
   }
   if(any)flash=.05
@@ -301,12 +322,12 @@ export function combat(scene,camera,crowd,player,sound,hooks){
    if(best){
     freeze=.068;flash=.18;t=.184
     // A wide swing catches everything in front.
-    for(const foe of caught)if(foe!==best)hurt(foe,s.dmg,front,{knock:s.knock,stun:s.stun,cut:s.cut})
+    for(const foe of caught)if(foe!==best)strike(foe,s,front)
     land(best,front)
     sound(146,28,.16,.38);sound(880,290,.095,.065)
    }
   }
-  fx.tick(dt);fly(dt)
+  smoulder(dt);fx.tick(dt);fly(dt)
   document.querySelector('#dot').classList.toggle('hit',flash>.065)
   return dt
  }

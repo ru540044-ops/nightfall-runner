@@ -248,7 +248,7 @@ const inv=gear(scene,player,{sound,build:workshop,towns:villageMenu,
  opened(){clearTouch();Object.keys(keys).forEach(k=>delete keys[k]);document.exitPointerLock?.()},
  closed(){if(active&&!touch)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
 })
-const action=combat(scene,camera,crowd,player,sound,{stats:()=>inv.stats(),weapon:()=>inv.current(),wear:()=>inv.wear(),loot:f=>downed(f),busy:()=>build.on||home.on,held:()=>!build.on&&!home.on&&!!(keys.Strike||keys.KeyQ||mouseHeld),burst:at=>{if(at.distanceTo(player.p)<4.5)harm(35,at)}})
+const action=combat(scene,camera,crowd,player,sound,{stats:()=>inv.stats(),weapon:()=>inv.current(),wear:()=>inv.wear(),loot:f=>downed(f),busy:()=>build.on||home.on,held:()=>!build.on&&!home.on&&!!(keys.Strike||keys.KeyQ||mouseHeld),burst:at=>{if(at.distanceTo(player.p)<4.5)harm(35,at)},gold:n=>inv.gain(n),leech:n=>{hp=Math.min(level.maxHp,hp+n);vitals()}})
 // A hit that did not come from a claw: an exploding body or a mouthful of acid.
 function harm(amount,from){
  if(safe||!active)return
