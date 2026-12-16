@@ -22,13 +22,25 @@ function prop(camera){
   if(key===shown)return
   shown=key;club.clear();club.add(model(w.type,w.mat))
  }
- return {hold,pose(t,show,phase){
+ return {hold,pose(t,show,phase,kind='melee',busy=false){
   arm.visible=show
   if(!show)return
+  const bob=.009*Math.sin(phase),kick=Math.max(0,1-t/.2),shake=busy?Math.sin(performance.now()*.09)*.012:0
+  if(kind==='gun'||kind==='spray'||kind==='saw'){
+   arm.position.set(.23+shake,-.25+bob-shake,-.46+(kind==='gun'?kick*.08:busy?-.08:0))
+   club.rotation.set(-Math.PI/2+(kind==='gun'?kick*.3:kind==='saw'?.52:0),kind==='saw'?.34+shake*9:.04,0)
+   return
+  }
+  if(kind==='bow'){arm.position.set(.19,-.21+bob,-.55+kick*.06);club.rotation.set(0,.42,-.24);return}
+  if(kind==='throw'){
+   const out=smoothstep(t,0,.18),back=smoothstep(t,.3,.51)
+   arm.position.set(.3,-.28+bob+.2*(out-back),-.45-.3*(out-back));club.rotation.set(-.3-1.6*(out-back),0,-.2);return
+  }
   const wind=smoothstep(t,0,.105),strike=smoothstep(t,.105,.24),back=smoothstep(t,.265,.51)
   const arc=strike-back,guard=wind-back
-  arm.position.set(.34+.09*guard-.32*arc,-.32+.12*guard-.076*arc+.009*Math.sin(phase),-.44-.16*arc)
-  club.rotation.set(-.63-.29*arc,0,-.37-.7*guard+2.73*arc)
+  const wide=kind==='sweep'?1.8:1
+  arm.position.set(.34+.09*guard-.32*arc*wide,-.32+.12*guard-.076*arc+bob,-.44-.16*arc)
+  club.rotation.set(-.63-.29*arc*wide,0,-.37-.7*guard+2.73*arc*(kind==='sweep'?1.15:1))
  }}
 }
 
@@ -132,50 +144,167 @@ export function combat(scene,camera,crowd,player,sound,hooks){
   }
   hooks.wear()
  }
+ // Arrows, nails and shot: a short bright streak from the muzzle.
+ const streaks=Array.from({length:10},()=>{
+  const line=new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(),new T.Vector3()]),new T.LineBasicMaterial({color:new T.Color(6,4,1),transparent:true}))
+  line.visible=false;line.frustumCulled=false;scene.add(line);return {line,life:0}
+ })
+ let streak=0
+ function trace(from,to){const s=streaks[streak++%streaks.length];s.line.geometry.setFromPoints([from,to]);s.life=.09;s.line.visible=true}
+ const eye=new T.Vector3(),aim=new T.Vector3()
+ // How far off the line of sight an enemy is, and how far along it.
+ function sighted(foe){
+  let best={off:1e9,along:0,at:null}
+  for(const h of [1.55,1.15,.6]){
+   const c=foe.p.clone();c.y+=h
+   const v=c.clone().sub(eye),along=v.dot(aim)
+   if(along<0)continue
+   const off=v.addScaledVector(aim,-along).length()
+   if(off<best.off)best={off,along,at:c}
+  }
+  return best
+ }
+ function shoot(s){
+  camera.getWorldPosition(eye);camera.getWorldDirection(aim)
+  const muzzle=camera.localToWorld(new T.Vector3(.18,-.17,-.75)),assist=player.assist?1:.5
+  let hits=[]
+  for(const foe of crowd.agents){
+   if(foe.dead)continue
+   const {off,along,at}=sighted(foe)
+   if(!at||along>s.reach)continue
+   const room=s.cone?along*s.cone+.5:.45+along*.04*assist
+   if(off<room&&clearPath(eye,at))hits.push({foe,along,at})
+  }
+  hits.sort((a,b)=>a.along-b.along)
+  if(!s.cone)hits=hits.slice(0,1)
+  if(s.cone){for(let i=0;i<6;i++)trace(muzzle,eye.clone().addScaledVector(aim,s.reach*.8).add(new T.Vector3(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(4)));fx.burst('spark',muzzle,8,3)}
+  else trace(muzzle,hits[0]?.at??eye.clone().addScaledVector(aim,Math.min(30,s.reach)))
+  for(const h of hits){if(s.boom)explode(h.at);hurt(h.foe,s.dmg,aim.clone(),{knock:s.knock,stun:s.stun,cut:s.cut});if(s.zap)shock(h.foe)}
+  if(hits.length){flash=.1}
+  if(s.cone){sound(90,25,.35,.4);sound(600,80,.15,.2)}else if(s.kind==='bow')sound(500,160,.18,.14);else sound(700,120,.07,.12)
+ }
+ function shock(from){
+  fx.burst('zap',chest(from),16,4)
+  for(const foe of crowd.agents){
+   if(foe===from||foe.dead||foe.p.distanceTo(from.p)>5)continue
+   fx.burst('zap',chest(foe),10,3);hurt(foe,1.5,foe.p.clone().sub(from.p),{knock:1,stun:1.4})
+  }
+  sound(1600,200,.25,.12)
+ }
+ // Chainsaw and flamethrower work for as long as the button is held.
+ function grind(s){
+  const front=new T.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw))
+  const flame=s.kind==='spray'
+  if(flame){
+   camera.getWorldPosition(eye);camera.getWorldDirection(aim)
+   for(let i=1;i<=6;i++)fx.burst('spark',eye.clone().addScaledVector(aim,i*s.reach/6.5).add(new T.Vector3(0,-.25,0)),3,.6+i*.45)
+   sound(130+Math.random()*60,60,.12,.09)
+  }else sound(95+Math.random()*25,80,.11,.13)
+  let any=false
+  for(const foe of crowd.agents){
+   if(foe.dead||Math.abs(foe.p.y-player.p.y)>1.8)continue
+   const diff=foe.p.clone().sub(player.p).setY(0),d=diff.length()
+   if(d>s.reach||diff.normalize().dot(front)<(flame?.85:.55)&&d>.7)continue
+   any=true
+   hurt(foe,s.dmg,front,{knock:s.knock,stun:flame?.3:.45,cut:s.cut})
+   if(s.zap)shock(foe)
+   if(s.boom)explode(chest(foe))
+   if(!flame)break
+  }
+  if(any)flash=.05
+  return any
+ }
+ // Fire bottles and bombs fly in an arc.
+ const thrown=[],fires=[]
+ function lob(type){
+  camera.getWorldPosition(eye);camera.getWorldDirection(aim)
+  const mesh=model(type,null);mesh.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.onBeforeCompile=()=>{}}})
+  mesh.scale.setScalar(1.2);scene.add(mesh)
+  const p=eye.clone().addScaledVector(aim,.6)
+  thrown.push({type,mesh,p,v:aim.clone().multiplyScalar(15).add(new T.Vector3(0,3.2,0)),age:0})
+  sound(300,90,.2,.12)
+ }
+ function fly(dt){
+  for(let i=thrown.length-1;i>=0;i--){
+   const o=thrown[i];o.age+=dt;o.v.y-=16*dt
+   const next=o.p.clone().addScaledVector(o.v,dt)
+   const foe=crowd.agents.find(a=>!a.dead&&Math.hypot(a.p.x-next.x,a.p.z-next.z)<.7&&next.y>a.p.y&&next.y<a.p.y+2)
+   const solid=blocks.some(b=>next.x>b.x&&next.x<b.X&&next.z>b.z&&next.z<b.Z&&next.y>b.y&&next.y<b.Y)
+   if(foe||solid||o.age>3||next.y<-40){
+    scene.remove(o.mesh);thrown.splice(i,1)
+    if(o.type==='bomb')explode(o.p)
+    else{fires.push({p:o.p.clone(),life:6,wait:0});sound(900,100,.3,.2);fx.boom(o.p)}
+    continue
+   }
+   o.p.copy(next);o.mesh.position.copy(next);o.mesh.rotation.x+=dt*9
+  }
+  for(let i=fires.length-1;i>=0;i--){
+   const f=fires[i];f.life-=dt;f.wait-=dt
+   if(f.life<=0){fires.splice(i,1);continue}
+   const at=f.p.clone().add(new T.Vector3((Math.random()-.5)*4,0,(Math.random()-.5)*4))
+   fx.burst('spark',at,2,1.4)
+   if(f.wait>0)continue
+   f.wait=.4
+   for(const foe of crowd.agents)if(!foe.dead&&foe.p.distanceTo(f.p)<3.2)hurt(foe,.9,foe.p.clone().sub(f.p),{knock:.6,stun:.5})
+  }
+  for(const s of streaks){if(s.life>0&&(s.life-=dt)<=0)s.line.visible=false}
+ }
+ let working=false,kind='melee'
  function tick(dt,safe){
   if(slowmo>0){slowmo-=dt;dt*=.35}
   const held=Math.min(freeze,dt)
   freeze-=held;dt-=held
   flash=Math.max(0,flash-dt);readied=Math.max(0,readied-dt)
   const blocked=player.climb||player.ride||player.tumble||player.cling||safe
-  const s=hooks.stats()
+  const s=hooks.stats(),pressing=hooks.held()
+  kind=s.kind;working=false
+  if(s.auto&&pressing&&!blocked){queue=.1;working=true}
   if(queue>0&&!blocked&&t>=.51&&player.energy>=s.cost){
    player.energy-=s.cost;t=queue=0;readied=2.3
-   sound(210,49,.21,.085)
+   if(s.kind==='melee'||s.kind==='sweep')sound(210,49,.21,.085)
+   else if(s.kind==='throw'){lob(hooks.weapon().type);hooks.wear()}
+   else if(s.kind==='gun'||s.kind==='bow'){shoot(s);hooks.wear()}
+   else if(grind(s))hooks.wear()
+   else if(s.kind==='spray')hooks.wear()
   }
   queue=Math.max(0,queue-dt)
   const before=t;t+=dt*.51/s.cool
-  if(!blocked&&before<.184&&t>=.184){
+  if((s.kind==='melee'||s.kind==='sweep')&&!blocked&&before<.184&&t>=.184){
    const front=new T.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw))
    const source=player.p.clone();source.y+=player.height*.8
-   let best,score=Infinity
+   let best,score=Infinity;const caught=[]
    for(const foe of crowd.agents){
     if(foe.dead||Math.abs(foe.p.y-player.p.y)>1.45)continue
     const diff=foe.p.clone().sub(player.p),d=diff.length()
     if(d>s.reach)continue
     const facing=diff.normalize().dot(front)
-    if(facing<.43||d-facing>score)continue
+    const wide=s.kind==='sweep'
+    if(facing<(wide?.05:.43)||!wide&&d-facing>score)continue
     if(!clearPath(source,chest(foe)))continue
-    best=foe;score=d-facing
+    if(wide)caught.push(foe)
+    if(d-facing<score){best=foe;score=d-facing}
    }
    if(best){
     freeze=.068;flash=.18;t=.184
+    // A wide swing catches everything in front.
+    for(const foe of caught)if(foe!==best)hurt(foe,s.dmg,front,{knock:s.knock,stun:s.stun,cut:s.cut})
     land(best,front)
     sound(146,28,.16,.38);sound(880,290,.095,.065)
    }
   }
-  fx.tick(dt)
+  fx.tick(dt);fly(dt)
   document.querySelector('#dot').classList.toggle('hit',flash>.065)
   return dt
  }
  function draw(){
   const free=!player.deep&&!player.ride&&!player.climb&&!player.tumble&&!player.cling&&!hooks.busy()
   hold(hooks.weapon())
-  pose(t,free&&(readied>0||crowd.agents.some(a=>!a.dead&&a.p.distanceTo(player.p)<4.7)),player.stride)
+  pose(t,free&&(kind!=='melee'&&kind!=='sweep'||readied>0||crowd.agents.some(a=>!a.dead&&a.p.distanceTo(player.p)<4.7)),player.stride,kind,working)
   camera.rotation.z+=flash*.26
   camera.rotation.x-=flash*.16
  }
- function reset(){document.querySelector('#dot').classList.remove('hit');queue=freeze=flash=readied=slowmo=0;t=1;fx.tick(1);pose(1,false,0)}
+ function reset(){document.querySelector('#dot').classList.remove('hit');queue=freeze=flash=readied=slowmo=0;t=1;fx.tick(1);pose(1,false,0)
+  for(const o of thrown)scene.remove(o.mesh);thrown.length=fires.length=0;for(const s of streaks){s.life=0;s.line.visible=false}}
  function show(){readied=2.3}
  return {tick,request,draw,reset,hurt,explode,show,get frozen(){return freeze>0},get swinging(){return t<.5}}
 }

@@ -161,7 +161,7 @@ export function builder(scene,camera,player,crowd,hooks){
  function create(parts,at,{flying=false}={}){
   const a={id:nextId++,p:at.clone(),v:new T.Vector3(),parts:[],on:false,burn:0,ground:false,flying:null,spin:0}
   for(const s of parts){
-   const part={type:s.type,yaw:s.yaw||0,off:new T.Vector3(s.x,s.y,s.z),mesh:mesh(s.type),box:{owner:a}}
+   const part={type:s.type,yaw:s.yaw||0,off:new T.Vector3(s.x,s.y,s.z),mesh:mesh(s.type),box:{owner:a,soft:s.type==='stick'}}
    root.add(part.mesh);a.parts.push(part)
   }
   sync(a);list.push(a)
@@ -332,7 +332,21 @@ export function builder(scene,camera,player,crowd,hooks){
   hooks.sound(a.on?120:420,a.on?520:90,.35,.16)
   return true
  }
- const stands=a=>player.ground&&a.parts.some(({box:b})=>Math.abs(player.p.y-b.Y)<.09&&player.p.x>b.x-.24&&player.p.x<b.X+.24&&player.p.z>b.z-.24&&player.p.z<b.Z+.24)
+ // The top of the part under the runner's feet, if this assembly has one there.
+ function floorOf(a){
+  const {p}=player
+  let top=null
+  if(player.climb||player.ride||player.ladder||player.cling||player.v.y>.5)return top
+  for(const {box:b} of a.parts)if(!b.soft&&Math.abs(p.y-b.Y)<.14&&p.x>b.x-.25&&p.x<b.X+.25&&p.z>b.z-.25&&p.z<b.Z+.25&&(top===null||b.Y>top))top=b.Y
+  return top
+ }
+ // Something solid just beneath, so it can rest without jittering.
+ function supported(a,near){
+  return a.parts.some(({box:b})=>{
+   const low={x:b.x,X:b.X,y:b.y-.03,Y:b.Y-.03,z:b.z,Z:b.Z}
+   return near.some(o=>overlap(low,o))
+  })
+ }
  function slide(a,axis,d,near){
   if(!d)return false
   a.p[axis]+=d;sync(a)
@@ -348,6 +362,7 @@ export function builder(scene,camera,player,crowd,hooks){
   return true
  }
  function physics(a,dt){
+  if(!a.on&&a.ground&&a.v.lengthSq()<1e-4&&supported(a,obstacles(a,1))){a.v.set(0,0,0);return}
   const count={}
   let mass=0
   for(const p of a.parts){count[p.type]=(count[p.type]||0)+1;mass+=PARTS[p.type].mass}
@@ -386,6 +401,7 @@ export function builder(scene,camera,player,crowd,hooks){
   const near=obstacles(a,2)
   a.ground=false
   if(slide(a,'y',a.v.y*dt,near)){a.ground=a.v.y<0;a.v.y=0}
+  else if(a.v.y<=0&&supported(a,near)){a.ground=true;a.v.y=0}
   for(const k of ['x','z'])if(slide(a,k,a.v[k]*dt,near)){
    // Wheels roll up over small ledges.
    const y=a.p.y
@@ -406,7 +422,8 @@ export function builder(scene,camera,player,crowd,hooks){
  let clock=0
  function tick(dt){
   clock+=dt
-  riding=list.find(a=>a!==held&&!a.flying&&stands(a))||null
+  riding=list.find(a=>a!==held&&!a.flying&&floorOf(a)!==null)||null
+  player.onPart=!!riding
   if(riding)last=riding
   for(const a of [...list]){
    if(a.flying){
@@ -422,12 +439,11 @@ export function builder(scene,camera,player,crowd,hooks){
    if(a===held||a.p.distanceToSquared(player.p)>4900)continue
    const before=a.p.clone(),carried=a===riding
    for(let left=Math.min(dt,.1);left>0&&list.includes(a);left-=1/60)physics(a,Math.min(left,1/60))
+   // Carry the runner along and keep their feet on the deck.
    if(carried&&list.includes(a)){
-    const move=a.p.clone().sub(before)
-    if(move.lengthSq()>1e-8){
-     player.p.add(move);player.peak=player.p.y
-     for(const {box:b} of a.parts)if(Math.abs(player.p.y-b.Y)<.12&&player.p.x>b.x-.24&&player.p.x<b.X+.24&&player.p.z>b.z-.24&&player.p.z<b.Z+.24){player.p.y=b.Y;player.ground=true}
-    }
+    player.p.add(a.p.clone().sub(before))
+    const top=floorOf(a)
+    if(top!==null){player.p.y=top;player.v.y=0;player.ground=true;player.peak=top}
    }
   }
   if(on){

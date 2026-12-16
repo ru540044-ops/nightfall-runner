@@ -173,3 +173,19 @@ body:not(.cable) #KeyE,.deep #KeyE,.cable #KeyG{display:none}
 #intro .skip{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));background:#0b1520b0;border:1px solid #ffffff52;color:#eaf4ff;padding:0 14px}
 @media(orientation:portrait){#intro img{height:58%}#intro .words{top:54%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding-top:24px;background:linear-gradient(transparent,#05090f 12%)}#intro h2{font-size:clamp(16px,4.7vw,30px);letter-spacing:.02em}}
 @keyframes introIn{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
+/* House building */
+#piecebar,#housebar{display:none;position:fixed;z-index:4}
+.playing.housing #piecebar{display:grid;grid-template-columns:repeat(6,56px);gap:5px;left:calc(var(--left) + 230px);top:var(--top)}
+.playing.housing #housebar{display:grid;grid-template-columns:repeat(3,64px);gap:7px;right:var(--right);bottom:var(--bottom)}
+#piecebar button,#housebar button{font:700 13px Rajdhani,sans-serif;color:#eaf4ff;background:#0b1520c4;border:1px solid #ffffff52;border-radius:12px;margin:0;padding:0 3px;height:54px;min-height:0;text-shadow:none;box-shadow:none;transform:none;clip-path:none;touch-action:manipulation}
+#piecebar button{height:42px;font-size:12px;border-radius:10px}
+#piecebar button.on{background:#d4ff50;color:#0b161a;border-color:#fff}
+#housebar button[data-k=place]{background:#d4ff50;color:#0b161a}
+.housing #Space,.housing #Strike,.housing #KeyC,.housing #KeyE,.housing #KeyF,.housing #KeyG,.housing #ShiftLeft,.housing #radar{display:none!important}
+.housing #tools button[data-k=house]{background:#66ece7;color:#06201f}
+.housing #tools button[data-k=swap]{display:none}
+@media(orientation:portrait){.playing.housing #piecebar{grid-template-columns:repeat(6,minmax(0,1fr));left:var(--left);right:var(--right);top:calc(var(--top) + 156px)}.playing.housing #housebar{grid-template-columns:repeat(3,62px)}#housebar button{font-size:12px;padding:0}}
+@media(max-width:700px) and (orientation:landscape){.playing.housing #piecebar{grid-template-columns:repeat(4,52px)}}
+.housing #toast{top:auto;bottom:38%}
+.housing #hint{pointer-events:none}
+#housebar button{white-space:nowrap}

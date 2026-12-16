@@ -47,7 +47,7 @@ export function controls(player,keys,actions){
   }
  }
  document.addEventListener('pointerdown',e=>{
-  if(!actions.active()||e.pointerType==='mouse'||e.target.closest('#tools,#gripbar,#bag'))return
+  if(!actions.active()||e.pointerType==='mouse'||e.target.closest('#tools,#gripbar,#piecebar,#housebar,#bag'))return
   const node=e.target.closest('nav button,#pad')||e.target
   e.preventDefault()
   node.setPointerCapture(e.pointerId)

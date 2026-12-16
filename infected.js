@@ -395,6 +395,7 @@ export function swarm(scene,detail){
   bodies.instanceMatrix.needsUpdate=pupils.instanceMatrix.needsUpdate=true
   fall(dt)
  }
+ let home=null
  function chase(p,dt,day,safe,uv,yaw){
   let nearest=Infinity,source=null,count=0
   for(const a of agents){
@@ -422,6 +423,7 @@ export function swarm(scene,detail){
    }
    a.p.x=T.MathUtils.clamp(a.p.x,a.x-3,a.x+2.8)
    a.p.z=T.MathUtils.clamp(a.p.z,a.min,a.max)
+   home?.block(a.p)
    if(!safe&&!flee){
     if(d<13)count++
     if(a.p.distanceTo(p)<nearest){nearest=a.p.distanceTo(p);source=a}
@@ -433,5 +435,5 @@ export function swarm(scene,detail){
   for(const a of agents){a.p.copy(a.home);a.dead=a.gone=false;a.hp=a.full??2;a.stun=0;a.kick.setScalar(0)}
   corpses.length=0;debris.count=0;splats.clear()
  }
- return {draw,chase,agents,die,reset,get corpses(){return corpses.length}}
+ return {draw,chase,agents,die,reset,house(h){home=h},get corpses(){return corpses.length}}
 }

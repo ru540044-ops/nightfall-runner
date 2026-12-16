@@ -13,7 +13,7 @@ export class Runner{
  reset(){
   this.p.set(0,0,6);this.v.set(0,0,0)
   Object.assign(this,{yaw:0,pitch:-.065,ground:true,grace:.1,jump:0,slide:0,wall:0,
-   energy:1,tired:false,boost:0,tumble:0,peak:0,ride:null,climb:null,ladder:null,impact:0,zipBuffer:0,slideBuffer:0,held:false,cling:null,stride:0,roll:0,fov:75,height:1.68,wallTime:0})
+   energy:1,tired:false,boost:0,tumble:0,peak:0,ride:null,climb:null,ladder:null,impact:0,zipBuffer:0,slideBuffer:0,held:false,cling:null,onPart:false,stride:0,roll:0,fov:75,height:1.68,wallTime:0})
  }
  step(dt,k){
   const {p,v,yaw}=this
@@ -108,7 +108,7 @@ export class Runner{
   if(this.wall){this.wallTime+=dt;v.y=Math.max(v.y,-.68)}
   // Jump by itself at a roof edge, only when there is somewhere to land ahead.
   const run=Math.hypot(v.x,v.z)
-  if(this.assist&&this.ground&&!this.slide&&forward>.5&&run>4.5&&p.y>STREET+.5&&Math.hypot(p.x,p.z-17)>14){
+  if(this.assist&&this.ground&&!this.onPart&&!this.slide&&forward>.5&&run>4.5&&p.y>STREET+.5&&Math.hypot(p.x,p.z-17)>14){
    const floor=(d,low,high)=>{
     const x=p.x+v.x/run*d,z=p.z+v.z/run*d
     return blocks.some(b=>x>b.x-.26&&x<b.X+.26&&z>b.z-.26&&z<b.Z+.26&&b.Y>p.y+low&&b.Y<p.y+high)
@@ -127,14 +127,17 @@ export class Runner{
    const before=p[axis]
    p[axis]+=v[axis]*dt
    for(const b of blocks){
-    if(b.Y<=p.y+.001||b.y>p.y+this.height||p[other]<=b[other]-r||p[other]>=b[other.toUpperCase()]+r)continue
+    // A ceiling or lintel overhead is not a wall: it must never shove the runner sideways.
+    if(b.soft||b.home&&b.y>p.y+1.2||b.Y<=p.y+.001||b.y>p.y+this.height||p[other]<=b[other]-r||p[other]>=b[other.toUpperCase()]+r)continue
     const lo=b[axis]-r,hi=b[axis.toUpperCase()]+r
     if(p[axis]<=lo||p[axis]>=hi)continue
+    // Walk straight up stairs and low floors.
+    if(b.step&&this.ground&&b.Y-p.y<=.45){p.y=b.Y;continue}
     if(k.Space&&forward>.2&&!this.ground&&!this.tumble&&this.energy>.12&&b.Y-p.y>=1.65&&b.X-b.x>.9&&b.Z-b.z>.9){
      p[axis]=before<=lo?lo:hi;v.set(0,0,0);this.jump=0
      this.cling={b,axis,dir:before<=lo?1:-1,t:0};return
     }
-    if((k.Space||this.assist)&&forward>.2&&!this.ground&&b.Y-p.y<1.65&&v.y<3){
+    if((k.Space||this.assist&&!b.owner&&!b.home)&&forward>.2&&!this.ground&&b.Y-p.y<1.65&&v.y<3){
      const dest=p.clone();dest.y=b.Y;dest[axis]=before<=lo?lo+.72:hi-.72
      this.climb={a:p.clone(),b:dest,t:0,dir};v.set(0,0,0);return
     }
@@ -143,9 +146,15 @@ export class Runner{
   }
   p.x=clamp(p.x,BOUNDS.x0,BOUNDS.x1);p.z=clamp(p.z,BOUNDS.z0,BOUNDS.z1)
   this.ground=false
-  const next=p.y+dt*v.y
+  let next=p.y+dt*v.y
+  // Bump the head on a built ceiling instead of passing through it.
+  if(v.y>0)for(const b of blocks){
+   if(!b.home||p.x<=b.x-r||p.x>=b.X+r||p.z<=b.z-r||p.z>=b.Z+r||p.y+this.height>b.y+.02||next+this.height<=b.y)continue
+   next=b.y-this.height;v.y=0
+  }
   for(const b of blocks){
-   if(p.x<=b.x-r||p.x>=b.X+r||p.z<=b.z-r||p.z>=b.Z+r||p.y<b.Y||next>b.Y)continue
+   // Loose parts bob a little, so a foot just below their top still lands on it.
+    if(b.soft||p.x<=b.x-r||p.x>=b.X+r||p.z<=b.z-r||p.z>=b.Z+r||p.y<b.Y-(b.owner?.1:0)||next>b.Y||b.owner&&v.y>0)continue
    p.y=b.Y;this.ground=true
    if(v.y<-9&&this.peak-b.Y>2&&this.slideBuffer>0){
     this.tumble=.5;this.boost=1.35;this.impact=.08

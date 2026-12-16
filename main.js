@@ -14,6 +14,7 @@ import {cityMap} from './map'
 import {gear} from './gear'
 import {builder} from './build'
 import {intro} from './intro'
+import {house,PIECES,HOUSES} from './home'
 import {sky} from './surface'
 const $=q=>document.querySelector(q)
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
@@ -84,7 +85,7 @@ import {gloves} from "./hands"
 const reach=gloves(camera)
 function render(day){
  deep.show(elapsed)
- build.show(!deep.active);inv.show(!deep.active);toolbar()
+ build.show(!deep.active);home.show(!deep.active);inv.show(!deep.active);toolbar()
  skyline.visible=skybox.visible=!deep.active
  if(deep.active){
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false
@@ -185,13 +186,28 @@ const chart=cityMap(player,spots,visited,()=>active)
 let active=false,won=false,hp=100,elapsed=0,last=0,attack=0,mode=-1,audio
 const deep=depths(scene,player,crowd,sound)
 const build=builder(scene,camera,player,crowd,{sound,toast:m=>inv.toast(m),spend:n=>inv.spend(n),hurt:(...a)=>action.hurt(...a)})
-const inv=gear(scene,player,{sound,build,
+const home=house(scene,player,{sound,toast:m=>inv.toast(m)})
+crowd.house(home)
+let mouseHeld=false
+// The bag's building page also offers ready-made houses.
+const workshop={
+ menu(card,button,scrap){
+  return '<h3>家（タダ・残ります）</h3>'+HOUSES.map((h,i)=>card(h.name,`部品 ${h.pieces.length}個`,button('make:h'+i,'建てる'))).join('')+
+   card('建てた家','部品 '+home.count+'個',button('forget:home','全部こわす',!home.count))+build.menu(card,button,scrap)
+ },
+ act(kind,arg){
+  if(kind==='make'&&arg[0]==='h'){if(deep.active)return false;return home.preset(+arg.slice(1))}
+  if(kind==='forget'&&arg==='home'){home.clear();return false}
+  return build.act(kind,arg)
+ }
+}
+const inv=gear(scene,player,{sound,build:workshop,
  changed:()=>action.show(),
  heal(n){if(hp>=100){inv.toast('体力は満タン');return false}hp=Math.min(100,hp+n);$('#health').textContent=Math.ceil(hp);$('#meter').style.transform='scaleX('+hp/100+')';return true},
  opened(){clearTouch();Object.keys(keys).forEach(k=>delete keys[k]);document.exitPointerLock?.()},
  closed(){if(active&&!touch)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
 })
-const action=combat(scene,camera,crowd,player,sound,{stats:()=>inv.stats(),weapon:()=>inv.current(),wear:()=>inv.wear(),loot:f=>inv.loot(f),busy:()=>build.on})
+const action=combat(scene,camera,crowd,player,sound,{stats:()=>inv.stats(),weapon:()=>inv.current(),wear:()=>inv.wear(),loot:f=>inv.loot(f),busy:()=>build.on||home.on,held:()=>!build.on&&!home.on&&!!(keys.Strike||keys.KeyQ||mouseHeld)})
 
 // Buttons for the bag, the grip hand and the weapon.
 function bar(id,buttons){
@@ -202,23 +218,37 @@ function bar(id,buttons){
 }
 function grip(value){
  if(deep.active||!active)value=false
+ if(value)housing(false)
  build.toggle(value)
  document.body.classList.toggle('grip',build.on)
  if(build.on){clearTouch();Object.keys(keys).forEach(k=>delete keys[k])}
 }
+function housing(value){
+ if(deep.active||!active)value=false
+ if(value)grip(false)
+ home.toggle(value)
+ document.body.classList.toggle('housing',home.on)
+ if(home.on){clearTouch();Object.keys(keys).forEach(k=>delete keys[k])}
+}
 const press={
+ house:()=>housing(!home.on),place:()=>home.place(),spin:()=>home.turn(),destroy:()=>home.destroy(),
+ up:()=>home.lift(1),down:()=>home.lift(-1),leave:()=>housing(false),
  bag:()=>inv.open(),grip:()=>grip(!build.on),swap:()=>{inv.cycle();action.show()},power:()=>build.power(),
  grab:()=>build.grab(),glue:()=>build.glue(),turn:()=>build.rotate(),far:()=>build.push(1),near:()=>build.push(-1),
  split:()=>build.split(),save:()=>build.save(),jump:()=>{player.jump=.25},done:()=>grip(false)
 }
-const tools=bar('tools',[['bag','持ち物'],['grip','組立'],['swap',''],['power','起動']])
+const tools=bar('tools',[['bag','持ち物'],['grip','組立'],['house','建築'],['swap',''],['power','起動']])
 const gripbar=bar('gripbar',[['grab','掴む'],['glue','接着'],['turn','回転'],['far','遠く'],['near','近く'],['split','ばらす'],['save','設計図に保存'],['jump','ジャンプ'],['done','やめる']])
-for(const el of [tools,gripbar])el.addEventListener('pointerdown',e=>{
+const piecebar=bar('piecebar',Object.entries(PIECES).map(([k,v])=>['piece:'+k,v.name]))
+const housebar=bar('housebar',[['place','置く'],['spin','回転'],['destroy','壊す'],['up','上の階'],['down','下の階'],['jump','ジャンプ'],['leave','やめる']])
+for(const el of [tools,gripbar,piecebar,housebar])el.addEventListener('pointerdown',e=>{
  const b=e.target.closest('button')
  if(!b||!active)return
- e.preventDefault();e.stopPropagation();press[b.dataset.k]()
+ e.preventDefault();e.stopPropagation()
+ const [name,arg]=b.dataset.k.split(':')
+ name==='piece'?home.pick(arg):press[name]()
 })
-const [,,swapButton,powerButton]=tools.children,[grabButton,glueButton]=gripbar.children
+const [,,,swapButton,powerButton]=tools.children,[grabButton,glueButton]=gripbar.children
 let shownWeapon=''
 function toolbar(){
  const w=inv.current(),label=inv.stats().name+(w.dur===Infinity?'':' '+w.dur)
@@ -226,6 +256,7 @@ function toolbar(){
  const device=!deep.active&&build.device()
  powerButton.hidden=!device;powerButton.textContent=device?.on?'停止':'起動'
  powerButton.classList.toggle('on',!!device?.on)
+ if(home.on)for(const b of piecebar.children)b.classList.toggle('on',b.dataset.k==='piece:'+home.type)
  grabButton.textContent=build.held?'置く':'掴む'
  grabButton.classList.toggle('on',!!build.held||!!build.aimed)
  glueButton.classList.toggle('on',!!build.snap)
@@ -258,7 +289,7 @@ function sound(f,to,duration,vol=.12){
 }
 function reset(retry=false){
  deep.enable(false);if(!retry)deep.clear()
- if(!retry){inv.reset();build.reset()}else{grip(false);inv.close()}
+ if(!retry){inv.reset();build.reset()}else{grip(false);housing(false);inv.close()}
  player.reset();action.reset();pursuit=0;hp=100;attack=0;won=false
  if(!retry){elapsed=0;visited.clear();lastSpot=-1;cleared=false}
  checkpoint=visited.size
@@ -268,7 +299,7 @@ function reset(retry=false){
 }
 function pause(){
  document.body.classList.remove("playing");clearTouch()
- active=false;grip(false);inv.close();$("#help").hidden=false;Object.keys(keys).forEach(k=>delete keys[k])
+ active=false;grip(false);housing(false);mouseHeld=false;inv.close();$("#help").hidden=false;Object.keys(keys).forEach(k=>delete keys[k])
  $('#menu').hidden=false;$('#hint').textContent=''
  $('h1').textContent=won?'SHELTER REACHED':''
  $('button').innerHTML=(won?'RUN AGAIN':'RESUME')+' <span>❯❯</span>'
@@ -289,7 +320,8 @@ onmousemove=e=>{
  player.yaw-=e.movementX*.002
  player.pitch=T.MathUtils.clamp(player.pitch-e.movementY*.002,-1.39,1.39)
 }
-addEventListener('mousedown',e=>{if(e.button===0&&active&&!touch&&!inv.isOpen)build.on?build.grab():action.request()})
+addEventListener('mousedown',e=>{if(e.button===0&&active&&!touch&&!inv.isOpen){if(build.on)build.grab();else if(home.on)home.place();else{mouseHeld=true;action.request()}}})
+addEventListener('mouseup',()=>{mouseHeld=false})
 addEventListener('wheel',e=>{if(active&&build.on&&!inv.isOpen)build.push(-Math.sign(e.deltaY)*.7)},{passive:true})
 onkeydown=e=>{
  if(e.code==='Tab'||e.code==='KeyI'){e.preventDefault();if(active&&!e.repeat)inv.isOpen?inv.close():inv.open();return}
@@ -297,7 +329,9 @@ onkeydown=e=>{
  if(e.repeat)return
  if(active){
   const gripKey=build.on&&{KeyE:'grab',KeyF:'glue',KeyR:'turn',KeyZ:'split',KeyB:'save'}[e.code]
-  const name=gripKey||{KeyV:'grip',KeyX:'swap',KeyT:deep.active?null:'power'}[e.code]
+  const houseKey=home.on&&{KeyE:'place',KeyR:'spin',KeyZ:'destroy',KeyF:'up',KeyB:'down'}[e.code]
+  if(home.on&&/^Digit/.test(e.code)){const k=Object.keys(PIECES)[(+e.code[5]+9)%10];if(k)home.pick(k);return}
+  const name=gripKey||houseKey||{KeyV:'grip',KeyH:'house',KeyX:'swap',KeyT:deep.active?null:'power'}[e.code]
   if(name){press[name]();return}
  }
  keys[e.code]=true
@@ -317,7 +351,7 @@ function update(dt){
  dt=action.tick(dt,safe)
  elapsed+=dt
  const {p}=player
- if(!deep.active){stream(p);wander(crowd.agents,p);build.tick(dt)}else if(build.on)grip(false)
+ if(!deep.active){stream(p);wander(crowd.agents,p);build.tick(dt)}else{if(build.on)grip(false);if(home.on)housing(false)}
  inv.tick(dt)
  const before=player.ground
  for(let left=dt;left>0;left-=1/120){
@@ -334,8 +368,8 @@ function update(dt){
  }
  if(!deep.active&&p.y<-30){reset(true);sound(182,29,.54)}
  const entered=spots.findIndex(h=>Math.abs(p.x-h.x)<2.2&&Math.abs(p.z-h.z)<3.25&&Math.abs(p.y-h.y)<1.9)
- safe=deep.active?deep.safe:entered>=0
- if(safe){player.energy=1;if(deep.active||entered>=0)hp=Math.min(100,hp+dt*8)}
+ safe=deep.active?deep.safe:entered>=0||home.safe(p)
+ if(safe){player.energy=1;hp=Math.min(100,hp+dt*8)}
  if(!deep.active&&entered>=0){
   lastSpot=entered
   if(!visited.has(entered)){visited.add(entered);checkpoint=visited.size;hp=100;immune=IMMUNE;sound(360,720,.42)}
@@ -347,7 +381,7 @@ function update(dt){
  const {nearest:d,source,count}=deep.active?deep.hunt(dt,safe,ultraviolet):crowd.chase(p,dt,day,safe,ultraviolet,player.yaw)
  pursuit=safe||day>.28?0:Math.max(count,pursuit-dt*1.6)
  ambience(dt,d);attack-=dt
- if(d<1.5&&attack<=0&&!player.tumble){
+ if(d<1.5&&attack<=0&&!player.tumble&&(deep.active||!home.walled(source.p,p))){
   attack=.96;hp-=25;sound(138,27,.46,.36)
   const delta=source.p.clone().sub(p)
   const side=delta.x*Math.cos(player.yaw)-delta.z*Math.sin(player.yaw)
@@ -375,7 +409,8 @@ function update(dt){
  if(p.z>10&&p.z<30&&Math.abs(p.x)<4&&p.y>-3)$('#hint').textContent='DIVE   /   Jump into the breach'
  if(build.on)$('#hint').textContent=build.held?(build.snap?'緑の枠が出たら「接着」':'近づけると緑の枠が出る'):build.aimed?'「掴む」で持ち上げる':'板やタイヤに照準を合わせる'
  else if(build.riding?.parts.some(a=>a.type==='stick'))$('#hint').textContent=build.riding.on?'向いた方向に進む（翼があれば上を向くと上昇）':'「起動」で出発'
- player.pose(dt,camera);action.draw()
+ if(home.on)$('#hint').textContent=home.plan?.ok===false?'赤：置けない（向きや場所を変える）':'緑の所に「置く」で建つ'
+ player.pose(dt,camera);home.tick(dt,camera);action.draw()
  reach(build.held?.8:action.swinging?0:player.tumble?.93:player.climb||player.ladder||player.cling?1.15:player.ride?0:player.slide?.7:player.ground?0:1,dt,player.stride*.28)
 }
 function deepHint(){
