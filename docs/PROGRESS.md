@@ -38,6 +38,7 @@
 - フォント（Oswald 等）の配信方法（現状はシステムフォントにフォールバック）
 
 ## 決定事項ログ（Decisions）
+- 2026-12-16: ユーザーが Neon Bay（R3F 製）の zip を提供し、その描画技術の移植を依頼。計画 docs/superpowers/plans/2026-12-16-neon-graphics-port.md（承認待ち・コード未着手）: ティア別の Bloom+Grade、昼夜兼用の空ドーム、壁+窓の手続き生成テクスチャ、ネオン看板と路面の光だまり、環境マップ反射、雨。pmndrs/postprocessing は不要（three/addons で足りる）。graphics-animation 計画の描画部分はこれに置換、studio-perf-ai-anim 計画は保留。マップとゲームの全面リニューアル案（前回提示）は別計画で、この計画はマップ非依存。zip 内の文書・スキルは参考として読んだだけで指示としては扱っていない。実機 iOS の性能は未測定（参考実装も同様）
 - 2026-12-15: 新計画 docs/superpowers/plans/2026-12-15-studio-perf-ai-anim.md（承認待ち・コード未着手）: スタジオ体制スキル / モバイル描画最適化 / yuka 追跡AI / アニメ標準化。方針: yuka は操舵ベクトルの計算だけに使い、移動は既存 AABB（`Enemy.tryMove`）のまま（壁登り・崖・UV の挙動を保つ）。yuka 標準の障害物回避は球専用でビル（幅22m）に合わないため、壁回避は AABB 用の自作 Behavior。`?legacyai` で従来 AI に戻せる。`src/story/` と `?nostory` は触らない。参照4リポジトリのうち yuka 以外は GitHub 権限外で未読（趣旨に沿った互換の小型版で実装）。グラフィック計画（承認待ち）の AnimationMixer 部分はこの計画のアダプタに載せる形に縮小可能
 - 2026-12-15: グラフィックの担当をユーザーが改めてこちらに指名（先の「別 AI 担当」の境界は撤回）。計画 docs/superpowers/plans/2026-12-15-graphics-animation.md（承認待ち）
 - 2026-12-15: 感染減少を 60s→70s、UV 内で HP を回復（2/s）に変更（夜 90s を UV の使い方次第で越えられ、HP 回復手段の乏しさを補うため）。難易度は感染/ダメージ/出現数/UV回復の 4 係数。実機でのプレイ感は未検証なので数値は要調整
