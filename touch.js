@@ -6,6 +6,7 @@ const paths={
  ShiftLeft:['Sprint','M4 5l7 7-7 7M13 5l7 7-7 7'],
  KeyC:['Slide','M2 21h20M3 17h8l4-5 5 4M11 17l-4-7-4 1M7 10l6 1M7 5a2 2 0 1 0-4 0 2 2 0 1 0 4 0'],
  KeyE:['Zipline','M2 3l20 6M11 6l-2 5m-3-1 7 2M9 11v4l4 4 6-2M5 16l4-1'],
+ KeyJ:['Grapple','M4 20 15 9M15 9V4m0 5h5M15 4a6 6 0 0 1 5 5M4 20l1-5m-1 5 5-1'],
  KeyF:['Light / UV','M7 4h10v4l-2 4v9H9v-9L7 8zM7 8h10M12 14v2'],
  Pause:['Pause','M8 5v14M16 5v14']
 }
@@ -47,7 +48,7 @@ export function controls(player,keys,actions){
   }
  }
  document.addEventListener('pointerdown',e=>{
-  if(!actions.active()||e.pointerType==='mouse'||e.target.closest('#tools,#gripbar,#piecebar,#housebar,#bag,#talk,#talkbtn,#citymap,#drive,#thrill'))return
+  if(!actions.active()||e.pointerType==='mouse'||e.target.closest('#tools,#gripbar,#piecebar,#housebar,#bag,#talk,#talkbtn,#citymap,#drive,#thrill,#act'))return
   const node=e.target.closest('nav button,#pad')||e.target
   e.preventDefault()
   node.setPointerCapture(e.pointerId)
@@ -58,6 +59,7 @@ export function controls(player,keys,actions){
    if(code==='KeyG')startPress=performance.now()
    if(code==='Pause'){actions.pause();return}
    if(code==='KeyF'){actions.flash();return}
+   if(code==='KeyJ'){actions.hook();return}
    keys[code]=code==='ShiftLeft'?!keys[code]:true
    node.classList.toggle('pressed',keys[code])
    fingers.set(e.pointerId,code)

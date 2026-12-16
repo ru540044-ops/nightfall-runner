@@ -12,7 +12,7 @@ export function cityMap(player,spots,visited,isOpen,sites=[],hooks={}){
  view.innerHTML=`<canvas></canvas>
  <div class="top"><b>地図</b><span>二本指で拡大・縮小　指で移動</span><button type="button" data-map="close">✕</button></div>
  <div class="zoom"><button type="button" data-map="in">＋</button><button type="button" data-map="out">－</button><button type="button" data-map="me">現在地</button><button type="button" data-map="all">全体</button></div>
- <div class="legend"><div><span><i style="background:#ffd23d"></i>集落</span><span><i class="round" style="background:#b16bff"></i>UV拠点</span><span><i class="round" style="background:#35d6a0"></i>到達した拠点</span><span><i style="background:#4db8ff"></i>自分の家</span></div>
+ <div class="legend"><div><span><i style="background:#ffd23d"></i>集落</span><span><i class="round" style="background:#b16bff"></i>UV拠点</span><span><i class="round" style="background:#35d6a0"></i>到達した拠点</span><span><i style="background:#4db8ff"></i>自分の家</span><span><i style="background:#fff"></i>▲風車</span><span><i style="background:#35ff9a"></i>抗体</span><span><i style="background:#ff4d2e"></i>物資</span></div>
  <div>${districts.map(d=>`<span><i style="background:${d.map}"></i>${NAMES[d.name]||d.name}</span>`).join('')}</div></div>
  <div class="info" hidden></div>`
  document.body.append(small,view)
@@ -50,6 +50,18 @@ export function cityMap(player,spots,visited,isOpen,sites=[],hooks={}){
    if(d>110)near=p;else dot(p)
   })
   if(near)dot(near)
+  // Towers, cases and drops; a drop or the closest sleeping tower waits on the rim.
+  const marks=(hooks.marks?.()||[]).map(m=>({...m,d:Math.hypot(m.x-x,m.z-z)*k}))
+  const asleep=marks.filter(m=>m.kind==='tower'&&m.color==='#ffffff').sort((a,b)=>a.d-b.d)[0]
+  for(const m of marks){
+   if(m.d>110&&m!==asleep&&m.kind!=='drop')continue
+   const dx=(m.x-x)*k,dz=(m.z-z)*k,s=Math.min(1,106/m.d),cos=Math.cos(yaw),sin=Math.sin(yaw)
+   const px=120+(dx*cos-dz*sin)*s,py=120+(dx*sin+dz*cos)*s
+   g.beginPath()
+   if(m.kind==='tower'){g.moveTo(px,py-11);g.lineTo(px+9,py+7);g.lineTo(px-9,py+7);g.closePath()}
+   else g.rect(px-6,py-5,12,10)
+   g.fillStyle=m.color;g.fill();g.strokeStyle='#07121b';g.lineWidth=2;g.stroke()
+  }
   arrow(g,120,120,0,11)
  }
  function dot(p){
@@ -123,6 +135,13 @@ export function cityMap(player,spots,visited,isOpen,sites=[],hooks={}){
    const x=X(s.x0),y=Y(s.z0),sw=Math.max(14,(s.x1-s.x0)*k),sh=Math.max(14,(s.z1-s.z0)*k),mx=X(s.x),my=Y(s.z)
    c.fillStyle='#ffd23dd8';c.fillRect(mx-sw/2,my-sh/2,sw,sh);c.lineWidth=2;c.strokeStyle='#5a3d00';c.strokeRect(mx-sw/2,my-sh/2,sw,sh)
    hits.push({s,x:mx-Math.max(sw,44)/2,y:my-Math.max(sh,44)/2,w:Math.max(sw,44),h:Math.max(sh,44)})
+  }
+  // Wind towers, antibody cases and supply drops.
+  for(const m of hooks.marks?.()||[]){
+   const x=X(m.x),y=Y(m.z),s=m.kind==='tower'?9:5
+   if(x<-12||x>w+12||y<-12||y>h+12)continue
+   if(m.kind==='tower'){c.beginPath();c.moveTo(x,y-s);c.lineTo(x+s,y+s*.8);c.lineTo(x-s,y+s*.8);c.closePath();c.fillStyle=m.color;c.fill();c.lineWidth=2;c.strokeStyle='#07121b';c.stroke()}
+   else circle(x,y,s,m.color)
   }
   // Shelters.
   const r=Math.max(3,Math.min(10,k*7))

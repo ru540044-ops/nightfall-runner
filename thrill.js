@@ -33,7 +33,7 @@ function mission(rank,taken){
 
 export function thrill(camera,hooks){
  let taken={},missions=[],rank=0,best=0,chests=[],count=0,raids=0
- let chain=0,left=0,span=5,shake=0,raid=null,open=null,pending=0,queue=[],clock=0
+ let chain=0,left=0,span=5,shake=0,raid=null,open=null,pending=0,queue=[],clock=0,asks=[]
  const have=k=>taken[k]||0
 
  const root=document.createElement('div');root.id='thrill'
@@ -168,10 +168,19 @@ export function thrill(camera,hooks){
   }
   flick()
  }
- function close(){open=null;overlay.hidden=true;hooks.resume();if(pending>0)offer()}
+ // A question of the world's own: a few big buttons, one answer.
+ function question(){
+  const {title,sub,choices}=asks[0]
+  open='ask';hooks.pause()
+  overlay.hidden=false;overlay.className='wait'
+  overlay.innerHTML=`<h2>${title}</h2><p>${sub}</p><div class="picks">`+choices.map((c,i)=>`<button type="button" data-ask="${i}"><em>${c.icon}</em><b>${c.name}</b><small>${c.text}</small></button>`).join('')+'</div>'
+  setTimeout(()=>overlay.classList.remove('wait'),600)
+ }
+ function close(){open=null;overlay.hidden=true;hooks.resume();if(asks.length)question();else if(pending>0)offer()}
  overlay.addEventListener('click',e=>{
   if(overlay.classList.contains('wait'))return
-  const perk=e.target.closest('[data-perk]')
+  const perk=e.target.closest('[data-perk]'),answer=e.target.closest('[data-ask]')
+  if(answer){const {done}=asks.shift();hooks.sound(440,1320,.35,.18);done(+answer.dataset.ask);close();return}
   if(perk){const k=perk.dataset.perk;taken[k]=have(k)+1;pending--;hooks.perked(k);hooks.sound(440,1320,.35,.18);announce(PERKS[k].name,PERKS[k].text);close()}
   else if(e.target.closest('[data-ok]'))close()
  })
@@ -185,7 +194,7 @@ export function thrill(camera,hooks){
    if(left<=0){chain=0;combo.hidden=true}
   }
   for(const at of queue.splice(0,3))hooks.blast(at)
-  if(pending>0&&!open&&hooks.calmEnough())offer()
+  if(!open&&hooks.calmEnough()){if(asks.length)question();else if(pending>0)offer()}
   if(raid){
    const {boss}=raid
    bar.lastElementChild.firstChild.style.width=Math.max(0,boss.hp/boss.full*100)+'%'
@@ -216,10 +225,12 @@ export function thrill(camera,hooks){
  }
  refill()
  return {
-  strike,hit,kill,tick,quake,reset,load,chest,reveal,begin,
+  strike,hit,kill,tick,quake,reset,load,chest,reveal,begin,announce,
+  ask(title,sub,choices,done){asks.push({title,sub,choices,done})},
+  jolt(v){shake=Math.max(shake,v)},
   levelled(){pending++},
   data:()=>({taken,missions,rank,best,chests,count,raids}),
-  have,get choosing(){return !!open},get combo(){return chain},get raid(){return raid},get missions(){return missions},get chests(){return chests.length},get pending(){return pending},
+  have,get choosing(){return !!open},get asking(){return !!open||asks.length>0},get combo(){return chain},get raid(){return raid},get missions(){return missions},get chests(){return chests.length},get pending(){return pending},
   get haste(){return 1+have('swift')*.08},get guard(){return 1-have('guard')*.12},get hearts(){return have('vital')*30},get wind(){return 1+have('wind')*.25},
   show(v){root.classList.toggle('away',!v)}
  }

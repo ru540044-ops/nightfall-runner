@@ -15,6 +15,7 @@ export const TYPES={
  leaper:kind('跳びかかり',3,1.2,.95,28,28,{loot:'runner',skin:0xa06b6b}),
  shadow:kind('影ゾンビ',3,1.05,1,25,30,{loot:'runner',skin:0x1b1724,cloth:0x0d0b13,night:1.7,eye:[7,.5,14]}),
  giant:kind('巨人ゾンビ',24,.62,1.95,45,90,{loot:'bloater',push:.2,reach:.8,girth:.6,skin:0x8a7268}),
+ hunter:kind('夜狩り',6,1.5,1.08,22,35,{loot:'runner',reach:.2,skin:0x4a2f33,cloth:0x190d12,eye:[18,1.6,.1]}),
  king:kind('ゾンビ王',70,.72,2.5,55,300,{loot:'bloater',push:.1,reach:1.3,girth:1,skin:0x6d4a63,cloth:0x5a0f1f,eye:[14,10,.5]})
 }
 const bag=list=>Object.entries(list).flatMap(([k,n])=>Array(n).fill(k))

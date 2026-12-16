@@ -13,7 +13,7 @@ export class Runner{
  reset(){
   this.p.set(0,0,6);this.v.set(0,0,0)
   Object.assign(this,{yaw:0,pitch:-.065,ground:true,grace:.1,jump:0,slide:0,wall:0,
-   energy:1,tired:false,boost:0,tumble:0,peak:0,ride:null,climb:null,ladder:null,impact:0,zipBuffer:0,slideBuffer:0,held:false,cling:null,onPart:false,stride:0,roll:0,fov:75,height:1.68,wallTime:0})
+   energy:1,tired:false,boost:0,tumble:0,peak:0,ride:null,climb:null,ladder:null,hook:null,gliding:false,impact:0,zipBuffer:0,slideBuffer:0,held:false,cling:null,onPart:false,stride:0,roll:0,fov:75,height:1.68,wallTime:0})
  }
  step(dt,k){
   const {p,v,yaw}=this
@@ -31,6 +31,19 @@ export class Runner{
    p.lerpVectors(c.a,c.b,smoothstep(t,.36,1))
    p.y=MathUtils.lerp(c.a.y,c.b.y,smoothstep(t,0,.78))+.12*Math.sin(Math.PI*t)
    if(t>=1){this.climb=null;this.ground=true;v.copy(c.dir).multiplyScalar(4)}
+   return
+  }
+  // Reeling in on the grappling wire.
+  if(this.hook){
+   const h=this.hook,t=Math.min(1,h.t+=dt/h.dur)
+   p.lerpVectors(h.a,h.to,t*(.45+.55*t));p.y+=Math.sin(Math.PI*t)*h.arc
+   v.set(0,0,0);this.ground=false;this.peak=p.y;this.cling=null
+   if(t>=1){
+    this.hook=null
+    if(h.climb)this.climb={a:p.clone(),b:h.climb.dest,t:0,dir:h.climb.dir}
+    else if(h.cling)this.cling=h.cling
+    else v.set(-Math.sin(yaw)*6,0,-Math.cos(yaw)*6)
+   }
    return
   }
   if(this.ladder){
@@ -120,7 +133,15 @@ export class Runner{
    if(this.wall)v.x=-this.wall*6
    this.ground=false;this.grace=this.jump=this.slide=0
   }
+  // Hold jump while falling from a height to open the canopy.
+  if(this.ground||!k.Space||this.tired)this.gliding=false
+  else if(!this.gliding&&v.y<-4&&!blocks.some(b=>!b.soft&&p.x>b.x&&p.x<b.X&&p.z>b.z&&p.z<b.Z&&b.Y<=p.y&&p.y-b.Y<3.5))this.gliding=true
   v.y-=dt*(this.wall?5:21)
+  if(this.gliding){
+   v.x=damp(v.x,dir.x*12.5,3,dt);v.z=damp(v.z,dir.z*12.5,3,dt);v.y=Math.max(v.y,-2.3);this.peak=p.y
+   this.energy=clamp(this.energy-dt*.2*(this.canopy||1),0,1)
+   if(this.energy<=0){this.gliding=false;this.tired=true}
+  }
   const r=.26
   for(const axis of ['x','z']){
    const other=axis==='x'?'z':'x'

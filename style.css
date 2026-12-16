@@ -330,3 +330,13 @@ body:not(.playing) #level{display:none}
 #reward.won .prize{animation:beckon .7s ease-in-out 3}
 #reward [data-ok]{min-width:180px;background:#d4ff50;color:#0b161a}
 @media(orientation:landscape){#shout{top:34%}#reward .picks{flex-direction:row;width:min(760px,100%)}#reward .picks button{flex:1}}
+
+/* Grappling wire, the tower button and the save wipe */
+#KeyJ{right:calc(var(--right) + 2.62 * var(--unit));bottom:calc(var(--bottom) + 2.2 * var(--unit));border-color:#fff2c0;color:#fff2c0}
+@media(orientation:portrait){#KeyJ{right:var(--right);bottom:calc(var(--bottom) + 3.95 * var(--unit))}}
+.deep #KeyJ,.driving #KeyJ,.grip #KeyJ,.housing #KeyJ{display:none!important}
+#act{position:fixed;z-index:5;left:50%;translate:-50% 0;bottom:42%;margin:0;min-height:52px;padding:8px 22px;border-radius:14px;border:2px solid #fff;background:#d4ff50;color:#0b161a;font:700 17px Rajdhani,sans-serif;text-shadow:none;box-shadow:0 0 18px #d4ff50aa;transform:none;clip-path:none;touch-action:manipulation;width:max-content}
+#act[hidden],body:not(.playing) #act,.bagged #act,.mapping #act,.talking #act{display:none}
+#menu #options #wipe{background:#4a1218;border-color:#ff8a7a}
+#options{flex-wrap:wrap;width:max-content;max-width:92vw;margin-inline:auto}
+#menu #options button{white-space:nowrap;padding:8px 13px}
