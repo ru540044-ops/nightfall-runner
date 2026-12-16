@@ -30,3 +30,9 @@ test('難易度プリセットは easy < normal < hard の順で厳しくなる'
   assert.ok(easy.safeRegen > normal.safeRegen && normal.safeRegen > hard.safeRegen);
   assert.equal(normal.bio, 1); assert.equal(normal.dmg, 1);
 });
+test('画質設定: 既定は auto、不正値は auto に戻る', () => {
+  assert.equal(DEFAULTS.quality, 'auto');
+  assert.equal(sanitize({ quality: 'ultra' }).quality, 'auto');
+  for (const q of ['auto', 'low', 'mid', 'high']) assert.equal(sanitize({ quality: q }).quality, q);
+  const st = fakeStorage(), a = createSettings(st); a.set('quality', 'high'); assert.equal(createSettings(st).get('quality'), 'high');
+});

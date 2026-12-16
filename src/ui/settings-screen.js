@@ -30,6 +30,9 @@ export function createSettingsScreen() {
     const hr = h('div', 'st__row'), hs = h('div', 'st__seg'); hr.append(h('span', 'st__name', '操作ヒント（初回チュートリアル）'));
     for (const [v, l] of [[true, 'ON'], [false, 'OFF']]) { const b = h('button', settings.get('hints') === v ? 'is-on' : '', l); b.type = 'button'; b.addEventListener('click', () => { settings.set('hints', v); if (v) settings.set('tutorialDone', false); render(); }); hs.append(b); } // ON にすると次の New Game でチュートリアルをもう一度表示
     hr.append(hs); w.append(hr);
+    const qr = h('div', 'st__row'), qs = h('div', 'st__seg'); qr.append(h('span', 'st__name', '画質（AUTO は端末で自動選択。重いと自動で下がる）'));
+    for (const [v, l] of [['auto', 'AUTO'], ['low', 'LOW'], ['mid', 'MID'], ['high', 'HIGH']]) { const b = h('button', settings.get('quality') === v ? 'is-on' : '', l); b.type = 'button'; b.addEventListener('click', () => { settings.set('quality', v); render(); }); qs.append(b); }
+    qr.append(qs); w.append(qr);
     const foot = h('div', 'st__foot');
     const reset = h('button', 'st__btn', '初期値に戻す'); reset.type = 'button'; reset.addEventListener('click', () => { settings.reset(); render(); });
     const close = h('button', 'st__btn st__btn--primary', '閉じる'); close.type = 'button'; close.addEventListener('click', closeIt);

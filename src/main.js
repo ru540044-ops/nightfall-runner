@@ -102,11 +102,12 @@ function update(dt) {
     pickups.update(game.time, p);
     interact?.update(p); escort?.update(dt); story?.update(dt); tutorial.update(dt);
   }
-  atmosphere.update(game.nightFactor); world.setWindowGlow(game.nightFactor);
+  atmosphere.update(game.nightFactor); gfx.setNight(game.nightFactor); world.setWindowGlow(game.nightFactor);
   zones.update(p.x, p.y, p.z, game.nightFactor); ambience.update(dt);
   hud.update(dt); storyHud?.update(dt, innerWidth, innerHeight); debug.update(dt, { pr: gfx.pixelRatio }); gfx.adapt(dt);
-  gfx.renderer.render(scene, gfx.camera);
+  gfx.render(dt);
 }
+gfx.attach(scene);
 startLoop(gfx.renderer, update);
 // 検証用フック（?debug 付き or dev のみ）
 const dbgOn = import.meta.env.DEV || location.search.includes('debug'); document.body.classList.toggle('dbg', dbgOn);
