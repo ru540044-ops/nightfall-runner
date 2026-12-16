@@ -123,3 +123,38 @@ body:not(.cable) #KeyE,.deep #KeyE,.cable #KeyG{display:none}
 #citymap{position:fixed;inset:0;width:100%;height:100%;z-index:9;touch-action:none}
 #citymap[hidden]{display:none}
 @media(orientation:portrait){#radar{width:92px;height:92px;top:calc(var(--top, 12px) + 112px)}}
+/* Bag, grip hand and weapon buttons */
+#tools,#gripbar{display:none;position:fixed;z-index:4}
+.playing #tools{display:flex;gap:7px;left:var(--left);top:calc(var(--top) + 104px)}
+.playing.grip #gripbar{display:grid;grid-template-columns:repeat(3,64px);gap:7px;right:var(--right);bottom:var(--bottom)}
+#tools button,#gripbar button,#bag button{font:700 13px Rajdhani,sans-serif;color:#eaf4ff;background:#0b1520c4;border:1px solid #ffffff52;border-radius:12px;margin:0;padding:0 9px;min-height:44px;min-width:48px;letter-spacing:.02em;text-shadow:none;box-shadow:none;transform:none;touch-action:manipulation;clip-path:none}
+#tools button[hidden]{display:none}
+#tools button[data-k=swap]{border-color:#ffd27a;color:#ffe3a8;max-width:150px;font-size:12px;line-height:1.15}
+#tools button.on,#gripbar button.on{background:#d4ff50;color:#0b161a;border-color:#fff}
+.grip #tools button[data-k=grip]{background:#66ece7;color:#06201f}
+#gripbar button{height:54px;padding:0 3px;border-radius:14px;line-height:1.15}
+.grip #Space,.grip #Strike,.grip #KeyC,.grip #KeyE,.grip #KeyF,.grip #KeyG,.grip #ShiftLeft{display:none}
+@media(orientation:portrait){#tools{max-width:calc(100% - 140px);flex-wrap:wrap}.playing #tools{top:calc(var(--top) + 100px)}.playing.grip #gripbar{grid-template-columns:repeat(3,58px)}}
+#toast{position:fixed;left:50%;top:26%;transform:translateX(-50%);z-index:8;pointer-events:none;padding:6px 14px;border-radius:10px;background:#091320d0;border-bottom:2px solid #ffd27a;font-weight:700;white-space:nowrap;opacity:0;transition:opacity .2s}
+#toast.show{opacity:1}
+.bagged #toast{z-index:12;top:auto;bottom:8px}
+#bag{position:fixed;inset:0;z-index:10;display:flex;flex-direction:column;background:#070d14f2;padding:max(10px,env(safe-area-inset-top)) var(--right) max(10px,env(safe-area-inset-bottom)) var(--left);touch-action:pan-y}
+#bag[hidden]{display:none}
+#bag *{touch-action:pan-y}
+#bag header2{display:flex;align-items:center;gap:14px}
+#bag header2 b{font-size:20px;letter-spacing:.08em}
+#bag header2 span{margin-left:auto;color:#ffd27a}
+#bag .tabs{display:flex;gap:6px;margin:8px 0}
+#bag .tabs button{flex:1}
+#bag .tabs button.on{background:#d4ff50;color:#0b161a}
+#bag .list{flex:1;overflow-y:auto;overscroll-behavior:contain;display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:7px;align-content:start}
+#bag h3,#bag p{grid-column:1/-1;margin:4px 0 0;font-size:14px;color:#a9c4dc}
+#bag .card{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 6px 6px 12px;border-radius:12px;background:#ffffff0f;border:1px solid #ffffff1f}
+#bag .card.on{border-color:#d4ff50;background:#d4ff5018}
+#bag .card>div:first-child{display:flex;flex-direction:column;min-width:0}
+#bag .card>div:last-child{display:flex;gap:5px;align-items:center;flex-shrink:0}
+#bag .card b{font-size:15px}
+#bag .card small{color:#a9c4dc;font-size:12px}
+#bag .card i{color:#d4ff50;font-style:normal;padding-right:8px}
+#bag button:disabled{opacity:.35}
+.deep #tools [data-k=grip],.deep #tools [data-k=power]{display:none}

@@ -293,7 +293,7 @@ export function wander(agents,p){
   if(Math.hypot(x-p.x,(min+max)/2-p.z)<30||Math.abs(x)>BOUNDS.x1||Math.abs(tz)>BOUNDS.z1||Math.abs(x)<30&&tz>-240&&tz<50)continue
   list.forEach((a,k)=>{
    a.x=x;a.min=min;a.max=max;a.home.set(x+[-1.6,.6,1.9][k%3],y,min+(max-min)*(k+1)/(list.length+1))
-   a.p.copy(a.home);a.dead=false;a.hp=2;a.stun=0;a.kick.setScalar(0)
+   a.p.copy(a.home);a.dead=a.gone=false;a.hp=a.full??2;a.stun=0;a.kick.setScalar(0)
   })
  }
 }

@@ -13,7 +13,7 @@ export class Runner{
  reset(){
   this.p.set(0,0,6);this.v.set(0,0,0)
   Object.assign(this,{yaw:0,pitch:-.065,ground:true,grace:.1,jump:0,slide:0,wall:0,
-   energy:1,tired:false,boost:0,tumble:0,peak:0,ride:null,climb:null,ladder:null,impact:0,zipBuffer:0,slideBuffer:0,held:false,stride:0,roll:0,fov:75,height:1.68,wallTime:0})
+   energy:1,tired:false,boost:0,tumble:0,peak:0,ride:null,climb:null,ladder:null,impact:0,zipBuffer:0,slideBuffer:0,held:false,cling:null,stride:0,roll:0,fov:75,height:1.68,wallTime:0})
  }
  step(dt,k){
   const {p,v,yaw}=this
@@ -42,6 +42,24 @@ export class Runner{
    else if(p.y>=l.top){
     p.y=l.top;this.ladder=null
     this.climb={a:p.clone(),b:new V(l.x-l.nx*1.3,l.top,l.z-l.nz*1.3),t:0,dir:new V(-l.nx,0,-l.nz)}
+   }
+   return
+  }
+  // Free climbing: hold jump against any tall wall, then move up, down or sideways while stamina lasts.
+  if(this.cling){
+   const c=this.cling,{b,axis}=c,A=axis.toUpperCase(),along=axis==='x'?'z':'x'
+   const f=k.forward||Number(!!k.KeyW)-Number(!!k.KeyS),side=k.horizontal||Number(!!k.KeyD)-Number(!!k.KeyA)
+   const dir=new V(axis==='x'?c.dir:0,0,axis==='z'?c.dir:0)
+   v.set(0,0,0);this.ground=false;this.peak=p.y;c.t+=dt
+   p.y+=dt*(f>.2?3.6:f<-.2?-3.6:0)
+   p[along]=clamp(p[along]+side*(axis==='x'?c.dir:-c.dir)*2.6*dt,b[along],b[along.toUpperCase()])
+   this.energy=clamp(this.energy-dt*(Math.abs(f)>.2||Math.abs(side)>.2?.12:.04),0,1)
+   if(this.jump&&c.t>.3){this.jump=0;this.cling=null;v[axis]=-c.dir*5;v.y=4.5;return}
+   if(this.energy<=0){this.cling=null;this.tired=true;return}
+   if(!blocks.includes(b)||f<-.2&&blocks.some(o=>o!==b&&p.x>o.x-.26&&p.x<o.X+.26&&p.z>o.z-.26&&p.z<o.Z+.26&&Math.abs(o.Y-p.y)<.15)){this.cling=null;return}
+   if(p.y>=b.Y-1.15){
+    const dest=p.clone();dest.y=b.Y;dest[axis]=c.dir>0?b[axis]+.46:b[A]-.46
+    this.cling=null;this.climb={a:p.clone(),b:dest,t:0,dir}
    }
    return
   }
@@ -112,6 +130,10 @@ export class Runner{
     if(b.Y<=p.y+.001||b.y>p.y+this.height||p[other]<=b[other]-r||p[other]>=b[other.toUpperCase()]+r)continue
     const lo=b[axis]-r,hi=b[axis.toUpperCase()]+r
     if(p[axis]<=lo||p[axis]>=hi)continue
+    if(k.Space&&forward>.2&&!this.ground&&!this.tumble&&this.energy>.12&&b.Y-p.y>=1.65&&b.X-b.x>.9&&b.Z-b.z>.9){
+     p[axis]=before<=lo?lo:hi;v.set(0,0,0);this.jump=0
+     this.cling={b,axis,dir:before<=lo?1:-1,t:0};return
+    }
     if((k.Space||this.assist)&&forward>.2&&!this.ground&&b.Y-p.y<1.65&&v.y<3){
      const dest=p.clone();dest.y=b.Y;dest[axis]=before<=lo?lo+.72:hi-.72
      this.climb={a:p.clone(),b:dest,t:0,dir};v.set(0,0,0);return

@@ -1,81 +1,66 @@
 import * as T from 'three'
 import {blocks} from './city'
+import {model,dim} from './gear'
 
 const {smoothstep}=T.MathUtils
-// Draw the player's glove and a fictional, illuminated scrapyard club in camera space.
+// Draw the player's glove and the equipped weapon in camera space.
 function prop(camera){
  const arm=new T.Group(),club=new T.Group()
  arm.add(club);camera.add(arm)
- const dark=new T.MeshStandardMaterial({color:0x262324,roughness:.66})
- const fabric=new T.MeshStandardMaterial({color:0x384451,roughness:.88})
- const alloy=new T.MeshStandardMaterial({color:0x928376,metalness:.68,roughness:.37})
- const worn=new T.MeshStandardMaterial({color:0x824321,metalness:.47,roughness:.62})
- const amber=new T.MeshStandardMaterial({color:0xfeba36,emissive:0xff8611,emissiveIntensity:1.38})
- // The camera light is mounted ahead of the glove. Only world lighting
- // and reflections should illuminate the first-person model.
- for(const material of [dark,fabric,alloy,worn,amber]){
-  material.onBeforeCompile=shader=>{
-   shader.fragmentShader=shader.fragmentShader.replace('#include <lights_fragment_begin>',
-    T.ShaderChunk.lights_fragment_begin.replace('getSpotLightInfo( spotLight, geometryPosition, directLight );','getSpotLightInfo( spotLight, geometryPosition, directLight ); directLight.color *= 0.025;'))
-  }
- }
+ const dark=dim(new T.MeshStandardMaterial({color:0x262324,roughness:.66}))
+ const fabric=dim(new T.MeshStandardMaterial({color:0x384451,roughness:.88}))
  const oval=new T.SphereGeometry(1,12,9)
- function add(parent,g,m,x,y,z){
-  const mesh=new T.Mesh(g,m)
-  mesh.position.set(x,y,z)
-  parent.add(mesh);return mesh
- }
- function band(y,r,h,m){
-  return add(club,new T.CylinderGeometry(r,r,h,16),m,0,y,0)
- }
- const sleeve=add(arm,oval,fabric,.067,-.085,.165)
+ function add(m,x,y,z){const mesh=new T.Mesh(oval,m);mesh.position.set(x,y,z);arm.add(mesh);return mesh}
+ const sleeve=add(fabric,.067,-.085,.165)
  sleeve.scale.set(.074,.075,.254);sleeve.rotation.set(.48,.34,0)
- add(arm,oval,dark,0,0,0).scale.set(.072,.08,.058)
- for(let i=0;i<4;i++){
-  const finger=add(arm,oval,i===0?fabric:dark,-.022,i*.033-.046,-.032)
-  finger.scale.set(.055,.019,.034)
+ add(dark,0,0,0).scale.set(.072,.08,.058)
+ for(let i=0;i<4;i++)add(i===0?fabric:dark,-.022,i*.033-.046,-.032).scale.set(.055,.019,.034)
+ add(fabric,-.046,.034,.008).scale.set(.034,.035,.055)
+ let shown=''
+ function hold(w){
+  const key=w.type+':'+w.mat
+  if(key===shown)return
+  shown=key;club.clear();club.add(model(w.type,w.mat))
  }
- add(arm,oval,fabric,-.046,.034,.008).scale.set(.034,.035,.055)
- band(.245,.028,.72,worn)
- for(let i=0;i<11;i++)band(-.114+i*.021,.031,.019,dark)
- band(.379,.03,.348,alloy)
- for(const y of [-.123,.118,.19,.485,.58,.62])band(y,.038,.024,dark)
- for(const y of [.139,.464,.6])band(y,.037,.014,amber)
- band(.533,.041,.075,worn)
- for(let j=0;j<6;j++){
-  const a=j*Math.PI/3
-  add(club,oval,alloy,Math.sin(a)*.041,.53,Math.cos(a)*.041).scale.setScalar(.007)
- }
- return function pose(t,show,phase){
+ return {hold,pose(t,show,phase){
   arm.visible=show
   if(!show)return
   const wind=smoothstep(t,0,.105),strike=smoothstep(t,.105,.24),back=smoothstep(t,.265,.51)
   const arc=strike-back,guard=wind-back
   arm.position.set(.34+.09*guard-.32*arc,-.32+.12*guard-.076*arc+.009*Math.sin(phase),-.44-.16*arc)
   club.rotation.set(-.63-.29*arc,0,-.37-.7*guard+2.73*arc)
- }
+ }}
 }
 
 function spray(scene){
  const pool=[],q=new T.Object3D(),axis=new T.Vector3(0,1,0)
- for(const spark of [false,true]){
-  const n=spark?15:32
-  const material=spark?new T.MeshBasicMaterial({color:new T.Color(6,2,.23)}):new T.MeshStandardMaterial({color:0x76090b,emissive:0x400304,roughness:.72})
-  const mesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),material,n)
+ for(const kind of ['spark','blood','zap']){
+  const n={spark:40,blood:160,zap:40}[kind]
+  const material=kind==='blood'?new T.MeshStandardMaterial({color:0x76090b,emissive:0x400304,roughness:.5}):new T.MeshBasicMaterial({color:kind==='spark'?new T.Color(6,2,.23):new T.Color(.6,3,6)})
+  const mesh=new T.InstancedMesh(new T.IcosahedronGeometry(1,0),material,n)
   mesh.count=0;mesh.frustumCulled=false;scene.add(mesh)
-  pool.push({spark,mesh,parts:Array.from({length:n},()=>({p:new T.Vector3(),v:new T.Vector3(),life:0}))})
+  pool.push({kind,mesh,next:0,parts:Array.from({length:n},()=>({p:new T.Vector3(),v:new T.Vector3(),life:0}))})
  }
- function burst(origin){
-  for(const {spark,parts} of pool)for(const a of parts){
+ function burst(kind,origin,count,speed=3){
+  const set=pool.find(s=>s.kind===kind)
+  for(let i=0;i<count;i++){
+   const a=set.parts[set.next++%set.parts.length]
    a.p.copy(origin)
-   a.v.set(Math.random()*2-1,Math.random()*1.5-.42,Math.random()*.72-.18).multiplyScalar(spark?5:3)
-   a.life=.2+Math.random()*.31
-   a.r=spark?.006:.005+Math.random()*.015
-   a.p.addScaledVector(a.v,.045+Math.random()*.059)
+   a.v.set(Math.random()*2-1,Math.random()*1.6-.4,Math.random()*2-1).multiplyScalar(speed)
+   a.life=.25+Math.random()*.45
+   a.r=kind==='blood'?.008+Math.random()*.028:.008
+   a.p.addScaledVector(a.v,.03)
   }
  }
+ // Explosion fireball.
+ const ball=new T.Mesh(new T.IcosahedronGeometry(1,2),new T.MeshBasicMaterial({color:new T.Color(7,2.4,.3),transparent:true,blending:T.AdditiveBlending,depthWrite:false}))
+ ball.visible=false;scene.add(ball)
+ let fire=0
+ function boom(at){ball.position.copy(at);fire=.35;burst('spark',at,30,9)}
  function tick(dt){
-  for(const {mesh,spark,parts} of pool){
+  fire=Math.max(0,fire-dt);ball.visible=fire>0
+  if(fire){ball.scale.setScalar(.4+(1-fire/.35)*3);ball.material.opacity=fire/.35}
+  for(const {mesh,kind,parts} of pool){
    mesh.count=0
    for(const a of parts){
     a.life-=dt
@@ -83,14 +68,14 @@ function spray(scene){
     a.v.y-=dt*11;a.p.addScaledVector(a.v,dt)
     q.position.copy(a.p)
     q.quaternion.setFromUnitVectors(axis,a.v.clone().normalize())
-    q.scale.set(a.r,a.r*(spark?7:1.85),a.r).multiplyScalar(Math.min(1,a.life*8))
+    q.scale.set(a.r,a.r*(kind==='blood'?2.1:6),a.r).multiplyScalar(Math.min(1,a.life*8))
     q.updateMatrix()
     mesh.setMatrixAt(mesh.count++,q.matrix)
    }
    mesh.instanceMatrix.needsUpdate=true
   }
  }
- return {tick,burst}
+ return {tick,burst,boom}
 }
 
 function clearPath(a,b){
@@ -103,21 +88,63 @@ function clearPath(a,b){
  return true
 }
 
-export function combat(scene,camera,crowd,player,sound){
- const pose=prop(camera),fx=spray(scene)
- let t=1,freeze=0,flash=0,queue=0,readied=0
+export function combat(scene,camera,crowd,player,sound,hooks){
+ const {pose,hold}=prop(camera),fx=spray(scene)
+ let t=1,freeze=0,flash=0,queue=0,readied=0,slowmo=0
  function request(){queue=.18}
+ const chest=foe=>{const c=foe.p.clone();c.y+=1.25;return c}
+
+ // Every way of hurting an enemy goes through here: swings, chains, blasts, vehicles.
+ function hurt(foe,damage,dir,{knock=3.3,stun=.65,cut=false,blast=false}={}){
+  if(foe.dead)return false
+  foe.stun=stun;foe.hp-=damage
+  foe.kick.copy(dir).setY(0).normalize().multiplyScalar(knock*(foe.type==='bloater'?.5:1))
+  const at=chest(foe).addScaledVector(dir,-.18)
+  fx.burst('blood',at,14)
+  if(foe.hp>0)return false
+  foe.dead=true;foe.stun=Math.min(.65,stun)
+  const mode=blast||foe.type==='bloater'?'explode':cut||knock>12?'dismember':Math.random()<.35?'dismember':'topple'
+  crowd.die(foe,mode,dir,knock)
+  fx.burst('blood',at,mode==='topple'?26:60,4.5)
+  slowmo=.3
+  hooks.loot(foe)
+  sound(120,30,.5,.3)
+  return true
+ }
+ function explode(at){
+  fx.boom(at);sound(90,20,.7,.5);sound(300,30,.5,.3)
+  for(const foe of crowd.agents){
+   if(foe.dead||foe.p.distanceTo(at)>4.5)continue
+   hurt(foe,6,foe.p.clone().sub(at),{knock:9,stun:1,blast:true})
+  }
+ }
+ function land(best,front){
+  const s=hooks.stats()
+  if(s.boom)explode(chest(best))
+  hurt(best,s.dmg,front,{knock:s.knock,stun:s.stun,cut:s.cut})
+  if(s.zap){
+   fx.burst('zap',chest(best),16,4)
+   for(const foe of crowd.agents){
+    if(foe===best||foe.dead||foe.p.distanceTo(best.p)>5)continue
+    fx.burst('zap',chest(foe),10,3);hurt(foe,1.5,foe.p.clone().sub(best.p),{knock:1,stun:1.4})
+   }
+   sound(1600,200,.25,.12)
+  }
+  hooks.wear()
+ }
  function tick(dt,safe){
+  if(slowmo>0){slowmo-=dt;dt*=.35}
   const held=Math.min(freeze,dt)
   freeze-=held;dt-=held
   flash=Math.max(0,flash-dt);readied=Math.max(0,readied-dt)
-  const blocked=player.climb||player.ride||player.tumble||safe
-  if(queue>0&&!blocked&&t>=.51&&player.energy>=.135){
-   player.energy-=.135;t=queue=0;readied=2.3
+  const blocked=player.climb||player.ride||player.tumble||player.cling||safe
+  const s=hooks.stats()
+  if(queue>0&&!blocked&&t>=.51&&player.energy>=s.cost){
+   player.energy-=s.cost;t=queue=0;readied=2.3
    sound(210,49,.21,.085)
   }
   queue=Math.max(0,queue-dt)
-  const before=t;t+=dt
+  const before=t;t+=dt*.51/s.cool
   if(!blocked&&before<.184&&t>=.184){
    const front=new T.Vector3(-Math.sin(player.yaw),0,-Math.cos(player.yaw))
    const source=player.p.clone();source.y+=player.height*.8
@@ -125,21 +152,15 @@ export function combat(scene,camera,crowd,player,sound){
    for(const foe of crowd.agents){
     if(foe.dead||Math.abs(foe.p.y-player.p.y)>1.45)continue
     const diff=foe.p.clone().sub(player.p),d=diff.length()
-    if(d>2.45)continue
+    if(d>s.reach)continue
     const facing=diff.normalize().dot(front)
     if(facing<.43||d-facing>score)continue
-    const center=foe.p.clone();center.y+=1.28
-    if(!clearPath(source,center))continue
+    if(!clearPath(source,chest(foe)))continue
     best=foe;score=d-facing
    }
    if(best){
-    best.stun=.65;best.hp--
-    best.dead=best.hp<=0
-    best.kick.copy(front).multiplyScalar(3.3)
     freeze=.068;flash=.18;t=.184
-    const center=best.p.clone().addScaledVector(front,-.18)
-    center.y+=1.38
-    fx.burst(center)
+    land(best,front)
     sound(146,28,.16,.38);sound(880,290,.095,.065)
    }
   }
@@ -148,11 +169,13 @@ export function combat(scene,camera,crowd,player,sound){
   return dt
  }
  function draw(){
-  const free=!player.deep&&!player.ride&&!player.climb&&!player.tumble
+  const free=!player.deep&&!player.ride&&!player.climb&&!player.tumble&&!player.cling&&!hooks.busy()
+  hold(hooks.weapon())
   pose(t,free&&(readied>0||crowd.agents.some(a=>!a.dead&&a.p.distanceTo(player.p)<4.7)),player.stride)
   camera.rotation.z+=flash*.26
   camera.rotation.x-=flash*.16
  }
- function reset(){document.querySelector('#dot').classList.remove('hit');queue=freeze=flash=readied=0;t=1;fx.tick(1);pose(1,false,0)}
- return {tick,request,draw,reset,get frozen(){return freeze>0},get swinging(){return t<.5}}
+ function reset(){document.querySelector('#dot').classList.remove('hit');queue=freeze=flash=readied=slowmo=0;t=1;fx.tick(1);pose(1,false,0)}
+ function show(){readied=2.3}
+ return {tick,request,draw,reset,hurt,explode,show,get frozen(){return freeze>0},get swinging(){return t<.5}}
 }

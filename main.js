@@ -11,6 +11,8 @@ import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import {city,shelters,lines} from './city'
 import {hubs,beams,STREET,stream,wander,districtAt} from './world'
 import {cityMap} from './map'
+import {gear} from './gear'
+import {builder} from './build'
 import {sky} from './surface'
 const $=q=>document.querySelector(q)
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
@@ -81,6 +83,7 @@ import {gloves} from "./hands"
 const reach=gloves(camera)
 function render(day){
  deep.show(elapsed)
+ build.show(!deep.active);inv.show(!deep.active);toolbar()
  skyline.visible=skybox.visible=!deep.active
  if(deep.active){
   renderer.shadowMap.autoUpdate=false;renderer.shadowMap.needsUpdate=false
@@ -180,7 +183,52 @@ const player=new Runner(),keys={}
 const chart=cityMap(player,spots,visited,()=>active)
 let active=false,won=false,hp=100,elapsed=0,last=0,attack=0,mode=-1,audio
 const deep=depths(scene,player,crowd,sound)
-const action=combat(scene,camera,crowd,player,sound)
+const build=builder(scene,camera,player,crowd,{sound,toast:m=>inv.toast(m),spend:n=>inv.spend(n),hurt:(...a)=>action.hurt(...a)})
+const inv=gear(scene,player,{sound,build,
+ changed:()=>action.show(),
+ heal(n){if(hp>=100){inv.toast('体力は満タン');return false}hp=Math.min(100,hp+n);$('#health').textContent=Math.ceil(hp);$('#meter').style.transform='scaleX('+hp/100+')';return true},
+ opened(){clearTouch();Object.keys(keys).forEach(k=>delete keys[k]);document.exitPointerLock?.()},
+ closed(){if(active&&!touch)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
+})
+const action=combat(scene,camera,crowd,player,sound,{stats:()=>inv.stats(),weapon:()=>inv.current(),wear:()=>inv.wear(),loot:f=>inv.loot(f),busy:()=>build.on})
+
+// Buttons for the bag, the grip hand and the weapon.
+function bar(id,buttons){
+ const el=document.createElement('div');el.id=id
+ el.innerHTML=buttons.map(([name,label])=>`<button type="button" data-k="${name}">${label}</button>`).join('')
+ document.body.append(el)
+ return el
+}
+function grip(value){
+ if(deep.active||!active)value=false
+ build.toggle(value)
+ document.body.classList.toggle('grip',build.on)
+ if(build.on){clearTouch();Object.keys(keys).forEach(k=>delete keys[k])}
+}
+const press={
+ bag:()=>inv.open(),grip:()=>grip(!build.on),swap:()=>{inv.cycle();action.show()},power:()=>build.power(),
+ grab:()=>build.grab(),glue:()=>build.glue(),turn:()=>build.rotate(),far:()=>build.push(1),near:()=>build.push(-1),
+ split:()=>build.split(),save:()=>build.save(),jump:()=>{player.jump=.25},done:()=>grip(false)
+}
+const tools=bar('tools',[['bag','持ち物'],['grip','組立'],['swap',''],['power','起動']])
+const gripbar=bar('gripbar',[['grab','掴む'],['glue','接着'],['turn','回転'],['far','遠く'],['near','近く'],['split','ばらす'],['save','設計図に保存'],['jump','ジャンプ'],['done','やめる']])
+for(const el of [tools,gripbar])el.addEventListener('pointerdown',e=>{
+ const b=e.target.closest('button')
+ if(!b||!active)return
+ e.preventDefault();e.stopPropagation();press[b.dataset.k]()
+})
+const [,,swapButton,powerButton]=tools.children,[grabButton,glueButton]=gripbar.children
+let shownWeapon=''
+function toolbar(){
+ const w=inv.current(),label=inv.stats().name+(w.dur===Infinity?'':' '+w.dur)
+ if(label!==shownWeapon)swapButton.textContent=shownWeapon=label
+ const device=!deep.active&&build.device()
+ powerButton.hidden=!device;powerButton.textContent=device?.on?'停止':'起動'
+ powerButton.classList.toggle('on',!!device?.on)
+ grabButton.textContent=build.held?'置く':'掴む'
+ grabButton.classList.toggle('on',!!build.held||!!build.aimed)
+ glueButton.classList.toggle('on',!!build.snap)
+}
 let pursuit=0
 const modes=[1,.43,0]
 function daylight(){
@@ -209,6 +257,7 @@ function sound(f,to,duration,vol=.12){
 }
 function reset(retry=false){
  deep.enable(false);if(!retry)deep.clear()
+ if(!retry){inv.reset();build.reset()}else{grip(false);inv.close()}
  player.reset();action.reset();pursuit=0;hp=100;attack=0;won=false
  if(!retry){elapsed=0;visited.clear();lastSpot=-1;cleared=false}
  checkpoint=visited.size
@@ -218,7 +267,7 @@ function reset(retry=false){
 }
 function pause(){
  document.body.classList.remove("playing");clearTouch()
- active=false;$("#help").hidden=false;Object.keys(keys).forEach(k=>delete keys[k])
+ active=false;grip(false);inv.close();$("#help").hidden=false;Object.keys(keys).forEach(k=>delete keys[k])
  $('#menu').hidden=false;$('#hint').textContent=''
  $('h1').textContent=won?'SHELTER REACHED':''
  $('button').innerHTML=(won?'RUN AGAIN':'RESUME')+' <span>❯❯</span>'
@@ -232,16 +281,24 @@ $('button').onclick=()=>{
  active=true;$("#help").hidden=true;$('#menu').hidden=true;last=performance.now()
  requestAnimationFrame(loop)
 }
-document.onpointerlockchange=()=>{if(!document.pointerLockElement)pause()}
+document.onpointerlockchange=()=>{if(!document.pointerLockElement&&!inv.isOpen)pause()}
 window.onblur=()=>{if(active)pause()}
 onmousemove=e=>{
  if(!active||touch)return
  player.yaw-=e.movementX*.002
  player.pitch=T.MathUtils.clamp(player.pitch-e.movementY*.002,-1.39,1.39)
 }
-addEventListener('mousedown',e=>{if(e.button===0&&active&&!touch)action.request()})
+addEventListener('mousedown',e=>{if(e.button===0&&active&&!touch&&!inv.isOpen)build.on?build.grab():action.request()})
+addEventListener('wheel',e=>{if(active&&build.on&&!inv.isOpen)build.push(-Math.sign(e.deltaY)*.7)},{passive:true})
 onkeydown=e=>{
+ if(e.code==='Tab'||e.code==='KeyI'){e.preventDefault();if(active&&!e.repeat)inv.isOpen?inv.close():inv.open();return}
+ if(inv.isOpen){if(e.code==='Escape')inv.close();return}
  if(e.repeat)return
+ if(active){
+  const gripKey=build.on&&{KeyE:'grab',KeyF:'glue',KeyR:'turn',KeyZ:'split',KeyB:'save'}[e.code]
+  const name=gripKey||{KeyV:'grip',KeyX:'swap',KeyT:deep.active?null:'power'}[e.code]
+  if(name){press[name]();return}
+ }
  keys[e.code]=true
  if(e.code==='KeyN'){mode=mode===2?-1:mode+1;if(!active)render(daylight())}
  if(!active)return
@@ -259,7 +316,8 @@ function update(dt){
  dt=action.tick(dt,safe)
  elapsed+=dt
  const {p}=player
- if(!deep.active){stream(p);wander(crowd.agents,p)}
+ if(!deep.active){stream(p);wander(crowd.agents,p);build.tick(dt)}else if(build.on)grip(false)
+ inv.tick(dt)
  const before=player.ground
  for(let left=dt;left>0;left-=1/120){
   if(deep.active)deep.step(Math.min(left,1/120),keys)
@@ -301,7 +359,7 @@ function update(dt){
  }
  $('#health').textContent=Math.ceil(hp);$('#meter').style.transform='scaleX('+hp/100+')'
  $('#wound').style.opacity=Math.min(1,Math.max(0,attack-.39)*1.72+(hp===25?.16:0))
- $('#hint').textContent=!active?'':player.boost?'ROLL  /  SPEED BOOST':player.ride?.t>.83||(!player.ground&&player.peak-p.y>.65&&player.v.y< -5&&p.y>STREET+.5)?(touch?'Tap slide to roll':'C  /  Roll'):player.ride?'ZIPLINE':player.ladder?(touch?'Stick up to climb  /  jump to let go':'W / S climb  /  SPACE let go'):player.climb?'MANTLE':player.wall?'WALL RUN':
+ $('#hint').textContent=!active?'':player.boost?'ROLL  /  SPEED BOOST':player.ride?.t>.83||(!player.ground&&player.peak-p.y>.65&&player.v.y< -5&&p.y>STREET+.5)?(touch?'Tap slide to roll':'C  /  Roll'):player.ride?'ZIPLINE':player.cling?(touch?'Stick to climb  /  tap jump to let go':'WASD climb  /  SPACE let go'):player.ladder?(touch?'Stick up to climb  /  jump to let go':'W / S climb  /  SPACE let go'):player.climb?'MANTLE':player.wall?'WALL RUN':
  lines.some(([a])=>p.distanceTo(a)<5)?(touch?'Walk into the zipline':'E　Ride zipline'):p.y<STREET+.5?'Walk into a yellow ladder to climb':visited.size===0&&Math.abs(p.x)<7&&p.z<-14&&p.z>-22?'Sprint along right wall + jump':
  visited.size===0&&Math.abs(p.x)<7&&p.z<0&&p.z>-8?(touch?'Push forward to climb':'Hold SPACE to climb'):''
  if(touch){
@@ -314,8 +372,10 @@ function update(dt){
   action.draw();reach(0,2,0);return
  }
  if(p.z>10&&p.z<30&&Math.abs(p.x)<4&&p.y>-3)$('#hint').textContent='DIVE   /   Jump into the breach'
+ if(build.on)$('#hint').textContent=build.held?(build.snap?'緑の枠が出たら「接着」':'近づけると緑の枠が出る'):build.aimed?'「掴む」で持ち上げる':'板やタイヤに照準を合わせる'
+ else if(build.riding?.parts.some(a=>a.type==='stick'))$('#hint').textContent=build.riding.on?'向いた方向に進む（翼があれば上を向くと上昇）':'「起動」で出発'
  player.pose(dt,camera);action.draw()
- reach(action.swinging?0:player.tumble?.93:player.climb||player.ladder?1.15:player.ride?0:player.slide?.7:player.ground?0:1,dt,player.stride*.28)
+ reach(build.held?.8:action.swinging?0:player.tumble?.93:player.climb||player.ladder||player.cling?1.15:player.ride?0:player.slide?.7:player.ground?0:1,dt,player.stride*.28)
 }
 function deepHint(){
   $('#hint').textContent=deep.descent?(player.glide?'GLIDING':'Jump to glide'):deep.toxic?'MIASMA':deep.safe?(deep.saved()===deep.roots.length?'RESTORED  /  Pause to return':'UV ROOT  /  SAFE'):deep.flowers.length===0?(touch?'Tap ✧ to light the dark':'G  /  Throw flare'):''
@@ -329,7 +389,7 @@ function loop(now){
   if(slow>=10){scale=Math.max(.68,scale-.16);size();slow=0}
  }
  const dt=Math.max(0,Math.min(.1,frameMs/1000));last=now
- update(dt)
+ if(!inv.isOpen)update(dt)
  render(daylight())
  chart(now,active&&!deep.active)
  if(active)requestAnimationFrame(loop)
