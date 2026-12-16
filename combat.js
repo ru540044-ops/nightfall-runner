@@ -18,9 +18,9 @@ function prop(camera){
  add(fabric,-.046,.034,.008).scale.set(.034,.035,.055)
  let shown=''
  function hold(w){
-  const key=w.type+':'+w.mat
+  const key=w.type+':'+w.mat+':'+w.grade
   if(key===shown)return
-  shown=key;club.clear();club.add(model(w.type,w.mat))
+  shown=key;club.clear();club.add(model(w.type,w.mat,undefined,w.grade))
  }
  return {hold,pose(t,show,phase,kind='melee',busy=false){
   arm.visible=show
@@ -123,11 +123,11 @@ export function combat(scene,camera,crowd,player,sound,hooks){
   sound(120,30,.5,.3)
   return true
  }
- function explode(at){
+ function explode(at,power=1){
   fx.boom(at);sound(90,20,.7,.5);sound(300,30,.5,.3)
   for(const foe of crowd.agents){
-   if(foe.dead||foe.p.distanceTo(at)>4.5)continue
-   hurt(foe,6,foe.p.clone().sub(at),{knock:9,stun:1,blast:true})
+   if(foe.dead||foe.p.distanceTo(at)>4.5*Math.sqrt(power))continue
+   hurt(foe,6*power,foe.p.clone().sub(at),{knock:9,stun:1,blast:true})
   }
  }
  function land(best,front){
@@ -216,12 +216,12 @@ export function combat(scene,camera,crowd,player,sound,hooks){
  }
  // Fire bottles and bombs fly in an arc.
  const thrown=[],fires=[]
- function lob(type){
+ function lob(type,grade,power){
   camera.getWorldPosition(eye);camera.getWorldDirection(aim)
-  const mesh=model(type,null);mesh.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.onBeforeCompile=()=>{}}})
+  const mesh=model(type,null,undefined,grade);mesh.traverse(o=>{if(o.material){o.material=o.material.clone();o.material.onBeforeCompile=()=>{}}})
   mesh.scale.setScalar(1.2);scene.add(mesh)
   const p=eye.clone().addScaledVector(aim,.6)
-  thrown.push({type,mesh,p,v:aim.clone().multiplyScalar(15).add(new T.Vector3(0,3.2,0)),age:0})
+  thrown.push({type,power,mesh,p,v:aim.clone().multiplyScalar(15).add(new T.Vector3(0,3.2,0)),age:0})
   sound(300,90,.2,.12)
  }
  function fly(dt){
@@ -232,8 +232,8 @@ export function combat(scene,camera,crowd,player,sound,hooks){
    const solid=blocks.some(b=>next.x>b.x&&next.x<b.X&&next.z>b.z&&next.z<b.Z&&next.y>b.y&&next.y<b.Y)
    if(foe||solid||o.age>3||next.y<-40){
     scene.remove(o.mesh);thrown.splice(i,1)
-    if(o.type==='bomb')explode(o.p)
-    else{fires.push({p:o.p.clone(),life:6,wait:0});sound(900,100,.3,.2);fx.boom(o.p)}
+    if(o.type==='bomb')explode(o.p,o.power)
+    else{fires.push({p:o.p.clone(),life:6*o.power,wait:0,power:o.power});sound(900,100,.3,.2);fx.boom(o.p)}
     continue
    }
    o.p.copy(next);o.mesh.position.copy(next);o.mesh.rotation.x+=dt*9
@@ -245,7 +245,7 @@ export function combat(scene,camera,crowd,player,sound,hooks){
    fx.burst('spark',at,2,1.4)
    if(f.wait>0)continue
    f.wait=.4
-   for(const foe of crowd.agents)if(!foe.dead&&foe.p.distanceTo(f.p)<3.2)hurt(foe,.9,foe.p.clone().sub(f.p),{knock:.6,stun:.5})
+   for(const foe of crowd.agents)if(!foe.dead&&foe.p.distanceTo(f.p)<3.2)hurt(foe,.9*f.power,foe.p.clone().sub(f.p),{knock:.6,stun:.5})
   }
   for(const s of streaks){if(s.life>0&&(s.life-=dt)<=0)s.line.visible=false}
  }
@@ -262,7 +262,7 @@ export function combat(scene,camera,crowd,player,sound,hooks){
   if(queue>0&&!blocked&&t>=.51&&player.energy>=s.cost){
    player.energy-=s.cost;t=queue=0;readied=2.3
    if(s.kind==='melee'||s.kind==='sweep')sound(210,49,.21,.085)
-   else if(s.kind==='throw'){lob(hooks.weapon().type);hooks.wear()}
+   else if(s.kind==='throw'){lob(hooks.weapon().type,s.grade,s.power);hooks.wear()}
    else if(s.kind==='gun'||s.kind==='bow'){shoot(s);hooks.wear()}
    else if(grind(s))hooks.wear()
    else if(s.kind==='spray')hooks.wear()

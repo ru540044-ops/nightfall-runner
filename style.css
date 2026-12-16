@@ -189,3 +189,10 @@ body:not(.cable) #KeyE,.deep #KeyE,.cable #KeyG{display:none}
 .housing #toast{top:auto;bottom:38%}
 .housing #hint{pointer-events:none}
 #housebar button{white-space:nowrap}
+/* Three grades */
+#bag .ranks{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 8px}
+#bag .ranks button{width:100%;margin:0}
+#bag .ranks button.poor.on{background:#8d8472;color:#111;border-color:#fff}
+#bag .ranks button.std.on{background:#d4ff50;color:#0b161a;border-color:#fff}
+#bag .ranks button.rich.on,#housebar button[data-k=rank].rich{background:linear-gradient(180deg,#ffe58a,#d99a1c);color:#241500;border-color:#fff6c8}
+#housebar button[data-k=rank].poor{background:#8d8472;color:#111}

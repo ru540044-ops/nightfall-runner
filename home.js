@@ -1,8 +1,9 @@
 // Build your own house: snap pieces to a 3 m grid. They stay put, block the infected and are saved.
 import * as T from 'three'
 import {blocks} from './city'
+import {GRADES} from './gear'
 
-const CELL=3,H=3.2,MAX=400
+const CELL=3,H=3.2,MAX=400,CAP=5000
 // [x,y,z, w,h,d, material, kind] around the cell centre, facing -Z. kind: 1 solid, 2 step, 0 looks only.
 const b=(x,y,z,w,h,d,m,k=1)=>[x,y,z,w,h,d,m,k]
 export const PIECES={
@@ -23,19 +24,78 @@ export const PIECES={
  lamp:{name:'UV灯',slot:'o',boxes:[b(0,.08,0,.6,.16,.6,'dark',0),b(0,.9,0,.1,1.6,.1,'dark'),b(0,1.85,0,.34,.42,.34,'uv',0),b(0,2.1,0,.46,.08,.46,'dark',0)]}
 }
 
+// The shabby and the grand versions. Walls, floors and stairs stay where they are; only the look changes.
+const SWAP={
+ poor:{plaster:'rot',wood:'rot',tile:'tin',cloth:'sack',white:'grime',glass:null},
+ rich:{plaster:'marble',wood:'parquet',tile:'blue',dark:'gold',white:'ivory',cloth:'royal'}
+}
+const v=(x,y,z,w,h,d,m)=>b(x,y,z,w,h,d,m,0)
+const hidden=list=>list.filter(o=>o[7]).map(o=>[...o.slice(0,6),null,o[7]])
+const planks=(z,top)=>[3.1,2.75,3.2,2.55,3,3.2,2.7].map((h,i)=>v(-1.29+i*.43,Math.min(h,top)/2,z+(i%3-1)*.035,.36,Math.min(h,top),.09,'rot'))
+const POOR={
+ floor:[...hidden(PIECES.floor.boxes),...[0,1,2,3,4,5].map(i=>v((i%2)*.06-.03,.1+(i%3)*.008,-1.25+i*.5,2.9-(i%3)*.14,.2,.43,'rot'))],
+ wall:[...hidden(PIECES.wall.boxes),...planks(-1.5,3.2),v(0,.8,-1.42,3,.16,.07,'dark'),v(0,2.35,-1.42,3,.14,.07,'dark'),v(.55,1.45,-1.57,.95,.8,.05,'tin')],
+ gable:[b(0,3.1,0,3,.2,3,'rot',2),v(-.7,3.24,.05,1.75,.07,3.3,'tin'),v(.82,3.28,-.1,1.6,.07,3.15,'tarp'),v(.5,3.42,.6,.32,.2,.28,'grime'),v(-.95,3.4,-.8,.36,.22,.3,'dark'),v(1.1,3.38,.9,.24,.14,.3,'grime')],
+ pillar:[b(0,1.6,0,.26,3.2,.26,'rot'),v(.16,1.1,0,.09,2.1,.09,'rot'),v(0,2.3,0,.34,.14,.34,'sack')],
+ fence:[...hidden(PIECES.fence.boxes),...[-1.35,-.8,-.15,.45,1,1.38].map((x,i)=>v(x,[.55,.66,.42,.6,.5,.65][i],-1.5,.11,[1.1,1.32,.84,1.2,1,1.3][i],.1,'rot')),v(-.1,.82,-1.5,2.7,.09,.06,'dark')],
+ bed:[b(0,.22,0,1.15,.16,2,'sack'),v(0,.34,-.72,.66,.12,.36,'grime'),v(.12,.32,.45,.9,.05,.8,'tarp')],
+ table:[b(0,.36,0,.95,.72,.8,'rot'),v(0,.18,0,.99,.07,.84,'dark'),v(0,.55,0,.99,.07,.84,'dark'),v(.18,.82,.05,.16,.2,.16,'tin')],
+ lamp:[v(0,.3,0,.55,.6,.55,'tin'),b(0,1.05,0,.09,1.5,.09,'rot'),v(.02,1.9,0,.2,.3,.2,'uv'),v(0,2.09,0,.34,.06,.34,'tin')]
+}
+const cornice=v(0,3.04,-1.5,3.02,.16,.34,'gold')
+const RICH={
+ floor:[v(0,.205,0,2.2,.02,2.2,'gold'),v(0,.215,0,2.04,.024,2.04,'royal')],
+ wall:[cornice,v(0,1.05,-1.5,3.01,.06,.25,'gold'),v(0,2,-1.5,.9,1.1,.25,'gold'),v(0,2,-1.5,.74,.94,.28,'royal')],
+ door:[cornice,...[-.98,.98].flatMap(x=>[v(x,1.35,-1.72,.22,2.7,.22,'ivory'),v(x,.14,-1.72,.32,.28,.32,'gold'),v(x,2.74,-1.72,.32,.16,.32,'gold')]),v(0,2.9,-1.72,2.4,.18,.34,'gold')],
+ window:[cornice,v(0,2.44,-1.5,1.96,.09,.3,'gold'),v(-.92,1.75,-1.5,.09,1.34,.3,'gold'),v(.92,1.75,-1.5,.09,1.34,.3,'gold'),v(0,1.75,-1.5,1.84,.05,.25,'gold')],
+ ceiling:[v(0,2.86,0,.06,.32,.06,'gold'),v(0,2.68,0,.7,.06,.7,'gold'),...[[-.33,-.33],[.33,-.33],[-.33,.33],[.33,.33],[0,0]].map(([x,z])=>v(x,2.77,z,.1,.14,.1,'crystal'))],
+ gable:[...[-1.66,1.66].flatMap(a=>[v(a,3.2,0,.14,.16,3.44,'gold'),v(0,3.2,a,3.44,.16,.14,'gold')]),v(0,4.74,0,3.34,.1,.22,'gold'),v(0,4.98,0,.12,.42,.12,'gold'),v(0,5.24,0,.24,.24,.24,'crystal')],
+ pillar:[b(0,1.6,0,.42,3.2,.42,'ivory'),v(0,.14,0,.66,.28,.66,'gold'),v(0,3.04,0,.66,.24,.66,'gold')],
+ stairs:[0,1,2,3,4,5,6,7].map(i=>v(0,(i+1)*.4+.012,.844-i*.3125,.9,.024,.3125,'royal')),
+ fence:[...hidden(PIECES.fence.boxes),v(0,1.17,-1.5,3,.1,.18,'gold'),v(0,.14,-1.5,3,.08,.14,'gold'),...[-1.4,-.93,-.47,0,.47,.93,1.4].map(x=>v(x,.64,-1.5,.11,.96,.11,'ivory'))],
+ bed:[b(0,.34,0,1.8,.34,2.35,'gold'),v(0,.6,.04,1.66,.2,2.18,'ivory'),v(0,.72,.34,1.7,.08,1.5,'royal'),v(-.4,.78,-.78,.62,.16,.4,'ivory'),v(.4,.78,-.78,.62,.16,.4,'ivory'),v(0,1.05,-1.16,1.9,1.2,.14,'gold'),
+  ...[-.88,.88].flatMap(x=>[-1.12,1.12].map(z=>v(x,1.2,z,.1,2.2,.1,'gold'))),v(0,2.34,0,1.96,.1,2.44,'royal')],
+ table:[b(0,.82,0,1.8,.12,1.05,'parquet'),v(0,.89,0,1.3,.02,.5,'royal'),...[-.76,.76].flatMap(x=>[-.4,.4].map(z=>v(x,.39,z,.13,.78,.13,'gold'))),
+  ...[-.45,.45].flatMap(x=>[v(x,1.03,0,.06,.3,.06,'gold'),v(x,1.23,0,.07,.11,.07,'crystal')]),v(0,.99,0,.26,.18,.26,'gold')],
+ lamp:[v(0,.1,0,.8,.2,.8,'gold'),b(0,.95,0,.14,1.7,.14,'gold'),v(0,1.7,0,1,.07,.07,'gold'),v(0,1.7,0,.07,.07,1,'gold'),...[[-.46,0],[.46,0],[0,-.46],[0,.46]].map(([x,z])=>v(x,1.86,z,.14,.24,.14,'crystal')),v(0,2.08,0,.34,.44,.34,'uv'),v(0,2.36,0,.46,.08,.46,'gold')]
+}
+// These are replaced outright; the rest are recoloured and, when grand, decorated on top.
+const WHOLE={poor:['floor','wall','gable','pillar','fence','bed','table','lamp'],rich:['pillar','fence','bed','table','lamp']}
+function shapes(t,g){
+ const base=PIECES[t].boxes
+ if(g==='std'||!SWAP[g])return base
+ const own=(g==='poor'?POOR:RICH)[t]
+ if(own&&WHOLE[g].includes(t))return own
+ const painted=base.map(o=>{const s=[...o];if(s[6] in SWAP[g])s[6]=SWAP[g][s[6]];return s})
+ if(g==='poor'&&(t==='door'||t==='window'))painted.push(v(-.3,t==='door'?2.75:1.9,-1.37,2,.13,.06,'dark'),v(.2,t==='door'?3:1.6,-1.36,2.2,.12,.06,'rot'))
+ return own?[...painted,...own]:painted
+}
+
 // One-tap houses: [piece, cell x, cell z, storey, quarter turns]
-function room(storey,{door=false}={}){
+// Outer walls of a w by d house. The door faces the runner (the high-z side).
+function shell(w,d,storey,{door=-1,back='wall'}={}){
  const out=[]
- for(const x of [0,1])for(const z of [0,1]){
+ for(let x=0;x<w;x++)for(let z=0;z<d;z++){
   if(!storey)out.push(['floor',x,z,0,0])
-  out.push([x?'wall':'window',x,z,storey,x?3:1])
-  out.push([z?door&&!x?'door':'window':'wall',x,z,storey,z?2:0])
+  if(x===0)out.push(['window',x,z,storey,1])
+  if(x===w-1)out.push([w<3||z===1?'wall':'window',x,z,storey,3])
+  if(z===0)out.push([x===1&&w===3?'window':back,x,z,storey,0])
+  if(z===d-1)out.push([x===door?'door':'window',x,z,storey,2])
  }
  return out
 }
+const all=(t,w,d,storey,skip)=>Array.from({length:w*d},(_,n)=>[t,n%w,n/w|0,storey,0]).filter(([,x,z])=>x+','+z!==skip)
+const MANSION=[
+ ...shell(3,3,0,{door:1}),...all('ceiling',3,3,0,'2,0'),['stairs',2,0,0,0],['table',0,0,0,0],['lamp',0,1,0,0],['table',2,2,0,0],['lamp',0,2,0,0],
+ // Porch with a balcony over it
+ ...[0,1,2].flatMap(x=>[['floor',x,3,0,0],['ceiling',x,3,0,0],['fence',x,3,1,2]]),['pillar',0,3,0,0],['pillar',2,3,0,0],['fence',0,3,1,1],['fence',2,3,1,3],
+ ...shell(3,3,1,{door:1}),...all('gable',3,3,1),['bed',0,0,1,0],['bed',0,1,1,0],['lamp',1,0,1,0],['table',0,2,1,0],['lamp',2,2,1,0]
+]
 export const HOUSES=[
- {name:'一軒家',pieces:[...room(0,{door:true}),...[0,1].flatMap(x=>[0,1].map(z=>['gable',x,z,0,0])),['bed',0,0,0,0],['lamp',1,0,0,0],['table',1,1,0,0]]},
- {name:'2階建て',pieces:[...room(0,{door:true}),['ceiling',0,0,0,0],['ceiling',1,0,0,0],['ceiling',0,1,0,0],['stairs',1,1,0,2],...room(1),...[0,1].flatMap(x=>[0,1].map(z=>['gable',x,z,1,0])),['bed',0,0,1,0],['table',0,1,1,0],['lamp',1,0,1,0],['lamp',0,0,0,0]]},
+ {name:'ボロ小屋',grade:'poor',pieces:[['floor',0,0,0,0],['floor',0,1,0,0],['wall',0,0,0,0],['window',0,0,0,1],['wall',0,0,0,3],['wall',0,1,0,1],['window',0,1,0,3],['door',0,1,0,2],['gable',0,0,0,0],['gable',0,1,0,0],['bed',0,0,0,0],['lamp',0,1,0,0]]},
+ {name:'一軒家',grade:'std',pieces:[...shell(2,2,0,{door:0}),...all('gable',2,2,0),['bed',0,0,0,0],['lamp',1,0,0,0],['table',1,1,0,0]]},
+ {name:'豪邸',grade:'rich',pieces:MANSION},
+ {name:'2階建て',pieces:[...shell(2,2,0,{door:0}),['ceiling',0,0,0,0],['ceiling',1,0,0,0],['ceiling',0,1,0,0],['stairs',1,1,0,2],...shell(2,2,1),...[0,1].flatMap(x=>[0,1].map(z=>['gable',x,z,1,0])),['bed',0,0,1,0],['table',0,1,1,0],['lamp',1,0,1,0],['lamp',0,0,0,0]]},
  {name:'見張り台',pieces:[['pillar',0,0,0,0],['ceiling',0,0,0,0],['pillar',0,0,1,0],['ceiling',0,0,1,0],['stairs',0,1,0,0],['ceiling',0,-1,0,0],['stairs',0,-1,1,2],['fence',0,0,2,1],['fence',0,0,2,2],['fence',0,0,2,3],['lamp',0,0,2,0]]}
 ]
 
@@ -43,11 +103,15 @@ function texture(kind){
  const c=document.createElement('canvas');c.width=c.height=128
  const g=c.getContext('2d');let seed=kind.length*311+7
  const r=()=>((seed=seed*16807%2147483647)/2147483647)
- g.fillStyle={wood:'#9a764a',plaster:'#cfc6ae',tile:'#8d3f31'}[kind];g.fillRect(0,0,128,128)
+ g.fillStyle={wood:'#9a764a',plaster:'#cfc6ae',tile:'#8d3f31',rot:'#66614f',tin:'#7b5a45',marble:'#efebe2',parquet:'#8a3f22',blue:'#1f3f78'}[kind];g.fillRect(0,0,128,128)
  for(let i=0;i<900;i++){g.fillStyle=r()<.5?'#00000018':'#ffffff18';g.fillRect(r()*128,r()*128,1+r()*3,1+r()*3)}
  g.strokeStyle='#2a1a1066';g.lineWidth=2
- if(kind==='wood')for(let y=0;y<128;y+=21){g.beginPath();g.moveTo(0,y);g.lineTo(128,y);g.stroke();const x=r()*128;g.beginPath();g.moveTo(x,y);g.lineTo(x,y+21);g.stroke()}
- if(kind==='tile')for(let y=0;y<128;y+=26)for(let x=y%52?0:13;x<128;x+=26){g.beginPath();g.arc(x+13,y+13,13,0,Math.PI);g.stroke()}
+ if(kind==='tin'){for(let x=0;x<128;x+=11){g.fillStyle='#00000033';g.fillRect(x,0,4,128);g.fillStyle='#ffffff22';g.fillRect(x+5,0,2,128)}for(let i=0;i<40;i++){g.fillStyle=r()<.6?'#8a3d1366':'#2b1a1055';g.beginPath();g.arc(r()*128,r()*128,2+r()*9,0,7);g.fill()}}
+ if(kind==='rot')for(let i=0;i<26;i++){g.fillStyle=r()<.5?'#1d241555':'#00000044';g.fillRect(r()*128,r()*128,2+r()*5,8+r()*40)}
+ if(kind==='marble'){g.strokeStyle='#8a8f9a66';for(let i=0;i<9;i++){let x=r()*128,y=r()*128;g.lineWidth=.6+r()*1.4;g.beginPath();g.moveTo(x,y);for(let j=0;j<6;j++){x+=r()*30-12;y+=r()*26-10;g.lineTo(x,y)}g.stroke()}g.strokeStyle='#2a1a1066';g.lineWidth=2}
+ if(kind==='parquet')for(let x=0;x<128;x+=32)for(let y=0;y<128;y+=32){g.strokeStyle='#2a0d0588';for(let i=4;i<32;i+=8){g.beginPath();if((x+y)%64){g.moveTo(x+i,y);g.lineTo(x+i,y+32)}else{g.moveTo(x,y+i);g.lineTo(x+32,y+i)}g.stroke()}}
+ if(kind==='wood'||kind==='rot')for(let y=0;y<128;y+=21){g.beginPath();g.moveTo(0,y);g.lineTo(128,y);g.stroke();const x=r()*128;g.beginPath();g.moveTo(x,y);g.lineTo(x,y+21);g.stroke()}
+ if(kind==='tile'||kind==='blue')for(let y=0;y<128;y+=26)for(let x=y%52?0:13;x<128;x+=26){g.beginPath();g.arc(x+13,y+13,13,0,Math.PI);g.stroke()}
  if(kind==='plaster'){g.strokeStyle='#6b5a4444';for(let i=0;i<6;i++){let x=r()*128,y=r()*128;g.beginPath();g.moveTo(x,y);for(let j=0;j<5;j++){x+=r()*16-8;y+=r()*14;g.lineTo(x,y)}g.stroke()}}
  const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;return map
 }
@@ -59,20 +123,24 @@ export function house(scene,player,hooks){
  const M=(color,extra)=>new T.MeshStandardMaterial({color,roughness:.82,...extra})
  const looks={wood:M(0xffffff,{map:texture('wood')}),plaster:M(0xffffff,{map:texture('plaster')}),tile:M(0xffffff,{map:texture('tile')}),
   dark:M(0x3a2c22),white:M(0xe8e2d2),cloth:M(0x8a2f35),glass:M(0x8fc4d8,{roughness:.12,metalness:.4,transparent:true,opacity:.34,depthWrite:false}),
-  uv:M(0xd2a8ff,{emissive:0x8a32ff,emissiveIntensity:2.6})}
+  uv:M(0xd2a8ff,{emissive:0x8a32ff,emissiveIntensity:2.6}),
+  rot:M(0xffffff,{map:texture('rot'),roughness:1}),tin:M(0xffffff,{map:texture('tin'),roughness:.7,metalness:.3}),sack:M(0x8d7d55,{roughness:1}),grime:M(0x9a9482,{roughness:1}),tarp:M(0x2f6a78,{roughness:.9}),
+  marble:M(0xffffff,{map:texture('marble'),roughness:.24}),parquet:M(0xffffff,{map:texture('parquet'),roughness:.3}),blue:M(0xffffff,{map:texture('blue'),roughness:.3,metalness:.2}),
+  gold:M(0xffc23d,{metalness:.55,roughness:.24,emissive:0x5c3a00,emissiveIntensity:.6}),royal:M(0x7a1230,{roughness:.6}),ivory:M(0xf4eedc,{roughness:.3}),
+  crystal:M(0xfff1c4,{emissive:0xffb347,emissiveIntensity:2.4})}
  const cube=new T.BoxGeometry(),meshes={}
  for(const [name,material] of Object.entries(looks)){
-  const mesh=meshes[name]=new T.InstancedMesh(cube,material,2400)
+  const mesh=meshes[name]=new T.InstancedMesh(cube,material,CAP)
   mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=name!=='glass';mesh.receiveShadow=true;root.add(mesh)
  }
- let pieces=[],queue=[],on=false,type='floor',spin=0,storey=0,plan=null
+ let pieces=[],queue=[],on=false,type='floor',grade='std',spin=0,storey=0,plan=null
  const slotOf=(t,i,k,base,q)=>{
   const s=PIECES[t].slot,y=Math.round(base*5)
   // A wall between two cells is one slot, whichever side it is placed from.
   if(s==='w')return `w:${i*2+AHEAD[q][0]}:${k*2+AHEAD[q][1]}:${y}`
   return `${s}:${i}:${k}:${y}`
  }
- const boxesOf=(t,i,k,base,q)=>PIECES[t].boxes.map(src=>{
+ const boxesOf=(t,i,k,base,q,g)=>shapes(t,g).map(src=>{
   const [x,y,z,w,h,d,m,kind]=turned(src,q),cx=i*CELL+x,cy=base+y,cz=k*CELL+z
   return {x:cx-w/2,X:cx+w/2,y:cy-h/2,Y:cy+h/2,z:cz-d/2,Z:cz+d/2,m,kind}
  })
@@ -81,16 +149,16 @@ export function house(scene,player,hooks){
   for(const m of Object.values(meshes))m.count=0
   for(const piece of pieces)for(const o of piece.boxes){
    const mesh=meshes[o.m]
-   if(!mesh||mesh.count>=2400)continue
+   if(!mesh||mesh.count>=CAP)continue
    dummy.position.set((o.x+o.X)/2,(o.y+o.Y)/2,(o.z+o.Z)/2);dummy.scale.set(o.X-o.x,o.Y-o.y,o.Z-o.z);dummy.updateMatrix()
    mesh.setMatrixAt(mesh.count++,dummy.matrix)
   }
   for(const m of Object.values(meshes))m.instanceMatrix.needsUpdate=true
  }
- function add(t,i,k,base,q){
+ function add(t,i,k,base,q,g='std'){
   const slot=slotOf(t,i,k,base,q)
   if(pieces.length>=MAX||pieces.some(p=>p.slot===slot))return false
-  const piece={t,i,k,base,q,slot,boxes:boxesOf(t,i,k,base,q)}
+  const piece={t,i,k,base,q,g,slot,boxes:boxesOf(t,i,k,base,q,g)}
   piece.solids=piece.boxes.filter(o=>o.kind).map(o=>({x:o.x,X:o.X,y:o.y,Y:o.Y,z:o.z,Z:o.Z,step:true,home:true}))
   blocks.push(...piece.solids);pieces.push(piece)
   return true
@@ -99,9 +167,9 @@ export function house(scene,player,hooks){
   for(const s of piece.solids){const n=blocks.indexOf(s);if(n>=0)blocks.splice(n,1)}
   pieces.splice(pieces.indexOf(piece),1)
  }
- function store(){try{localStorage.setItem('nr-home',JSON.stringify(pieces.map(p=>[p.t,p.i,p.k,p.base,p.q])))}catch{}}
+ function store(){try{localStorage.setItem('nr-home',JSON.stringify(pieces.map(p=>[p.t,p.i,p.k,p.base,p.q,p.g])))}catch{}}
  try{
-  for(const [t,i,k,base,q] of JSON.parse(localStorage.getItem('nr-home'))||[])if(PIECES[t]&&[i,k,base,q].every(Number.isFinite))add(t,i,k,base,q&3)
+  for(const [t,i,k,base,q,g] of JSON.parse(localStorage.getItem('nr-home'))||[])if(PIECES[t]&&[i,k,base,q].every(Number.isFinite))add(t,i,k,base,q&3,GRADES[g]?g:'std')
   redraw()
  }catch{}
 
@@ -124,7 +192,7 @@ export function house(scene,player,hooks){
   let x=player.p.x-Math.sin(player.yaw)*reach,z=player.p.z-Math.cos(player.yaw)*reach
   if(PIECES[type].slot==='w'){x-=AHEAD[q][0]*CELL/2;z-=AHEAD[q][1]*CELL/2}
   const i=Math.round(x/CELL),k=Math.round(z/CELL),base=level(i*CELL,k*CELL)+storey*H
-  const list=boxesOf(type,i,k,base,q),slot=slotOf(type,i,k,base,q)
+  const list=boxesOf(type,i,k,base,q,grade),slot=slotOf(type,i,k,base,q)
   return {i,k,base,q,list,ok:!pieces.some(p=>p.slot===slot)&&!hitsRunner(list)&&pieces.length<MAX}
  }
 
@@ -148,38 +216,37 @@ export function house(scene,player,hooks){
  function place(){
   plan=aim()
   if(!plan.ok)return hooks.toast('ここには置けない')
-  add(type,plan.i,plan.k,plan.base,plan.q);redraw();store();hooks.sound(260,110,.14,.16)
+  add(type,plan.i,plan.k,plan.base,plan.q,grade);redraw();store();hooks.sound(260,110,.14,.16)
  }
  function destroy(){
   if(!target)return hooks.toast('壊したい所に照準を合わせて')
   drop(target);target=null;redraw();store();hooks.sound(120,40,.25,.22)
  }
  function preset(index){
-  const h=HOUSES[index],q=quarter(),spot=player.p
-  // Turn the plan to face the runner and set it just ahead.
+  const h=HOUSES[index],q=quarter(),spot=player.p,look=h.grade||grade
+  // Centre the plan, turn it to face the runner and set it just ahead.
+  const span=n=>{const all=h.pieces.map(p=>p[n]);return [Math.min(...all),Math.max(...all)]}
+  const [x0,x1]=span(1),[z0,z1]=span(2),far=(z1-z0+1)*CELL/2+4.5
   const list=h.pieces.map(([t,x,z,s,r])=>{
-   let dx=x-.5,dz=z-1
+   let dx=x-(x0+x1)/2,dz=z-(z0+z1)/2
    for(let n=0;n<q;n++)[dx,dz]=[dz,-dx]
    return {t,dx,dz,s,r:(r+q)%4}
   })
-  const half=h.pieces.some(p=>p[1]===1),ci=Math.round((spot.x+AHEAD[q][0]*7.5)/CELL),ck=Math.round((spot.z+AHEAD[q][1]*7.5)/CELL)
-  const base=level(ci*CELL,ck*CELL)
-  // With an even-sized plan the half cells are folded back onto the grid.
-  const fold=(values)=>Math.min(...values.map(v=>v-Math.floor(v)))
-  const ox=half?fold(list.map(o=>o.dx)):list[0].dx-Math.round(list[0].dx),oz=half?fold(list.map(o=>o.dz)):list[0].dz-Math.round(list[0].dz)
-  const next=list.map(o=>[o.t,ci+Math.round(o.dx-ox),ck+Math.round(o.dz-oz),base+o.s*H,o.r])
+  const ox=list[0].dx-Math.floor(list[0].dx),oz=list[0].dz-Math.floor(list[0].dz)
+  const ci=Math.round((spot.x+AHEAD[q][0]*far)/CELL),ck=Math.round((spot.z+AHEAD[q][1]*far)/CELL),base=level(ci*CELL,ck*CELL)
+  const next=list.map(o=>[o.t,ci+Math.round(o.dx-ox),ck+Math.round(o.dz-oz),base+o.s*H,o.r,look])
   // Not inside a building: clutter on a roof is fine, a tall wall in the way is not.
   const buried=next.some(([,i,k])=>blocks.some(o=>!o.home&&o.Y>base+2.5&&o.y<base+2&&o.x<i*CELL+1.4&&o.X>i*CELL-1.4&&o.z<k*CELL+1.4&&o.Z>k*CELL-1.4))
   if(buried){hooks.toast('建物にぶつかる。広い所を向いて');return false}
   queue=next
-  hooks.toast(h.name+' を建てる');return true
+  hooks.toast(GRADES[look].label+'の'+h.name+' を建てる');return true
  }
  let wait=0
  function tick(dt,camera){
   if(queue.length&&(wait-=dt)<=0){
-   wait=.06
-   const [t,i,k,base,q]=queue.shift(),list=boxesOf(t,i,k,base,q)
-   if(!hitsRunner(list)&&add(t,i,k,base,q)){redraw();hooks.sound(200+Math.random()*200,90,.1,.1)}
+   wait=queue.length>40?.02:.05
+   const [t,i,k,base,q,g]=queue.shift(),list=boxesOf(t,i,k,base,q,g)
+   if(!hitsRunner(list)&&add(t,i,k,base,q,g)){redraw();hooks.sound(200+Math.random()*200,90,.1,.1)}
    if(!queue.length)store()
   }
   ghost.visible=on
@@ -223,10 +290,11 @@ export function house(scene,player,hooks){
  }
  return {tick,place,destroy,preset,safe,block,walled,
   toggle(v=!on){on=v;if(!v){spin=storey=0;ghost.visible=mark.visible=false;target=null}return on},
-  pick(t){type=t;spin=0},turn(){spin=(spin+1)%4;hooks.sound(500,700,.07,.07)},
+  pick(t){type=t;spin=0},
+  rank(g){grade=GRADES[g]?g:Object.keys(GRADES)[(Object.keys(GRADES).indexOf(grade)+1)%3];hooks.toast('ランク：'+GRADES[grade].label)},turn(){spin=(spin+1)%4;hooks.sound(500,700,.07,.07)},
   lift(n){storey=T.MathUtils.clamp(storey+n,-2,4);hooks.toast(storey?(storey>0?'+':'')+storey+' 階の高さ':'今の高さ')},
   clear(){queue=[];while(pieces.length)drop(pieces[0]);redraw();store();hooks.toast('家を全部こわした')},
   show(v){root.visible=v;if(!v){ghost.visible=mark.visible=false}},
-  get on(){return on},get type(){return type},get count(){return pieces.length},get building(){return queue.length>0},get plan(){return plan},get pieces(){return pieces}
+  get on(){return on},get type(){return type},get grade(){return grade},get count(){return pieces.length},get building(){return queue.length>0},get plan(){return plan},get pieces(){return pieces}
  }
 }

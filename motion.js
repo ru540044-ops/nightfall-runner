@@ -154,7 +154,7 @@ export class Runner{
   }
   for(const b of blocks){
    // Loose parts bob a little, so a foot just below their top still lands on it.
-    if(b.soft||p.x<=b.x-r||p.x>=b.X+r||p.z<=b.z-r||p.z>=b.Z+r||p.y<b.Y-(b.owner?.1:0)||next>b.Y||b.owner&&v.y>0)continue
+    if(b.soft||p.x<=b.x-r||p.x>=b.X+r||p.z<=b.z-r||p.z>=b.Z+r||p.y<b.Y-(b.owner?.1:.001)||next>b.Y||b.owner&&v.y>0)continue
    p.y=b.Y;this.ground=true
    if(v.y<-9&&this.peak-b.Y>2&&this.slideBuffer>0){
     this.tumble=.5;this.boost=1.35;this.impact=.08
