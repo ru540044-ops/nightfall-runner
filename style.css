@@ -205,7 +205,7 @@ body:not(.cable) #KeyE,.deep #KeyE,.cable #KeyG{display:none}
 .housing #Space,.housing #Strike,.housing #KeyC,.housing #KeyE,.housing #KeyF,.housing #KeyG,.housing #ShiftLeft,.housing #radar{display:none!important}
 .housing #tools button[data-k=house]{background:#66ece7;color:#06201f}
 .housing #tools button[data-k=swap]{display:none}
-@media(orientation:portrait){.playing.housing #piecebar{grid-template-columns:repeat(6,minmax(0,1fr));left:var(--left);right:var(--right);top:calc(var(--top) + 156px)}.playing.housing #housebar{grid-template-columns:repeat(3,62px)}#housebar button{font-size:12px;padding:0}}
+@media(orientation:portrait){.playing.housing #piecebar{grid-template-columns:repeat(7,minmax(0,1fr));left:var(--left);right:var(--right);top:calc(var(--top) + 156px)}.playing.housing #housebar{grid-template-columns:repeat(3,62px)}#housebar button{font-size:12px;padding:0}}
 @media(max-width:700px) and (orientation:landscape){.playing.housing #piecebar{grid-template-columns:repeat(4,52px)}}
 .housing #toast{top:auto;bottom:38%}
 .housing #hint{pointer-events:none}
@@ -245,3 +245,6 @@ body:not(.playing) #level{display:none}
 #bag .strength button{width:100%;margin:0;padding:0 2px;border-color:var(--c);border-width:2px;color:var(--c);white-space:nowrap}
 #bag .strength button.on{background:var(--c);color:#0b161a}
 @media(orientation:landscape){#bag .strength{grid-template-columns:repeat(7,1fr)}}
+#piecebar button[hidden]{display:none}
+#piecebar button{white-space:nowrap;overflow:hidden}
+#piecebar button[data-k=page]{background:#66ece7;color:#06201f;border-color:#fff}

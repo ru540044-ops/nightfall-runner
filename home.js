@@ -2,10 +2,11 @@
 import * as T from 'three'
 import {blocks} from './city'
 import {GRADES} from './gear'
+import {DECOR,b,v} from './decor'
+import {BUILDINGS} from './estates'
 
-const CELL=3,H=3.2,MAX=400,CAP=5000
+const CELL=3,H=3.2,MAX=1500,CAP=9000
 // [x,y,z, w,h,d, material, kind] around the cell centre, facing -Z. kind: 1 solid, 2 step, 0 looks only.
-const b=(x,y,z,w,h,d,m,k=1)=>[x,y,z,w,h,d,m,k]
 export const PIECES={
  floor:{name:'床',slot:'f',boxes:[b(0,.1,0,3,.2,3,'wood',2)]},
  wall:{name:'壁',slot:'w',boxes:[b(0,1.6,-1.5,3,3.2,.2,'plaster'),b(0,.12,-1.5,3.02,.24,.24,'dark',0)]},
@@ -15,21 +16,25 @@ export const PIECES={
   b(0,1.75,-1.5,1.8,1.3,.04,'glass'),b(0,1.75,-1.5,.07,1.3,.24,'dark',0),b(0,1.1,-1.5,1.9,.08,.34,'wood',0)]},
  ceiling:{name:'天井',slot:'c',boxes:[b(0,3.1,0,3,.2,3,'wood',2)]},
  gable:{name:'屋根',slot:'c',boxes:[b(0,3.1,0,3.3,.2,3.3,'wood',2),...[0,1,2,3,4].map(i=>b(0,3.34+i*.27,0,3.3,.28,3.2-i*.66,'tile',2))]},
- stairs:{name:'階段',slot:'o',boxes:[0,1,2,3,4,5,6,7].map(i=>b(0,(i+1)*.2,.844-i*.3125,1.6,(i+1)*.4,.3125,'wood',2))},
+ stairs:{name:'階段',slot:'o',boxes:[0,1,2,3,4,5,6,7].map(i=>b(0,(i+1)*.2,.844-i*.3125,2.7,(i+1)*.4,.3125,'wood',2))},
  fence:{name:'柵',slot:'w',boxes:[b(0,.6,-1.5,3,1.2,.14,null),b(0,1.1,-1.5,3,.12,.14,'wood',0),b(0,.6,-1.5,3,.1,.1,'wood',0),
   ...[-1.4,-.7,0,.7,1.4].map(x=>b(x,.6,-1.5,.12,1.2,.12,'wood',0))]},
  pillar:{name:'柱',slot:'o',boxes:[b(0,1.6,0,.4,3.2,.4,'wood')]},
  bed:{name:'ベッド',slot:'o',boxes:[b(0,.35,0,1.2,.3,2.2,'wood'),b(0,.57,.1,1.1,.16,1.9,'cloth',0),b(0,.68,-.75,.8,.16,.42,'white',0),b(0,.75,-1.06,1.2,.7,.12,'wood',0)]},
  table:{name:'机',slot:'o',boxes:[b(0,.82,0,1.5,.1,.9,'wood'),...[-.65,.65].flatMap(x=>[-.36,.36].map(z=>b(x,.39,z,.1,.78,.1,'dark',0))),b(.3,.95,.1,.18,.16,.18,'white',0)]},
- lamp:{name:'UV灯',slot:'o',boxes:[b(0,.08,0,.6,.16,.6,'dark',0),b(0,.9,0,.1,1.6,.1,'dark'),b(0,1.85,0,.34,.42,.34,'uv',0),b(0,2.1,0,.46,.08,.46,'dark',0)]}
+ lamp:{name:'UV灯',slot:'o',boxes:[b(0,.08,0,.6,.16,.6,'dark',0),b(0,.9,0,.1,1.6,.1,'dark'),b(0,1.85,0,.34,.42,.34,'uv',0),b(0,2.1,0,.46,.08,.46,'dark',0)]},
+ ...DECOR
 }
+// Which page of the building bar a part is on.
+export const PAGES=[['wall','壁・床'],['roof','屋根'],['deco','飾り']]
+const PAGE_OF={floor:'wall',wall:'wall',door:'wall',window:'wall',stairs:'wall',fence:'wall',pillar:'wall',ceiling:'roof',gable:'roof',bed:'deco',table:'deco',lamp:'deco'}
+for(const [k,v] of Object.entries(PIECES))if(v.page===undefined)v.page=PAGE_OF[k]
 
 // The shabby and the grand versions. Walls, floors and stairs stay where they are; only the look changes.
 const SWAP={
  poor:{plaster:'rot',wood:'rot',tile:'tin',cloth:'sack',white:'grime',glass:null},
  rich:{plaster:'marble',wood:'parquet',tile:'blue',dark:'gold',white:'ivory',cloth:'royal'}
 }
-const v=(x,y,z,w,h,d,m)=>b(x,y,z,w,h,d,m,0)
 const hidden=list=>list.filter(o=>o[7]).map(o=>[...o.slice(0,6),null,o[7]])
 const planks=(z,top)=>[3.1,2.75,3.2,2.55,3,3.2,2.7].map((h,i)=>v(-1.29+i*.43,Math.min(h,top)/2,z+(i%3-1)*.035,.36,Math.min(h,top),.09,'rot'))
 const POOR={
@@ -43,15 +48,16 @@ const POOR={
  lamp:[v(0,.3,0,.55,.6,.55,'tin'),v(0,1.05,0,.09,1.5,.09,'rot'),v(.02,1.9,0,.2,.3,.2,'uv'),v(0,2.09,0,.34,.06,.34,'tin')]
 }
 const cornice=v(0,3.04,-1.5,3.02,.16,.34,'gold')
+const pilasters=[-1.43,1.43].flatMap(x=>[v(x,1.6,-1.5,.14,3.2,.36,'gold'),v(x,2.55,-1.74,.14,.26,.14,'crystal'),v(x,2.55,-1.26,.14,.26,.14,'crystal')])
 const RICH={
  floor:[v(0,.205,0,2.2,.02,2.2,'gold'),v(0,.215,0,2.04,.024,2.04,'royal')],
- wall:[cornice,v(0,1.05,-1.5,3.01,.06,.25,'gold'),v(0,2,-1.5,.9,1.1,.25,'gold'),v(0,2,-1.5,.74,.94,.28,'royal')],
+ wall:[cornice,...pilasters,v(0,1.05,-1.5,3.01,.06,.25,'gold'),v(0,2,-1.5,.9,1.1,.25,'gold'),v(0,2,-1.5,.74,.94,.28,'royal')],
  door:[cornice,...[-.98,.98].flatMap(x=>[v(x,1.35,-1.72,.22,2.7,.22,'ivory'),v(x,.14,-1.72,.32,.28,.32,'gold'),v(x,2.74,-1.72,.32,.16,.32,'gold')]),v(0,2.9,-1.72,2.4,.18,.34,'gold')],
  window:[cornice,v(0,2.44,-1.5,1.96,.09,.3,'gold'),v(-.92,1.75,-1.5,.09,1.34,.3,'gold'),v(.92,1.75,-1.5,.09,1.34,.3,'gold'),v(0,1.75,-1.5,1.84,.05,.25,'gold')],
  ceiling:[v(0,2.86,0,.06,.32,.06,'gold'),v(0,2.68,0,.7,.06,.7,'gold'),...[[-.33,-.33],[.33,-.33],[-.33,.33],[.33,.33],[0,0]].map(([x,z])=>v(x,2.77,z,.1,.14,.1,'crystal'))],
  gable:[...[-1.66,1.66].flatMap(a=>[v(a,3.2,0,.14,.16,3.44,'gold'),v(0,3.2,a,3.44,.16,.14,'gold')]),v(0,4.74,0,3.34,.1,.22,'gold'),v(0,4.98,0,.12,.42,.12,'gold'),v(0,5.24,0,.24,.24,.24,'crystal')],
  pillar:[b(0,1.6,0,.42,3.2,.42,'ivory'),v(0,.14,0,.66,.28,.66,'gold'),v(0,3.04,0,.66,.24,.66,'gold')],
- stairs:[0,1,2,3,4,5,6,7].map(i=>v(0,(i+1)*.4+.012,.844-i*.3125,.9,.024,.3125,'royal')),
+ stairs:[0,1,2,3,4,5,6,7].map(i=>v(0,(i+1)*.4+.012,.844-i*.3125,1.5,.024,.3125,'royal')),
  fence:[...hidden(PIECES.fence.boxes),v(0,1.17,-1.5,3,.1,.18,'gold'),v(0,.14,-1.5,3,.08,.14,'gold'),...[-1.4,-.93,-.47,0,.47,.93,1.4].map(x=>v(x,.64,-1.5,.11,.96,.11,'ivory'))],
  bed:[b(0,.34,0,1.8,.34,2.35,'gold'),v(0,.6,.04,1.66,.2,2.18,'ivory'),v(0,.72,.34,1.7,.08,1.5,'royal'),v(-.4,.78,-.78,.62,.16,.4,'ivory'),v(.4,.78,-.78,.62,.16,.4,'ivory'),v(0,1.05,-1.16,1.9,1.2,.14,'gold'),
   ...[-.88,.88].flatMap(x=>[-1.12,1.12].map(z=>v(x,1.2,z,.1,2.2,.1,'gold'))),v(0,2.34,0,1.96,.1,2.44,'royal')],
@@ -64,6 +70,7 @@ const WHOLE={poor:['floor','wall','gable','pillar','fence','bed','table','lamp']
 function shapes(t,g){
  const base=PIECES[t].boxes
  if(g==='std'||!SWAP[g])return base
+ if(DECOR[t])return DECOR[t][g]
  const own=(g==='poor'?POOR:RICH)[t]
  if(own&&WHOLE[g].includes(t))return own
  const painted=base.map(o=>{const s=[...o];if(s[6] in SWAP[g])s[6]=SWAP[g][s[6]];return s})
@@ -91,7 +98,8 @@ const MANSION=[
  ...[0,1,2].flatMap(x=>[['floor',x,3,0,0],['ceiling',x,3,0,0],['fence',x,3,1,2]]),['pillar',0,3,0,0],['pillar',2,3,0,0],['fence',0,3,1,1],['fence',2,3,1,3],
  ...shell(3,3,1,{door:1}),...all('gable',3,3,1),['bed',0,0,1,0],['bed',0,1,1,0],['lamp',1,0,1,0],['table',0,2,1,0],['lamp',2,2,1,0]
 ]
-export const HOUSES=[
+// The houses in the settlements.
+const VILLAGE=[
  {name:'ボロ小屋',grade:'poor',pieces:[['floor',0,0,0,0],['floor',0,1,0,0],['wall',0,0,0,0],['window',0,0,0,1],['wall',0,0,0,3],['wall',0,1,0,1],['window',0,1,0,3],['door',0,1,0,2],['gable',0,0,0,0],['gable',0,1,0,0],['bed',0,0,0,0],['lamp',0,1,0,0]]},
  {name:'一軒家',grade:'std',pieces:[...shell(2,2,0,{door:0}),...all('gable',2,2,0),['bed',0,0,0,0],['lamp',1,0,0,0],['table',1,1,0,0]]},
  {name:'豪邸',grade:'rich',pieces:MANSION},
@@ -103,9 +111,11 @@ function texture(kind){
  const c=document.createElement('canvas');c.width=c.height=128
  const g=c.getContext('2d');let seed=kind.length*311+7
  const r=()=>((seed=seed*16807%2147483647)/2147483647)
- g.fillStyle={wood:'#9a764a',plaster:'#cfc6ae',tile:'#8d3f31',rot:'#66614f',tin:'#7b5a45',marble:'#efebe2',parquet:'#8a3f22',blue:'#1f3f78'}[kind];g.fillRect(0,0,128,128)
+ g.fillStyle={wood:'#9a764a',plaster:'#cfc6ae',tile:'#8d3f31',stone:'#8d8b84',kawara:'#4a535e',rot:'#66614f',tin:'#7b5a45',marble:'#efebe2',parquet:'#8a3f22',blue:'#1f3f78'}[kind];g.fillRect(0,0,128,128)
  for(let i=0;i<900;i++){g.fillStyle=r()<.5?'#00000018':'#ffffff18';g.fillRect(r()*128,r()*128,1+r()*3,1+r()*3)}
  g.strokeStyle='#2a1a1066';g.lineWidth=2
+ if(kind==='stone')for(let y=0;y<128;y+=32)for(let x=(y/32%2)*-22;x<128;x+=44){g.fillStyle=['#00000022','#ffffff18','#00000008'][r()*3|0];g.fillRect(x+2,y+2,40,28);g.strokeStyle='#2c2a2499';g.lineWidth=3;g.strokeRect(x+1,y+1,42,30)}
+ if(kind==='kawara')for(let x=0;x<128;x+=16){g.fillStyle='#00000055';g.fillRect(x,0,5,128);g.fillStyle='#ffffff2a';g.fillRect(x+8,0,4,128);for(let y=0;y<128;y+=32){g.fillStyle='#00000040';g.fillRect(x,y,16,3)}}
  if(kind==='tin'){for(let x=0;x<128;x+=11){g.fillStyle='#00000033';g.fillRect(x,0,4,128);g.fillStyle='#ffffff22';g.fillRect(x+5,0,2,128)}for(let i=0;i<40;i++){g.fillStyle=r()<.6?'#8a3d1366':'#2b1a1055';g.beginPath();g.arc(r()*128,r()*128,2+r()*9,0,7);g.fill()}}
  if(kind==='rot')for(let i=0;i<26;i++){g.fillStyle=r()<.5?'#1d241555':'#00000044';g.fillRect(r()*128,r()*128,2+r()*5,8+r()*40)}
  if(kind==='marble'){g.strokeStyle='#8a8f9a66';for(let i=0;i<9;i++){let x=r()*128,y=r()*128;g.lineWidth=.6+r()*1.4;g.beginPath();g.moveTo(x,y);for(let j=0;j<6;j++){x+=r()*30-12;y+=r()*26-10;g.lineTo(x,y)}g.stroke()}g.strokeStyle='#2a1a1066';g.lineWidth=2}
@@ -125,17 +135,17 @@ const boxesOf=(t,i,k,base,q,g)=>shapes(t,g).map(src=>{
 function layout(h,q,x,z){
  const span=n=>{const all=h.pieces.map(p=>p[n]);return [Math.min(...all),Math.max(...all)]}
  const [x0,x1]=span(1),[z0,z1]=span(2)
- const list=h.pieces.map(([t,px,pz,s,r])=>{
+ const list=h.pieces.map(([t,px,pz,s,r,g])=>{
   let dx=px-(x0+x1)/2,dz=pz-(z0+z1)/2
   for(let n=0;n<q;n++)[dx,dz]=[dz,-dx]
-  return {t,dx,dz,s,r:(r+q)%4}
+  return {t,dx,dz,s,r:(r+q)%4,g}
  })
  const ox=list[0].dx-Math.floor(list[0].dx),oz=list[0].dz-Math.floor(list[0].dz)
  const ci=Math.round(x/CELL),ck=Math.round(z/CELL)
- return list.map(o=>[o.t,ci+Math.round(o.dx-ox),ck+Math.round(o.dz-oz),o.s,o.r])
+ return list.map(o=>[o.t,ci+Math.round(o.dx-ox),ck+Math.round(o.dz-oz),o.s,o.r,o.g])
 }
 // All the boxes of a preset house, for scenery that is not the player's own.
-export const stamp=(index,x,z,base,q,grade)=>layout(HOUSES[index],q,x,z).flatMap(([t,i,k,s,r])=>boxesOf(t,i,k,base+s*H,r,grade||HOUSES[index].grade||'std'))
+export const stamp=(index,x,z,base,q,grade)=>layout(VILLAGE[index],q,x,z).flatMap(([t,i,k,s,r])=>boxesOf(t,i,k,base+s*H,r,grade||VILLAGE[index].grade||'std'))
 
 let shared
 export function materials(){
@@ -146,8 +156,10 @@ export function materials(){
   uv:M(0xd2a8ff,{emissive:0x8a32ff,emissiveIntensity:2.6}),
   rot:M(0xffffff,{map:texture('rot'),roughness:1}),tin:M(0xffffff,{map:texture('tin'),roughness:.7,metalness:.3}),sack:M(0x8d7d55,{roughness:1}),grime:M(0x9a9482,{roughness:1}),tarp:M(0x2f6a78,{roughness:.9}),
   marble:M(0xffffff,{map:texture('marble'),roughness:.24}),parquet:M(0xffffff,{map:texture('parquet'),roughness:.3}),blue:M(0xffffff,{map:texture('blue'),roughness:.3,metalness:.2}),
-  gold:M(0xffc23d,{metalness:.55,roughness:.24,emissive:0x5c3a00,emissiveIntensity:.6}),royal:M(0x7a1230,{roughness:.6}),ivory:M(0xf4eedc,{roughness:.3}),
-  crystal:M(0xfff1c4,{emissive:0xffb347,emissiveIntensity:2.4}),soil:M(0x4a3524,{roughness:1}),leaf:M(0x5f8a2e,{roughness:1}),flame:M(0xffb13b,{emissive:0xff5a10,emissiveIntensity:3})}
+  gold:M(0xe8a92a,{metalness:.5,roughness:.42,emissive:0x5c3a00,emissiveIntensity:.35}),royal:M(0x7a1230,{roughness:.6}),ivory:M(0xf4eedc,{roughness:.3}),
+  crystal:M(0xfff1c4,{emissive:0xffb347,emissiveIntensity:1.7}),stone:M(0xffffff,{map:texture('stone'),roughness:.95}),kawara:M(0xffffff,{map:texture('kawara'),roughness:.55,metalness:.15}),
+  water:M(0x3fa6c8,{roughness:.08,metalness:.3,transparent:true,opacity:.72,depthWrite:false}),orange:M(0xe8801c),gem:M(0x6fffd2,{emissive:0x10d8a0,emissiveIntensity:2}),
+  beam:new T.MeshBasicMaterial({color:new T.Color(.9,.45,2.2),transparent:true,opacity:.22,depthWrite:false,blending:T.AdditiveBlending}),soil:M(0x4a3524,{roughness:1}),leaf:M(0x5f8a2e,{roughness:1}),flame:M(0xffb13b,{emissive:0xff5a10,emissiveIntensity:3})}
 }
 
 export function house(scene,player,hooks){
@@ -156,7 +168,7 @@ export function house(scene,player,hooks){
  const cube=new T.BoxGeometry(),meshes={}
  for(const [name,material] of Object.entries(looks)){
   const mesh=meshes[name]=new T.InstancedMesh(cube,material,CAP)
-  mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=name!=='glass';mesh.receiveShadow=true;root.add(mesh)
+  mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=!['glass','water','beam'].includes(name);mesh.receiveShadow=name!=='beam';root.add(mesh)
  }
  let pieces=[],queue=[],on=false,type='floor',grade='std',spin=0,storey=0,plan=null
  const slotOf=(t,i,k,base,q)=>{
@@ -227,6 +239,7 @@ export function house(scene,player,hooks){
   camera.getWorldPosition(ray.origin);camera.getWorldDirection(ray.direction)
   let best=null,near=11
   for(const p of pieces)for(const o of p.boxes){
+   if(o.m==='beam')continue
    box.min.set(o.x,o.y,o.z);box.max.set(o.X,o.Y,o.Z)
    if(!ray.intersectBox(box,hit))continue
    const d=hit.distanceTo(ray.origin)
@@ -243,24 +256,48 @@ export function house(scene,player,hooks){
   if(!target)return hooks.toast('壊したい所に照準を合わせて')
   drop(target);target=null;redraw();store();hooks.sound(120,40,.25,.22)
  }
+ // How well a spot suits a building: null when something is in the way, else the share of it with ground beneath.
+ function fits(cells,base,top){
+  let held=0
+  for(const [i,k] of cells){
+   const x=i*CELL,z=k*CELL
+   if(blocks.some(o=>!o.home&&o.Y>base+2.5&&o.y<base+2&&o.x<x+1.4&&o.X>x-1.4&&o.z<z+1.4&&o.Z>z-1.4))return null
+   if(pieces.some(p=>p.i===i&&p.k===k&&p.base>base-1&&p.base<base+top))return null
+   if(blocks.some(o=>!o.home&&o.Y>base-1.2&&o.Y<base+.4&&x>o.x&&x<o.X&&z>o.z&&z<o.Z))held++
+  }
+  return held/cells.length
+ }
  function preset(index){
-  const h=HOUSES[index],q=quarter(),spot=player.p,look=h.grade||grade
-  // Turn the plan to face the runner and set it just ahead.
-  const deep=h.pieces.map(p=>p[2]),far=(Math.max(...deep)-Math.min(...deep)+1)*CELL/2+4.5
-  const x=spot.x+AHEAD[q][0]*far,z=spot.z+AHEAD[q][1]*far,base=level(Math.round(x/CELL)*CELL,Math.round(z/CELL)*CELL)
-  const next=layout(h,q,x,z).map(([t,i,k,s,r])=>[t,i,k,base+s*H,r,look])
-  // Not inside a building: clutter on a roof is fine, a tall wall in the way is not.
-  const buried=next.some(([,i,k])=>blocks.some(o=>!o.home&&o.Y>base+2.5&&o.y<base+2&&o.x<i*CELL+1.4&&o.X>i*CELL-1.4&&o.z<k*CELL+1.4&&o.Z>k*CELL-1.4))
-  if(buried){hooks.toast('建物にぶつかる。広い所を向いて');return false}
-  queue=next
-  hooks.toast(GRADES[look].label+'の'+h.name+' を建てる');return true
+  const h=BUILDINGS[index],look=grade,plan=h.grades[look],q=quarter(),spot=player.p
+  // Turn the plan to face the runner and set it just ahead, or a little aside if that is where it fits.
+  const deep=plan.pieces.map(p=>p[2]),far=(Math.max(...deep)-Math.min(...deep)+1)*CELL/2+4.5
+  const top=(Math.max(...plan.pieces.map(p=>p[3]))+1)*H
+  let best=null
+  for(const extra of [0,3,6,9])for(const side of [0,-6,6,-12,12]){
+   const x=spot.x+AHEAD[q][0]*(far+extra)-AHEAD[q][1]*side,z=spot.z+AHEAD[q][1]*(far+extra)+AHEAD[q][0]*side,base=level(Math.round(x/CELL)*CELL,Math.round(z/CELL)*CELL)
+   const list=layout(plan,q,x,z),cells=[...new Map(list.map(([,i,k])=>[i+','+k,[i,k]])).values()]
+   const held=fits(cells,base,top)
+   if(held===null)continue
+   const score=held-(extra+Math.abs(side))*.012
+   if(!best||score>best.score)best={list,base,score}
+  }
+  if(!best){hooks.toast('ここは狭い。広い屋上や道で建てて');return false}
+  if(pieces.length+best.list.length>MAX){hooks.toast('部品がいっぱい。いらない家を壊して');return false}
+  queue=best.list.map(([t,i,k,s,r,g])=>[t,i,k,best.base+s*H,r,g||look])
+  // Raise it from the ground up.
+  queue.sort((a,c)=>a[3]-c[3])
+  hooks.toast(GRADES[look].label+'：'+plan.name+' を建てる');return true
  }
  let wait=0
  function tick(dt,camera){
   if(queue.length&&(wait-=dt)<=0){
-   wait=queue.length>40?.02:.05
-   const [t,i,k,base,q,g]=queue.shift(),list=boxesOf(t,i,k,base,q,g)
-   if(!hitsRunner(list)&&add(t,i,k,base,q,g)){redraw();hooks.sound(200+Math.random()*200,90,.1,.1)}
+   wait=.04
+   let built=false
+   for(let n=Math.max(1,Math.ceil(queue.length/40));n>0&&queue.length;n--){
+    const [t,i,k,base,q,g]=queue.shift(),list=boxesOf(t,i,k,base,q,g)
+    if(!hitsRunner(list)&&add(t,i,k,base,q,g))built=true
+   }
+   if(built){redraw();hooks.sound(200+Math.random()*200,90,.1,.1)}
    if(!queue.length)store()
   }
   ghost.visible=on
@@ -281,7 +318,8 @@ export function house(scene,player,hooks){
   }
  }
  // A lamp keeps the dark away, like a shelter.
- const safe=p=>pieces.some(o=>o.t==='lamp'&&Math.abs(p.y-o.base)<2&&Math.hypot(p.x-o.i*CELL,p.z-o.k*CELL)<4.5)
+ const LIGHT={lamp:4.5,torch:4,beacon:9}
+ const safe=p=>pieces.some(o=>LIGHT[o.t]&&Math.abs(p.y-o.base)<2&&Math.hypot(p.x-o.i*CELL,p.z-o.k*CELL)<LIGHT[o.t])
  // Push an infected body back out of the walls.
  function block(p){
   for(const piece of pieces){

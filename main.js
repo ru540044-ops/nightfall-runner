@@ -14,7 +14,8 @@ import {cityMap} from './map'
 import {gear} from './gear'
 import {builder} from './build'
 import {intro} from './intro'
-import {house,PIECES,HOUSES} from './home'
+import {house,PIECES,PAGES} from './home'
+import {BUILDINGS} from './estates'
 import {GRADES} from './gear'
 import {levels} from './level'
 import {villages} from './village'
@@ -229,9 +230,8 @@ let mouseHeld=false
 // The bag's building page also offers ready-made houses.
 const workshop={
  menu(card,button,scrap,ranks){
-  const house=(h,i)=>card(h.grade?`${GRADES[h.grade].label}：${h.name}`:`${h.name}（${GRADES[home.grade].label}）`,`部品 ${h.pieces.length}個`,button('make:h'+i,'建てる'))
-  const rows=fixed=>HOUSES.map((h,i)=>!!h.grade===fixed?house(h,i):'').join('')
-  return '<h3>家（タダ・残ります）</h3>'+rows(true)+'<h3>ランクを選んで建てる・置く</h3>'+ranks('hgrade',home.grade)+rows(false)+
+  const rows=BUILDINGS.map((h,i)=>{const plan=h.grades[home.grade];return card(plan.name,`${plan.about}　部品 ${plan.pieces.length}個`,button('make:h'+i,'建てる'))}).join('')
+  return `<h3>建物${BUILDINGS.length}種類（タダ・残ります）　ランクで形が変わる</h3>`+ranks('hgrade',home.grade)+rows+
    card('建てた家','部品 '+home.count+'個',button('forget:home','全部こわす',!home.count))+build.menu(card,button,scrap)
  },
  act(kind,arg){
@@ -272,14 +272,25 @@ function housing(value){
 }
 const press={
  house:()=>housing(!home.on),place:()=>home.place(),spin:()=>home.turn(),destroy:()=>home.destroy(),rank:()=>home.rank(),
- up:()=>home.lift(1),down:()=>home.lift(-1),leave:()=>housing(false),
+ up:()=>home.lift(1),down:()=>home.lift(-1),leave:()=>housing(false),page:()=>turnPage(),
  bag:()=>inv.open(),grip:()=>grip(!build.on),swap:()=>{inv.cycle();action.show()},power:()=>build.power(),
  grab:()=>build.grab(),glue:()=>build.glue(),turn:()=>build.rotate(),far:()=>build.push(1),near:()=>build.push(-1),
  split:()=>build.split(),save:()=>build.save(),jump:()=>{player.jump=.25},done:()=>grip(false)
 }
 const tools=bar('tools',[['bag','持ち物'],['grip','組立'],['house','建築'],['swap',''],['power','起動']])
 const gripbar=bar('gripbar',[['grab','掴む'],['glue','接着'],['turn','回転'],['far','遠く'],['near','近く'],['split','ばらす'],['save','設計図に保存'],['jump','ジャンプ'],['done','やめる']])
-const piecebar=bar('piecebar',Object.entries(PIECES).map(([k,v])=>['piece:'+k,v.name]))
+const piecebar=bar('piecebar',[...Object.entries(PIECES).filter(([,v])=>v.page).map(([k,v])=>['piece:'+k,v.name]),['page','']])
+// The parts do not fit on one screen, so the bar shows one page of them at a time.
+let page=0
+function turnPage(next=(page+1)%PAGES.length){
+ page=next
+ for(const el of piecebar.children){
+  const [name,arg]=el.dataset.k.split(':')
+  if(name==='page')el.textContent=PAGES[(page+1)%PAGES.length][1]+'▶'
+  else el.hidden=PIECES[arg].page!==PAGES[page][0]
+ }
+}
+turnPage(0)
 const housebar=bar('housebar',[['place','置く'],['spin','回転'],['destroy','壊す'],['up','上の階'],['down','下の階'],['rank','普通'],['jump','ジャンプ'],['leave','やめる']])
 for(const el of [tools,gripbar,piecebar,housebar])el.addEventListener('pointerdown',e=>{
  const b=e.target.closest('button')
