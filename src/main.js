@@ -1,6 +1,7 @@
 import { Scene } from 'three';
 import './styles/index.css';
 import { createRenderer } from './core/renderer.js';
+import { TIERS } from './gfx/quality.js';
 import { startLoop } from './core/loop.js';
 import { game } from './core/state.js';
 import { bus } from './core/events.js';
@@ -49,7 +50,7 @@ const storyOn = !location.search.includes('nostory'); // ?nostory = 従来のサ
 const canvas = document.getElementById('game');
 const scene = new Scene();
 const gfx = createRenderer(canvas);
-const world = buildWorld(scene);
+const world = buildWorld(scene, TIERS[gfx.tier]);
 const atmosphere = createAtmosphere(scene);
 const zones = createSafezones(scene);
 const pickups = createPickups(scene);

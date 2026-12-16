@@ -1,7 +1,9 @@
 import { Mesh, PlaneGeometry, MeshLambertMaterial } from 'three';
+import { FacadeBuilder, kindFor } from './facade-builder.js';
+import { getGroundTexture } from '../gfx/tex/ground-tex.js';
+import { TIERS } from '../gfx/quality.js';
 import { SolidBuilder } from './solid-builder.js';
 import { Collision } from './collision.js';
-import { buildWindows } from './windows.js';
 import { reservedXZ } from './story-layout.js';
 import { BUILDINGS, BRIDGES, FIRE_ESCAPES, CARS, DUMPSTERS, BOUNDS, START, ZONES, BATTERIES } from './layout.js';
 
@@ -10,11 +12,12 @@ const CONCRETE = [0x4a4d4f, 0x55585a, 0x3f4244, 0x4f4a46];
 const PROPS = [[2.2, 1.2, 1.6, 0x6a6e70], [1.5, 1.5, 1.5, 0x6b5a3f], [2.4, 3, 2.4, 0x4a3a30], [1, 2.6, 1, 0x35393b], [3.4, 1.0, 1.2, 0x5b6063]];
 
 // 建物・屋上小物・橋・非常階段・車を生成し、衝突と描画メッシュを返す
-export function buildWorld(scene) {
-  const col = new Collision(), s = new SolidBuilder(col), rand = rng(7);
+export function buildWorld(scene, tier = TIERS.mid) {
+  const col = new Collision(), s = new SolidBuilder(col), fb = new FacadeBuilder(col), rand = rng(7);
   const reserved = [[START.x, START.z], ...ZONES.map((z) => [z.x, z.z]), ...BATTERIES.map((b) => [b[0], b[2]]), ...reservedXZ()];
   BUILDINGS.forEach((b, i) => {
-    s.boxC(b.x, 0, b.z, b.w, b.h, b.d, CONCRETE[i % 4]);
+    fb.add(b, kindFor(i), s, CONCRETE[i % 4]);
+    if (b.z < -19) fb.addShopFront(b, true); else if (b.z > 1) fb.addShopFront(b, false); // 路地(z -19..1)に面した側
     const n = 4;
     for (let k = 0; k < n; k++) {
       const [w, h, d, c] = PROPS[Math.floor(rand() * PROPS.length)];
@@ -39,9 +42,10 @@ export function buildWorld(scene) {
   col.add(x0 - 2, 0, z0, x0, 80, z1); col.add(x1, 0, z0, x1 + 2, 80, z1);
   col.add(x0, 0, z0 - 2, x1, 80, z0); col.add(x0, 0, z1, x1, 80, z1 + 2);
   const solids = s.build();
-  const ground = new Mesh(new PlaneGeometry(x1 - x0, z1 - z0), new MeshLambertMaterial({ color: 0x1d1f21 }));
+  const gt = getGroundTexture(tier); gt.repeat.set((x1 - x0) / 16, (z1 - z0) / 16);
+  const ground = new Mesh(new PlaneGeometry(x1 - x0, z1 - z0), new MeshLambertMaterial({ map: gt }));
   ground.rotation.x = -Math.PI / 2; ground.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
-  const win = buildWindows(BUILDINGS);
-  scene.add(solids, ground, win.mesh);
-  return { collision: col, setWindowGlow: win.setGlow };
+  const facades = fb.build(tier);
+  scene.add(solids, ground, ...facades);
+  return { collision: col, setWindowGlow: (nf) => fb.setGlow(nf) };
 }
