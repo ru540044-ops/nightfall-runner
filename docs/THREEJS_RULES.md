@@ -31,3 +31,12 @@ API に自信がない場合は推測せず `grep -rn "<名前>" node_modules/th
 - 固定タイムステップ: `world.step(1/60, dt, 3)`。three の Mesh と手動同期（position/quaternion をコピー）。
 - 形状は Box/Sphere/Capsule 近似。Trimesh は静的ジオメトリ以外で使わない。`allowSleep = true`。
 - 物理オブジェクト数を予算管理（GAME_DESIGN.md の性能予算）。
+
+## 描画ティアと予算（`src/gfx/`）
+- 画質は LOW / MID / HIGH（設定 AUTO/LOW/MID/HIGH。AUTO はタッチ端末 MID、デスクトップ HIGH、HalfFloat 非対応なら LOW）。FPS が 8 秒以上 24 未満＋解像度が下限なら 1 段自動降格（`TierGovernor`）。
+- **LOW = 従来の素通し描画**（ポスト処理なし、トーンマップなし）。MID = Bloom＋仕上げ（色収差・周辺減光・グレイン）、HIGH = さらに MSAA と法線マップ。ポスト処理は `three/addons`（EffectComposer/UnrealBloom/OutputPass）のみ。追加 npm 依存なし。
+- トーンマップは昼 Neutral・夜 ACES（ヒステリシス付き）。`renderer.info.autoReset=false` にして毎フレーム `info.reset()`（複数パスの描画数を正しく数える）。
+- **予算**: ドローコール ≤60、三角形 ≤60k、テクスチャ GPU 見積り MID ≤8MB / HIGH ≤24MB、MID のポストパス ≤4。`?debug` で `renderer.info` を確認。
+- テクスチャは手続き生成（Canvas）を全マテリアルで共有。UV はメートル基準。ネオンの光だまり・グローは加算の平面/スプライトで擬似表現（動的ライトは増やさない）。
+- 環境マップ（PMREM）は夜への遷移中だけ ≤1 回/秒で再生成し、古いものを必ず `dispose`。雨は頂点シェーダ計算（CPU 負荷なし）。見た目だけでゲーム内の挙動は変えない。
+- HDR（色 > 1）で Bloom に拾わせる対象: UV ポール、敵の目、看板、窓。LOW では 1 に丸められ従来色になる。

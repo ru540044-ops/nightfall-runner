@@ -52,6 +52,7 @@
 - バージョン固定: `three@0.187.0`, `cannon-es@0.20.0`（exact pin、無断で更新しない）。詳細と非推奨 API 一覧は **`docs/THREEJS_RULES.md`**（コード作成前に必ず読む）。
 - API に確信がなければ推測せず `node_modules/three/src` を grep して確認する。`Clock`/`Geometry`/`outputEncoding`/`useLegacyLights` などの非推奨・削除 API は使用禁止。
 - `WebGLRenderer` + `setAnimationLoop` + `Timer`、DPR 上限 2、`dispose()` 徹底、毎フレーム生成禁止。
+- 描画の追加は `src/gfx/` に新規モジュールで置き、予算（ドローコール ≤60・三角形 ≤60k・テクスチャ MID ≤8MB/HIGH ≤24MB）を守る。LOW は従来の素通し描画のまま壊さない。
 - 依存を追加・更新したら `npm install` で lock を更新し、`npm audit` を確認する。
 
 ## UI/UX 規約（ui-ux-pro-max 取り込み）
@@ -62,7 +63,7 @@
 - Python の検索ツール（`.claude/skills/ui-ux-pro-max/scripts/search.py`）は使える場合のみ利用。動かなければスキップして上記規約で進める。
 
 ## コード構成（src/）
-`story/`=章・選択・サイド依頼・ログ・セーブ（DOM/three 非依存の純ロジック、1ファイル400行まで）/ `main.js`=配線のみ / `config/`=数値の定義元 / `core/`=renderer・loop・events・state / `input/`=タッチ・キーボード / `world/`=ビル・衝突(AABB)・UVゾーン・大気 / `player/`=移動・マントル・スタミナ・近接 / `enemies/`=敵4種+スポナー / `systems/`=昼夜・バイオマーカー・チェイス・無線台本 / `audio/`=Web Audio 生成音 / `ui/`=HUD・無線・画面・設定・チュートリアル。`core/settings.js`=ユーザー設定（localStorage `nightfall.settings.v1`、難易度は `config/difficulty.js`）。モジュール間は `core/events.js` の bus で通信する。物理は自作 AABB（cannon-es は未使用）。デプロイは Vercel（`vercel.json`、Vite ビルド → dist）。
+`story/`=章・選択・サイド依頼・ログ・セーブ（DOM/three 非依存の純ロジック、1ファイル400行まで）/ `main.js`=配線のみ / `config/`=数値の定義元 / `core/`=renderer・loop・events・state / `input/`=タッチ・キーボード / `world/`=ビル・衝突(AABB)・UVゾーン・大気 / `player/`=移動・マントル・スタミナ・近接 / `enemies/`=敵4種+スポナー / `systems/`=昼夜・バイオマーカー・チェイス・無線台本 / `audio/`=Web Audio 生成音 / `ui/`=HUD・無線・画面・設定・チュートリアル。`core/settings.js`=ユーザー設定（localStorage `nightfall.settings.v1`、難易度は `config/difficulty.js`）。モジュール間は `core/events.js` の bus で通信する。`gfx/`=描画品質ティア（LOW/MID/HIGH）・ポスト処理（Bloom 等）・空/天候・手続き生成テクスチャ・ネオン光（予算は `docs/THREEJS_RULES.md`）。物理は自作 AABB（cannon-es は未使用）。デプロイは Vercel（`vercel.json`、Vite ビルド → dist）。
 
 ## ストーリー（docs/STORY_BIBLE.md が正本）
 - 全6章・選択分岐・サイド依頼・環境ログ・5 エンディングはデータ駆動。**章を足す**=`src/story/data/chN.js` + `chapters.js` に 1 行。**セリフ**=`story/radio.js`、**ログ**=`story/logs.js` + `world/story-layout.js` の `TERMINALS`、**サイド依頼**=`story/sideQuests.js`、**分岐/結末**=`choices.js` / `endings.js`。
