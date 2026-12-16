@@ -9,7 +9,8 @@ import {RenderPass} from 'three/addons/postprocessing/RenderPass.js'
 import {UnrealBloomPass} from 'three/addons/postprocessing/UnrealBloomPass.js'
 import {OutputPass} from 'three/addons/postprocessing/OutputPass.js'
 import {city,shelters,lines} from './city'
-import {hubs,beams,STREET} from './world'
+import {hubs,beams,STREET,stream,wander,districtAt} from './world'
+import {cityMap} from './map'
 import {sky} from './surface'
 const $=q=>document.querySelector(q)
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
@@ -118,8 +119,8 @@ function render(day){
  let p=goal.clone().project(camera)
  const hub=spots.reduce((a,b)=>camera.position.distanceTo(a)<camera.position.distanceTo(b)?a:b)
  uv.position.set(hub.x,hub.y+2,hub.z);uv.userData.inside.position.set(hub.x,hub.y+.8,hub.z-2)
- beams.forEach((b,i)=>{b.material.color.set(visited.has(i)?0x35d6a0:0x9b4dff);b.material.opacity=visited.has(i)?.1:.2+.18*(1-day)})
- $('section b').textContent='UV SHELTERS  '+visited.size+' / '+spots.length
+ beams.forEach((b,i)=>{b.visible=Math.hypot(b.position.x-camera.position.x,b.position.z-camera.position.z)<340;b.material.color.set(visited.has(i)?0x35d6a0:0x9b4dff);b.material.opacity=visited.has(i)?.1:.2+.18*(1-day)})
+ $('section b').textContent=districtAt(player.p.x,player.p.z).name+'  ·  UV '+visited.size+' / '+spots.length
  $('section div').textContent=visited.size===0?'Reach the UV shelter':cleared?'City secured. Explore freely':'Light up any shelter'
  if(atRim){
   $('section b').textContent='THE BREACH'
@@ -176,6 +177,7 @@ function frame(i){
 
 import {Runner} from './motion'
 const player=new Runner(),keys={}
+const chart=cityMap(player,spots,visited,()=>active)
 let active=false,won=false,hp=100,elapsed=0,last=0,attack=0,mode=-1,audio
 const deep=depths(scene,player,crowd,sound)
 const action=combat(scene,camera,crowd,player,sound)
@@ -212,6 +214,7 @@ function reset(retry=false){
  checkpoint=visited.size
  if(lastSpot>=0){const h=spots[lastSpot];player.p.set(h.x,h.y,h.z)}
  crowd.reset();immune=IMMUNE;safe=false
+ stream(player.p)
 }
 function pause(){
  document.body.classList.remove("playing");clearTouch()
@@ -256,6 +259,7 @@ function update(dt){
  dt=action.tick(dt,safe)
  elapsed+=dt
  const {p}=player
+ if(!deep.active){stream(p);wander(crowd.agents,p)}
  const before=player.ground
  for(let left=dt;left>0;left-=1/120){
   if(deep.active)deep.step(Math.min(left,1/120),keys)
@@ -327,6 +331,7 @@ function loop(now){
  const dt=Math.max(0,Math.min(.1,frameMs/1000));last=now
  update(dt)
  render(daylight())
+ chart(now,active&&!deep.active)
  if(active)requestAnimationFrame(loop)
 }
 reset()

@@ -12,7 +12,8 @@ export function city(scene){
  const beacon=new T.MeshStandardMaterial({color:0xffc66b,emissive:0xff8313,emissiveIntensity:3.4})
  const lit=new T.MeshStandardMaterial({color:0x766444,emissive:0xffa148,emissiveIntensity:0})
  const glass=new T.MeshStandardMaterial({metalness:.48,roughness:.17})
- const box=new T.BoxGeometry(),tube=new T.CylinderGeometry(1,1,1,12),stone=new T.IcosahedronGeometry(),batches=new Map()
+ const box=new T.BoxGeometry(),tube=new T.CylinderGeometry(1,1,1,12),stone=new T.IcosahedronGeometry()
+ let batches=new Map()
  const obj=new T.Object3D(),up=new T.Vector3(0,1,0),v=(...a)=>new T.Vector3(...a)
  function put(g,m,c,x,y,z,w,h,d,rot){
   if(!batches.has(m))batches.set(m,new Map())
@@ -226,18 +227,49 @@ export function city(scene){
  M(0x737876,2.85,2.65,-22,1,3.3,13)
  solid(2.85,2.65,-22,1,3.3,13)
  for(let i=0;i<5;i++)M(yellow,2.26,2.2,-18-i*2,.09,.13,1.65)
+ // Turns the queued pieces into instanced meshes, one set per 56 m square (or one square given by the caller).
+ function flush(center){
+  const made=[]
+  for(const [m,geos] of batches)for(const [g,items] of geos){
+   const zones=new Map()
+   for(const item of items){
+    const key=center?'':Math.floor(item[0].elements[12]/56)+','+Math.floor(item[0].elements[14]/56)
+    if(!zones.has(key))zones.set(key,[])
+    zones.get(key).push(item)
+   }
+   for(const [zone,list] of zones){
+    const mesh=new T.InstancedMesh(g,m,list.length)
+    list.forEach(([matrix,c],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,c)})
+    mesh.receiveShadow=true;mesh.castShadow=m!==glass
+    const [cx,cz]=zone.split(',').map(Number)
+    mesh.userData.center=center??new T.Vector2((cx+.5)*56,(cz+.5)*56);mesh.userData.shadow=mesh.castShadow
+    scene.add(mesh);made.push(mesh)
+   }
+  }
+  batches=new Map()
+  return made
+ }
+ // Build a streamed block apart from the route, and report what it added.
+ function capture(center,build){
+  const saved=batches,count=blocks.length
+  batches=new Map();build()
+  const meshes=flush(center),added=blocks.slice(count)
+  batches=saved
+  return {meshes,blocks:added}
+ }
  const street=surface('street')
- const finish=openCity({put,box,stone,plain,concrete,street,rust,glass,lit,glow,beacon,B,M,pipe,solid,hvac,tank,lines,scene})
- for(const [start,end] of lines){
- for(let p of [start,end]){
+ const finish=openCity({put,box,stone,plain,concrete,street,rust,glass,lit,glow,beacon,B,M,pipe,solid,hvac,tank,cable,capture,lines,blocks,scene})
+ function cable(start,end){
   // Posts stand across the direction of travel.
   const tx=Math.abs(end.z-start.z)>=Math.abs(end.x-start.x)?1:0,tz=1-tx
-  if(p===end)for(const side of [-1,1])M(yellow,p.x+side*1.45*tx,p.y-3.4,p.z+side*1.45*tz,.16,1.8,.16)
-  for(let s of [-1,1])M(yellow,p.x+s*1.45*tx,p.y-1.5,p.z+s*1.45*tz,.16,3.2,.16)
-  M(yellow,p.x,p.y,p.z,tx?3.3:.18,.18,tz?3.3:.18)
+  for(const p of [start,end]){
+   if(p===end)for(const side of [-1,1])M(yellow,p.x+side*1.45*tx,p.y-3.4,p.z+side*1.45*tz,.16,1.8,.16)
+   for(const s of [-1,1])M(yellow,p.x+s*1.45*tx,p.y-1.5,p.z+s*1.45*tz,.16,3.2,.16)
+   M(yellow,p.x,p.y,p.z,tx?3.3:.18,.18,tz?3.3:.18)
+  }
+  pipe(dark,.045,[...start],[...end])
  }
- pipe(dark,.045,[...start],[...end])
- }
+ for(const line of lines)cable(...line)
  for(const [index,hub] of shelters.entries()){
   const y=hub.y,z=hub.z-2
   for(const side of [-1,1]){
@@ -267,24 +299,7 @@ export function city(scene){
  inside.position.set(0,-1.2,-72);scene.add(inside)
  const light=new T.PointLight(0x832aff,115,12)
  light.position.set(0,-2,-68);scene.add(light)
- for(const [m,geos] of batches)for(const [g,items] of geos){
-  const zones=new Map()
-  for(const item of items){
-   const key=Math.floor(item[0].elements[12]/56)+','+Math.floor(item[0].elements[14]/56)
-   if(!zones.has(key))zones.set(key,[])
-   zones.get(key).push(item)
-  }
-  for(const [zone,items] of zones){
-  const distance=([m])=>Math.hypot(m.elements[12],m.elements[13],m.elements[14]+10)
-  items.sort((a,b)=>distance(a)-distance(b))
-  const mesh=new T.InstancedMesh(g,m,items.length)
-  items.forEach(([matrix,c],i)=>{mesh.setMatrixAt(i,matrix);mesh.setColorAt(i,c)})
-  mesh.receiveShadow=true;mesh.castShadow=m!==glass
-  const [cx,cz]=zone.split(',').map(Number)
-  mesh.userData.center=new T.Vector2((cx+.5)*56,(cz+.5)*56);mesh.userData.shadow=mesh.castShadow
-  scene.add(mesh)
-  }
- }
+ flush()
  finish([...shelters.map(h=>({x:0,y:h.y-2,z:h.z-2})),...hubs])
  light.userData.detail=concrete;light.userData.feet=road.userData.feet;light.userData.inside=inside;light.userData.lit=lit;return light
 }

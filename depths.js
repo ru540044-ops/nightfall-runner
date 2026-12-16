@@ -84,11 +84,12 @@ export function depths(scene,player,crowd,sound){
  const shadow=mesh(effects,orb,new T.MeshBasicMaterial({color:0x010208,transparent:true,opacity:.64,depthWrite:false}),0,0,0,.57,.03,.35)
  const lanterns=Array.from({length:6},()=>{const light=new T.PointLight(0xffffff,0,15,1.5);lights.add(light);return light})
  const poolsLight=group(scene)
- const walls=blocks.map(b=>new T.Box3(new V(b.x,b.y,b.z),new V(b.X,b.Y,b.Z)))
- const impact=new V()
+ // Blocks come and go with the streamed city, so read them as they are now.
+ const box=new T.Box3(),impact=new V()
  function cityImpact(distance){
   let best
-  for(const box of walls){
+  for(const b of blocks){
+   box.min.set(b.x,b.y,b.z);box.max.set(b.X,b.Y,b.Z)
    if(!ray.ray.intersectBox(box,impact))continue
    const d=impact.distanceTo(ray.ray.origin)
    if(d>distance)continue

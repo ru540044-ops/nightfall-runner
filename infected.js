@@ -80,13 +80,14 @@ export function swarm(scene,detail){
  const regions=[
   [0,1,-38,-26,3],[0,-4,-67,-57,6],
   ...[-22,22].flatMap(x=>[[x,-4,-95,-80,4],[x,-3,-116,-102,5],[x,-3,-138,-122,4]]),
-  [0,-3,-157,-144,3],[0,-8,-188,-175,5],[0,-8,-207,-195,7],...roamers
+  [0,-3,-157,-144,3],[0,-8,-188,-175,5],[0,-8,-207,-195,7]
  ]
  const agents=[]
- for(const [x,y,min,max,count] of regions){
+ const fixed=regions.length
+ for(const [index,[x,y,min,max,count]] of [...regions,...roamers].entries()){
   for(let j=0;j<count;j++){
    const home=new T.Vector3(x+[-1.9,.8,2.2,-.6,-2.3,1.6,.12][j],y,min+1+(max-min-2)*((j*3+1)%(count+1))/(count+1))
-   agents.push({hp:2,dead:false,stun:0,kick:new T.Vector3(),home,p:home.clone(),min,max,x,phase:agents.length*2.31})
+   agents.push({roam:index<fixed?null:index,hp:2,dead:false,stun:0,kick:new T.Vector3(),home,p:home.clone(),min,max,x,phase:agents.length*2.31})
   }
  }
  function batch(list,material){
