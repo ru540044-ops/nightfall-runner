@@ -62,7 +62,7 @@ export function controls(player,keys,actions){
    node.classList.toggle('pressed',keys[code])
    fingers.set(e.pointerId,code)
    if(code==='Strike')actions.strike()
-   if(code==='Space')player.jump=.18
+   if(code==='Space')player.jump=.25
    if(code==="KeyE")player.zipBuffer=.28
    if(code==="KeyC")player.slideBuffer=.25
   }else if(look==null){

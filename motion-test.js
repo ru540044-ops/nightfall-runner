@@ -5,11 +5,12 @@ assert.equal=(a,b)=>assert(a===b,a+' != '+b)
 const dt=1/120,p=new Runner(),k={KeyW:true,ShiftLeft:true}
 function ticks(n){for(let i=0;i<n;i++)p.step(dt,k)}
 function jump(){k.Space=true;p.jump=.15}
+// Cables are grabbed by walking up to them, no button press.
+function cable(){let n=600;while(!p.ride&&--n)ticks(1);assert(p.ride,'cable not grabbed '+p.p.toArray());ticks(264)}
 function run(z,limit=480){while(p.p.z>z&&limit-->0)ticks(1);assert(limit>0,'blocked '+p.p.toArray())}
 run(-3.5);jump();run(-14)
 console.log('roof 2',p.p.toArray())
-assert(p.p.y>=1);run(-19.5);jump();run(-35.7);assert.equal(p.p.y,1)
-k.KeyE=true;ticks(14);assert(p.ride);ticks(264)
+assert(p.p.y>=1);run(-19.5);jump();cable()
 run(-70);assert.equal(p.p.y,-4)
 console.log('extracted',p.p.toArray())
 p.reset();delete k.KeyE;delete k.Space
@@ -37,8 +38,7 @@ for(const side of [-1,1]){
  run(-114.6);jump();run(-125.4);assert.equal(p.p.y,-3)
  cross(.6*side)
  run(-134);assert(Math.abs(p.p.x)<1.4,'missed second shelter')
- run(-138.7);jump();run(-153.7);assert.equal(p.p.y,-3)
- k.KeyE=true;ticks(10);assert(p.ride);ticks(264)
+ run(-138.7);jump();cable()
  run(-188.6);jump();run(-211)
  assert.equal(p.p.y,-8)
  assert(Math.abs(p.p.x)<1.4,'missed extraction')

@@ -291,8 +291,8 @@ function update(dt){
  $('#wound').style.opacity=Math.min(1,Math.max(0,attack-.39)*1.72+(hp===25?.16:0))
  $('#hint').textContent=!active?'':player.boost?'ROLL  /  SPEED BOOST':player.ride?.t>.83||(!player.ground&&player.peak-p.y>.65&&player.v.y< -5)?(touch?'Tap slide to roll':'C  /  Roll'):player.ride?'ZIPLINE':player.climb?'MANTLE':player.wall?'WALL RUN':
  checkpoint===1&&p.z< -77&&p.z> -91&&Math.abs(p.x)<5?'←  Choose a bridge  →':
- lines.some(([a])=>p.distanceTo(a)<5)?(touch?'Tap zipline':'E　Ride zipline'):p.z<-14&&p.z>-22?'Sprint along right wall + jump':
- p.z<0&&p.z>-8?(touch?'Hold jump to climb':'Hold SPACE to climb'):''
+ lines.some(([a])=>p.distanceTo(a)<5)?(touch?'Walk into the zipline':'E　Ride zipline'):p.z<-14&&p.z>-22?'Sprint along right wall + jump':
+ p.z<0&&p.z>-8?(touch?'Push forward to climb':'Hold SPACE to climb'):''
  if(touch){
   const cable=!deep.active&&lines.some(([a])=>p.distanceTo(a)<5)
   document.body.classList.toggle('cable',cable)

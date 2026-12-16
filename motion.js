@@ -5,6 +5,8 @@ const V=Vector3
 export class Runner{
  constructor(){
   this.p=new V(0,0,6);this.v=new V()
+  // Touch play: auto jump over gaps, auto mantle, auto sprint on a full stick push.
+  this.assist=!!globalThis.matchMedia&&(navigator.maxTouchPoints>0||matchMedia('(pointer:coarse)').matches)
   this.reset()
  }
  reset(){
@@ -22,7 +24,7 @@ export class Runner{
   this.slide=Math.max(0,this.slide-dt)
   this.jump=Math.max(0,this.jump-dt)
   this.zipBuffer=Math.max(0,this.zipBuffer-dt);this.slideBuffer=Math.max(0,this.slideBuffer-dt)
-  this.grace=this.ground?.12:Math.max(0,this.grace-dt)
+  this.grace=this.ground?.2:Math.max(0,this.grace-dt)
   if(this.climb){
    const c=this.climb,t=Math.min(1,c.t+=dt/.43)
    p.lerpVectors(c.a,c.b,smoothstep(t,.36,1))
@@ -30,8 +32,12 @@ export class Runner{
    if(t>=1){this.climb=null;this.ground=true;v.copy(c.dir).multiplyScalar(4)}
    return
   }
-  for(const [start,end] of lines)if(!this.ride&&(k.KeyE||this.zipBuffer)&&p.clone().add(new V(0,1.65,0)).distanceTo(start)<2.6){
-   this.ride={t:0,a:p.clone(),start,end};this.ground=false
+  // Walking or jumping up to a cable grabs it; the button also works from farther back.
+  for(const [start,end] of lines){
+   if(this.ride)break
+   const side=Math.abs(p.x-start.x),ahead=Math.abs(p.z-start.z),below=start.y-p.y
+   const near=side<3.5&&ahead<2.8,tapped=(k.KeyE||this.zipBuffer)&&Math.hypot(side,ahead)<5
+   if(below>1&&below<4.6&&(near||tapped)){this.ride={t:0,a:p.clone(),start,end};this.ground=false}
   }
   if(this.ride){
    const r=this.ride,t=Math.min(1,r.t+=dt/2.2)
@@ -46,7 +52,7 @@ export class Runner{
   const wish=dir.clone().multiplyScalar(forward)
   wish.addScaledVector(new V(-dir.z,0,dir.x),k.horizontal||(+!!k.KeyD-!!k.KeyA)).clampLength(0,1)
   if(this.tumble>.18&&wish.lengthSq()<.1)wish.copy(dir)
-  const sprint=(k.ShiftLeft||k.ShiftRight)&&!this.tired&&wish.lengthSq()>.12
+  const sprint=(k.ShiftLeft||k.ShiftRight||this.assist&&forward>.9)&&!this.tired&&wish.lengthSq()>.12
   this.energy=clamp(this.energy+dt*(sprint&&this.ground&&!this.boost?-.073:.141),0,1)
   if(this.energy<=0)this.tired=true
   if(this.energy>.27)this.tired=false
@@ -63,6 +69,15 @@ export class Runner{
    if(Math.abs(b.x-p.x)<.54||Math.abs(b.X-p.x)<.54)this.wall=p.x<b.x?1:-1
   }
   if(this.wall){this.wallTime+=dt;v.y=Math.max(v.y,-.68)}
+  // Jump by itself at a roof edge, only when there is somewhere to land ahead.
+  const run=Math.hypot(v.x,v.z)
+  if(this.assist&&this.ground&&!this.slide&&forward>.5&&run>4.5&&p.z<9){
+   const floor=(d,low,high)=>{
+    const x=p.x+v.x/run*d,z=p.z+v.z/run*d
+    return blocks.some(b=>x>b.x-.26&&x<b.X+.26&&z>b.z-.26&&z<b.Z+.26&&b.Y>p.y+low&&b.Y<p.y+high)
+   }
+   if(!floor(.35,-.6,.6)&&[1.5,2.5,3.5,4.5,5.5].some(d=>floor(d,-4.5,1.2)))this.jump=.01
+  }
   if(this.jump&&(this.grace||this.wall)){
    v.y=this.wall?6:7.7
    if(this.wall)v.x=-this.wall*6
@@ -78,7 +93,7 @@ export class Runner{
     if(b.Y<=p.y+.001||b.y>p.y+this.height||p[other]<=b[other]-r||p[other]>=b[other.toUpperCase()]+r)continue
     const lo=b[axis]-r,hi=b[axis.toUpperCase()]+r
     if(p[axis]<=lo||p[axis]>=hi)continue
-    if(k.Space&&forward>.2&&!this.ground&&b.Y-p.y<1.65&&v.y<3){
+    if((k.Space||this.assist)&&forward>.2&&!this.ground&&b.Y-p.y<1.65&&v.y<3){
      const dest=p.clone();dest.y=b.Y;dest[axis]=before<=lo?lo+.72:hi-.72
      this.climb={a:p.clone(),b:dest,t:0,dir};v.set(0,0,0);return
     }
