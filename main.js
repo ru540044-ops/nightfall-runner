@@ -13,6 +13,7 @@ import {hubs,beams,STREET,stream,wander,districtAt} from './world'
 import {cityMap} from './map'
 import {gear} from './gear'
 import {builder} from './build'
+import {intro} from './intro'
 import {sky} from './surface'
 const $=q=>document.querySelector(q)
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
@@ -460,3 +461,4 @@ function hud(day){
  document.querySelectorAll('#chase i').forEach((pip,i)=>pip.classList.toggle('hot',level>i))
  $('#stamina').style.transform='scaleX('+(player.energy??1)+')'
 }
+if(!import.meta.env.DEV||!location.search)intro()

@@ -158,3 +158,18 @@ body:not(.cable) #KeyE,.deep #KeyE,.cable #KeyG{display:none}
 #bag .card i{color:#d4ff50;font-style:normal;padding-right:8px}
 #bag button:disabled{opacity:.35}
 .deep #tools [data-k=grip],.deep #tools [data-k=power]{display:none}
+/* Intro */
+#intro{position:fixed;inset:0;z-index:20;background:#05090f;overflow:hidden;cursor:pointer}
+#intro img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:0;transform:scale(1);transition:opacity .9s,transform 9s ease-out;pointer-events:none}
+#intro img.on{opacity:1;transform:scale(1.09)}
+#intro .words{position:absolute;left:0;right:0;bottom:0;text-align:center;padding:56px max(20px,env(safe-area-inset-right)) max(16px,env(safe-area-inset-bottom)) max(20px,env(safe-area-inset-left));background:linear-gradient(transparent,#05090fd9 45%,#05090ff5);animation:introIn .9s ease-out both}
+#intro h2{margin:0 0 6px;font-size:clamp(18px,3.4vw,34px);letter-spacing:.06em;line-height:1.35}
+#intro p{margin:0;font-size:clamp(13px,1.7vw,17px);line-height:1.6;color:#c9d9ea;white-space:pre-line}
+#intro .dots{display:flex;justify-content:center;gap:7px;margin:10px 0}
+#intro .dots i{width:7px;height:7px;border-radius:50%;background:#ffffff44}
+#intro .dots i.on{background:#d4ff50}
+#intro button{font:700 14px Rajdhani,sans-serif;min-height:44px;border-radius:12px;margin:0;letter-spacing:.06em;text-shadow:none;box-shadow:none;transform:none;clip-path:none}
+#intro .next{min-width:170px;background:#d4ff50;color:#0b161a;border:0}
+#intro .skip{position:absolute;top:max(12px,env(safe-area-inset-top));right:max(14px,env(safe-area-inset-right));background:#0b1520b0;border:1px solid #ffffff52;color:#eaf4ff;padding:0 14px}
+@media(orientation:portrait){#intro img{height:58%}#intro .words{top:54%;display:flex;flex-direction:column;justify-content:center;align-items:center;padding-top:24px;background:linear-gradient(transparent,#05090f 12%)}#intro h2{font-size:clamp(16px,4.7vw,30px);letter-spacing:.02em}}
+@keyframes introIn{from{opacity:0;translate:0 14px}to{opacity:1;translate:0 0}}
