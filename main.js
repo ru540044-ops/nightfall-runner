@@ -16,6 +16,7 @@ import {builder} from './build'
 import {intro} from './intro'
 import {house,PIECES,HOUSES} from './home'
 import {GRADES} from './gear'
+import {levels} from './level'
 import {sky} from './surface'
 const $=q=>document.querySelector(q)
 const renderer=new T.WebGLRenderer({antialias:true,powerPreference:'high-performance'})
@@ -184,7 +185,9 @@ function frame(i){
 import {Runner} from './motion'
 const player=new Runner(),keys={}
 const chart=cityMap(player,spots,visited,()=>active)
-let active=false,won=false,hp=100,elapsed=0,last=0,attack=0,mode=-1,audio
+const level=levels()
+player.vigor=level.vigor
+let active=false,won=false,hp=level.maxHp,elapsed=0,last=0,attack=0,mode=-1,audio
 const deep=depths(scene,player,crowd,sound)
 const build=builder(scene,camera,player,crowd,{sound,toast:m=>inv.toast(m),spend:n=>inv.spend(n),hurt:(...a)=>action.hurt(...a)})
 const home=house(scene,player,{sound,toast:m=>inv.toast(m)})
@@ -207,11 +210,11 @@ const workshop={
 }
 const inv=gear(scene,player,{sound,build:workshop,
  changed:()=>action.show(),
- heal(n){if(hp>=100){inv.toast('体力は満タン');return false}hp=Math.min(100,hp+n);$('#health').textContent=Math.ceil(hp);$('#meter').style.transform='scaleX('+hp/100+')';return true},
+ heal(n){if(hp>=level.maxHp){inv.toast('体力は満タン');return false}hp=Math.min(level.maxHp,hp+level.maxHp*n/100);vitals();return true},
  opened(){clearTouch();Object.keys(keys).forEach(k=>delete keys[k]);document.exitPointerLock?.()},
  closed(){if(active&&!touch)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
 })
-const action=combat(scene,camera,crowd,player,sound,{stats:()=>inv.stats(),weapon:()=>inv.current(),wear:()=>inv.wear(),loot:f=>inv.loot(f),busy:()=>build.on||home.on,held:()=>!build.on&&!home.on&&!!(keys.Strike||keys.KeyQ||mouseHeld)})
+const action=combat(scene,camera,crowd,player,sound,{stats:()=>inv.stats(),weapon:()=>inv.current(),wear:()=>inv.wear(),loot:f=>downed(f),busy:()=>build.on||home.on,held:()=>!build.on&&!home.on&&!!(keys.Strike||keys.KeyQ||mouseHeld)})
 
 // Buttons for the bag, the grip hand and the weapon.
 function bar(id,buttons){
@@ -294,7 +297,7 @@ function sound(f,to,duration,vol=.12){
 function reset(retry=false){
  deep.enable(false);if(!retry)deep.clear()
  if(!retry){inv.reset();build.reset()}else{grip(false);housing(false);inv.close()}
- player.reset();action.reset();pursuit=0;hp=100;attack=0;won=false
+ player.reset();action.reset();pursuit=0;hp=level.maxHp;attack=0;won=false
  if(!retry){elapsed=0;visited.clear();lastSpot=-1;cleared=false}
  checkpoint=visited.size
  if(lastSpot>=0){const h=spots[lastSpot];player.p.set(h.x,h.y,h.z)}
@@ -351,6 +354,14 @@ onkeydown=e=>{
  if(e.code==='KeyT'&&deep.active)back()
 }
 onkeyup=e=>keys[e.code]=false
+function vitals(){$('#health').textContent=Math.ceil(hp);$('#meter').style.transform='scaleX('+hp/level.maxHp+')'}
+// Every downed enemy drops loot and gives experience; a new level refills health and stamina.
+function downed(foe){
+ inv.loot(foe)
+ if(!level.kill(foe.type))return
+ player.vigor=level.vigor;hp=level.maxHp;player.energy=1;vitals()
+ sound(330,990,.6,.16);inv.toast(`レベルアップ！ Lv ${level.lv}　体力 ${level.maxHp}`)
+}
 function update(dt){
  dt=action.tick(dt,safe)
  elapsed+=dt
@@ -373,10 +384,10 @@ function update(dt){
  if(!deep.active&&p.y<-30){reset(true);sound(182,29,.54)}
  const entered=spots.findIndex(h=>Math.abs(p.x-h.x)<2.2&&Math.abs(p.z-h.z)<3.25&&Math.abs(p.y-h.y)<1.9)
  safe=deep.active?deep.safe:entered>=0||home.safe(p)
- if(safe){player.energy=1;hp=Math.min(100,hp+dt*8)}
+ if(safe){player.energy=1;hp=Math.min(level.maxHp,hp+dt*level.maxHp*.08)}
  if(!deep.active&&entered>=0){
   lastSpot=entered
-  if(!visited.has(entered)){visited.add(entered);checkpoint=visited.size;hp=100;immune=IMMUNE;sound(360,720,.42)}
+  if(!visited.has(entered)){visited.add(entered);checkpoint=visited.size;hp=level.maxHp;immune=IMMUNE;sound(360,720,.42)}
  }
  const day=deep.active?0:daylight()
  if(player.fallDamage){hp-=player.fallDamage;player.fallDamage=0;attack=.92}
@@ -396,8 +407,8 @@ function update(dt){
  if(!cleared&&visited.size===spots.length){
   cleared=true;pause();document.exitPointerLock?.();sound(330,880,.7);$('h1').textContent='CITY SECURED'
  }
- $('#health').textContent=Math.ceil(hp);$('#meter').style.transform='scaleX('+hp/100+')'
- $('#wound').style.opacity=Math.min(1,Math.max(0,attack-.39)*1.72+(hp===25?.16:0))
+ vitals()
+ $('#wound').style.opacity=Math.min(1,Math.max(0,attack-.39)*1.72+(hp<=25?.16:0))
  $('#hint').textContent=!active?'':player.boost?'ROLL  /  SPEED BOOST':player.ride?.t>.83||(!player.ground&&player.peak-p.y>.65&&player.v.y< -5&&p.y>STREET+.5)?(touch?'Tap slide to roll':'C  /  Roll'):player.ride?'ZIPLINE':player.cling?(touch?'Stick to climb  /  tap jump to let go':'WASD climb  /  SPACE let go'):player.ladder?(touch?'Stick up to climb  /  jump to let go':'W / S climb  /  SPACE let go'):player.climb?'MANTLE':player.wall?'WALL RUN':
  lines.some(([a])=>p.distanceTo(a)<5)?(touch?'Walk into the zipline':'E　Ride zipline'):p.y<STREET+.5?'Walk into a yellow ladder to climb':visited.size===0&&Math.abs(p.x)<7&&p.z<-14&&p.z>-22?'Sprint along right wall + jump':
  visited.size===0&&Math.abs(p.x)<7&&p.z<0&&p.z>-8?(touch?'Push forward to climb':'Hold SPACE to climb'):''

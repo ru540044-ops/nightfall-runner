@@ -53,7 +53,7 @@ export class Runner{
    v.set(0,0,0);this.ground=false;this.peak=p.y;c.t+=dt
    p.y+=dt*(f>.2?3.6:f<-.2?-3.6:0)
    p[along]=clamp(p[along]+side*(axis==='x'?c.dir:-c.dir)*2.6*dt,b[along],b[along.toUpperCase()])
-   this.energy=clamp(this.energy-dt*(Math.abs(f)>.2||Math.abs(side)>.2?.12:.04),0,1)
+   this.energy=clamp(this.energy-dt*(Math.abs(f)>.2||Math.abs(side)>.2?.12:.04)/(this.vigor||1),0,1)
    if(this.jump&&c.t>.3){this.jump=0;this.cling=null;v[axis]=-c.dir*5;v.y=4.5;return}
    if(this.energy<=0){this.cling=null;this.tired=true;return}
    if(!blocks.includes(b)||f<-.2&&blocks.some(o=>o!==b&&p.x>o.x-.26&&p.x<o.X+.26&&p.z>o.z-.26&&p.z<o.Z+.26&&Math.abs(o.Y-p.y)<.15)){this.cling=null;return}
@@ -90,7 +90,7 @@ export class Runner{
   }
   if(this.tumble>.18&&wish.lengthSq()<.1)wish.copy(dir)
   const sprint=(k.ShiftLeft||k.ShiftRight||this.assist&&forward>.9)&&!this.tired&&wish.lengthSq()>.12
-  this.energy=clamp(this.energy+dt*(sprint&&this.ground&&!this.boost?-.073:.141),0,1)
+  this.energy=clamp(this.energy+dt*(sprint&&this.ground&&!this.boost?-.073/(this.vigor||1):.141),0,1)
   if(this.energy<=0)this.tired=true
   if(this.energy>.27)this.tired=false
   let speed=this.boost?10+3.6*smoothstep(this.boost,0,.6):sprint?9.8:5.8

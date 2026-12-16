@@ -259,8 +259,8 @@ export function combat(scene,camera,crowd,player,sound,hooks){
   const s=hooks.stats(),pressing=hooks.held()
   kind=s.kind;working=false
   if(s.auto&&pressing&&!blocked){queue=.1;working=true}
-  if(queue>0&&!blocked&&t>=.51&&player.energy>=s.cost){
-   player.energy-=s.cost;t=queue=0;readied=2.3
+  if(queue>0&&!blocked&&t>=.51&&player.energy>=s.cost/(player.vigor||1)){
+   player.energy-=s.cost/(player.vigor||1);t=queue=0;readied=2.3
    if(s.kind==='melee'||s.kind==='sweep')sound(210,49,.21,.085)
    else if(s.kind==='throw'){lob(hooks.weapon().type,s.grade,s.power);hooks.wear()}
    else if(s.kind==='gun'||s.kind==='bow'){shoot(s);hooks.wear()}

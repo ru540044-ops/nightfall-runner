@@ -281,7 +281,7 @@ export function gear(scene,player,hooks){
     const s=weaponStats(w)
     return card(s.name,`${GRADES[s.grade].label}　威力 ${s.dmg}　耐久 ${w.dur===Infinity?'∞':w.dur}${w.mat?'　合成 '+w.matDur:''}`,
      i===index?'<i>装備中</i>':button('equip:'+i,'装備')+button('toss:'+i,'捨てる'),i===index)
-   }).join('')+card('包帯 × '+bandages,'体力を45回復',button('heal','使う',!bandages))+'<h3>武器を作る（ネジを使う）</h3>'+ranks('grade',grade)+
+   }).join('')+card('包帯 × '+bandages,'体力を45%回復',button('heal','使う',!bandages))+'<h3>武器を作る（ネジを使う）</h3>'+ranks('grade',grade)+
    Object.keys(PRICES).map(k=>{
     const s=weaponStats({type:k,grade,mat:null}),price=cost(k,grade)
     return card(s.name,`${HELP[s.kind]}　威力 ${s.dmg}　耐久 ${sturdy(k,grade)}　ネジ ${price}`,button('craft:'+k,'作る',scrap<price||weapons.length>=SLOTS))

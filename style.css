@@ -196,3 +196,13 @@ body:not(.cable) #KeyE,.deep #KeyE,.cable #KeyG{display:none}
 #bag .ranks button.std.on{background:#d4ff50;color:#0b161a;border-color:#fff}
 #bag .ranks button.rich.on,#housebar button[data-k=rank].rich{background:linear-gradient(180deg,#ffe58a,#d99a1c);color:#241500;border-color:#fff6c8}
 #housebar button[data-k=rank].poor{background:#8d8472;color:#111}
+/* Level and experience */
+#level{position:fixed;pointer-events:none;z-index:3;top:var(--top);left:calc(var(--left) + clamp(156px,20vw,238px) + 6px);width:62px;padding:5px 7px 7px;border-radius:8px;background:#08152099;text-align:center}
+body:not(.playing) #level{display:none}
+#level b{display:block;font:700 17px/1.1 Rajdhani,sans-serif;color:#ffe27a;letter-spacing:.04em}
+#level div{height:4px;margin-top:4px;background:#e6f1ff33}
+#level i{display:block;height:100%;background:#ffd23d;transform-origin:left}
+#level small{position:absolute;left:0;right:0;top:100%;font:700 13px Rajdhani,sans-serif;color:#ffe27a;text-shadow:0 1px 4px #000;white-space:nowrap;opacity:0}
+#level small.show{animation:expgain 1.3s ease-out}
+@keyframes expgain{0%{opacity:0;transform:translateY(8px)}15%,70%{opacity:1;transform:none}100%{opacity:0}}
+@media(orientation:landscape){.playing.housing #piecebar{left:calc(var(--left) + clamp(156px,20vw,238px) + 80px)}}
