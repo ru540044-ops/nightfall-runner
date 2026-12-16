@@ -1,7 +1,6 @@
 # NIGHTFALL RUNNER
 
-**▶ 遊ぶ: https://ru540044-ops.github.io/nightfall-runner/**
-（GitHub の Settings → Pages で `main` ブランチの `/docs` を公開すると有効になります）
+公開: Cloudflare Workers にこのリポジトリを取り込むと、`wrangler.jsonc` の設定で `docs/` が配信されます。
 
 WebGL 2 対応のパルクール探索ゲーム。地上は一人称、地底は三人称。NIGHTFALL-RUNNER.html を開き START RUN をタップ。配布用の単一 HTML に Three.js、フォント、ライセンスを収録。ハードウェアアクセラレーション推奨。
 
