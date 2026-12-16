@@ -7,13 +7,13 @@ export function makeGradePass() {
   return new ShaderPass({
     uniforms: {
       tDiffuse: { value: null }, uTime: { value: 0 }, uRes: { value: new Vector2(1, 1) },
-      uSat: { value: 1.1 }, uContrast: { value: 1.05 }, uWarm: { value: 0.5 }, uVig: { value: 0.22 }, uGrain: { value: 0.02 }, uCA: { value: 0.0014 },
+      uSat: { value: 1.1 }, uContrast: { value: 1.05 }, uWarm: { value: 0.65 }, uVig: { value: 0.22 }, uGrain: { value: 0.02 }, uCA: { value: 0.0014 },
     },
     vertexShader: 'varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
     fragmentShader: `
       uniform sampler2D tDiffuse; uniform float uTime, uSat, uContrast, uWarm, uVig, uGrain, uCA; uniform vec2 uRes;
       varying vec2 vUv;
-      float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233)) + uTime * 7.13) * 43758.5453); }
+      float hash(vec2 p){ vec3 q = fract(vec3(p.xyx) * 0.1031 + uTime); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       void main(){
         vec2 d = vUv - 0.5; float r2 = dot(d, d);
         vec2 off = d * uCA * (0.5 + r2 * 4.0);

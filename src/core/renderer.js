@@ -4,6 +4,7 @@ import { bus } from './events.js';
 import { pickTier, TierGovernor } from '../gfx/quality.js';
 import { createComposer } from '../gfx/post/composer.js';
 import { createToneSwitch } from '../gfx/post/tonemap.js';
+import { exposure } from '../gfx/sky/palette.js';
 
 // WebGLRenderer + 動的解像度（iOS の負荷対策）+ 画質ティア（LOW=素通し / MID・HIGH=Bloom 等のポスト処理）
 export function createRenderer(canvas) {
@@ -65,6 +66,7 @@ export function createRenderer(canvas) {
     // 夜の強さ(0..1)。Bloom とトーンマップ（昼 Neutral / 夜 ACES）を駆動
     setNight(nf) {
       post?.setNight(nf);
+      renderer.toneMappingExposure = post?.active ? exposure(nf) : 1;
       renderer.toneMapping = post?.active ? toneFor(nf) : NoToneMapping;
     },
     render(dt) { if (lost) return; renderer.info.reset(); post ? post.render(dt) : renderer.render(scene, camera); },
