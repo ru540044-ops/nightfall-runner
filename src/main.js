@@ -7,6 +7,7 @@ import { game } from './core/state.js';
 import { bus } from './core/events.js';
 import { buildWorld } from './world/build-world.js';
 import { createAtmosphere } from './world/atmosphere.js';
+import { createWeather } from './gfx/weather/weather.js';
 import { createSafezones } from './world/safezones.js';
 import { createPickups } from './world/pickups.js';
 import { createInteractables } from './world/interactables.js';
@@ -52,6 +53,7 @@ const scene = new Scene();
 const gfx = createRenderer(canvas);
 const world = buildWorld(scene, TIERS[gfx.tier]);
 const atmosphere = createAtmosphere(scene);
+const weather = createWeather(scene, gfx, world);
 const zones = createSafezones(scene);
 const pickups = createPickups(scene);
 scene.add(gfx.camera);
@@ -103,7 +105,7 @@ function update(dt) {
     pickups.update(game.time, p);
     interact?.update(p); escort?.update(dt); story?.update(dt); tutorial.update(dt);
   }
-  atmosphere.update(game.nightFactor); gfx.setNight(game.nightFactor); world.setWindowGlow(game.nightFactor);
+  atmosphere.update(game.nightFactor); gfx.setNight(game.nightFactor); world.setWindowGlow(game.nightFactor); weather.update(dt, game.nightFactor);
   zones.update(p.x, p.y, p.z, game.nightFactor); ambience.update(dt);
   hud.update(dt); storyHud?.update(dt, innerWidth, innerHeight); debug.update(dt, { pr: gfx.pixelRatio }); gfx.adapt(dt);
   gfx.render(dt);
@@ -112,4 +114,4 @@ gfx.attach(scene);
 startLoop(gfx.renderer, update);
 // 検証用フック（?debug 付き or dev のみ）
 const dbgOn = import.meta.env.DEV || location.search.includes('debug'); document.body.classList.toggle('dbg', dbgOn);
-if (dbgOn) window.__nr = { input, game, p, spawner, world, bus, gfx, player, story, interactables, radio, escort };
+if (dbgOn) window.__nr = { weather, input, game, p, spawner, world, bus, gfx, player, story, interactables, radio, escort };

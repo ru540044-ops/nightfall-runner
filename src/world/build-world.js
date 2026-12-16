@@ -1,4 +1,5 @@
-import { Mesh, PlaneGeometry, MeshLambertMaterial } from 'three';
+import { Mesh, PlaneGeometry, MeshLambertMaterial, AddOperation } from 'three';
+import { RAIN } from '../config/atmosphere.js';
 import { FacadeBuilder, kindFor } from './facade-builder.js';
 import { getGroundTexture } from '../gfx/tex/ground-tex.js';
 import { TIERS } from '../gfx/quality.js';
@@ -45,10 +46,14 @@ export function buildWorld(scene, tier = TIERS.mid) {
   col.add(x0, 0, z0 - 2, x1, 80, z0); col.add(x0, 0, z1, x1, 80, z1 + 2);
   const solids = s.build();
   const gt = getGroundTexture(tier); gt.repeat.set((x1 - x0) / 16, (z1 - z0) / 16);
-  const ground = new Mesh(new PlaneGeometry(x1 - x0, z1 - z0), new MeshLambertMaterial({ map: gt }));
+  const groundMat = new MeshLambertMaterial({ map: gt, combine: AddOperation, reflectivity: 0 });
+  const ground = new Mesh(new PlaneGeometry(x1 - x0, z1 - z0), groundMat);
   ground.rotation.x = -Math.PI / 2; ground.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
   const facades = fb.build(tier);
   scene.add(solids, ground, ...facades);
   const signs = signPlacements(BUILDINGS, 5, reserved, FIRE_ESCAPES), neon = createNeonSigns(scene, signs), spills = createSpills(scene, signs);
-  return { collision: col, setWindowGlow: (nf) => { fb.setGlow(nf); neon.setGlow(nf); spills.setGlow(nf); } };
+  // 反射（環境マップ）と濡れ: 路面だけ。夜に反射が強まり、雨で更に強く暗くなる
+  const setEnv = (tex) => { groundMat.envMap = tex; groundMat.needsUpdate = true; };
+  const setWet = (wet, nf) => { groundMat.reflectivity = groundMat.envMap ? (RAIN.baseReflect * (0.4 + 0.6 * nf) + RAIN.wetReflect * wet * nf) : 0; groundMat.color.setScalar(1 - 0.4 * wet); };
+  return { collision: col, setEnv, setWet, setWindowGlow: (nf) => { fb.setGlow(nf); neon.setGlow(nf); spills.setGlow(nf); } };
 }

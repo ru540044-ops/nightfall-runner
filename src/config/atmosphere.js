@@ -18,3 +18,6 @@ export const SKY = {
   exposure: { day: 1.55, night: 1.2 },
   sunDir: [-30, 60, 20], moonDir: [25, 45, -30],
 };
+
+// 雨（見た目のみ）。夜(nf > minNf)に、夜ごとの確率で降る。wet は路面の濡れ具合(0..1)で、上り/下りの速さ(1/秒)が違う
+export const RAIN = { minNf: 0.8, chance: 0.6, riseRate: 0.2, fallRate: 0.06, count: { mid: 800, high: 1600 }, wetReflect: 0.55, baseReflect: 0.1 };
