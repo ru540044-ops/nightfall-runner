@@ -160,7 +160,7 @@ export function gear(scene,player,hooks){
  function toast(msg){toastEl.textContent=msg;toastEl.classList.add('show');toastTime=2.2}
  function reset(){
   weapons=[{type:'pipe',grade:'std',mat:null,dur:Infinity}];index=0
-  mats={saw:1,fuel:1,nails:1};scrap=120;bandages=1
+  mats={};scrap=0;bandages=0
   for(const d of drops)scene.remove(d.group)
   drops=[];close()
  }
@@ -287,9 +287,10 @@ export function gear(scene,player,hooks){
     return card(m.name,`${sub(m)}　ネジ ${FUSE_PRICE[m.tier-1]}`,button('forge:'+k,'作る',poor)+button('wear:'+k,'作ってつける',poor||!ok))
    }).join('')
   }else if(tab==='towns')html=hooks.towns.menu(card,button)
+  else if(tab==='rides')html=hooks.rides.menu(card,button,scrap,ranks)
   else html=hooks.build.menu(card,button,scrap,ranks)
   bag.innerHTML=`<header2><b>持ち物</b><span>ネジ ${scrap}</span>${button('close','✕')}</header2>
-<div class="tabs">${[['weapons','武器'],['mats','素材・合成'],['build','組立・設計図'],['towns','集落']].map(([k,n])=>`<button type="button" data-act="tab:${k}" class="${tab===k?'on':''}">${n}</button>`).join('')}</div><div class="list">${html}</div>`
+<div class="tabs">${[['weapons','武器'],['mats','素材・合成'],['build','組立・設計図'],['towns','集落'],['rides','乗り物']].map(([k,n])=>`<button type="button" data-act="tab:${k}" class="${tab===k?'on':''}">${n}</button>`).join('')}</div><div class="list">${html}</div>`
   bag.querySelector('.list').scrollTop=scroll
  }
  bag.addEventListener('click',e=>{
@@ -316,6 +317,7 @@ export function gear(scene,player,hooks){
   if(act==='tier')tier=+arg
   if(act==='hgrade')hooks.build.act(act,arg)
   if(act==='go'){if(hooks.towns.go(arg))return close()}
+  if(act==='rgrade'||act==='rbuy'||act==='rcall'){if(hooks.rides.act(act,arg))return close()}
   if(act==='part'||act==='make'||act==='forget'){if(hooks.build.act(act,arg))return close()}
   draw()
  })

@@ -14,6 +14,8 @@ export const KINDS={
   slots:[[-1,-3.4],[1,-3.4],[-2.4,-4.2],[2.4,-4.2]]}
 }
 const ORDER=['spear','bow','sword','gun']
+// How many infected you must put down before each squad will follow you.
+export const NEED={spear:20,bow:40,sword:70,gun:110}
 export const MODES={follow:'追従',hold:'守れ',off:'なし'}
 const GARRISON={poor:['spear','spear','spear'],std:['spear','spear','spear','bow','bow'],rich:['spear','spear','spear','spear','spear','bow','bow','bow']}
 const MAX=44,PARTS=24
@@ -23,7 +25,9 @@ export function troops(scene,player,hooks){
  mesh.count=0;mesh.frustumCulled=false;mesh.castShadow=true;scene.add(mesh)
  const colour=new T.Color(),base=new T.Object3D(),part=new T.Object3D(),out=new T.Matrix4()
  const ray=new T.Ray(),box=new T.Box3(),hit=new T.Vector3()
- let soldiers=[],garrisons=[],shots=[],near=[],mode='follow',heading=0,clock=0,nextSquad=0,refresh=0,survey=0,sounded=0
+ let soldiers=[],garrisons=[],shots=[],near=[],mode='follow',heading=0,clock=0,nextSquad=0,refresh=0,survey=0,sounded=0,kills=0
+ // Soldiers only join someone who has proved themselves.
+ const open=kind=>kills>=NEED[kind]
 
  // Only the blocks around the runner matter; gather them a few times a second.
  function gather(){
@@ -67,7 +71,7 @@ export function troops(scene,player,hooks){
  // Follow squads arrive one after another and are topped up after losses.
  function reinforce(){
   if(mode!=='follow'||clock<nextSquad||player.p.y<-12&&!ground(player.p.x,player.p.z,player.p.y))return
-  const short=ORDER.find(kind=>soldiers.filter(s=>!s.dead&&s.squad===kind).length<(soldiers.some(s=>s.squad===kind)?KINDS[kind].size-1:1))
+  const short=ORDER.filter(open).find(kind=>soldiers.filter(s=>!s.dead&&s.squad===kind).length<(soldiers.some(s=>s.squad===kind)?KINDS[kind].size-1:1))
   if(!short){nextSquad=clock+10;return}
   const alive=new Set(soldiers.filter(s=>!s.dead&&s.squad===short).map(s=>s.slot))
   if(!alive.size){nextSquad=clock+(summon(short)?22:3);return}
@@ -91,7 +95,7 @@ export function troops(scene,player,hooks){
    if(!still)soldiers=soldiers.filter(s=>s.home!==o)
    return still
   })
-  for(const g of live){
+  for(const g of kills>=NEED.spear?live:[]){
    const x=(g.x0+g.x1)/2,z=(g.z0+g.z1)/2
    if(garrisons.some(o=>Math.hypot(o.x-x,o.z-z)<9))continue
    const posts=[]
@@ -104,7 +108,7 @@ export function troops(scene,player,hooks){
    if(!posts.length)continue
    const grade=['rich','std','poor'].reduce((a,b)=>g.grades[b]>g.grades[a]?b:a)
    const o={x,z,grade};garrisons.push(o)
-   const list=GARRISON[grade]
+   const list=GARRISON[grade].map(kind=>open(kind)?kind:'spear')
    list.forEach((kind,n)=>{
     if(count()>=MAX)return
     const post=posts[Math.floor(n*posts.length/list.length)]
@@ -256,7 +260,12 @@ export function troops(scene,player,hooks){
   if(mode==='follow'){nextSquad=clock+1.5;heading=player.yaw;for(const s of soldiers)if(!s.home)s.post=null}
   hooks.toast({follow:'部隊：ついて来い',hold:'部隊：ここで守れ',off:'部隊：帰れ（守備兵は残る）'}[mode])
  }
- function reset(){soldiers=[];garrisons=[];shots=[];mode='follow';clock=0;nextSquad=6;refresh=survey=0;heading=player.yaw;mesh.count=0}
+ function reset(fresh=true){if(fresh)kills=0;soldiers=[];garrisons=[];shots=[];mode='follow';clock=0;nextSquad=6;refresh=survey=0;heading=player.yaw;mesh.count=0}
  reset()
- return {tick,cycle,reset,show(v){mesh.visible=v},get mode(){return mode},get list(){return soldiers}}
+ function kill(){
+  kills++
+  const next=ORDER.find(kind=>NEED[kind]===kills)
+  if(next){hooks.toast(`${kills}体倒した！ ${KINDS[next].name}が仲間になる`);nextSquad=Math.min(nextSquad,clock+2)}
+ }
+ return {tick,cycle,reset,kill,show(v){mesh.visible=v},get ready(){return kills>=NEED.spear},get mode(){return mode},get list(){return soldiers}}
 }

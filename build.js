@@ -476,8 +476,6 @@ export function builder(scene,camera,player,crowd,hooks){
  function reset(){
   for(const a of [...list])remove(a)
   on=false;snap=aimed=null
-  for(const [type,x,y,z] of [['plank',4.4,.2,4.6],['crate',-4.6,.55,3.4],['wheel',-4.8,.5,6.4],['wheel',-4.8,.5,7.8],['wheel',4.8,.5,7],['wheel',4.8,.5,8.4],['fan',4.6,.55,1.8],['balloon',-4.4,.8,8.8]])
-   lift(create([{type,x:0,y:0,z:0}],new T.Vector3(x,y,z)))
  }
 
  function menu(card,button,scrap){

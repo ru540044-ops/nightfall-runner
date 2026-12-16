@@ -16,6 +16,7 @@ import {builder} from './build'
 import {intro} from './intro'
 import {house,PIECES,PAGES} from './home'
 import {troops,MODES} from './troops'
+import {rides} from './rides'
 import {BUILDINGS} from './estates'
 import {GRADES} from './gear'
 import {levels} from './level'
@@ -220,7 +221,7 @@ const villageMenu={
  },
  go(id){
   if(deep.active)return false
-  grip(false);housing(false)
+  grip(false);housing(false);car.leave(true)
   const at=town.arrive(id)
   player.reset();player.p.set(at.x,at.y,at.z);player.yaw=at.yaw
   inv.toast(SITES.find(s=>s.id===id).name+' に着いた')
@@ -242,16 +243,18 @@ const workshop={
   return build.act(kind,arg)
  }
 }
-const inv=gear(scene,player,{sound,build:workshop,towns:villageMenu,
+const inv=gear(scene,player,{sound,build:workshop,towns:villageMenu,rides:{menu:(...a)=>car.menu(...a),act(kind,arg){if(deep.active)return false;if(kind!=='rgrade'){grip(false);housing(false)}return car.act(kind,arg)}},
  changed:()=>action.show(),
  heal(n){if(hp>=level.maxHp){inv.toast('体力は満タン');return false}hp=Math.min(level.maxHp,hp+level.maxHp*n/100);vitals();return true},
  opened(){clearTouch();Object.keys(keys).forEach(k=>delete keys[k]);document.exitPointerLock?.()},
  closed(){if(active&&!touch)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
 })
-const action=combat(scene,camera,crowd,player,sound,{stats:()=>inv.stats(),weapon:()=>inv.current(),wear:()=>inv.wear(),loot:f=>downed(f),busy:()=>build.on||home.on,held:()=>!build.on&&!home.on&&!!(keys.Strike||keys.KeyQ||mouseHeld),burst:at=>{if(at.distanceTo(player.p)<4.5)harm(35,at)},gold:n=>inv.gain(n),leech:n=>{hp=Math.min(level.maxHp,hp+n);vitals()}})
+const action=combat(scene,camera,crowd,player,sound,{stats:()=>inv.stats(),weapon:()=>inv.current(),wear:()=>inv.wear(),loot:f=>downed(f),busy:()=>build.on||home.on||!!car.driving,held:()=>!build.on&&!home.on&&!car.driving&&!!(keys.Strike||keys.KeyQ||mouseHeld),burst:at=>{if(at.distanceTo(player.p)<4.5)harm(35,at)},gold:n=>inv.gain(n),leech:n=>{hp=Math.min(level.maxHp,hp+n);vitals()}})
 // A hit that did not come from a claw: an exploding body or a mouthful of acid.
 function harm(amount,from){
  if(safe||!active)return
+ amount*=car.armor
+ if(!amount)return
  hp-=amount;attack=Math.max(attack,.8);sound(138,27,.4,.3)
  const delta=from.clone().sub(player.p)
  $('#wound').style.setProperty('--side',delta.x*Math.cos(player.yaw)-delta.z*Math.sin(player.yaw)<0?'0%':'100%')
@@ -264,6 +267,7 @@ crowd.on({
 })
 
 const army=troops(scene,player,{agents:crowd.agents,hurt:(...a)=>action.hurt(...a),toast:m=>inv.toast(m),sound,pieces:()=>home.pieces,building:()=>home.building})
+const car=rides(scene,camera,player,crowd,{keys,sound,toast:m=>inv.toast(m),spend:n=>inv.spend(n),hurt:(...a)=>action.hurt(...a)})
 // Buttons for the bag, the grip hand and the weapon.
 function bar(id,buttons){
  const el=document.createElement('div');el.id=id
@@ -272,14 +276,14 @@ function bar(id,buttons){
  return el
 }
 function grip(value){
- if(deep.active||!active)value=false
+ if(deep.active||!active||car?.driving)value=false
  if(value)housing(false)
  build.toggle(value)
  document.body.classList.toggle('grip',build.on)
  if(build.on){clearTouch();Object.keys(keys).forEach(k=>delete keys[k])}
 }
 function housing(value){
- if(deep.active||!active)value=false
+ if(deep.active||!active||car?.driving)value=false
  if(value)grip(false)
  home.toggle(value)
  document.body.classList.toggle('housing',home.on)
@@ -290,9 +294,9 @@ const press={
  up:()=>home.lift(1),down:()=>home.lift(-1),leave:()=>housing(false),page:()=>turnPage(),troops:()=>army.cycle(),
  bag:()=>inv.open(),grip:()=>grip(!build.on),swap:()=>{inv.cycle();action.show()},power:()=>build.power(),
  grab:()=>build.grab(),glue:()=>build.glue(),turn:()=>build.rotate(),far:()=>build.push(1),near:()=>build.push(-1),
- split:()=>build.split(),save:()=>build.save(),jump:()=>{player.jump=.25},done:()=>grip(false)
+ split:()=>build.split(),save:()=>build.save(),jump:()=>{player.jump=.25},done:()=>grip(false),ride:()=>{grip(false);housing(false);car.enter()}
 }
-const tools=bar('tools',[['bag','持ち物'],['grip','組立'],['house','建築'],['troops','部隊'],['swap',''],['power','起動']])
+const tools=bar('tools',[['bag','持ち物'],['grip','組立'],['house','建築'],['troops','部隊'],['swap',''],['power','起動'],['ride','乗る']])
 const gripbar=bar('gripbar',[['grab','掴む'],['glue','接着'],['turn','回転'],['far','遠く'],['near','近く'],['split','ばらす'],['save','設計図に保存'],['jump','ジャンプ'],['done','やめる']])
 const piecebar=bar('piecebar',[...Object.entries(PIECES).filter(([,v])=>v.page).map(([k,v])=>['piece:'+k,v.name]),['page','']])
 // The parts do not fit on one screen, so the bar shows one page of them at a time.
@@ -314,12 +318,14 @@ for(const el of [tools,gripbar,piecebar,housebar])el.addEventListener('pointerdo
  const [name,arg]=b.dataset.k.split(':')
  name==='piece'?home.pick(arg):press[name]()
 })
-const [,,,troopButton,swapButton,powerButton]=tools.children,[grabButton,glueButton]=gripbar.children
+const [,,,troopButton,swapButton,powerButton,rideButton]=tools.children,[grabButton,glueButton]=gripbar.children
 let shownWeapon=''
 function toolbar(){
  const w=inv.current(),label=inv.stats().name+(w.dur===Infinity?'':' '+w.dur)
  if(label!==shownWeapon)swapButton.textContent=shownWeapon=label
  const order='部隊：'+MODES[army.mode];if(troopButton.textContent!==order)troopButton.textContent=order
+ troopButton.hidden=!army.ready
+ rideButton.hidden=deep.active||!car.nearest()
  const device=!deep.active&&build.device()
  powerButton.hidden=!device;powerButton.textContent=device?.on?'停止':'起動'
  powerButton.classList.toggle('on',!!device?.on)
@@ -356,17 +362,18 @@ function sound(f,to,duration,vol=.12){
 }
 function reset(retry=false){
  deep.enable(false);if(!retry)deep.clear()
- if(!retry){inv.reset();build.reset()}else{grip(false);housing(false);inv.close()}
+ car.leave(true)
+ if(!retry){inv.reset();build.reset();car.reset()}else{grip(false);housing(false);inv.close()}
  player.reset();action.reset();pursuit=0;hp=level.maxHp;attack=0;won=false
  if(!retry){elapsed=0;visited.clear();lastSpot=-1;cleared=false}
  checkpoint=visited.size
  if(lastSpot>=0){const h=spots[lastSpot];player.p.set(h.x,h.y,h.z)}
- crowd.reset();army.reset();immune=IMMUNE;safe=false
+ crowd.reset();army.reset(!retry);immune=IMMUNE;safe=false
  stream(player.p)
 }
 function pause(){
  document.body.classList.remove("playing");clearTouch()
- active=false;grip(false);housing(false);mouseHeld=false;inv.close();talk.close();talk.prompt(null);$("#help").hidden=false;Object.keys(keys).forEach(k=>delete keys[k])
+ active=false;grip(false);housing(false);mouseHeld=false;car.release();inv.close();talk.close();talk.prompt(null);$("#help").hidden=false;Object.keys(keys).forEach(k=>delete keys[k])
  $('#menu').hidden=false;$('#hint').textContent=''
  $('h1').textContent=won?'SHELTER REACHED':''
  $('button').innerHTML=(won?'RUN AGAIN':'RESUME')+' <span>❯❯</span>'
@@ -387,7 +394,7 @@ onmousemove=e=>{
  player.yaw-=e.movementX*.002
  player.pitch=T.MathUtils.clamp(player.pitch-e.movementY*.002,-1.39,1.39)
 }
-addEventListener('mousedown',e=>{if(e.button===0&&active&&!touch&&!inv.isOpen&&!talk.active&&!chart.isOpen){if(build.on)build.grab();else if(home.on)home.place();else{mouseHeld=true;action.request()}}})
+addEventListener('mousedown',e=>{if(e.button===0&&active&&!touch&&!inv.isOpen&&!talk.active&&!chart.isOpen&&!car.driving){if(build.on)build.grab();else if(home.on)home.place();else{mouseHeld=true;action.request()}}})
 addEventListener('mouseup',()=>{mouseHeld=false})
 addEventListener('wheel',e=>{if(active&&build.on&&!inv.isOpen)build.push(-Math.sign(e.deltaY)*.7)},{passive:true})
 onkeydown=e=>{
@@ -395,6 +402,13 @@ onkeydown=e=>{
  if(inv.isOpen){if(e.code==='Escape')inv.close();return}
  if(chart.isOpen)return
  if(talk.active){if(e.code==='Escape'||e.code==='KeyE')talk.close();return}
+ if(car.driving){
+  if(e.code==='Escape'){pause();return}
+  if(!e.repeat&&e.code==='KeyE'){car.leave();return}
+  if(!e.repeat&&e.code==='KeyF'){car.flip();return}
+  keys[e.code]=true;if(e.code==='Space')e.preventDefault();return
+ }
+ if(e.code==='KeyE'&&!e.repeat&&active&&!talk.near&&!build.on&&!home.on&&car.nearest()){press.ride();return}
  if(e.code==='KeyE'&&talk.near&&!e.repeat){talk.open(talk.near);return}
  if(e.repeat)return
  if(active){
@@ -420,7 +434,7 @@ onkeyup=e=>keys[e.code]=false
 function vitals(){$('#health').textContent=Math.ceil(hp);$('#meter').style.transform='scaleX('+hp/level.maxHp+')'}
 // Every downed enemy drops loot and gives experience; a new level refills health and stamina.
 function downed(foe){
- inv.loot(foe);talk.kill()
+ inv.loot(foe);talk.kill();army.kill()
  if(level.kill(foe.type))grown()
 }
 function grown(){
@@ -436,12 +450,13 @@ function update(dt){
  const before=player.ground
  for(let left=dt;left>0;left-=1/120){
   if(deep.active)deep.step(Math.min(left,1/120),keys)
-  else{
+  else if(!car.driving){
    player.step(Math.min(left,1/120),keys)
    if(p.z>17.72&&Math.hypot(p.x,p.z-24)<8.25&&!player.ground)deep.enter()
   }
  }
  deep.pulse(dt)
+ car.show(!deep.active);if(!deep.active)car.tick(dt)
  army.show(!deep.active);if(!deep.active)army.tick(dt)
  if(!before&&player.ground){
   sound(104,27,.25)
@@ -463,7 +478,8 @@ function update(dt){
  pursuit=safe||day>.28?0:Math.max(count,pursuit-dt*1.6)
  ambience(dt,d);attack-=dt
  if(d<1.5&&attack<=0&&!player.tumble&&(deep.active||!home.walled(source.p,p))){
-  attack=.96;hp-=TYPES[source.type]?.dmg??25;sound(138,27,.46,.36)
+  attack=.96;const bite=(TYPES[source.type]?.dmg??25)*car.armor;hp-=bite;sound(138,27,.46,.36)
+  if(!bite)attack=.3
   const delta=source.p.clone().sub(p)
   const side=delta.x*Math.cos(player.yaw)-delta.z*Math.sin(player.yaw)
   $('#wound').style.setProperty('--side',side<0?'0%':'100%')
@@ -492,7 +508,8 @@ function update(dt){
  else if(build.riding?.parts.some(a=>a.type==='stick'))$('#hint').textContent=build.riding.on?'向いた方向に進む（翼があれば上を向くと上昇）':'「起動」で出発'
  if(town.safe(p)&&!player.climb&&!player.ladder)$('#hint').textContent=''
  if(home.on)$('#hint').textContent=home.plan?.ok===false?'赤：置けない（向きや場所を変える）':'緑の所に「置く」で建つ'
- player.pose(dt,camera);home.tick(dt,camera);action.draw()
+ player.pose(dt,camera);car.aim(dt);home.tick(dt,camera);action.draw()
+ if(car.driving)$('#hint').textContent=car.status
  reach(build.held?.8:action.swinging?0:player.tumble?.93:player.climb||player.ladder||player.cling?1.15:player.ride?0:player.slide?.7:player.ground?0:1,dt,player.stride*.28)
 }
 function deepHint(){
