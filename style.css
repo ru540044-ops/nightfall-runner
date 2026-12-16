@@ -120,7 +120,28 @@ body:not(.cable) #KeyE,.deep #KeyE,.cable #KeyG{display:none}
 /* City radar and full map */
 #radar{position:fixed;left:auto;bottom:auto;display:none;z-index:4;right:calc(var(--right, 16px));top:calc(var(--top, 12px) + 54px);width:104px;height:104px;border-radius:50%;border:1px solid #ffffff57;touch-action:none}
 .playing #radar:not([hidden]){display:block}
-#citymap{position:fixed;inset:0;width:100%;height:100%;z-index:9;touch-action:none}
+#citymap{position:fixed;inset:0;z-index:9;touch-action:none;user-select:none;-webkit-user-select:none;color:#eaf4ff;background:#050b12}
+#citymap canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}
+#citymap button{margin:0;width:auto;min-width:46px;min-height:44px;padding:0 10px;font:700 14px Rajdhani,sans-serif;color:#eaf4ff;background:#0b1520ee;border:1px solid #ffffff66;border-radius:12px;clip-path:none;box-shadow:none;text-shadow:none;transform:none;letter-spacing:.02em;touch-action:manipulation}
+#citymap .top{position:absolute;left:0;right:0;top:0;display:flex;align-items:center;gap:10px;padding:max(8px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) 8px max(12px,env(safe-area-inset-left));background:#050b12e8}
+#citymap .top b{font-size:18px}
+#citymap .top span{flex:1;font-size:11px;opacity:.75}
+#citymap .zoom{position:absolute;right:max(10px,env(safe-area-inset-right));bottom:calc(150px + env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px}
+#citymap .zoom button{width:54px;padding:0;font-size:13px}
+#citymap .zoom button[data-map=in],#citymap .zoom button[data-map=out]{font-size:22px}
+#citymap .legend{position:absolute;left:0;right:0;bottom:0;padding:7px 10px max(9px,env(safe-area-inset-bottom));background:#050b12e8;font-size:11px}
+#citymap .legend div{display:flex;flex-wrap:wrap;justify-content:center;gap:3px 12px;margin-top:3px}
+#citymap .legend i{display:inline-block;width:10px;height:10px;margin-right:4px;vertical-align:-1px}
+#citymap .legend i.round{border-radius:50%}
+#citymap .info{position:absolute;left:10px;right:10px;bottom:calc(72px + env(safe-area-inset-bottom));max-width:520px;margin:auto;display:flex;align-items:center;gap:8px;padding:10px 12px;border-radius:14px;background:#0b1520f5;border:1px solid #ffd23d}
+#citymap .info[hidden]{display:none}
+#citymap .info div{flex:1}
+#citymap .info b{display:block;font-size:16px;color:#ffe27a}
+#citymap .info small{font-size:11px;opacity:.85}
+#citymap .info button[data-map^=go]{background:#d4ff50;color:#0b161a}
+.mapping #toast{z-index:10}
+.mapping nav{display:none!important}
+@media(orientation:landscape){#citymap .zoom{bottom:64px;display:grid;grid-template-columns:54px 54px}}
 #citymap[hidden]{display:none}
 @media(orientation:portrait){#radar{width:92px;height:92px;top:calc(var(--top, 12px) + 112px)}}
 /* Bag, grip hand and weapon buttons */

@@ -187,7 +187,11 @@ function frame(i){
 
 import {Runner} from './motion'
 const player=new Runner(),keys={}
-const chart=cityMap(player,spots,visited,()=>active,SITES)
+const chart=cityMap(player,spots,visited,()=>active&&!deep.active&&!inv.isOpen&&!talk.active,SITES,{
+ go:id=>villageMenu.go(id),homes:()=>home.pieces,errand:()=>talk.errand,
+ opened(){clearTouch();Object.keys(keys).forEach(k=>delete keys[k]);mouseHeld=false;document.exitPointerLock?.()},
+ closed(){if(active&&!touch)renderer.domElement.requestPointerLock?.()?.catch(()=>{})}
+})
 const level=levels()
 player.vigor=level.vigor
 let active=false,won=false,hp=level.maxHp,elapsed=0,last=0,attack=0,mode=-1,audio
@@ -356,12 +360,13 @@ onmousemove=e=>{
  player.yaw-=e.movementX*.002
  player.pitch=T.MathUtils.clamp(player.pitch-e.movementY*.002,-1.39,1.39)
 }
-addEventListener('mousedown',e=>{if(e.button===0&&active&&!touch&&!inv.isOpen&&!talk.active){if(build.on)build.grab();else if(home.on)home.place();else{mouseHeld=true;action.request()}}})
+addEventListener('mousedown',e=>{if(e.button===0&&active&&!touch&&!inv.isOpen&&!talk.active&&!chart.isOpen){if(build.on)build.grab();else if(home.on)home.place();else{mouseHeld=true;action.request()}}})
 addEventListener('mouseup',()=>{mouseHeld=false})
 addEventListener('wheel',e=>{if(active&&build.on&&!inv.isOpen)build.push(-Math.sign(e.deltaY)*.7)},{passive:true})
 onkeydown=e=>{
  if(e.code==='Tab'||e.code==='KeyI'){e.preventDefault();if(active&&!e.repeat)inv.isOpen?inv.close():inv.open();return}
  if(inv.isOpen){if(e.code==='Escape')inv.close();return}
+ if(chart.isOpen)return
  if(talk.active){if(e.code==='Escape'||e.code==='KeyE')talk.close();return}
  if(e.code==='KeyE'&&talk.near&&!e.repeat){talk.open(talk.near);return}
  if(e.repeat)return
@@ -474,8 +479,8 @@ function loop(now){
   if(slow>=10){scale=Math.max(.68,scale-.16);size();slow=0}
  }
  const dt=Math.max(0,Math.min(.1,frameMs/1000));last=now
- if(!inv.isOpen&&!talk.active)update(dt)
- talk.prompt(active&&!inv.isOpen&&!deep.active&&!build.on&&!home.on?town.near:null)
+ if(!inv.isOpen&&!talk.active&&!chart.isOpen)update(dt)
+ talk.prompt(active&&!inv.isOpen&&!deep.active&&!chart.isOpen&&!build.on&&!home.on?town.near:null)
  render(daylight())
  chart(now,active&&!deep.active)
  if(active)requestAnimationFrame(loop)
