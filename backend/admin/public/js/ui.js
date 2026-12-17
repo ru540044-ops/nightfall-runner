@@ -14,8 +14,14 @@ const pad = (n) => String(n).padStart(2, '0');
 export const fmt = (t) => { if (!t) return '-'; const d = new Date(t); return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
 let tt;
 export function toast(text, err = false) {
-  const t = document.getElementById('toast'); t.textContent = text; t.className = 'show' + (err ? ' err' : ''); clearTimeout(tt); tt = setTimeout(() => { t.className = ''; }, 2600);
+  const t = document.getElementById('toast'); t.textContent = text; t.className = 'show anim-toast-in-bottom' + (err ? ' err' : ''); clearTimeout(tt); tt = setTimeout(() => { t.className = 'anim-toast-out-bottom'; }, 2600);
 }
+// 読み込み中の表示（anim-load-spin）。見た目だけで、スクリーンリーダーには「読み込み中」と伝える
+export const spinner = () => el('div', { class: 'loading', role: 'status', 'aria-label': '読み込み中' }, el('span', { class: 'spin anim-load-spin' }));
+// 一覧の要素を、少しずつ遅らせて登場させる（先頭 12 個まで）
+export function stagger(nodes, cls = 'anim-fade-up', step = 30) { nodes.forEach((n, i) => { n.classList.add(cls); n.style.animationDelay = `${Math.min(i, 12) * step}ms`; }); return nodes; }
+// 数字が変わったら、ぴょんと弾ませる
+export function bump(node) { node.classList.remove('anim-counter-bump'); void node.offsetWidth; node.classList.add('anim-counter-bump'); }
 // 2 回タップで実行するボタン（破壊的な操作用）
 export function confirmButton(label, onConfirm, cls = 'danger') {
   let armed = false, timer;

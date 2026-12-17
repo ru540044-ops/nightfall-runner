@@ -30,4 +30,4 @@ pre{background:#0b1016;border:1px solid var(--ln);border-radius:8px;padding:10px
 .muted{color:var(--mu)}table{width:100%;border-collapse:collapse;font-size:13px}td,th{border-bottom:1px solid var(--ln);padding:6px 8px;text-align:left;vertical-align:top}
 #toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);background:#243244;border:1px solid var(--ln);padding:10px 16px;border-radius:10px;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw}
 #toast.show{opacity:1}#toast.err{background:#5a1a14}
-@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+

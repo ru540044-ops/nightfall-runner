@@ -1,0 +1,41 @@
+/* 生成ファイル（backend/scripts/gen-anims.mjs）。動かすのは transform / opacity だけ */
+@keyframes nr-fade-in{0%{opacity:0}100%{opacity:1}}
+.anim-fade-in{animation:nr-fade-in 0.3s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-fade-up{0%{opacity:0;transform:translateY(16px)}100%{opacity:1;transform:none}}
+.anim-fade-up{animation:nr-fade-up 0.35s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-fade-down{0%{opacity:0;transform:translateY(-16px)}100%{opacity:1;transform:none}}
+.anim-fade-down{animation:nr-fade-down 0.35s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-fade-left{0%{opacity:0;transform:translateX(-24px)}100%{opacity:1;transform:none}}
+.anim-fade-left{animation:nr-fade-left 0.35s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-fade-right{0%{opacity:0;transform:translateX(24px)}100%{opacity:1;transform:none}}
+.anim-fade-right{animation:nr-fade-right 0.35s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-zoom-in{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:none}}
+.anim-zoom-in{animation:nr-zoom-in 0.3s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-zoom-out-in{0%{opacity:0;transform:scale(1.15)}100%{opacity:1;transform:none}}
+.anim-zoom-out-in{animation:nr-zoom-out-in 0.3s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-flip-x{0%{opacity:0;transform:perspective(600px) rotateX(-70deg)}100%{opacity:1;transform:none}}
+.anim-flip-x{animation:nr-flip-x 0.45s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-flip-y{0%{opacity:0;transform:perspective(600px) rotateY(70deg)}100%{opacity:1;transform:none}}
+.anim-flip-y{animation:nr-flip-y 0.45s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-rotate-in{0%{opacity:0;transform:rotate(-8deg) scale(.9)}100%{opacity:1;transform:none}}
+.anim-rotate-in{animation:nr-rotate-in 0.4s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-slide-up{0%{opacity:0;transform:translateY(40px)}100%{opacity:1;transform:none}}
+.anim-slide-up{animation:nr-slide-up 0.4s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-slide-down{0%{opacity:0;transform:translateY(-40px)}100%{opacity:1;transform:none}}
+.anim-slide-down{animation:nr-slide-down 0.4s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-slide-left{0%{opacity:0;transform:translateX(-60px)}100%{opacity:1;transform:none}}
+.anim-slide-left{animation:nr-slide-left 0.4s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-slide-right{0%{opacity:0;transform:translateX(60px)}100%{opacity:1;transform:none}}
+.anim-slide-right{animation:nr-slide-right 0.4s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-bounce-in{0%{transform:scale(.3);opacity:0}55%{transform:scale(1.08);opacity:1}78%{transform:scale(.96);opacity:1}100%{transform:none;opacity:1}}
+.anim-bounce-in{animation:nr-bounce-in 0.55s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-elastic-in{0%{transform:scale(.5);opacity:0}40%{transform:scale(1.15);opacity:1}62%{transform:scale(.92);opacity:1}82%{transform:scale(1.03);opacity:1}100%{transform:none;opacity:1}}
+.anim-elastic-in{animation:nr-elastic-in 0.6s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-drop-in{0%{transform:translateY(-30px);opacity:0}60%{transform:translateY(6px);opacity:1}100%{transform:none;opacity:1}}
+.anim-drop-in{animation:nr-drop-in 0.45s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-skew-in{0%{opacity:0;transform:translateX(-20px) skewX(-12deg)}100%{opacity:1;transform:none}}
+.anim-skew-in{animation:nr-skew-in 0.4s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-swing-in{0%{opacity:0;transform:perspective(600px) rotateX(-60deg)}100%{opacity:1;transform:none}}
+.anim-swing-in{animation:nr-swing-in 0.5s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-expand-x{0%{opacity:0;transform:scaleX(.6)}100%{opacity:1;transform:none}}
+.anim-expand-x{animation:nr-expand-x 0.35s cubic-bezier(.2,.8,.2,1) 1 both}

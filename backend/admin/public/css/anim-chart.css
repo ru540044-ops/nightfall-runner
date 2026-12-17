@@ -1,0 +1,21 @@
+/* 生成ファイル（backend/scripts/gen-anims.mjs）。動かすのは transform / opacity だけ */
+@keyframes nr-bar-grow-up{0%{transform:scaleY(0)}100%{transform:scaleY(1)}}
+.anim-bar-grow-up{transform-origin:bottom;animation:nr-bar-grow-up 0.5s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-bar-grow-right{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+.anim-bar-grow-right{transform-origin:left;animation:nr-bar-grow-right 0.5s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-bar-stagger{0%{transform:scaleY(0);opacity:0}100%{transform:scaleY(1);opacity:1}}
+.anim-bar-stagger{transform-origin:bottom;animation:nr-bar-stagger 0.45s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-point-pop{0%{transform:scale(0);opacity:0}70%{transform:scale(1.3);opacity:1}100%{transform:scale(1);opacity:1}}
+.anim-point-pop{transform-origin:center;animation:nr-point-pop 0.35s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-area-fade{0%{opacity:0}100%{opacity:1}}
+.anim-area-fade{animation:nr-area-fade 0.5s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-line-reveal{0%{transform:scaleX(0)}100%{transform:scaleX(1)}}
+.anim-line-reveal{transform-origin:left;animation:nr-line-reveal 0.6s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-donut-spin-in{0%{transform:rotate(-90deg) scale(.7);opacity:0}100%{transform:none;opacity:1}}
+.anim-donut-spin-in{transform-origin:center;animation:nr-donut-spin-in 0.55s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-label-up{0%{opacity:0;transform:translateY(8px)}100%{opacity:1;transform:none}}
+.anim-label-up{animation:nr-label-up 0.35s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-grid-fade{0%{opacity:0}100%{opacity:0.6}}
+.anim-grid-fade{animation:nr-grid-fade 0.4s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-tooltip-pop{0%{transform:translateY(6px) scale(.95);opacity:0}100%{transform:none;opacity:1}}
+.anim-tooltip-pop{transform-origin:bottom;animation:nr-tooltip-pop 0.18s cubic-bezier(.2,.8,.2,1) 1 both}

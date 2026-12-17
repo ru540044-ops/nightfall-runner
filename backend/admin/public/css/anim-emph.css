@@ -1,0 +1,41 @@
+/* 生成ファイル（backend/scripts/gen-anims.mjs）。動かすのは transform / opacity だけ */
+@keyframes nr-pulse{0%{transform:scale(1)}50%{transform:scale(1.06)}100%{transform:scale(1)}}
+.anim-pulse{animation:nr-pulse 0.5s ease-in-out 1 none}
+@keyframes nr-shake-x{0%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-4px)}80%{transform:translateX(4px)}100%{transform:none}}
+.anim-shake-x{animation:nr-shake-x 0.45s linear 1 none}
+@keyframes nr-shake-y{0%{transform:none}20%{transform:translateY(-5px)}40%{transform:translateY(5px)}60%{transform:translateY(-3px)}80%{transform:translateY(3px)}100%{transform:none}}
+.anim-shake-y{animation:nr-shake-y 0.45s linear 1 none}
+@keyframes nr-wobble{0%{transform:none}20%{transform:translateX(-8px) rotate(-4deg)}45%{transform:translateX(6px) rotate(3deg)}70%{transform:translateX(-3px) rotate(-1.5deg)}100%{transform:none}}
+.anim-wobble{animation:nr-wobble 0.6s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-tada{0%{transform:none}12%{transform:scale(.92) rotate(-3deg)}28%{transform:scale(1.1) rotate(3deg)}44%{transform:scale(1.1) rotate(-3deg)}60%{transform:scale(1.1) rotate(3deg)}100%{transform:none}}
+.anim-tada{animation:nr-tada 0.6s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-heartbeat{0%{transform:scale(1)}14%{transform:scale(1.12)}28%{transform:scale(1)}42%{transform:scale(1.12)}70%{transform:scale(1)}100%{transform:scale(1)}}
+.anim-heartbeat{animation:nr-heartbeat 0.6s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-jello{0%{transform:none}22%{transform:skew(-10deg,-10deg)}44%{transform:skew(5deg,5deg)}66%{transform:skew(-2.5deg,-2.5deg)}100%{transform:none}}
+.anim-jello{animation:nr-jello 0.6s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-rubber{0%{transform:scale(1)}30%{transform:scale(1.25,.75)}45%{transform:scale(.8,1.2)}65%{transform:scale(1.1,.9)}100%{transform:scale(1)}}
+.anim-rubber{animation:nr-rubber 0.6s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-bounce{0%{transform:none}30%{transform:translateY(-14px)}50%{transform:none}68%{transform:translateY(-6px)}100%{transform:none}}
+.anim-bounce{animation:nr-bounce 0.55s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-flash{0%{opacity:1}25%{opacity:0.2}50%{opacity:1}75%{opacity:0.2}100%{opacity:1}}
+.anim-flash{animation:nr-flash 0.6s linear 1 none}
+@keyframes nr-swing{0%{transform:none}25%{transform:rotate(8deg)}50%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}100%{transform:none}}
+.anim-swing{animation:nr-swing 0.6s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-pop{0%{transform:scale(1)}45%{transform:scale(1.18)}100%{transform:scale(1)}}
+.anim-pop{animation:nr-pop 0.35s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-nudge-right{0%{transform:none}50%{transform:translateX(8px)}100%{transform:none}}
+.anim-nudge-right{animation:nr-nudge-right 0.4s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-nudge-up{0%{transform:none}50%{transform:translateY(-8px)}100%{transform:none}}
+.anim-nudge-up{animation:nr-nudge-up 0.4s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-tilt{0%{transform:none}50%{transform:rotate(-6deg)}100%{transform:none}}
+.anim-tilt{animation:nr-tilt 0.4s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-spin-once{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+.anim-spin-once{animation:nr-spin-once 0.6s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-zoom-pulse{0%{transform:scale(1)}50%{transform:scale(1.2)}100%{transform:scale(1)}}
+.anim-zoom-pulse{animation:nr-zoom-pulse 0.6s ease-in-out 1 none}
+@keyframes nr-blink{0%{opacity:1}50%{opacity:0}100%{opacity:1}}
+.anim-blink{animation:nr-blink 0.5s linear 1 none}
+@keyframes nr-wiggle{0%{transform:rotate(0)}25%{transform:rotate(-5deg)}75%{transform:rotate(5deg)}100%{transform:rotate(0)}}
+.anim-wiggle{animation:nr-wiggle 0.5s ease-in-out 1 none}
+@keyframes nr-hop{0%{transform:none}40%{transform:translateY(-10px) scale(1.05)}100%{transform:none}}
+.anim-hop{animation:nr-hop 0.45s cubic-bezier(.2,.8,.2,1) 1 none}

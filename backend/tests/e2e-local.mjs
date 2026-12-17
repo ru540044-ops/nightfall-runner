@@ -123,6 +123,39 @@ t('プレイヤー詳細・一覧・統計・監査ログ', async () => {
   const actions = (await adm('GET', '/audit')).body.items.map((a) => a.action);
   for (const a of ['login', 'login_failed', 'report_reply', 'gift_grant', 'ban', 'unban', 'message_broadcast']) assert.ok(actions.includes(a), a);
 });
+t('管理(拡張): 日別推移・直近の出来事・並べ替え・合計', async () => {
+  const ts = (await adm('GET', '/timeseries?days=7&tz=540')).body; assert.equal(ts.days, 7);
+  for (const k of ['reports', 'players', 'bans', 'gifts']) assert.equal(ts.series[k].length, 7, k);
+  assert.equal(ts.series.reports.reduce((a, x) => a + x.n, 0), 3, '報告は 3 件（スパムは保存しない）');
+  assert.equal(ts.series.players.reduce((a, x) => a + x.n, 0), 2); assert.ok(ts.series.bans.reduce((a, x) => a + x.n, 0) >= 3);
+  assert.equal((await adm('GET', '/timeseries?days=999')).body.days, 14, '不正な日数は既定値');
+  const act = (await adm('GET', '/activity')).body.items; assert.ok(act.length > 0 && act.length <= 15); assert.ok(act.every((x, i) => i === 0 || act[i - 1].at >= x.at));
+  assert.deepEqual([...new Set(act.map((x) => x.type))].sort(), ['ban', 'gift', 'report']);
+  const l = (await adm('GET', '/reports?sort=old')).body; assert.equal(l.total, 3); assert.ok(l.items[0].created_at <= l.items.at(-1).created_at);
+  assert.equal((await adm('GET', "/reports?sort='; DROP TABLE reports;--")).status, 200, '不正な並べ替えは既定値で動く');
+});
+t('管理(拡張): 一括変更と元に戻す', async () => {
+  const all = (await adm('GET', '/reports')).body.items; const ids = all.map((r) => r.id);
+  const before = Object.fromEntries(all.map((r) => [r.id, r.status]));
+  const b = await adm('POST', '/reports/bulk', { ids, status: 'resolved' }); assert.equal(b.status, 200); assert.equal(b.body.changed, 3); assert.deepEqual(b.body.prev, before);
+  assert.ok((await adm('GET', '/reports')).body.items.every((r) => r.status === 'resolved'));
+  assert.equal((await adm('POST', '/reports/bulk-restore', { prev: b.body.prev })).status, 200);
+  const after = Object.fromEntries((await adm('GET', '/reports')).body.items.map((r) => [r.id, r.status])); assert.deepEqual(after, before, '元の状態に戻る');
+  assert.equal((await adm('POST', '/reports/bulk', { ids: [], status: 'open' })).status, 400);
+  assert.equal((await adm('POST', '/reports/bulk', { ids: ['zzzzzzzz'], status: 'open' })).status, 404);
+  assert.equal((await adm('POST', '/reports/bulk', { ids, status: 'x' })).status, 400);
+  assert.equal((await adm('POST', '/reports/bulk-restore', { prev: { [ids[0]]: 'x' } })).status, 400);
+  assert.equal((await adm('POST', '/reports/bulk', { ids, status: 'open' }, { csrf: false })).status, 403);
+});
+t('管理(拡張): CSV / JSON 書き出し（連絡先を含めない・式の無効化・監査）', async () => {
+  const get = (q) => fetch(ADM + '/admin/api/export?' + q, { headers: { cookie, 'x-requested-with': 'nr-admin' } });
+  const r = await get('type=reports&format=csv'); assert.equal(r.status, 200); assert.match(r.headers.get('content-disposition'), /attachment; filename="nightfall-reports-\d{4}-\d{2}-\d{2}\.csv"/);
+  const raw = Buffer.from(await r.arrayBuffer()); assert.deepEqual([...raw.subarray(0, 3)], [0xef, 0xbb, 0xbf], 'Excel 用の BOM'); const csv = raw.toString('utf8'); assert.ok(csv.slice(1).startsWith('受付番号')); assert.ok(csv.includes('落ちる')); assert.ok(!/contact|diag|屋上から落ちると固まる/.test(csv), '本文・連絡先・診断は含めない');
+  const j = await (await get('type=players&format=json')).json(); assert.equal(j.length, 2); assert.ok(j.every((x) => !('token_hash' in x) && !Object.keys(x).includes('token')));
+  assert.equal((await get('type=audit&format=csv')).status, 200); assert.equal((await get('type=secrets')).status, 400);
+  assert.equal((await fetch(ADM + '/admin/api/export?type=reports', { headers: { 'x-requested-with': 'nr-admin' } })).status, 401, 'ログインなしは拒否');
+  assert.ok((await adm('GET', '/audit')).body.items.some((a) => a.action === 'export'));
+});
 t('公開 API に管理の経路は無い / CORS / ログアウト', async () => {
   for (const p of ['/admin/api/stats', '/api/admin', '/api/players']) assert.ok([401, 404].includes((await pub(A, 'GET', p)).status), p);
   const pre = await fetch(API + '/api/me', { method: 'OPTIONS', headers: { origin: 'https://game.example', 'access-control-request-method': 'GET' } }); assert.equal(pre.status, 204);

@@ -1,0 +1,21 @@
+/* 生成ファイル（backend/scripts/gen-anims.mjs）。動かすのは transform / opacity だけ */
+@keyframes nr-page-fade{0%{opacity:0}100%{opacity:1}}
+.anim-page-fade{animation:nr-page-fade 0.25s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-page-slide-left{0%{opacity:0;transform:translateX(-28px)}100%{opacity:1;transform:none}}
+.anim-page-slide-left{animation:nr-page-slide-left 0.3s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-page-slide-right{0%{opacity:0;transform:translateX(28px)}100%{opacity:1;transform:none}}
+.anim-page-slide-right{animation:nr-page-slide-right 0.3s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-page-up{0%{opacity:0;transform:translateY(24px)}100%{opacity:1;transform:none}}
+.anim-page-up{animation:nr-page-up 0.3s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-page-zoom{0%{opacity:0;transform:scale(.96)}100%{opacity:1;transform:none}}
+.anim-page-zoom{animation:nr-page-zoom 0.3s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-page-flip{0%{opacity:0;transform:perspective(900px) rotateY(-12deg)}100%{opacity:1;transform:none}}
+.anim-page-flip{animation:nr-page-flip 0.4s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-page-cover{0%{transform:translateY(100%);opacity:1}100%{transform:none;opacity:1}}
+.anim-page-cover{animation:nr-page-cover 0.4s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-page-reveal{0%{opacity:0;transform:translateY(-12px) scale(1.02)}100%{opacity:1;transform:none}}
+.anim-page-reveal{animation:nr-page-reveal 0.35s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-tab-left{0%{opacity:0;transform:translateX(24px)}100%{opacity:1;transform:none}}
+.anim-tab-left{animation:nr-tab-left 0.25s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-tab-right{0%{opacity:0;transform:translateX(-24px)}100%{opacity:1;transform:none}}
+.anim-tab-right{animation:nr-tab-right 0.25s cubic-bezier(.2,.8,.2,1) 1 both}

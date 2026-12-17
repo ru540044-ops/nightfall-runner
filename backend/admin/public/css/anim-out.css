@@ -1,0 +1,31 @@
+/* 生成ファイル（backend/scripts/gen-anims.mjs）。動かすのは transform / opacity だけ */
+@keyframes nr-fade-out{0%{opacity:1}100%{opacity:0}}
+.anim-fade-out{animation:nr-fade-out 0.25s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-fade-down-out{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(16px)}}
+.anim-fade-down-out{animation:nr-fade-down-out 0.3s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-fade-up-out{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}
+.anim-fade-up-out{animation:nr-fade-up-out 0.3s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-fade-left-out{0%{opacity:1;transform:none}100%{opacity:0;transform:translateX(-24px)}}
+.anim-fade-left-out{animation:nr-fade-left-out 0.3s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-fade-right-out{0%{opacity:1;transform:none}100%{opacity:0;transform:translateX(24px)}}
+.anim-fade-right-out{animation:nr-fade-right-out 0.3s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-zoom-out{0%{opacity:1;transform:none}100%{opacity:0;transform:scale(.85)}}
+.anim-zoom-out{animation:nr-zoom-out 0.25s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-zoom-in-out{0%{opacity:1;transform:none}100%{opacity:0;transform:scale(1.2)}}
+.anim-zoom-in-out{animation:nr-zoom-in-out 0.25s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-shrink-x{0%{opacity:1;transform:none}100%{opacity:0;transform:scaleX(.5)}}
+.anim-shrink-x{animation:nr-shrink-x 0.25s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-flip-x-out{0%{opacity:1;transform:none}100%{opacity:0;transform:perspective(600px) rotateX(70deg)}}
+.anim-flip-x-out{animation:nr-flip-x-out 0.4s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-flip-y-out{0%{opacity:1;transform:none}100%{opacity:0;transform:perspective(600px) rotateY(-70deg)}}
+.anim-flip-y-out{animation:nr-flip-y-out 0.4s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-rotate-out{0%{opacity:1;transform:none}100%{opacity:0;transform:rotate(10deg) scale(.85)}}
+.anim-rotate-out{animation:nr-rotate-out 0.35s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-slide-down-out{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(40px)}}
+.anim-slide-down-out{animation:nr-slide-down-out 0.35s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-slide-up-out{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-40px)}}
+.anim-slide-up-out{animation:nr-slide-up-out 0.35s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-slide-left-out{0%{opacity:1;transform:none}100%{opacity:0;transform:translateX(-60px)}}
+.anim-slide-left-out{animation:nr-slide-left-out 0.35s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-slide-right-out{0%{opacity:1;transform:none}100%{opacity:0;transform:translateX(60px)}}
+.anim-slide-right-out{animation:nr-slide-right-out 0.35s cubic-bezier(.2,.8,.2,1) 1 forwards}

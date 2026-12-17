@@ -8,6 +8,7 @@
 - 次にやること: ⓪（計画 non-graphics-content の 1〜6 は完了）実機プレイでバランス調整（難易度係数・護衛/防衛戦/ボスの強さ）、グラフィックは別担当 ①実機 iPhone/iPad (Safari/Chrome) で FPS・タッチ感度の確認と調整 ②Vercel に Import して公開確認 ③ゲームバランス調整（GAME_DESIGN.md の数値）④見た目の強化（敵のアニメ、屋上の小物、ポストプロセスは重いので慎重に）
 
 ## 完了タスク（Done）
+- [2026-12-18] 管理サイトの高機能化 + アニメーション 120 個（計画 `docs/superpowers/plans/2026-12-18-admin-pro-animations.md`）。ダッシュボード（日別グラフ・直近の出来事）、受信トレイ（絞り込み・並べ替え・ページ送り・一括操作・10 秒間の元に戻す・保存した絞り込み）、コマンドパレット（Ctrl/Cmd+K・ショートカット）、返信テンプレート、30 秒自動更新（見えている間のみ）と新着バッジ、CSV/JSON 書き出し（連絡先・診断は含めない）、アニメ図鑑（120 個・8 カテゴリ・transform/opacity のみ・動きを減らす設定で全停止）。新 API: /timeseries /activity /export /reports/bulk /reports/bulk-restore。検証: npm test 169 件、backend e2e 16 件、ブラウザ試験（1,000 件）、旧 UI 試験とも合格、gzip 約 36KB。
 - [2026-12-17] 別サイトの管理画面（計画 `docs/superpowers/plans/2026-12-17-online-admin-site.md`）を実装。`backend/`（公開 API・管理サイト・D1 マイグレーション・共有ロジック）と、ゲーム側 `external/nightfall-html/addons/online-*.js`。お問い合わせ/バグ報告、メッセージ配信（全員/個人）、武器プレゼント（バグ報告から付与・引換コード・1 回だけ受け取り）、BAN（期間は自動: 1→3→7→30 日→無期限、ゲーム本体も全画面で停止、オフラインでも継続）。検証: `npm test` 157 件、backend の統合 13 件、管理画面の UI テスト、ゲーム↔API↔管理の通しテスト（iPhone 横向きエミュレーション）すべて合格、`npm audit` 0。**本番（Cloudflare）へのデプロイはこの環境からできず未実施**（手順は `docs/ONLINE_SETUP.md`）。実機 iPhone/iPad は未確認。
 - [2026-12-17] ユーザー訂正「ゲーム内ではなく別のサイトに、お問い合わせ・BAN・メッセージ・バグ発見者への武器プレゼント」。ゲーム内管理画面の計画は取りやめ、`docs/superpowers/plans/2026-12-17-online-admin-site.md`（Cloudflare Workers + D1、公開 API Worker と管理 Worker を分離、プレイヤーは匿名 ID+トークン）を作成。承認待ち、コード未着手。限界: BAN はブラウザ ID 単位で回避可能、武器付与は記録と二重受取防止のみ、本番デプロイはこの環境から確認不可。
 - [2026-12-17] ユーザーが「このゲームと同期した admin 超高性能管理画面を追加して」と依頼。対象は HTML 版と解釈。計画 `docs/superpowers/plans/2026-12-17-admin-console.md` を作成（承認待ち、コード未着手）。Phase 1=同端末の別タブを BroadcastChannel で同期、Phase 2=Cloudflare 中継（任意）。10 パネル、許可リスト方式のコマンド、10Hz テレメトリ。
@@ -57,7 +58,8 @@
 - フォント（Oswald 等）の配信方法（現状はシステムフォントにフォールバック）
 
 ## 決定事項ログ（Decisions）
-- 2026-12-18: ユーザー依頼「超超高性能の管理画面にして、アニメーションも120個追加」。計画 docs/superpowers/plans/2026-12-18-admin-pro-animations.md（承認待ち・コード未着手）。アニメは管理サイトの UI と解釈。公開には新しい API トークンが必要。
+- 2026-12-18: ユーザー依頼「超超高性能の管理画面にして、アニメーションも120個追加」。アニメは管理サイトの UI と解釈して実装（計画 docs/superpowers/plans/2026-12-18-admin-pro-animations.md）。ユーザーが「API トークンはまだ消していないからいい」と答えたので、既存トークンで公開する前提で進めた。
+- 2026-12-18: アニメの長さは「動き 1 回は 600ms 以内、ループ系は 1 周 1.6s 以内」に決め、テストで固定。ブラウザ試験の長いタスクは 148ms（初回表示。目標 50ms は未達、ヘッドレスの相対値）。
 - 2026-12-17: ユーザーが渡した Cloudflare API トークン（チャットに貼られた。使用後に失効させるよう案内）で、受付係 `nightfall-api` と管理サイト `nightfall-admin` を Cloudflare Workers に公開。Secret（ADMIN_PASSWORD / SESSION_SECRET）を登録。ALLOWED_ORIGINS はゲーム URL のみ。トークンはリポジトリに保存していない。
 - 2026-12-17: ユーザーの依頼で Cloudflare に D1 `nightfall`（ID 7d530134-…、APAC）を作成し、両 wrangler.jsonc に ID を設定。続けて 0001_init.sql の内容を Cloudflare の D1 クエリで適用し、wrangler の適用記録（d1_migrations に 0001_init.sql）も入れた（8 テーブルを確認済み）。以後のマイグレーション（0002〜）は `wrangler d1 migrations apply --remote` で適用できる。
 - 2026-12-17: オンライン機能の方針（ユーザー回答）: BAN は「全部禁止」= オンライン機能だけでなくゲーム本体も止める。期間は自動設計（段階式）、運営の手動指定も可。報酬武器に上限なし。管理者ログインはパスワード（既定）、Cloudflare 側の設定はユーザーが行う前提（ユーザーは Q2/Q3 に明示回答なし。既定値で進行）。限界: BAN は端末データ削除で回避可能、武器付与は改ざん防止ではない。

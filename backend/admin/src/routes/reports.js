@@ -3,6 +3,7 @@ import { validateReportPatch, validateMessage } from '../../../shared/validate.j
 import { LIMITS, REPORT_STATUS } from '../../../shared/limits.js';
 import { audit } from '../../../shared/db.js';
 import { clean } from '../../../shared/text.js';
+import { sortSql } from '../../../shared/bulk.js';
 
 export async function listReports(url, env) {
   const q = url.searchParams, where = [], args = [];
@@ -13,8 +14,9 @@ export async function listReports(url, env) {
   const offset = Math.max(0, Number(q.get('offset')) || 0);
   const rows = await env.DB.prepare(`SELECT r.id, r.player_id, r.kind, r.subject, r.status, r.created_at, r.updated_at, p.name AS player_name, p.banned
     FROM reports r LEFT JOIN players p ON p.id=r.player_id ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
-    ORDER BY CASE r.status WHEN 'new' THEN 0 WHEN 'open' THEN 1 ELSE 2 END, r.created_at DESC LIMIT ? OFFSET ?`).bind(...args, LIMITS.listLimit, offset).all();
-  return json({ ok: true, items: rows.results, nextOffset: rows.results.length === LIMITS.listLimit ? offset + LIMITS.listLimit : null });
+    ORDER BY ${sortSql(q.get('sort'))} LIMIT ? OFFSET ?`).bind(...args, LIMITS.listLimit, offset).all();
+  const total = await env.DB.prepare(`SELECT COUNT(*) AS n FROM reports r ${where.length ? 'WHERE ' + where.join(' AND ') : ''}`).bind(...args).first('n');
+  return json({ ok: true, items: rows.results, total, nextOffset: rows.results.length === LIMITS.listLimit ? offset + LIMITS.listLimit : null });
 }
 export async function getReport(env, id) {
   const r = await env.DB.prepare('SELECT r.*, p.name AS player_name, p.banned FROM reports r LEFT JOIN players p ON p.id=r.player_id WHERE r.id=?').bind(id).first();

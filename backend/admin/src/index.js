@@ -6,6 +6,9 @@ import { listPlayers, getPlayer, banPreview, ban, unban } from './routes/players
 import { listMessages, sendMessage, deleteMessage } from './routes/messages.js';
 import { listGifts, grant, revoke } from './routes/gifts.js';
 import { stats, auditList, weapons } from './routes/overview.js';
+import { timeseries, activity } from './routes/analytics.js';
+import { bulkReports, bulkRestore } from './routes/bulk.js';
+import { exportData } from './routes/export.js';
 import { isId } from '../../shared/text.js';
 
 const ID = '([0-9A-Za-z-]{1,40})';
@@ -22,6 +25,11 @@ async function api(request, env, now) {
   if (p === '/stats') return stats(env, now);
   if (p === '/audit') return auditList(env);
   if (p === '/weapons') return weapons();
+  if (p === '/timeseries' && m === 'GET') return timeseries(url, env, now);
+  if (p === '/activity' && m === 'GET') return activity(env);
+  if (p === '/export' && m === 'GET') return exportData(url, env, now);
+  if (p === '/reports/bulk' && m === 'POST') return bulkReports(env, body, now);
+  if (p === '/reports/bulk-restore' && m === 'POST') return bulkRestore(env, body, now);
   if (p === '/reports' && m === 'GET') return listReports(url, env);
   if ((x = p.match(new RegExp(`^/reports/${ID}$`)))) { if (m === 'GET') return getReport(env, x[1]); if (m === 'PATCH') return patchReport(env, x[1], body, now); if (m === 'DELETE') return deleteReport(env, x[1], now); }
   if ((x = p.match(new RegExp(`^/reports/${ID}/reply$`))) && m === 'POST') return reply(env, x[1], body, now);

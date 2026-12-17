@@ -41,14 +41,21 @@ Cloudflare Workers + D1（SQLite）で動く。**本番へのデプロイはこ�
 
 ```
 cd backend && npm install
-node --test tests/shared.test.mjs        # 純ロジック
+node --test tests/shared.test.mjs tests/admin-pro.test.mjs   # 純ロジック（集計・CSV・一括・アニメ 120 個の整合）
 node tests/e2e-local.mjs                  # API + 管理 API の統合（wrangler dev でローカル D1）
 NODE_PATH=$(npm root -g) node tests/ui-local.cjs           # 管理サイトの画面
+NODE_PATH=$(npm root -g) node tests/ui-pro-local.cjs       # 高機能版（1,000 件・一括操作・パレット・CSV・アニメ図鑑）
 NODE_PATH=$(npm root -g) node tests/game-online-local.cjs  # ゲーム ↔ API ↔ 管理 の通し
 ```
 
 手で触るときは、`npm run dev:api`（8787）と `npm run dev:admin`（8788）を別々に起動し、`backend/admin/.dev.vars` に `ADMIN_PASSWORD=...` と `SESSION_SECRET=...` を書く（このファイルは git に入らない）。
 ゲームは、ローカルのページに限り `?nrapi=http://127.0.0.1:8787` で接続先を上書きできる。
+
+## 管理サイトの機能（2026-12-18 追加）
+- ダッシュボード: 7/14/30 日の推移グラフ、直近の出来事。受信トレイ: 絞り込み・並べ替え・ページ送り・一括変更（10 秒間は「元に戻す」）・保存した絞り込み。
+- Ctrl/Cmd+K のコマンドパレット、`g` → `i` などのショートカット、`/` で検索。返信テンプレートはブラウザに保存。
+- 30 秒ごとの自動更新（画面が見えている間だけ）。CSV/JSON の書き出しには連絡先・診断情報を含めない。
+- アニメ図鑑（`#/anims`）に 120 個。再生成は `node backend/scripts/gen-anims.mjs`（`npm test` が定義との一致を検査）。
 
 ## BAN の仕組み（期間は自動）
 

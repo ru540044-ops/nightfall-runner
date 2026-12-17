@@ -1,0 +1,31 @@
+/* 生成ファイル（backend/scripts/gen-anims.mjs）。動かすのは transform / opacity だけ */
+@keyframes nr-toast-in-right{0%{opacity:0;transform:translateX(40px)}100%{opacity:1;transform:none}}
+.anim-toast-in-right{animation:nr-toast-in-right 0.35s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-toast-in-top{0%{opacity:0;transform:translateY(-24px)}100%{opacity:1;transform:none}}
+.anim-toast-in-top{animation:nr-toast-in-top 0.35s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-toast-in-bottom{0%{opacity:0;transform:translateY(24px)}100%{opacity:1;transform:none}}
+.anim-toast-in-bottom{animation:nr-toast-in-bottom 0.35s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-toast-out-right{0%{opacity:1;transform:none}100%{opacity:0;transform:translateX(40px)}}
+.anim-toast-out-right{animation:nr-toast-out-right 0.3s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-toast-out-bottom{0%{opacity:1;transform:none}100%{opacity:0;transform:translateY(24px)}}
+.anim-toast-out-bottom{animation:nr-toast-out-bottom 0.3s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-badge-pop{0%{transform:scale(0);opacity:0}70%{transform:scale(1.25);opacity:1}100%{transform:scale(1);opacity:1}}
+.anim-badge-pop{animation:nr-badge-pop 0.35s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-badge-bounce{0%{transform:none}30%{transform:translateY(-6px) scale(1.1)}60%{transform:none}80%{transform:translateY(-2px)}100%{transform:none}}
+.anim-badge-bounce{animation:nr-badge-bounce 0.5s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-bell-ring{0%{transform:rotate(0)}15%{transform:rotate(14deg)}30%{transform:rotate(-12deg)}45%{transform:rotate(9deg)}60%{transform:rotate(-6deg)}75%{transform:rotate(3deg)}100%{transform:rotate(0)}}
+.anim-bell-ring{animation:nr-bell-ring 0.6s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-alert-shake{0%{transform:none}10%{transform:translateX(-5px)}30%{transform:translateX(5px)}50%{transform:translateX(-5px)}70%{transform:translateX(5px)}90%{transform:translateX(-2px)}100%{transform:none}}
+.anim-alert-shake{animation:nr-alert-shake 0.5s linear 1 none}
+@keyframes nr-banner-slide{0%{opacity:0;transform:translateY(-100%)}100%{opacity:1;transform:none}}
+.anim-banner-slide{animation:nr-banner-slide 0.4s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-snackbar-up{0%{opacity:0;transform:translateY(100%)}100%{opacity:1;transform:none}}
+.anim-snackbar-up{animation:nr-snackbar-up 0.35s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-counter-bump{0%{transform:scale(1)}40%{transform:scale(1.3)}100%{transform:scale(1)}}
+.anim-counter-bump{animation:nr-counter-bump 0.3s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-dot-ping{0%{transform:scale(1);opacity:0.8}100%{transform:scale(2.4);opacity:0}}
+.anim-dot-ping{animation:nr-dot-ping 1s cubic-bezier(.2,.8,.2,1) infinite none}
+@keyframes nr-ripple-out{0%{transform:scale(.2);opacity:0.7}100%{transform:scale(2);opacity:0}}
+.anim-ripple-out{animation:nr-ripple-out 0.6s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-success-pop{0%{transform:scale(.4);opacity:0}60%{transform:scale(1.15);opacity:1}100%{transform:scale(1);opacity:1}}
+.anim-success-pop{animation:nr-success-pop 0.4s cubic-bezier(.2,.8,.2,1) 1 both}

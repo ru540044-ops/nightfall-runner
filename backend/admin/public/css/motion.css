@@ -1,0 +1,6 @@
+/* 動きの共通ルール。最後に読み込む（他の指定より優先） */
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important;scroll-behavior:auto!important}}
+/* ボタンを押した感触（transform だけ） */
+button:not(:disabled):active,.chip:active,.acard:active{animation:nr-press .12s ease-out both}
+button:not(:disabled):not(:active){transition:transform .15s ease}
+

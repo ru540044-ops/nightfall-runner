@@ -1,0 +1,31 @@
+/* 生成ファイル（backend/scripts/gen-anims.mjs）。動かすのは transform / opacity だけ */
+@keyframes nr-press{0%{transform:scale(1)}100%{transform:scale(.96)}}
+.anim-press{animation:nr-press 0.12s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-release{0%{transform:scale(.96)}60%{transform:scale(1.03)}100%{transform:scale(1)}}
+.anim-release{animation:nr-release 0.2s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-lift{0%{transform:none}100%{transform:translateY(-3px)}}
+.anim-lift{animation:nr-lift 0.18s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-ripple{0%{transform:scale(0);opacity:0.35}100%{transform:scale(2.5);opacity:0}}
+.anim-ripple{animation:nr-ripple 0.5s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-tap-pop{0%{transform:scale(1)}50%{transform:scale(1.08)}100%{transform:scale(1)}}
+.anim-tap-pop{animation:nr-tap-pop 0.25s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-toggle-slide{0%{transform:translateX(0)}100%{transform:translateX(18px)}}
+.anim-toggle-slide{animation:nr-toggle-slide 0.2s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-check-pop{0%{transform:scale(0) rotate(-20deg);opacity:0}70%{transform:scale(1.2) rotate(4deg);opacity:1}100%{transform:scale(1);opacity:1}}
+.anim-check-pop{animation:nr-check-pop 0.3s cubic-bezier(.2,.8,.2,1) 1 both}
+@keyframes nr-chip-select{0%{transform:scale(1)}40%{transform:scale(.94)}100%{transform:scale(1)}}
+.anim-chip-select{animation:nr-chip-select 0.25s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-fab-spin{0%{transform:rotate(0)}100%{transform:rotate(135deg)}}
+.anim-fab-spin{animation:nr-fab-spin 0.3s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-icon-wiggle{0%{transform:rotate(0)}30%{transform:rotate(-12deg)}60%{transform:rotate(10deg)}100%{transform:rotate(0)}}
+.anim-icon-wiggle{animation:nr-icon-wiggle 0.35s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-press-deep{0%{transform:scale(1)}100%{transform:scale(.9)}}
+.anim-press-deep{animation:nr-press-deep 0.12s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-bounce-click{0%{transform:none}40%{transform:translateY(-5px)}100%{transform:none}}
+.anim-bounce-click{animation:nr-bounce-click 0.3s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-rubber-click{0%{transform:scale(1)}35%{transform:scale(1.12,.88)}65%{transform:scale(.94,1.06)}100%{transform:scale(1)}}
+.anim-rubber-click{animation:nr-rubber-click 0.35s cubic-bezier(.2,.8,.2,1) 1 none}
+@keyframes nr-squish{0%{transform:scale(1)}100%{transform:scale(1.08,.9)}}
+.anim-squish{animation:nr-squish 0.15s cubic-bezier(.2,.8,.2,1) 1 forwards}
+@keyframes nr-pop-out{0%{transform:scale(.8);opacity:0}100%{transform:none;opacity:1}}
+.anim-pop-out{animation:nr-pop-out 0.2s cubic-bezier(.2,.8,.2,1) 1 both}

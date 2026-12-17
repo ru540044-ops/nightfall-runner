@@ -1,0 +1,31 @@
+/* 生成ファイル（backend/scripts/gen-anims.mjs）。動かすのは transform / opacity だけ */
+@keyframes nr-spin{0%{transform:rotate(0)}100%{transform:rotate(360deg)}}
+.anim-spin{animation:nr-spin 0.9s linear infinite none}
+@keyframes nr-spin-reverse{0%{transform:rotate(360deg)}100%{transform:rotate(0)}}
+.anim-spin-reverse{animation:nr-spin-reverse 0.9s linear infinite none}
+@keyframes nr-dots-pulse{0%{transform:scale(.6);opacity:0.4}50%{transform:scale(1);opacity:1}100%{transform:scale(.6);opacity:0.4}}
+.anim-dots-pulse{animation:nr-dots-pulse 1s ease-in-out infinite none}
+@keyframes nr-dots-bounce{0%{transform:none}30%{transform:translateY(-8px)}60%{transform:none}100%{transform:none}}
+.anim-dots-bounce{animation:nr-dots-bounce 0.9s cubic-bezier(.2,.8,.2,1) infinite none}
+@keyframes nr-bars-scale{0%{transform:scaleY(.4)}50%{transform:scaleY(1)}100%{transform:scaleY(.4)}}
+.anim-bars-scale{animation:nr-bars-scale 0.9s ease-in-out infinite none}
+@keyframes nr-ping{0%{transform:scale(.6);opacity:0.9}100%{transform:scale(1.8);opacity:0}}
+.anim-ping{animation:nr-ping 1.2s cubic-bezier(.2,.8,.2,1) infinite none}
+@keyframes nr-breathe{0%{transform:scale(1);opacity:0.6}50%{transform:scale(1.06);opacity:1}100%{transform:scale(1);opacity:0.6}}
+.anim-breathe{animation:nr-breathe 1.6s ease-in-out infinite none}
+@keyframes nr-shimmer{0%{transform:translateX(-100%)}100%{transform:translateX(100%)}}
+.anim-shimmer{animation:nr-shimmer 1.4s linear infinite none}
+@keyframes nr-indeterminate{0%{transform:translateX(-100%) scaleX(.3)}50%{transform:translateX(20%) scaleX(.6)}100%{transform:translateX(100%) scaleX(.3)}}
+.anim-indeterminate{animation:nr-indeterminate 1.4s ease-in-out infinite none}
+@keyframes nr-flip-loader{0%{transform:perspective(300px) rotateY(0)}50%{transform:perspective(300px) rotateY(180deg)}100%{transform:perspective(300px) rotateY(360deg)}}
+.anim-flip-loader{animation:nr-flip-loader 1.2s ease-in-out infinite none}
+@keyframes nr-wave{0%{transform:translateY(0)}25%{transform:translateY(-6px)}50%{transform:translateY(0)}75%{transform:translateY(6px)}100%{transform:translateY(0)}}
+.anim-wave{animation:nr-wave 1.2s ease-in-out infinite none}
+@keyframes nr-scale-pulse{0%{transform:scale(1)}50%{transform:scale(1.25)}100%{transform:scale(1)}}
+.anim-scale-pulse{animation:nr-scale-pulse 1s ease-in-out infinite none}
+@keyframes nr-rotate-3d{0%{transform:perspective(300px) rotateX(0) rotateY(0)}50%{transform:perspective(300px) rotateX(180deg) rotateY(0)}100%{transform:perspective(300px) rotateX(180deg) rotateY(180deg)}}
+.anim-rotate-3d{animation:nr-rotate-3d 1.6s ease-in-out infinite none}
+@keyframes nr-fade-loop{0%{opacity:0.3}50%{opacity:1}100%{opacity:0.3}}
+.anim-fade-loop{animation:nr-fade-loop 1.4s ease-in-out infinite none}
+@keyframes nr-orbit-spin{0%{transform:rotate(0) translateX(10px) rotate(0)}100%{transform:rotate(360deg) translateX(10px) rotate(-360deg)}}
+.anim-orbit-spin{animation:nr-orbit-spin 1.2s linear infinite none}
