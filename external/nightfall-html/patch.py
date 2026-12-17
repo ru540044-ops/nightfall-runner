@@ -69,15 +69,22 @@ def main(src, dst):
     scale = wrap('dyn-scale.js', ['createScaler'])
     audm = wrap_many(['dyn-audio-mix.js', 'dyn-audio.js', 'audio-bridge.js'], ['createAudio', 'createBridge'])
     mapm = wrap_many(['map-schema.js', 'map-custom.js'], ['createCustomMap', 'SAMPLE'])
+    lynel = wrap_many(['level-scale.js', 'lynel-data.js', 'lynel-brain.js', 'lynel-model.js', 'lynel-arrows.js', 'lynel-spawn.js', 'lynel-main.js'], ['createLynel', 'define', 'createScaler', 'hpMul', 'dmgMul', 'LYNEL'])
     onl = wrap_many(['dev-ui.js', 'online-core.js', 'online-gift.js', 'online-ban.js', 'online-ui.js', 'online-main.js'], ['startOnline', 'createOnlineClient'])
 
     # 1) 集落一覧 ro: 新しい範囲・人口（x0..z1 の計算は元の .map をそのまま使う）
     html = slice_replace(
         html, 'const ro=[{id:"camp"', '.map(n=>{const t=n.i0*24-12',
         'const NRL=' + layout + ',NRRD=' + rank + ',NRDF=' + diff + ',NRTR=' + travel + ',NRTRASH=' + trash +
-         ',NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRONL=' + onl +
+         ',NRLYN=' + lynel + ',NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRONL=' + onl +
         ',NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT})' +
         ',NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,'
+        'agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},'
+        'player(){return Ut},lv(){return Le.lv},active(){return we},kit(){return{Group:he,Mesh:ie,Box:Cn,Basic:We,Std:Pe}},'
+        'harm(n,s){J0(n,s.isVector3?s:new W(s.x,s.y,s.z))},safeAt(t){t=t.isVector3?t:new W(t.x,t.y,t.z);return!!(pn.safe(t)||oe.safe(t)||es.safe(t))},'
+        'hurt(a,d){return dn.hurt(a,d,new W(0,0,1),{knock:0,stun:0})},'
+        'solid(x,y,z){return pe.some(h=>!h.soft&&x>h.x-.3&&x<h.X+.3&&z>h.z-.3&&z<h.Z+.3&&h.Y>y+.5&&h.y<y+1.6)},sites(){return ro},'
+        'tiers(t){return Object.keys(gi).filter(k=>gi[k].tier===t&&k!=="pipe")},dur(t,g){return Fo(t,g)},wname(t){return gi[t]?.name||t},tierName(n){return Cs[n-1]?.name||""},'
         'post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;'
         'if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}}}' +
         ',NRXY=/nrdebug/.test(location.search)&&(window.__nrXy=n=>Xy(n,1)),NRST=' + story + ',NRGUIDE=' + guide + ',NRHUD=' + hud + ',NRS=' + store + ',NRSHOPL=' + shop + ',NRSHOP=globalThis.NRSHOP=' + shop_ui +
@@ -111,6 +118,7 @@ def main(src, dst):
             'NRAUM.createBridge({G,X:window.__nrX,audio:window.__nrAudio});'
             'window.__nrDev=NRDEVM.createDevPanel({tune:NRT,TU:NRTUNE,G,X:window.__nrX,audio:window.__nrAudio,scaler:NRSCALER,fps:NRDEVM.createFps(),custom:window.__nrCustom,schemaSample:NRMAPM.SAMPLE});'
             'window.__nrOnline=null;NRONL.startOnline({G,win:window,doc:document,storage:localStorage,fetchFn:(u,o)=>fetch(u,o),version:"html-1"}).then(o=>{window.__nrOnline=o}).catch(()=>{});'
+            'window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));'
             '/nrdebug/.test(location.search)&&(window.__nrG=G)')
     html = sub_once(html, 'const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}})',
                     'const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}});' + init, 'kitchen')
@@ -132,12 +140,15 @@ def main(src, dst):
     html = sub_once(html, 'G==="grade"&&(l=M),', 'G==="grade"&&(l=M),G==="trash"&&window.__nrTrash.toggle(M),', 'trash toggle')
 
     # 8) ゾンビを強く・多く
-    html = sub_once(html, '},D0=n=>Object.entries(n)', '},NRDF0=NRDF.apply(Ne),D0=n=>Object.entries(n)', 'difficulty')
+    html = sub_once(html, '},D0=n=>Object.entries(n)', '},NRDF0=NRDF.apply(Ne),NRLYN0=NRLYN.define(Ne),D0=n=>Object.entries(n)', 'difficulty')
     html = sub_once(html, 'for(let Rt=0;Rt<Bt;Rt++){const Wt=new W(', 'for(let Rt=0;Rt<NRDF.count(Bt);Rt++){const Wt=new W(', 'density')
     html = sub_once(html, 'c=[-1.9,.8,2.2,-.6,-2.3,1.6,.12,-1.2,1.1,2.6,-2.6]', 'c=[-1.9,.8,2.2,-.6,-2.3,1.6,.12,-1.2,1.1,2.6,-2.6,1.9,-.9,.4,-1.7]', 'spread')
 
+    # 8b) 襲撃ボスの体力にもレベル倍率をかける
+    html = sub_once(html, 'Bt.full=40+St*30,', 'Bt.full=Math.round((40+St*30)*(window.__nrLynel?window.__nrLynel.scaler.hpMul():1)),', 'raid boss hp')
+
     # 9) メインクエスト: 撃破の通知・リーダーの会話
-    html = sub_once(html, 'function Xy(n,t){$t.loot(n)', 'function Xy(n,t){window.__nrStory&&window.__nrStory.kill(n),$t.loot(n)', 'kill hook')
+    html = sub_once(html, 'function Xy(n,t){$t.loot(n)', 'function Xy(n,t){window.__nrStory&&window.__nrStory.kill(n),window.__nrLynel&&window.__nrLynel.onKill(n),$t.loot(n)', 'kill hook')
     html = sub_once(html, '["leader","guard","farmer"].includes(B)&&C.push(r?.giver===i.id',
                     'B==="leader"&&C.push(["story","メインクエスト"]),["leader","guard","farmer"].includes(B)&&C.push(r?.giver===i.id', 'story menu')
     html = sub_once(html, 'if(C==="groceries"||C.startsWith("sg:")){',
