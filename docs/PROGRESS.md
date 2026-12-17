@@ -8,6 +8,7 @@
 - 次にやること: ⓪（計画 non-graphics-content の 1〜6 は完了）実機プレイでバランス調整（難易度係数・護衛/防衛戦/ボスの強さ）、グラフィックは別担当 ①実機 iPhone/iPad (Safari/Chrome) で FPS・タッチ感度の確認と調整 ②Vercel に Import して公開確認 ③ゲームバランス調整（GAME_DESIGN.md の数値）④見た目の強化（敵のアニメ、屋上の小物、ポストプロセスは重いので慎重に）
 
 ## 完了タスク（Done）
+- [2026-12-17] ユーザー訂正「ゲーム内ではなく別のサイトに、お問い合わせ・BAN・メッセージ・バグ発見者への武器プレゼント」。ゲーム内管理画面の計画は取りやめ、`docs/superpowers/plans/2026-12-17-online-admin-site.md`（Cloudflare Workers + D1、公開 API Worker と管理 Worker を分離、プレイヤーは匿名 ID+トークン）を作成。承認待ち、コード未着手。限界: BAN はブラウザ ID 単位で回避可能、武器付与は記録と二重受取防止のみ、本番デプロイはこの環境から確認不可。
 - [2026-12-17] ユーザーが「このゲームと同期した admin 超高性能管理画面を追加して」と依頼。対象は HTML 版と解釈。計画 `docs/superpowers/plans/2026-12-17-admin-console.md` を作成（承認待ち、コード未着手）。Phase 1=同端末の別タブを BroadcastChannel で同期、Phase 2=Cloudflare 中継（任意）。10 パネル、許可リスト方式のコマンド、10Hz テレメトリ。
 - [2026-12-17] main を作業ブランチで上書きしたため、Cloudflare Worker `nightfall-runner`（旧 main の wrangler.jsonc が `./docs` を配信）の設定が消え、旧ゲームが表示されたままになった。`wrangler.jsonc`（`external/nightfall-html/release` を配信）と `release/index.html`（ゲームへの入口）を追加。旧 main は `backup/main-before-overwrite-20261217` に退避済み。Cloudflare 側の自動デプロイが成功するかは未確認（この環境にデプロイ権限なし）。
 - [2026-12-17] HTML 版の DEV パネルを既定で表示に変更（ユーザー指示「まだ開発中なので普通に画面に表示して」）。ボタンは不透明にし、初期表示は状態と「調整メニュー」の 1 行だけの小さなパネル（全展開すると右下の操作ボタンに重なったため）。閉じた状態は `nr-dev-open` に保存、`?dev=0` で非表示。パネルからマップエディタへのリンクを追加。Playwright で既定表示・開閉の保存・スライダー反映・開いたままの歩行を確認、コンソールエラー 0。実機は未確認。

@@ -1,4 +1,5 @@
 # 計画: ゲームと同期する管理画面（admin.html）（承認待ち）
+> **取りやめ（置き換え済み）:** ユーザーの訂正により、ゲーム内ではなく別サイトの管理画面にする。`2026-12-17-online-admin-site.md` を参照。
 
 対象: HTML 版 `external/nightfall-html/`（Cloudflare Workers で配信しているゲーム）。本体 `src/` ゲームではない。
 
