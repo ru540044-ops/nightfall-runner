@@ -9,7 +9,7 @@
       "binding": "DB",
       "database_name": "nightfall",
       // 公開 API と同じ D1 を指す（ID は api/wrangler.jsonc と同じ値にする）
-      "database_id": "00000000-0000-0000-0000-000000000000",
+      "database_id": "7d530134-7bfa-4c5d-825c-3d9c17214e3f",
       "migrations_dir": "../migrations"
     }
   ]
