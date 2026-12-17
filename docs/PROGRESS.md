@@ -57,7 +57,7 @@
 - フォント（Oswald 等）の配信方法（現状はシステムフォントにフォールバック）
 
 ## 決定事項ログ（Decisions）
-- 2026-12-17: ユーザーの依頼で Cloudflare に D1 `nightfall`（ID 7d530134-…、APAC）を作成し、両 wrangler.jsonc に ID を設定。テーブルは未作成（マイグレーションは `wrangler d1 migrations apply --remote` で適用する。CREATE TABLE が IF NOT EXISTS ではないため、手で SQL を流さない）。
+- 2026-12-17: ユーザーの依頼で Cloudflare に D1 `nightfall`（ID 7d530134-…、APAC）を作成し、両 wrangler.jsonc に ID を設定。続けて 0001_init.sql の内容を Cloudflare の D1 クエリで適用し、wrangler の適用記録（d1_migrations に 0001_init.sql）も入れた（8 テーブルを確認済み）。以後のマイグレーション（0002〜）は `wrangler d1 migrations apply --remote` で適用できる。
 - 2026-12-17: オンライン機能の方針（ユーザー回答）: BAN は「全部禁止」= オンライン機能だけでなくゲーム本体も止める。期間は自動設計（段階式）、運営の手動指定も可。報酬武器に上限なし。管理者ログインはパスワード（既定）、Cloudflare 側の設定はユーザーが行う前提（ユーザーは Q2/Q3 に明示回答なし。既定値で進行）。限界: BAN は端末データ削除で回避可能、武器付与は改ざん防止ではない。
 - 2026-12-17: ユーザー指摘（HTML 版）: スーパーが分かりにくい／武器が出やすい／ゾンビが弱い／ストーリーなし／村へ簡単に行ける／ランク制ドロップ（Lv1 は最強が出ず、強い・ちょい強いは Lv5 から 0.1%）＋段階別の自動ゴミ箱（拾ったら即捨てる）。計画 docs/superpowers/plans/2026-12-17-html-difficulty-rank-story.md（承認「すすめた」→実装済み）。
 - 2026-12-17: ユーザー指示「ナイトランナー（このリポジトリ）に入れろ」。HTML 版へのパッチではなく、本体ゲーム(src/)に集落拡大・スーパー(食材購入)を作り直す。計画 docs/superpowers/plans/2026-12-17-port-settlements-shop-to-src.md（承認待ち・コード未着手）。通貨・食材・店・集落は本体に未存在のため新規設計。

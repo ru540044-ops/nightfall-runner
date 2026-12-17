@@ -16,7 +16,7 @@ Cloudflare Workers + D1（SQLite）で動く。**本番へのデプロイはこ�
 
 1. **D1 を作る**: 作成済み（名前 `nightfall`、ID `7d530134-7bfa-4c5d-825c-3d9c17214e3f`）。作り直す場合は `cd backend && npx wrangler d1 create nightfall`。
 2. **ID を 2 か所に書く**: 設定済み（`backend/api/wrangler.jsonc` と `backend/admin/wrangler.jsonc` の `database_id`）。別の D1 を使うときだけ、同じ値に書き換える。
-3. **テーブルを作る（まだ空のデータベースです）**: `cd backend && npx wrangler d1 migrations apply nightfall --remote -c api/wrangler.jsonc`
+3. **テーブルを作る**: 作成済み（8 テーブル + 適用記録 `d1_migrations`）。もう一度 `migrations apply` を流しても、0001 は適用済みとして飛ばされる。
 4. **管理サイトのシークレットを入れる**（値はリポジトリに書かない。長くて推測されにくいものにする）:
    - `cd backend/admin && npx wrangler secret put ADMIN_PASSWORD`
    - `npx wrangler secret put SESSION_SECRET`（32 文字以上のランダムな文字列）
