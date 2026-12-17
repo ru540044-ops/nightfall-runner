@@ -13,7 +13,7 @@
     }
   ],
   // ゲームの URL（カンマ区切り）。本番は必ずゲームの URL だけにする
-  "vars": { "ALLOWED_ORIGINS": "*" },
+  "vars": { "ALLOWED_ORIGINS": "https://nightfall-runner.ru540044.workers.dev" },
   // 解決済み報告・期限切れデータの掃除（毎日 3:17 UTC）
   "triggers": { "crons": ["17 3 * * *"] }
 }

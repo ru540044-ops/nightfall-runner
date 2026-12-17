@@ -12,6 +12,18 @@ Cloudflare Workers + D1（SQLite）で動く。**本番へのデプロイはこ�
 | D1 データベース（`nightfall`） | `backend/migrations/` | 2 つの Worker が同じものを使う |
 | ゲーム側 | `external/nightfall-html/addons/online-*.js` | 接続先が空ならオフ（今までどおり） |
 
+## 公開済みの状態（2026-12-17）
+
+| 部品 | URL |
+|---|---|
+| 受付係（公開 API） | https://nightfall-api.ru540044.workers.dev |
+| 管理サイト | https://nightfall-admin.ru540044.workers.dev |
+| ゲーム | https://nightfall-runner.ru540044.workers.dev（`release/online-config.json` の `api` に上の受付係を設定済み） |
+
+- 管理サイトのパスワード（`ADMIN_PASSWORD`）と `SESSION_SECRET` は、Cloudflare の Secret として登録済み。リポジトリには入っていない。変更するときは、Cloudflare の画面（Worker → Settings → Variables and Secrets）か `npx wrangler secret put` で上書きする。
+- 公開 API の `ALLOWED_ORIGINS` は、ゲームの URL だけに絞ってある。ゲームの URL を変えたら、`backend/api/wrangler.jsonc` を書き換えて再デプロイする。
+- 再デプロイ: `cd backend/api && npx wrangler deploy`、`cd backend/admin && npx wrangler deploy`（`CLOUDFLARE_API_TOKEN` と `CLOUDFLARE_ACCOUNT_ID` が必要）。
+
 ## 手順（Cloudflare 側）
 
 1. **D1 を作る**: 作成済み（名前 `nightfall`、ID `7d530134-7bfa-4c5d-825c-3d9c17214e3f`）。作り直す場合は `cd backend && npx wrangler d1 create nightfall`。
