@@ -4532,29 +4532,239 @@ void main() {
  scene:$e,player:Ut,keys:je,crowd:vn,land:pn,blocks:pe,sites:ro,towns:Q0,STREET:Jt,
  get active(){return we},get deep(){return Gt.active},get driving(){return !!Se.driving},get wiped(){return Y0},
  get chased(){return !!pn.level||!!Je.raid},get haste(){return Je.haste},
- toast:t=>$t.toast(t),sound:(...a)=>Ze(...a),announce:(a,b)=>Je.announce(a,b),ask:(...a)=>Je.ask(...a),chest:()=>Je.chest("boss"),
- heal(){Oe=Le.maxHp;cs()},reward(screws,exp){$t.gain(screws);Le.earn(exp)&&ea()},
+ spree:Je,level:Le,gear:$t,clearTouch:()=>po(),gain:n=>$t.gain(n),
+ get hp(){return Oe},set hp(v){const shown=Math.ceil(Oe);Oe=v;Math.ceil(v)!==shown&&cs()},get maxHp(){return Le.maxHp},refillImmune(){ri=ao},
+ onPause(paused){const update=Wy;Wy=dt=>{paused()||update(dt)};const lock=document.onpointerlockchange;document.onpointerlockchange=e=>{paused()||lock(e)}},
+ toast:t=>$t.toast(t),sound:(...a)=>Ze(...a),announce:(a,b)=>Je.announce(a,b),chest:()=>Je.chest("boss"),
+ reward(screws,exp){$t.gain(screws);Le.earn(exp)&&ea()},
  onUpdate(f){const update=Wy;Wy=dt=>{update(dt);f(dt)}},onReset(f){const reset=lo;lo=again=>{reset(again);f(!again)}},
  debug:null};
 (G=>{
+// Ingredients and dishes. Ten kinds of effect; ten new ingredients each, in seven strengths.
+const TIERS=['弱い','ちょい弱い','ちょい普通','普通','ちょい強い','強い','最強']
+const TIER_COLOR=['#9aa7b4','#c9d6e2','#7ee08a','#5fd0ff','#c79bff','#ffb340','#ff5d5d']
+const KINDS={
+ heal:{name:'回復',color:0x6dff7a},power:{name:'力',color:0xff5040},guard:{name:'守り',color:0xb9a27c},
+ speed:{name:'速さ',color:0x66e6ff},stamina:{name:'持久',color:0xffb35c},jump:{name:'跳躍',color:0xd4ff50},
+ glide:{name:'滑空',color:0xbfd4ff},regen:{name:'癒し',color:0xff9ecb},immune:{name:'免疫',color:0xd9a0ff},luck:{name:'幸運',color:0xffe95a}
+}
+// In order of strength. A leading * means the infected drop it.
+const PANTRY={
+ heal:'りんご *卵 はちみつ *牛乳缶 赤にんじん 月見草 命の実 黄金りんご 女王の蜜 不死鳥の卵',
+ power:'にんにく *干し肉 しょうが *豆缶 鬼とうがらし *猛牛の缶詰 雷の根 竜の爪の実 炎帝ペッパー 鬼神の角',
+ guard:'大根 *貝の缶詰 かたい木の実 *岩塩 鉄ほうれん草 亀甲きのこ 鋼の芋 要塞メロン 金剛の実 神盾の結晶',
+ speed:'ミント レモン *コーヒー豆 走りにら 兎耳草 隼の実 稲妻しょうが 疾風ベリー 音速の葉 神速の花',
+ stamina:'じゃがいも *米 *乾麺 *黒糖 長寿いも 山主きのこ 不眠の実 無限豆 巨人の麦 太古の霊芝',
+ jump:'バッタ豆 ぜんまい *跳ね貝 ばねきのこ とび梅 月うさぎ草 天馬の菜 雷雲ホップ 流星の種 月の雫',
+ glide:'たんぽぽ綿毛 そよぎ瓜 羽衣草 雲わた 風船かずら 渡り鳥の実 虹の羽根 星くず果 天の雫 天空の冠花',
+ regen:'よもぎ *味噌 アロエ *納豆 朝露の実 生命の苔 *発酵の王 大樹の蜜 聖樹の若芽 世界樹の葉',
+ immune:'*梅干し ゆず *緑茶葉 ハッカ 光る胞子 ひまわりの種 太陽の実 抗体の花 暁の結晶 太陽の心臓',
+ luck:'クローバー *缶コーン *金ごま 銀杏 招き豆 黄金の穂 四つ葉の王 宝石ざくろ 星の砂糖 *虹色キャビア'
+}
+const ITEMS=new Map()
+const item=(name,kind,grade,loot=false)=>ITEMS.set(name,{name,kind,grade,loot})
+item('薬草','heal',1);item('きのこ','stamina',1);item('辛い実','power',1);item('風の草','speed',1);item('空の実','glide',5)
+for(const [kind,list] of Object.entries(PANTRY))list.split(' ').forEach((word,i)=>item(word.replace('*',''),kind,[1,1,2,2,3,3,4,5,6,7][i],word[0]==='*'))
+
+// name:ingredients. A dish is as strong as its best ingredient.
+const RECIPES=`
+回復スープ:薬草,薬草|力のいため物:辛い実,辛い実|きのこ汁:きのこ,きのこ|風のサラダ:風の草,風の草|空のごちそう:空の実
+焼きりんご:りんご,りんご|目玉焼き:卵,卵|ガーリックポテト:にんにく,じゃがいも|炙り干し肉:干し肉,にんにく|大根の味噌煮:大根,味噌
+貝のスープ:貝の缶詰,大根|ミントレモン水:ミント,レモン|りんごのレモン煮:レモン,りんご|ふかし芋:じゃがいも,じゃがいも|梅おにぎり:米,梅干し
+バッタ豆の煎り物:バッタ豆,バッタ豆|ぜんまいの煮物:ぜんまい,米|綿毛サラダ:たんぽぽ綿毛,ゆず|そよぎ瓜の浅漬け:そよぎ瓜,梅干し|よもぎ団子:よもぎ,米
+ぜんまいの味噌汁:味噌,ぜんまい|ゆずよもぎ茶:ゆず,よもぎ|コーンエッグ:缶コーン,卵|クローバーサラダ:クローバー,レモン|卵かけご飯:卵,米
+はちみつミルク:はちみつ,牛乳缶|しょうが焼き:しょうが,干し肉|豆の煮込み:豆缶,にんにく|木の実クッキー:かたい木の実,はちみつ|塩焼きポテト:岩塩,じゃがいも
+黒糖コーヒー:コーヒー豆,黒糖|にら玉:走りにら,卵|にら焼きうどん:乾麺,走りにら|黒糖まんじゅう:黒糖,米|跳ね貝の蒸し焼き:跳ね貝,しょうが
+ばねきのこソテー:ばねきのこ,岩塩|羽衣の天ぷら:羽衣草,卵|雲わたあめ:雲わた,黒糖|アロエヨーグルト:アロエ,牛乳缶|納豆ごはん:納豆,米
+ハッカ緑茶:緑茶葉,ハッカ|金ごまおはぎ:金ごま,黒糖|銀杏の串焼き:銀杏,岩塩
+赤にんじんポタージュ:赤にんじん,牛乳缶|月見うどん:月見草,乾麺|鬼辛麻婆:鬼とうがらし,豆缶|猛牛ステーキ:猛牛の缶詰,にんにく|鉄ほうれん草のごま和え:鉄ほうれん草,金ごま
+亀甲きのこ鍋:亀甲きのこ,味噌|兎耳草の納豆和え:兎耳草,納豆|隼ジュース:隼の実,レモン|長寿とろろ飯:長寿いも,米|山主の炊き込みご飯:山主きのこ,米,しょうが
+とび梅おにぎり:とび梅,米|月うさぎ餅:月うさぎ草,黒糖|風船ゼリー:風船かずら,はちみつ|渡り鳥のフルーツ盛り:渡り鳥の実,りんご|朝露の生命粥:朝露の実,生命の苔,米
+招福の黄金炒飯:招き豆,黄金の穂,卵
+命の実タルト:命の実,はちみつ|雷鳴カレー:雷の根,米,鬼とうがらし|鋼のコロッケ:鋼の芋,岩塩|稲妻ジンジャーエール:稲妻しょうが,黒糖|徹夜ブレンド:不眠の実,コーヒー豆
+天馬の野菜炒め:天馬の菜,しょうが|虹の羽根サラダ:虹の羽根,風船かずら|王の発酵鍋:発酵の王,亀甲きのこ|太陽のオムレツ:太陽の実,卵|四つ葉の大福:四つ葉の王,黒糖
+光る命のシチュー:光る胞子,命の実|徹夜グラノーラ:ひまわりの種,不眠の実|雷牛丼:雷の根,猛牛の缶詰,米|鉄壁ポトフ:鋼の芋,鉄ほうれん草,貝の缶詰|早駆け焼きそば:稲妻しょうが,乾麺,隼の実
+跳躍ピザ:天馬の菜,ばねきのこ,牛乳缶
+黄金アップルパイ:黄金りんご,黒糖|竜爪の火鍋:竜の爪の実,鬼とうがらし|要塞メロンパン:要塞メロン,牛乳缶|疾風スムージー:疾風ベリー,牛乳缶|無限ずんだ餅:無限豆,米
+雷雲サイダー:雷雲ホップ,レモン|星くずパフェ:星くず果,牛乳缶,はちみつ|大樹の蜜団子:大樹の蜜,よもぎ|抗体ハーブティー:抗体の花,緑茶葉|宝石ゼリー:宝石ざくろ,はちみつ
+空の実ソルベ:空の実,ハッカ|猛者の満漢盛り:竜の爪の実,要塞メロン,疾風ベリー
+女王のロイヤルミルク:女王の蜜,牛乳缶|炎帝の麻辣鍋:炎帝ペッパー,猛牛の缶詰|金剛の煮込み:金剛の実,鋼の芋|音速ガレット:音速の葉,卵|巨人のサンドイッチ:巨人の麦,干し肉
+流星クッキー:流星の種,黒糖|天の雫ラムネ:天の雫,雲わた|聖樹の七草粥:聖樹の若芽,米,よもぎ|暁のブイヤベース:暁の結晶,貝の缶詰|星の金平糖:星の砂糖,黄金の穂
+不死鳥の親子丼:不死鳥の卵,米|鬼神の角煮:鬼神の角,神盾の結晶|神速のミルフィーユ:神速の花,女王の蜜|太古の薬膳スープ:太古の霊芝,世界樹の葉|月光の舞踏ジュレ:月の雫,天の雫
+天空王の晩餐:天空の冠花,虹色キャビア,空の実|太陽神のフルコース:太陽の心臓,鬼神の角,不死鳥の卵|世界を救う定食:世界樹の葉,不死鳥の卵,虹色キャビア
+`.trim().split(/[|\n]/)
+// How strong each level is: health, percentages, health a second, and seconds it lasts.
+const HEAL=[50,75,100,140,200,300,9999]
+const AMOUNT={power:[20,30,45,60,80,110,160],guard:[15,22,30,38,46,58,72],speed:[10,14,18,22,27,33,40],jump:[8,12,16,20,25,31,40],
+ glide:[20,30,40,50,60,70,85],regen:[1,2,3,4,6,9,14],luck:[20,35,50,70,90,130,200]}
+const LASTS=[60,80,100,120,150,200,300],ENDLESS=[30,45,60,80,100,140,240]
+const DISHES=RECIPES.map(line=>{
+ const [name,list]=line.split(':'),need={},top={},count={}
+ for(const word of list.split(',')){
+  const {kind,grade}=ITEMS.get(word)
+  need[word]=(need[word]||0)+1;count[kind]=(count[kind]||0)+1;top[kind]=Math.max(top[kind]||0,grade)
+ }
+ const effects={}
+ for(const kind in top)effects[kind]=Math.min(7,top[kind]+count[kind]-1)
+ // The sky feast keeps its old promise of everything at once.
+ if(name==='空のごちそう')Object.assign(effects,{heal:5,power:5,speed:5,stamina:5})
+ return {name,need,effects,tier:Math.max(...Object.keys(need).map(word=>ITEMS.get(word).grade))}
+})
+const lasts=(kind,level)=>(kind==='stamina'||kind==='immune'?ENDLESS:LASTS)[level-1]
+function describe(kind,level){
+ if(kind==='heal')return level===7?'体力全回復':`体力+${HEAL[level-1]}`
+ const time=`${lasts(kind,level)}秒`,n=AMOUNT[kind]?.[level-1]
+ return ({power:`攻撃+${n}%`,guard:`被害-${n}%`,speed:`足の速さ+${n}%`,jump:`ジャンプ+${n}%`,glide:`ゆっくり滑空${n}%`,
+  regen:`毎秒+${n}回復`,luck:`ネジと経験値+${n}%`,stamina:'スタミナ減らない',immune:'免疫が減らない'})[kind]+` ${time}`
+}
+
+// The cookbook: ingredients, cooked meals carried around, what they do, and the screen for it.
+function makeKitchen(G,{changed,touched}){
+ const player=G.player
+ let bag={},stock={},made=new Set(),open=false,tab='can',filter='all',nearPot=false
+ const eaten={}
+ const level=kind=>eaten[kind]?.t>0?eaten[kind].level:0
+ const amount=kind=>level(kind)?AMOUNT[kind][level(kind)-1]/100:0
+ const byName=new Map(DISHES.map(d=>[d.name,d]))
+ const has=d=>Object.entries(d.need).every(([k,n])=>(bag[k]||0)>=n)
+ const carried=()=>Object.values(stock).reduce((a,n)=>a+n,0)
+
+ // Extra strength, less harm, more screws and experience.
+ const wrapGetter=(target,key,change)=>{
+  const get=Object.getOwnPropertyDescriptor(target,key).get
+  Object.defineProperty(target,key,{configurable:true,enumerable:true,get:()=>change(get.call(target))})
+ }
+ wrapGetter(G.land,'might',v=>v*(1+amount('power')))
+ wrapGetter(G.spree,'guard',v=>v*(1-amount('guard')))
+ const earn=G.level.earn,gain=G.gear.gain
+ G.level.earn=(n,...rest)=>earn.call(G.level,Math.round(n*(1+amount('luck'))),...rest)
+ G.gear.gain=(n,...rest)=>gain.call(G.gear,n>0?Math.round(n*(1+amount('luck'))):n,...rest)
+
+ function get(name,n=1,quiet=false){
+  const it=ITEMS.get(name)
+  bag[name]=(bag[name]||0)+n
+  if(!quiet)G.toast(`${name}（${TIERS[it.grade-1]}）を手に入れた　${bag[name]}`)
+  changed()
+ }
+ function eat(dish){
+  for(const [kind,lv] of Object.entries(dish.effects)){
+   if(kind==='heal'){G.hp=Math.min(G.maxHp,G.hp+HEAL[lv-1]);continue}
+   const now=eaten[kind]
+   // A weaker meal never replaces a stronger one that is still working.
+   if(now?.t>0&&now.level>lv)continue
+   eaten[kind]={level:lv,t:lasts(kind,lv)}
+  }
+  G.announce(dish.name,Object.entries(dish.effects).map(([k,v])=>describe(k,v)).join('・'));G.sound(520,1040,.5,.2)
+ }
+ function cook(dish,now){
+  if(!nearPot){G.toast('料理は鍋の近くで');return false}
+  if(!has(dish)){G.toast('材料が足りない');return false}
+  if(!now&&carried()>=30){G.toast('料理は30個まで持てる');return false}
+  for(const [k,n] of Object.entries(dish.need))bag[k]-=n
+  const first=!made.has(dish.name)
+  made.add(dish.name)
+  if(now)eat(dish)
+  else{stock[dish.name]=(stock[dish.name]||0)+1;G.toast(`${dish.name} を作った`);G.sound(420,840,.25,.18)}
+  if(first){
+   G.toast(`図鑑 ${made.size}/${DISHES.length}　新しい料理！`)
+   if(made.size%10===0){G.chest();G.gain(made.size*10);G.announce(`料理図鑑 ${made.size}種類！`,`豪華な宝箱・ネジ+${made.size*10}`);G.sound(392,1568,1,.22)}
+  }
+  changed();return true
+ }
+ function eatStored(dish){
+  if(!stock[dish.name])return
+  if(!--stock[dish.name])delete stock[dish.name]
+  eat(dish);changed()
+ }
+
+ // ---- the screen ----
+ const book=document.createElement('div')
+ book.id='cookbook';book.hidden=true
+ book.innerHTML='<div class="top"><strong>料理帳</strong><span></span><button type="button" data-do="close">✕</button></div><div class="tabs"></div><div class="chips"></div><div class="list"></div>'
+ document.body.append(book)
+ const [count,tabs,chips,list]=['.top span','.tabs','.chips','.list'].map(q=>book.querySelector(q))
+ const hex=kind=>'#'+KINDS[kind].color.toString(16).padStart(6,'0')
+ const badge=tier=>`<em style="color:${TIER_COLOR[tier-1]}">${TIERS[tier-1]}</em>`
+ const button=(what,name,label,off)=>`<button type="button" data-do="${what}" data-name="${name}"${off?' disabled':''}>${label}</button>`
+ function row(d,buttons){
+  const need=Object.entries(d.need).map(([k,n])=>`<i class="${(bag[k]||0)>=n?'ok':''}">${k} ${bag[k]||0}/${n}</i>`).join('')
+  const does=Object.entries(d.effects).map(([k,v])=>`<i style="color:${hex(k)}">${describe(k,v)}</i>`).join('')
+  return `<article><h4>${made.has(d.name)?'✔ ':''}${d.name}${badge(d.tier)}</h4><p class="does">${does}</p><p>${need}</p><div>${buttons}</div></article>`
+ }
+ function draw(){
+  count.textContent=`図鑑 ${made.size}/${DISHES.length}　${nearPot?'鍋あり':'鍋なし'}`
+  const ready=DISHES.filter(has)
+  tabs.innerHTML=[['can',`作れる ${ready.length}`],['have',`持ってる ${carried()}`],['all','図鑑'],['items','素材']].map(([id,label])=>`<button type="button" data-do="tab" data-name="${id}" class="${tab===id?'on':''}">${label}</button>`).join('')
+  chips.hidden=tab==='can'||tab==='have'
+  chips.innerHTML=[['all','全部'],...Object.entries(KINDS).map(([k,v])=>[k,v.name])].map(([id,label])=>`<button type="button" data-do="filter" data-name="${id}" class="${filter===id?'on':''}">${label}</button>`).join('')
+  let html=''
+  if(tab==='can')html=ready.sort((a,b)=>b.tier-a.tier).map(d=>row(d,button('eatnew',d.name,'作って食べる',!nearPot)+button('keep',d.name,'作って持つ',!nearPot))).join('')
+   ||'<p class="none">作れる料理がまだない。光っとる素材を拾おう。</p>'
+  if(tab==='have')html=Object.keys(stock).map(name=>byName.get(name)).filter(Boolean).sort((a,b)=>b.tier-a.tier).map(d=>row(d,button('eat',d.name,`食べる（${stock[d.name]}個）`))).join('')
+   ||'<p class="none">料理を持っていない。鍋の近くで「作って持つ」。</p>'
+  if(tab==='all')html=DISHES.filter(d=>filter==='all'||d.effects[filter]).sort((a,b)=>a.tier-b.tier).map(d=>row(d,has(d)?button('keep',d.name,'作って持つ',!nearPot):'')).join('')
+  if(tab==='items')html=[...ITEMS.values()].filter(it=>filter==='all'||it.kind===filter).sort((a,b)=>a.grade-b.grade).map(it=>
+   `<article class="item${bag[it.name]?' own':''}"><h4><s style="background:${hex(it.kind)}"></s>${it.name}${badge(it.grade)}<u>${bag[it.name]||0}</u></h4><p>${KINDS[it.kind].name}　${G.where(it)}</p></article>`).join('')
+  list.innerHTML=html
+ }
+ function show(first){
+  if(open)return
+  open=true;book.hidden=false;tab=first||(carried()?'have':'can');G.clearTouch();document.exitPointerLock?.();draw();list.scrollTop=0
+ }
+ function close(){open=false;book.hidden=true}
+ book.addEventListener('click',e=>{
+  const b=e.target.closest('button[data-do]')
+  if(!b||b.disabled)return
+  const {do:what,name}=b.dataset
+  if(what==='close')return close()
+  if(what==='tab'){tab=name;list.scrollTop=0}
+  else if(what==='filter'){filter=name;list.scrollTop=0}
+  else if(what==='keep')cook(byName.get(name),false)
+  // Eating closes the book so the effect can be seen.
+  else if(what==='eatnew'){if(cook(byName.get(name),true))return close()}
+  else if(what==='eat'){eatStored(byName.get(name));return close()}
+  touched();draw()
+ })
+ book.addEventListener('keydown',e=>e.stopPropagation())
+
+ let wasGround=true
+ function tick(dt,launched){
+  for(const kind in eaten)eaten[kind].t=Math.max(0,eaten[kind].t-dt)
+  player.haste=G.haste*(1+amount('speed'))
+  if(level('stamina')){player.energy=1;player.tired=false}
+  if(level('immune'))G.refillImmune()
+  if(level('regen')&&G.hp>0&&G.hp<G.maxHp)G.hp=Math.min(G.maxHp,G.hp+AMOUNT.regen[level('regen')-1]*dt)
+  if(level('jump')&&!launched&&wasGround&&!player.ground&&player.v.y>4)player.v.y*=1+amount('jump')
+  if(level('glide')&&player.gliding){
+   player.v.y=Math.max(player.v.y,-2.3*(1-amount('glide')))
+   player.energy=Math.min(1,player.energy+dt*.2*amount('glide'))
+  }
+  wasGround=player.ground
+ }
+ const status=()=>Object.keys(eaten).filter(k=>eaten[k].t>0).map(k=>`<span style="border-color:${hex(k)}">${KINDS[k].name} ${Math.ceil(eaten[k].t)}秒</span>`).join('')
+ return {
+  tick,status,get,eat,cook,eatStored,show,close,amount,level,carried,
+  get open(){return open},get bag(){return bag},get stock(){return stock},get made(){return made},
+  set nearPot(v){nearPot=v},
+  calm(){for(const k in eaten)delete eaten[k]},
+  empty(){bag={};stock={}},
+  data:()=>({bag,stock,made:[...made]}),
+  load(d){
+   // Saves from the first version of cooking used other names.
+   const old={herb:'薬草',shroom:'きのこ',pepper:'辛い実',wind:'風の草',sky:'空の実'}
+   bag={};for(const [k,n] of Object.entries(d.bag||{})){const name=old[k]||k;if(ITEMS.has(name))bag[name]=n}
+   stock=d.stock||{};made=new Set(d.made||[])
+  }
+ }
+}
+
 // Added on top of the graphics-enhanced build (addon/base.html), which has no source here.
 // Everything it needs from the game comes in through G (see addon/build.py).
 // Fast travel only to places walked to, launch pads, sky islands, cooking and rewinding.
 const V=G.V,STREET=G.STREET,player=G.player
 const SAVE='nr-tears'
-const FOOD={
- herb:{name:'薬草',color:0x6dff7a},shroom:{name:'きのこ',color:0xffb35c},pepper:{name:'辛い実',color:0xff5040},
- wind:{name:'風の草',color:0x66e6ff},sky:{name:'空の実',color:0xffe95a}
-}
-const DISHES=[
- {name:'回復スープ',icon:'✚',need:{herb:2},text:'薬草×2　体力を全回復',eat(){G.heal()}},
- {name:'力のいため物',icon:'⚔',need:{pepper:2},text:'辛い実×2　90秒 攻撃力+50%',eat(){buff.power=90}},
- {name:'きのこ汁',icon:'≋',need:{shroom:2},text:'きのこ×2　45秒 スタミナが減らない',eat(){buff.stamina=45}},
- {name:'風のサラダ',icon:'➤',need:{wind:2},text:'風の草×2　90秒 足が速い',eat(){buff.speed=90}},
- {name:'空のごちそう',icon:'★',need:{sky:1},text:'空の実×1　全回復して全部の効果',eat(){G.heal();buff.power=buff.speed=90;buff.stamina=45}}
-]
-const buff={power:0,stamina:0,speed:0}
-let found=new Set(),opened=new Set(),bag={},launched=false,flown=false
+let found=new Set(),opened=new Set(),launched=false,flown=false
+const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}})
 
 const root=new G.Group();G.scene.add(root)
 const solid=(color,extra={})=>new G.Std({color,roughness:.92,...extra})
@@ -4616,50 +4826,79 @@ const towerPots=G.land.towers.map(t=>pot(t.x-3.6,t.z,()=>!!t.owner))
 // ---- wild ingredients ----
 const plants=[]
 const floorAt=(x,z,top)=>{let y=null;for(const b of G.blocks)if(!b.soft&&x>b.x&&x<b.X&&z>b.z&&z<b.Z&&b.Y<=top&&(y===null||b.Y>y))y=b.Y;return y}
-function sprout(kind,x,y,z,island){
+// Each settlement grows the middle grades of two kinds.
+const LOCAL=[['heal','regen'],['power','stamina'],['speed','jump'],['guard','immune'],['glide','luck']]
+const all=[...ITEMS.values()]
+const wild=all.filter(it=>!it.loot&&it.grade<3&&it.name!=='空の実')
+const local=G.sites.map((s,i)=>all.filter(it=>!it.loot&&(it.grade===3||it.grade===4)&&LOCAL[i%5].includes(it.kind)))
+const rare=all.filter(it=>!it.loot&&it.grade>4&&it.name!=='空の実')
+const any=list=>list[Math.random()*list.length|0]
+function graded(list,weights){
+ let n=Math.random()*weights.reduce((a,w)=>a+w,0),grade=weights.findIndex(w=>(n-=w)<0)+1
+ return any(list.filter(it=>it.grade===grade))||any(list)
+}
+G.where=it=>it.name==='空の実'?'空の島':it.loot?'ゾンビが落とす':it.grade<3?'街のあちこち':it.grade<5?`${G.sites[LOCAL.findIndex(k=>k.includes(it.kind))].name}の周り`:'空の島・ボス・ゾンビがまれに落とす'
+const stem=new G.Cyl(.04,.06,.45,6),cap=new G.Sphere(.2,10,8),shine=new G.Cyl(.07,.07,3.2,6,1,true)
+const paints=Object.fromEntries(Object.entries(KINDS).map(([k,v])=>[k,[glow(v.color),glow(v.color,.35)]]))
+function sprout(it,x,y,z,island){
  const g=new G.Group();g.position.set(x,y,z);root.add(g)
- const paint=glow(FOOD[kind].color)
- mesh(g,new G.Cyl(.04,.06,.45,6),leaf,0,.22,0)
- mesh(g,new G.Sphere(kind==='shroom'?.26:.18,10,8),paint,0,.52,0)
- mesh(g,new G.Cyl(.07,.07,3.2,6,1,true),glow(FOOD[kind].color,.35),0,1.9,0)
- plants.push({kind,group:g,island})
+ mesh(g,stem,leaf,0,.22,0)
+ mesh(g,cap,paints[it.kind][0],0,.52,0).scale.setScalar(.9+it.grade*.1)
+ mesh(g,shine,paints[it.kind][1],0,1.9,0)
+ plants.push({name:it.name,group:g,island})
 }
 function grow(){
- const wild=plants.filter(p=>p.island===undefined).length
- for(let n=0;n<30&&wild<9;n++){
-  const turn=Math.random()*Math.PI*2,far=9+Math.random()*45,x=player.p.x+Math.cos(turn)*far,z=player.p.z+Math.sin(turn)*far
-  const y=floorAt(x,z,player.p.y+3)
-  if(y===null||y<STREET-.5)continue
-  if(G.blocks.some(b=>!b.soft&&x>b.x-.4&&x<b.X+.4&&z>b.z-.4&&z<b.Z+.4&&b.Y>y+.4&&b.y<y+1.5))continue
-  sprout(['herb','herb','shroom','pepper','wind'][Math.random()*5|0],x,y,z);break
+ if(plants.filter(p=>p.island===undefined).length>=14)return
+ const turn=Math.random()*Math.PI*2,far=7+Math.random()*38,x=player.p.x+Math.cos(turn)*far,z=player.p.z+Math.sin(turn)*far
+ const y=floorAt(x,z,player.p.y+3)
+ if(y===null||y<STREET-.5)return
+ if(G.blocks.some(b=>!b.soft&&x>b.x-.4&&x<b.X+.4&&z>b.z-.4&&z<b.Z+.4&&b.Y>y+.4&&b.y<y+1.5))return
+ const near=G.sites.findIndex(s=>Math.hypot(s.x-x,s.z-z)<55)
+ sprout(near>=0&&Math.random()<.55?any(local[near]):graded(wild,[2,1]),x,y,z)
+}
+// The islands grow one sky fruit and two rare things, again after a few minutes.
+const regrow=islands.map(()=>0)
+function skyPlants(dt){
+ for(const s of islands){
+  if(plants.some(p=>p.island===s.id))continue
+  if((regrow[s.id]-=dt)>0)continue
+  sprout(ITEMS.get('空の実'),s.x-2.5,s.top,s.z+2,s.id)
+  for(const [x,z] of [[2.8,-2],[3,4]])sprout(graded(rare,[0,0,0,0,5,3,1]),s.x+x,s.top,s.z+z,s.id)
+  regrow[s.id]=180
  }
 }
-const skyPlants=()=>{for(const s of islands)if(!opened.has(s.id)&&!plants.some(p=>p.island===s.id))sprout('sky',s.x-2.5,s.top,s.z+2,s.id)}
+
+// ---- what the infected leave behind ----
+const kill=G.spree.kill
+G.spree.kill=(foe,...rest)=>{
+ kill.call(G.spree,foe,...rest)
+ if(foe.boss){
+  const got=[0,1,2].map(()=>graded(all,[0,0,0,0,5,3,2]).name)
+  got.forEach(name=>kitchen.get(name,1,true))
+  G.toast('ボスの素材：'+got.join('・'))
+ }else if(Math.random()<.45){
+  const grade=graded(all,[34,26,18,10,6,4,2]).grade,loot=all.filter(it=>it.loot&&it.grade===grade)
+  kitchen.get(any(loot.length?loot:all.filter(it=>it.grade===grade)).name)
+ }
+}
 
 // ---- buttons ----
 const hud=document.querySelector('#thrill')
 const make=(id,tag='button')=>{const el=document.createElement(tag);el.id=id;if(tag==='button')el.type='button';hud.append(el);return el}
-const act=make('t-act'),back=make('t-back'),info=make('t-info','div')
+const act=make('t-act'),back=make('t-back'),food=make('t-food'),info=make('t-info','div')
 act.hidden=true
 const press=(el,fn)=>el.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();if(G.active)fn()})
 let doing=null
 press(act,()=>doing?.())
+// Opened on release, so the finger lifting does not press something in the book.
+food.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation()})
+food.addEventListener('click',()=>{if(G.active)kitchen.show()})
 
 function launch(){
  player.v.set(player.v.x*.3,62,player.v.z*.3);player.p.y+=.4;player.ground=false;player.climb=player.cling=player.ladder=player.hook=null
  player.energy=1;player.tired=false;launched=true;flown=false
  G.sound(160,1400,1.1,.3);G.announce('打ち上げ！','帆は自動で開く。向いた方向に飛ぶ')
 }
-function cook(){
- const can=DISHES.filter(d=>Object.entries(d.need).every(([k,n])=>(bag[k]||0)>=n))
- if(!can.length){G.toast('材料が足りない（同じ材料を2つ集めよう）');return}
- G.ask('鍋で料理','何を作る？',[...can.map(d=>({icon:d.icon,name:d.name,text:d.text})),{icon:'✕',name:'やめる',text:'材料はとっておく'}],i=>{
-  const d=can[i];if(!d)return
-  for(const [k,n] of Object.entries(d.need))bag[k]-=n
-  d.eat();save();G.announce(d.name,'いただきます！');G.sound(520,1040,.5,.2)
- })
-}
-
 // ---- rewinding: the runner and the infected nearby walk back the way they came ----
 const past=[]
 let rewinding=null,ready=0,since=0
@@ -4708,34 +4947,30 @@ G.towns.go=id=>{
  return go(id)
 }
 
-// Extra marks on the maps, and extra strength from a good meal.
+// Extra marks on the maps.
 const marks=G.land.marks
 G.land.marks=()=>[...marks(),{x:START.x,z:START.z,kind:'pad',color:'#ffd23a'},...islands.filter(s=>!opened.has(s.id)).map(s=>({x:s.x,z:s.z,kind:'island',color:'#7fe7ff'}))]
-const might=Object.getOwnPropertyDescriptor(G.land,'might').get
-Object.defineProperty(G.land,'might',{configurable:true,get:()=>might.call(G.land)*(buff.power>0?1.5:1)})
-
 // ---- keeping it ----
-function save(){if(G.wiped)return;try{localStorage.setItem(SAVE,JSON.stringify({found:[...found],opened:[...opened],bag}))}catch{}}
+function save(){if(G.wiped)return;try{localStorage.setItem(SAVE,JSON.stringify({found:[...found],opened:[...opened],...kitchen.data()}))}catch{}}
 try{
  const d=JSON.parse(localStorage.getItem(SAVE))
- if(d){found=new Set(d.found);opened=new Set(d.opened);bag=d.bag||{}}
+ if(d){found=new Set(d.found);opened=new Set(d.opened);kitchen.load(d)}
 }catch{}
-islands.forEach(shut);skyPlants()
+islands.forEach(shut);skyPlants(0)
 addEventListener('pagehide',save)
 addEventListener('visibilitychange',()=>{if(document.hidden)save()})
+G.onPause(()=>kitchen.open)
 
 let clock=0,shown=''
 function tick(dt){
  const off=G.deep
  root.visible=!off
- act.hidden=back.hidden=info.hidden=off||!!G.driving
+ act.hidden=back.hidden=food.hidden=info.hidden=off||!!G.driving
  if(off)return
  clock+=dt
  ready=Math.max(0,ready-dt)
  if(rewinding)playBack(dt);else record(dt)
- for(const k in buff)buff[k]=Math.max(0,buff[k]-dt)
- player.haste=G.haste*(buff.speed>0?1.3:1)
- if(buff.stamina>0){player.energy=1;player.tired=false}
+ kitchen.tick(dt,launched)
  const p=player.p
  // Finding a settlement.
  for(const s of G.sites)if(!found.has(s.id)&&p.y<STREET+6&&p.x>s.x0-4&&p.x<s.x1+4&&p.z>s.z0-4&&p.z<s.z1+4){
@@ -4747,16 +4982,19 @@ function tick(dt){
   if(flown&&(player.ground||player.cling||player.climb||G.keys.KeyC)){launched=false;G.keys.Space=false}
   else if(player.v.y<-3)G.keys.Space=true
  }
- grow()
+ grow();skyPlants(dt)
  for(let i=plants.length-1;i>=0;i--){
   const plant=plants[i],q=plant.group.position,d=q.distanceTo(p)
   plant.group.children[1].position.y=.52+Math.sin(clock*3+i)*.06
-  if(d<1.5){bag[plant.kind]=(bag[plant.kind]||0)+1;root.remove(plant.group);plants.splice(i,1);save();G.toast(`${FOOD[plant.kind].name}を手に入れた（${bag[plant.kind]}）`);G.sound(700,1100,.12,.12)}
+  if(d<1.5){root.remove(plant.group);plants.splice(i,1);kitchen.get(plant.name);G.sound(700,1100,.12,.12)}
   else if(plant.island===undefined&&d>90){root.remove(plant.group);plants.splice(i,1)}
  }
  for(const s of islands){
   if(opened.has(s.id)||Math.abs(p.y-s.top)>2.5||Math.hypot(p.x-s.x,p.z-s.z)>1.9)continue
-  opened.add(s.id);shut(s);save();G.chest();G.reward(50,80);G.announce('空の宝箱！','豪華な宝箱・ネジ50・経験値80');G.sound(392,1568,1,.22)
+  opened.add(s.id);shut(s);save();G.chest();G.reward(50,80)
+  const got=[0,1,2].map(()=>graded(rare,[0,0,0,0,5,3,2]).name)
+  got.forEach(name=>kitchen.get(name,1,true))
+  G.announce('空の宝箱！',`豪華な宝箱・ネジ50・${got.join('・')}`);G.sound(392,1568,1,.22)
  }
  for(const pot of pots){const on=!pot.seen||pot.seen();pot.group.visible=on}
  // What the big button does here.
@@ -4766,25 +5004,27 @@ function tick(dt){
  const atPot=pots.find(o=>o.group.visible&&p.y<STREET+1.5&&Math.hypot(p.x-o.x,p.z-o.z)<2.4)
  if(!rewinding){
   if((atPad||atTower)&&player.ground){label='空へ打ち上げる';doing=launch}
-  else if(atPot){label='鍋で料理する';doing=cook}
+  else if(atPot){label='鍋で料理する';doing=()=>kitchen.show('can')}
  }
+ kitchen.nearPot=!!atPot
  act.hidden=!label;if(act.textContent!==label)act.textContent=label
  const wait=ready>0?Math.ceil(ready):''
  const text='↺<small>'+(wait||'巻戻し')+'</small>'
  if(back.dataset.text!==text){back.dataset.text=text;back.innerHTML=text}
  back.classList.toggle('cool',ready>0)
- const line=Object.keys(FOOD).filter(k=>bag[k]).map(k=>`<span><i style="background:#${FOOD[k].color.toString(16).padStart(6,'0')}"></i>${FOOD[k].name} ${bag[k]}</span>`).join('')
-  +[['power','力'],['speed','速'],['stamina','持']].filter(([k])=>buff[k]>0).map(([k,n])=>`<span class="on">${n} ${Math.ceil(buff[k])}秒</span>`).join('')
+ const meals=kitchen.carried(),face='🍲<small>'+(meals?meals+'個':'料理')+'</small>'
+ if(food.dataset.text!==face){food.dataset.text=face;food.innerHTML=face}
+ const line=kitchen.status()
  if(line!==shown){shown=line;info.innerHTML=line}
 }
 G.onUpdate(tick)
 G.onReset(fresh=>{
  past.length=0;rewinding=null;ready=0;launched=false;document.body.classList.remove('rewinding')
- for(const k in buff)buff[k]=0
- if(fresh){bag={};save()}
+ kitchen.calm();kitchen.close()
+ if(fresh){kitchen.empty();save()}
 })
-addEventListener('keydown',e=>{if(!G.active||e.repeat)return;if(e.code==='KeyV')rewind();if(e.code==='KeyE'&&doing)doing()})
-G.debug?.({found:()=>found,opened:()=>opened,bag:()=>bag,buff,islands,pots,plants,START,launch,cook,rewind,past,tick,get launched(){return launched},get rewinding(){return !!rewinding}})
+addEventListener('keydown',e=>{if(!G.active||e.repeat)return;if(e.code==='KeyV')rewind();if(e.code==='KeyE'&&doing)doing();if(e.code==='KeyL')kitchen.show()})
+G.debug?.({found:()=>found,opened:()=>opened,kitchen,ITEMS,DISHES,islands,pots,plants,START,launch,rewind,past,tick,get launched(){return launched},get rewinding(){return !!rewinding}})
 
 })(__tears)}
 
@@ -4796,13 +5036,43 @@ G.debug?.({found:()=>found,opened:()=>opened,bag:()=>bag,buff,islands,pots,plant
 #t-back{position:fixed;z-index:4;left:var(--left);bottom:calc(var(--bottom) + 2.55 * var(--unit));width:56px;height:56px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:1.5px solid #8ff5ee;background:#0b1520b0;color:#8ff5ee;font:700 22px Rajdhani,sans-serif;line-height:1;display:grid;place-content:center;text-shadow:none;box-shadow:none;transform:none;clip-path:none;touch-action:manipulation}
 #t-back small{display:block;font-size:10px}
 #t-back.cool{opacity:.45}
+#t-food{position:fixed;z-index:4;left:var(--left);bottom:calc(var(--bottom) + 2.55 * var(--unit) + 64px);width:56px;height:56px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:1.5px solid #ffb35c;background:#0b1520b0;color:#ffd7a0;font:700 20px Rajdhani,sans-serif;line-height:1;display:grid;place-content:center;text-shadow:none;box-shadow:none;transform:none;clip-path:none;touch-action:manipulation}
+#t-food small{display:block;font-size:10px}
+#t-food[hidden]{display:none}
 #t-info{position:fixed;z-index:3;left:calc(var(--left) + 66px);bottom:calc(var(--bottom) + 2.6 * var(--unit));max-width:46vw;display:flex;flex-wrap:wrap;gap:3px;pointer-events:none}
-#t-info span{font:700 11px Rajdhani,sans-serif;color:#eaf4ff;background:#07121bb3;border-radius:6px;padding:2px 6px;white-space:nowrap}
-#t-info i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
-#t-info span.on{background:#d4ff50;color:#0b161a}
-.grip #t-back,.housing #t-back,.grip #t-info,.housing #t-info{display:none}
+#t-info span{font:700 11px Rajdhani,sans-serif;color:#eaf4ff;background:#07121bd0;border:1.5px solid;border-radius:6px;padding:1px 5px;white-space:nowrap}
+#cookbook{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;gap:7px;background:#070d14f5;color:#eaf4ff;font:700 13px Rajdhani,sans-serif;text-align:left;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#cookbook[hidden],#cookbook .chips[hidden]{display:none}
+#cookbook,#cookbook *{box-sizing:border-box;touch-action:pan-x pan-y;text-shadow:none}
+#cookbook .top{display:flex;align-items:center;gap:12px}
+#cookbook .top strong{font-size:20px}
+#cookbook .top span{margin-left:auto;color:#ffd27a}
+#cookbook button{font:700 13px Rajdhani,sans-serif;color:#eaf4ff;background:#132233;border:1px solid #ffffff52;border-radius:11px;margin:0;padding:0 10px;width:auto;min-width:44px;min-height:42px;box-shadow:none;transform:none;clip-path:none;letter-spacing:0;white-space:nowrap}
+#cookbook button.on{background:#ffd23a;color:#1c1400}
+#cookbook button:disabled{opacity:.35}
+#cookbook .tabs{display:flex;gap:5px}
+#cookbook .tabs button{flex:1;padding:0 4px}
+#cookbook .chips{display:flex;gap:5px;overflow-x:auto;flex:none}
+#cookbook .chips button{min-height:34px}
+#cookbook .list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:7px;align-content:start}
+#cookbook article{background:#0f1d2e;border:1px solid #ffffff2e;border-radius:12px;padding:8px 10px}
+#cookbook h4{margin:0;font-size:15px;display:flex;align-items:center;gap:7px}
+#cookbook em{font-style:normal;font-size:11px;margin-left:auto}
+#cookbook p{margin:3px 0 0;display:flex;flex-wrap:wrap;gap:2px 9px;color:#9fb3c6;font-size:12px}
+#cookbook i{font-style:normal}
+#cookbook i.ok{color:#d4ff50}
+#cookbook article div{display:flex;gap:6px;margin-top:6px}
+#cookbook article div:empty{display:none}
+#cookbook article div button{flex:1}
+#cookbook .item{opacity:.55}
+#cookbook .item.own{opacity:1}
+#cookbook s{width:9px;height:9px;border-radius:50%;text-decoration:none}
+#cookbook u{text-decoration:none;color:#d4ff50;min-width:2em;text-align:right}
+#cookbook .item em{margin-left:auto}
+#cookbook .none{grid-column:1/-1;justify-content:center;padding:30px 0}
+.grip #t-back,.housing #t-back,.grip #t-food,.housing #t-food,.grip #t-info,.housing #t-info{display:none}
 .rewinding canvas{filter:sepia(.7) hue-rotate(10deg) saturate(1.6)}
-@media(orientation:landscape){#t-back{left:calc(var(--left) + 128px);bottom:var(--bottom)}#t-info{left:calc(var(--left) + 192px);bottom:calc(var(--bottom) + 4px);max-width:34vw}#t-act{bottom:26%}}
+@media(orientation:landscape){#t-food{left:calc(var(--left) + 128px);bottom:calc(var(--bottom) + 64px)}#t-back{left:calc(var(--left) + 128px);bottom:var(--bottom)}#t-info{left:calc(var(--left) + 192px);bottom:calc(var(--bottom) + 4px);max-width:34vw}#t-act{bottom:26%}}
 </style></head>
 <body>
 <div id="preflight">NIGHTFALL&nbsp; <em>RUNNER</em><small>LOADING</small></div>

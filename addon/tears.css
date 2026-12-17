@@ -3,10 +3,40 @@
 #t-back{position:fixed;z-index:4;left:var(--left);bottom:calc(var(--bottom) + 2.55 * var(--unit));width:56px;height:56px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:1.5px solid #8ff5ee;background:#0b1520b0;color:#8ff5ee;font:700 22px Rajdhani,sans-serif;line-height:1;display:grid;place-content:center;text-shadow:none;box-shadow:none;transform:none;clip-path:none;touch-action:manipulation}
 #t-back small{display:block;font-size:10px}
 #t-back.cool{opacity:.45}
+#t-food{position:fixed;z-index:4;left:var(--left);bottom:calc(var(--bottom) + 2.55 * var(--unit) + 64px);width:56px;height:56px;min-width:0;min-height:0;margin:0;padding:0;border-radius:50%;border:1.5px solid #ffb35c;background:#0b1520b0;color:#ffd7a0;font:700 20px Rajdhani,sans-serif;line-height:1;display:grid;place-content:center;text-shadow:none;box-shadow:none;transform:none;clip-path:none;touch-action:manipulation}
+#t-food small{display:block;font-size:10px}
+#t-food[hidden]{display:none}
 #t-info{position:fixed;z-index:3;left:calc(var(--left) + 66px);bottom:calc(var(--bottom) + 2.6 * var(--unit));max-width:46vw;display:flex;flex-wrap:wrap;gap:3px;pointer-events:none}
-#t-info span{font:700 11px Rajdhani,sans-serif;color:#eaf4ff;background:#07121bb3;border-radius:6px;padding:2px 6px;white-space:nowrap}
-#t-info i{display:inline-block;width:7px;height:7px;border-radius:50%;margin-right:4px}
-#t-info span.on{background:#d4ff50;color:#0b161a}
-.grip #t-back,.housing #t-back,.grip #t-info,.housing #t-info{display:none}
+#t-info span{font:700 11px Rajdhani,sans-serif;color:#eaf4ff;background:#07121bd0;border:1.5px solid;border-radius:6px;padding:1px 5px;white-space:nowrap}
+#cookbook{position:fixed;inset:0;z-index:30;display:flex;flex-direction:column;gap:7px;background:#070d14f5;color:#eaf4ff;font:700 13px Rajdhani,sans-serif;text-align:left;padding:max(10px,env(safe-area-inset-top)) max(10px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(10px,env(safe-area-inset-left))}
+#cookbook[hidden],#cookbook .chips[hidden]{display:none}
+#cookbook,#cookbook *{box-sizing:border-box;touch-action:pan-x pan-y;text-shadow:none}
+#cookbook .top{display:flex;align-items:center;gap:12px}
+#cookbook .top strong{font-size:20px}
+#cookbook .top span{margin-left:auto;color:#ffd27a}
+#cookbook button{font:700 13px Rajdhani,sans-serif;color:#eaf4ff;background:#132233;border:1px solid #ffffff52;border-radius:11px;margin:0;padding:0 10px;width:auto;min-width:44px;min-height:42px;box-shadow:none;transform:none;clip-path:none;letter-spacing:0;white-space:nowrap}
+#cookbook button.on{background:#ffd23a;color:#1c1400}
+#cookbook button:disabled{opacity:.35}
+#cookbook .tabs{display:flex;gap:5px}
+#cookbook .tabs button{flex:1;padding:0 4px}
+#cookbook .chips{display:flex;gap:5px;overflow-x:auto;flex:none}
+#cookbook .chips button{min-height:34px}
+#cookbook .list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:7px;align-content:start}
+#cookbook article{background:#0f1d2e;border:1px solid #ffffff2e;border-radius:12px;padding:8px 10px}
+#cookbook h4{margin:0;font-size:15px;display:flex;align-items:center;gap:7px}
+#cookbook em{font-style:normal;font-size:11px;margin-left:auto}
+#cookbook p{margin:3px 0 0;display:flex;flex-wrap:wrap;gap:2px 9px;color:#9fb3c6;font-size:12px}
+#cookbook i{font-style:normal}
+#cookbook i.ok{color:#d4ff50}
+#cookbook article div{display:flex;gap:6px;margin-top:6px}
+#cookbook article div:empty{display:none}
+#cookbook article div button{flex:1}
+#cookbook .item{opacity:.55}
+#cookbook .item.own{opacity:1}
+#cookbook s{width:9px;height:9px;border-radius:50%;text-decoration:none}
+#cookbook u{text-decoration:none;color:#d4ff50;min-width:2em;text-align:right}
+#cookbook .item em{margin-left:auto}
+#cookbook .none{grid-column:1/-1;justify-content:center;padding:30px 0}
+.grip #t-back,.housing #t-back,.grip #t-food,.housing #t-food,.grip #t-info,.housing #t-info{display:none}
 .rewinding canvas{filter:sepia(.7) hue-rotate(10deg) saturate(1.6)}
-@media(orientation:landscape){#t-back{left:calc(var(--left) + 128px);bottom:var(--bottom)}#t-info{left:calc(var(--left) + 192px);bottom:calc(var(--bottom) + 4px);max-width:34vw}#t-act{bottom:26%}}
+@media(orientation:landscape){#t-food{left:calc(var(--left) + 128px);bottom:calc(var(--bottom) + 64px)}#t-back{left:calc(var(--left) + 128px);bottom:var(--bottom)}#t-info{left:calc(var(--left) + 192px);bottom:calc(var(--bottom) + 4px);max-width:34vw}#t-act{bottom:26%}}
