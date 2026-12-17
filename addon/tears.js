@@ -77,7 +77,7 @@ function graded(list,weights){
  let n=Math.random()*weights.reduce((a,w)=>a+w,0),grade=weights.findIndex(w=>(n-=w)<0)+1
  return any(list.filter(it=>it.grade===grade))||any(list)
 }
-G.where=it=>it.name==='空の実'?'空の島':it.loot?'ゾンビが落とす':it.grade<3?'街のあちこち':it.grade<5?`${G.sites[LOCAL.findIndex(k=>k.includes(it.kind))].name}の周り`:'空の島・ボス・ゾンビがまれに落とす'
+G.where=it=>it.name==='空の実'?'空の島':it.loot?'ゾンビがたまに落とす':it.grade<3?'街のあちこち':it.grade<5?`${G.sites[LOCAL.findIndex(k=>k.includes(it.kind))].name}の周り`:'空の島・ボス・ゾンビがまれに落とす'
 const stem=new G.Cyl(.04,.06,.45,6),cap=new G.Sphere(.2,10,8),shine=new G.Cyl(.07,.07,3.2,6,1,true)
 const paints=Object.fromEntries(Object.entries(KINDS).map(([k,v])=>[k,[glow(v.color),glow(v.color,.35)]]))
 function sprout(it,x,y,z,island){
@@ -87,24 +87,27 @@ function sprout(it,x,y,z,island){
  mesh(g,shine,paints[it.kind][1],0,1.9,0)
  plants.push({name:it.name,group:g,island})
 }
-function grow(){
- if(plants.filter(p=>p.island===undefined).length>=14)return
- const turn=Math.random()*Math.PI*2,far=7+Math.random()*38,x=player.p.x+Math.cos(turn)*far,z=player.p.z+Math.sin(turn)*far
+// Few at a time and slow to come back: looking for them is part of the cooking.
+const SCARCE={ground:4,every:30,sky:600,drop:.12,near:.35}
+let sprouting=10
+function grow(dt){
+ if((sprouting-=dt)>0||plants.filter(p=>p.island===undefined).length>=SCARCE.ground)return
+ const turn=Math.random()*Math.PI*2,far=20+Math.random()*35,x=player.p.x+Math.cos(turn)*far,z=player.p.z+Math.sin(turn)*far
  const y=floorAt(x,z,player.p.y+3)
  if(y===null||y<STREET-.5)return
  if(G.blocks.some(b=>!b.soft&&x>b.x-.4&&x<b.X+.4&&z>b.z-.4&&z<b.Z+.4&&b.Y>y+.4&&b.y<y+1.5))return
  const near=G.sites.findIndex(s=>Math.hypot(s.x-x,s.z-z)<55)
- sprout(near>=0&&Math.random()<.55?any(local[near]):graded(wild,[2,1]),x,y,z)
+ sprout(near>=0&&Math.random()<SCARCE.near?any(local[near]):graded(wild,[3,1]),x,y,z)
+ sprouting=SCARCE.every
 }
-// The islands grow one sky fruit and two rare things, again after a few minutes.
-const regrow=islands.map(()=>0)
+// The islands grow one sky fruit and one rare thing, again ten minutes after being picked.
+let regrow=islands.map(()=>0)
 function skyPlants(dt){
  for(const s of islands){
-  if(plants.some(p=>p.island===s.id))continue
-  if((regrow[s.id]-=dt)>0)continue
+  regrow[s.id]=Math.max(0,regrow[s.id]-dt)
+  if(regrow[s.id]>0||plants.some(p=>p.island===s.id))continue
   sprout(ITEMS.get('空の実'),s.x-2.5,s.top,s.z+2,s.id)
-  for(const [x,z] of [[2.8,-2],[3,4]])sprout(graded(rare,[0,0,0,0,5,3,1]),s.x+x,s.top,s.z+z,s.id)
-  regrow[s.id]=180
+  sprout(graded(rare,[0,0,0,0,16,4,1]),s.x+3,s.top,s.z+2,s.id)
  }
 }
 
@@ -113,11 +116,11 @@ const kill=G.spree.kill
 G.spree.kill=(foe,...rest)=>{
  kill.call(G.spree,foe,...rest)
  if(foe.boss){
-  const got=[0,1,2].map(()=>graded(all,[0,0,0,0,5,3,2]).name)
-  got.forEach(name=>kitchen.get(name,1,true))
-  G.toast('ボスの素材：'+got.join('・'))
- }else if(Math.random()<.45){
-  const grade=graded(all,[34,26,18,10,6,4,2]).grade,loot=all.filter(it=>it.loot&&it.grade===grade)
+  const got=graded(all,[0,0,0,0,16,4,1]).name
+  kitchen.get(got,1,true)
+  G.toast('ボスの素材：'+got)
+ }else if(Math.random()<SCARCE.drop){
+  const grade=graded(all,[60,25,10,3,1.2,.6,.2]).grade,loot=all.filter(it=>it.loot&&it.grade===grade)
   kitchen.get(any(loot.length?loot:all.filter(it=>it.grade===grade)).name)
  }
 }
@@ -191,10 +194,10 @@ G.towns.go=id=>{
 const marks=G.land.marks
 G.land.marks=()=>[...marks(),{x:START.x,z:START.z,kind:'pad',color:'#ffd23a'},...islands.filter(s=>!opened.has(s.id)).map(s=>({x:s.x,z:s.z,kind:'island',color:'#7fe7ff'}))]
 // ---- keeping it ----
-function save(){if(G.wiped)return;try{localStorage.setItem(SAVE,JSON.stringify({found:[...found],opened:[...opened],...kitchen.data()}))}catch{}}
+function save(){if(G.wiped)return;try{localStorage.setItem(SAVE,JSON.stringify({found:[...found],opened:[...opened],regrow:regrow.map(Math.ceil),...kitchen.data()}))}catch{}}
 try{
  const d=JSON.parse(localStorage.getItem(SAVE))
- if(d){found=new Set(d.found);opened=new Set(d.opened);kitchen.load(d)}
+ if(d){found=new Set(d.found);opened=new Set(d.opened);regrow=islands.map((s,i)=>d.regrow?.[i]||0);kitchen.load(d)}
 }catch{}
 islands.forEach(shut);skyPlants(0)
 addEventListener('pagehide',save)
@@ -222,19 +225,19 @@ function tick(dt){
   if(flown&&(player.ground||player.cling||player.climb||G.keys.KeyC)){launched=false;G.keys.Space=false}
   else if(player.v.y<-3)G.keys.Space=true
  }
- grow();skyPlants(dt)
+ grow(dt);skyPlants(dt)
  for(let i=plants.length-1;i>=0;i--){
   const plant=plants[i],q=plant.group.position,d=q.distanceTo(p)
   plant.group.children[1].position.y=.52+Math.sin(clock*3+i)*.06
-  if(d<1.5){root.remove(plant.group);plants.splice(i,1);kitchen.get(plant.name);G.sound(700,1100,.12,.12)}
+  if(d<1.5){root.remove(plant.group);plants.splice(i,1);if(plant.island!==undefined&&regrow[plant.island]<=0)regrow[plant.island]=SCARCE.sky;kitchen.get(plant.name);G.sound(700,1100,.12,.12)}
   else if(plant.island===undefined&&d>90){root.remove(plant.group);plants.splice(i,1)}
  }
  for(const s of islands){
   if(opened.has(s.id)||Math.abs(p.y-s.top)>2.5||Math.hypot(p.x-s.x,p.z-s.z)>1.9)continue
   opened.add(s.id);shut(s);save();G.chest();G.reward(50,80)
-  const got=[0,1,2].map(()=>graded(rare,[0,0,0,0,5,3,2]).name)
-  got.forEach(name=>kitchen.get(name,1,true))
-  G.announce('空の宝箱！',`豪華な宝箱・ネジ50・${got.join('・')}`);G.sound(392,1568,1,.22)
+  const got=graded(rare,[0,0,0,0,16,4,1]).name
+  kitchen.get(got,1,true)
+  G.announce('空の宝箱！',`豪華な宝箱・ネジ50・${got}`);G.sound(392,1568,1,.22)
  }
  for(const pot of pots){const on=!pot.seen||pot.seen();pot.group.visible=on}
  // What the big button does here.
