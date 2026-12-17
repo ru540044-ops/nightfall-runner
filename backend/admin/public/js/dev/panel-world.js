@@ -8,7 +8,7 @@ export function worldPanel(ctx) {
   const kind = el('select', { 'aria-label': '敵の種類' }), n = numInput('数', { min: 1, max: 10, step: 1, value: 3 });
   ctx.onHello((h) => { kind.replaceChildren(el('option', { value: 'lynel', text: 'lynel（ライネル）' }), ...h.types.filter((t) => t !== 'lynel').map((t) => el('option', { value: t, text: t }))); });
   const toggle = (label, cmd, key) => { const b = btn(`${label}: OFF`, async () => { const on = b.dataset.on !== '1'; const r = await go({ cmd, [key]: on }); if (r.ok) { b.dataset.on = on ? '1' : ''; b.textContent = `${label}: ${on ? 'ON' : 'OFF'}`; b.classList.toggle('primary', on); } }); return b; };
-  const sites = el('div', { class: 'grid dv-grid' }); ctx.onHello((h) => { sites.replaceChildren(btn('スタート', () => go({ cmd: 'warp', to: 'start' })), btn('ライネルの近く', () => go({ cmd: 'warp', to: 'lynel' })), ...h.sites.map((s) => btn(s.name || s.id, () => go({ cmd: 'warp', to: s.id })))); });
+  const sites = el('div', { class: 'grid dv-grid' }); ctx.onHello((h) => { sites.replaceChildren(btn('地下へ降りる', () => go({ cmd: 'deep', on: true }), 'primary'), btn('地上へ戻る', () => go({ cmd: 'deep', on: false })), btn('スタート', () => go({ cmd: 'warp', to: 'start' })), btn('ライネルの近く', () => go({ cmd: 'warp', to: 'lynel' })), ...h.sites.map((s) => btn(s.name || s.id, () => go({ cmd: 'warp', to: s.id })))); });
   const x = numInput('X'), y = numInput('Y（空欄で現在+2）'), z = numInput('Z');
   const speed = el('select', { 'aria-label': 'ゲームの速度' }, ...[0.25, 0.5, 1, 1.5, 2, 3].map((v) => el('option', { value: v, text: `×${v}`, selected: v === 1 })));
   speed.addEventListener('change', () => go({ cmd: 'time', scale: +speed.value }));

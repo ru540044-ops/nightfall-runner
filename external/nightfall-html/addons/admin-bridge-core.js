@@ -36,6 +36,7 @@ export function validate(msg, spec = []) {
     }
     case 'spawn': { const kind = name(msg.kind), n = int(msg.n ?? 1, 1, 10); return kind && n ? yes({ type: 'spawn', kind, n }) : no('敵の種類か数が不正です'); }
     case 'ai': return yes({ type: 'ai', frozen: !!msg.frozen });
+    case 'deep': return yes({ type: 'deep', on: !!msg.on });
     case 'hitbox': return yes({ type: 'hitbox', on: !!msg.on });
     case 'warp': {
       if (typeof msg.to === 'string') { const to = name(msg.to); return to ? yes({ type: 'warp', to }) : no('行き先が不正です'); }

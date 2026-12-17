@@ -19,7 +19,7 @@ export function monitorPanel(ctx) {
     const now = performance.now(); if (now - lastDraw < 250) return; lastDraw = now;   // 画面の更新は 4 回/秒まで
     const v = fps.list(), st = stats(v), top = niceMax(Math.max(60, st.max));
     path.setAttribute('d', linePath(v, top, W, H, 6));
-    cards.replaceChildren(card('FPS', s.fps, `平均 ${st.avg.toFixed(0)} / 最低 ${st.min}`), card('1 フレーム', `${s.ms} ms`, `最悪 ${s.worst} ms`), card('ドローコール', s.calls), card('三角形', s.tris.toLocaleString()), card('JS メモリ', s.heap === null ? '未対応' : `${s.heap} MB`), card('敵（生存）', s.enemies), card('Lv / HP', `${s.lv} / ${s.hp}`, `ネジ ${s.screws}・武器 ${s.weapons}`), card('座標', `${s.pos.x}, ${s.pos.z}`, `高さ ${s.pos.y}`));
+    cards.replaceChildren(card('場所', s.deep ? '地下' : '地上'), card('FPS', s.fps, `平均 ${st.avg.toFixed(0)} / 最低 ${st.min}`), card('1 フレーム', `${s.ms} ms`, `最悪 ${s.worst} ms`), card('ドローコール', s.calls), card('三角形', s.tris.toLocaleString()), card('JS メモリ', s.heap === null ? '未対応' : `${s.heap} MB`), card('敵（生存）', s.enemies), card('Lv / HP', `${s.lv} / ${s.hp}`, `ネジ ${s.screws}・武器 ${s.weapons}`), card('座標', `${s.pos.x}, ${s.pos.z}`, `高さ ${s.pos.y}`));
   });
   const mark = { info: '•', warn: '▲', err: '✖' };
   const line = (m) => { const t = new Date(m.t); const p = (n) => String(n).padStart(2, '0'); return el('div', { class: `dv-l ${m.level}`, text: `${p(t.getHours())}:${p(t.getMinutes())}:${p(t.getSeconds())} ${mark[m.level] || '•'} ${m.text}` }); };

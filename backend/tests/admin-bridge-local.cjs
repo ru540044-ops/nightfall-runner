@@ -50,6 +50,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const errs = []; co
     a = await send({ cmd: 'warp', to: 'hamlet' }); assert.equal(a.ok, true); const px = await G(() => window.__nrG.player.p.x); assert.ok(Math.abs(px + 96) < 3, 'ふたば集落へ ' + px);
     a = await send({ cmd: 'warp', to: 'start' }); assert.equal(await G(() => Math.round(window.__nrG.player.p.x)), 0);
     a = await send({ cmd: 'warp', to: 'nosuchsite' }); assert.equal(a.ok, false);
+    // 地下へ降りる・戻る（地下では地上の敵を出せない）
+    a = await send({ cmd: 'deep', on: true }); assert.equal(a.ok, true, a.msg); await p.waitForFunction(() => document.getElementById('g').contentWindow.__nrG.deep === true, null, { timeout: 60000 }); R.deep = true;
+    a = await send({ cmd: 'spawn', kind: 'walker', n: 1 }); assert.equal(a.ok, false); assert.match(a.msg, /地下/);
+    await p.waitForFunction(() => window.msgs.filter((m) => m.nr === 'admin-state').pop().deep === true, null, { timeout: 30000 });
+    a = await send({ cmd: 'deep', on: false }); assert.equal(a.ok, true); await p.waitForFunction(() => document.getElementById('g').contentWindow.__nrG.deep === false, null, { timeout: 60000 });
     a = await send({ cmd: 'time', scale: 2 }); assert.equal(await G(() => window.__nrTime.k), 2); a = await send({ cmd: 'time', scale: 1 });
     a = await send({ cmd: 'time', paused: true }); assert.equal(await G(() => window.__nrAdmin.state().paused), true); a = await send({ cmd: 'time', paused: false });
     // ログとエラー転送

@@ -10,7 +10,7 @@ export function createStats({ G, X, tune, win, send, now = () => performance.now
     const pm = win.performance && win.performance.memory;
     return { nr: 'admin-state', fps: ms ? Math.round(1000 / ms) : 0, ms: +ms.toFixed(1), worst: +worst.toFixed(1), calls: load.calls, tris: load.tris,
       heap: pm ? Math.round(pm.usedJSHeapSize / 1048576) : null, pos: { x: +p.x.toFixed(1), y: +p.y.toFixed(1), z: +p.z.toFixed(1) },
-      hp: Math.round(G.hp), maxHp: G.maxHp, lv: G.level.lv, screws: d.scrap | 0, weapons: d.weapons.length, enemies: alive(), hour: tune.hour, ...extra };
+      hp: Math.round(G.hp), maxHp: G.maxHp, lv: G.level.lv, screws: d.scrap | 0, weapons: d.weapons.length, enemies: alive(), hour: tune.hour, deep: !!G.deep, ...extra };
   };
   function diff() {
     const d = G.gear.data(), cur = { lv: G.level.lv, hp: Math.round(G.hp), screws: d.scrap | 0, weapons: d.weapons.length, alive: alive() };

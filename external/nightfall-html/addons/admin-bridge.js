@@ -41,6 +41,7 @@ export function createAdminBridge({ G, X, tune, TU, audio, win, lynel = () => nu
   };
   const spawn = ({ kind, n }) => {
     const p = X.player().p, list = X.agents() || [];
+    if (X.deepOn()) throw new Error('地下では、地上の敵は出せません（地上へ戻ってから）');
     if (kind === 'lynel') { const l = lynel(); if (!l || !l.summon(22)) throw new Error('ライネルの準備がまだです'); return 'ライネルを出した'; }
     if (!types().includes(kind)) throw new Error('知らない敵です');
     const pool = list.filter((a) => a.type === kind && !(a.hunt && a.p.distanceTo(p) < 40)).sort((a, b) => a.p.distanceTo(p) - b.p.distanceTo(p));
@@ -72,7 +73,8 @@ export function createAdminBridge({ G, X, tune, TU, audio, win, lynel = () => nu
       case 'clear': { let n = 0; for (const a of X.agents() || []) if (!a.dead && !a.gone) { a.dead = a.gone = true; a.hp = 0; n++; } return `敵を ${n} 体消した`; }
       case 'ai': frozen = c.frozen; return `敵の動き ${frozen ? '停止' : '再開'}`;
       case 'hitbox': hitbox.set(c.on); return `当たり判定 ${c.on ? '表示' : '非表示'}`;
-      case 'warp': return warp(c);
+      case 'deep': { if (c.on) { if (X.deepOn()) return '今も地下にいます'; const P = G.player; P.p.set(0, 1.2, 20.6); P.v.set(0, -1, 0); X.deepEnter(); return '地下へ降りた'; } if (!X.deepOn()) return '今も地上にいます'; X.deepExit(); return '地上へ戻った'; }
+      case 'warp': if (X.deepOn() && c.to) X.deepExit(); return warp(c);
       case 'time':
         if (c.scale !== undefined) { time.k = c.scale; return `速度 ×${c.scale}`; }
         if (c.paused !== undefined) { paused = c.paused; return paused ? '一時停止' : '再開'; }

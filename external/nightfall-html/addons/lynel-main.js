@@ -63,7 +63,7 @@ export function createLynel({ X, G, storage, rnd = Math.random }) {
     a.p.x = nx; a.p.z = nz;
   }
   function tick(dt) {
-    if (!X.active() || failed) return;
+    if (!X.active() || failed || G.deep) return;   // 地下にいる間は、地上のライネルは止める
     const Ne = X.ne(), agents = X.agents();
     if (!Ne || !agents) return;
     scaler.sync(Ne, agents, X.lv());

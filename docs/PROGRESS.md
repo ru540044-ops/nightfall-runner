@@ -8,6 +8,7 @@
 - 次にやること: ⓪（計画 non-graphics-content の 1〜6 は完了）実機プレイでバランス調整（難易度係数・護衛/防衛戦/ボスの強さ）、グラフィックは別担当 ①実機 iPhone/iPad (Safari/Chrome) で FPS・タッチ感度の確認と調整 ②Vercel に Import して公開確認 ③ゲームバランス調整（GAME_DESIGN.md の数値）④見た目の強化（敵のアニメ、屋上の小物、ポストプロセスは重いので慎重に）
 
 ## 完了タスク（Done）
+- [2026-12-18] 地上と地下（DEEP ZONE）の同期を実装（計画 `2026-12-18-surface-underground-sync.md`）。地下の感染タイマーを地上の昼夜に合わせ、UV の根の進行を保存、集落の東に地下への入口を 4 か所（地図に青い印）、入った入口に戻る、追ってきた敵が出口で待つ、開発ツールから地下へ降りる・戻る。検証: `npm test`、`deep-sync-local` / `admin-bridge-local` ほかの結合テスト。未確認: 実機、地下の敵（別のしくみ）を地上の追跡と連動させること、本番への反映。
 - [2026-12-18] 管理サイトの「開発ツール」を実装（計画 `2026-12-18-admin-dev-console.md`）。管理サイトの中にゲームを iframe で埋め込み、`postMessage` で操作する。ゲーム側は `addons/admin-bridge{,-core,-stats,-hitbox}.js`（送り元 URL・命令の範囲を検証）、管理サイト側は `public/js/views/devtools.js` と `public/js/dev/*`（チート・敵・ワープ・時間・計測・ログ・調整値とプリセット・ショートカット）。検証: `npm test` 201 件、backend の admin-bridge-local / devtools-local ほか結合テスト、`check:size`/build/audit OK。未確認: 実機 iPhone / iPad、本番への反映（main と管理サイトの更新は未実施）、1 フレーム送りの厳密さ（約 1〜2 フレーム）。
 - [2026-12-18] 引換コードのコピー/貼り付けと「🔑 コード」ボタン（計画 `2026-12-18-code-copy-paste.md`）を実装。管理サイト: 発行直後と一覧に「コードをコピー」ボタン（`ui.js` の `copyText`/`copyButton`、clipboard → execCommand → 手動の順）。ゲーム: タイトル/ポーズの `#options` 行に「🔑 コード」ボタン、コード画面に「📋 貼り付け」（説明文つきの文章からも `XXXX-XXXX-XXXX` を取り出して整える `normalizeCode`）。不具合修正: 定期更新で入力中のコード/報告画面が消えていたのを直し、コピー後に `e.currentTarget` が null になる問題も直した。検証: `npm test` 191 件、backend の e2e 16 件・ui-local・ui-pro-local・game-online-local が合格、`check:size`/build/audit OK。未確認: 実機 iOS Safari のクリップボード許可、本番への反映（main・管理サイトの更新は未実施）。
 - [2026-12-18] 管理サイトの高機能化 + アニメーション 120 個（計画 `docs/superpowers/plans/2026-12-18-admin-pro-animations.md`）。ダッシュボード（日別グラフ・直近の出来事）、受信トレイ（絞り込み・並べ替え・ページ送り・一括操作・10 秒間の元に戻す・保存した絞り込み）、コマンドパレット（Ctrl/Cmd+K・ショートカット）、返信テンプレート、30 秒自動更新（見えている間のみ）と新着バッジ、CSV/JSON 書き出し（連絡先・診断は含めない）、アニメ図鑑（120 個・8 カテゴリ・transform/opacity のみ・動きを減らす設定で全停止）。新 API: /timeseries /activity /export /reports/bulk /reports/bulk-restore。検証: npm test 169 件、backend e2e 16 件、ブラウザ試験（1,000 件）、旧 UI 試験とも合格、gzip 約 36KB。
@@ -60,6 +61,7 @@
 - フォント（Oswald 等）の配信方法（現状はシステムフォントにフォールバック）
 
 ## 決定事項ログ（Decisions）
+- 2026-12-18: ユーザー依頼「攻撃アニメ 120 種・腕や頭が取れる・縄で縛って拷問」。計画 docs/superpowers/plans/2026-12-18-attack-anims-dismember-rope.md（承認待ち・コード未着手）。対象は感染者のみ（NPC は除外）、様式化した表現、欠損表現は設定でオフ可、「拷問」は縛った感染者から報酬を吐かせるゲーム上の仕組みとして設計。
 - 2026-12-18: ユーザー依頼「地上と地下同期してよ」→ 回答「上の全部」（状態の共有・開発ツールの両対応・地上と地下をつなぐ）。計画 docs/superpowers/plans/2026-12-18-surface-underground-sync.md（承認待ち・コード未着手）。地下は元ゲームの別モード（Gt）で、1 つの連続世界化は作り直しになるため入口をつなぐ軽い版を提案。
 - 2026-12-18: ユーザー変更「dev ツールではなく管理者管理画面に開発ツールを作る」。計画 docs/superpowers/plans/2026-12-18-admin-dev-console.md（承認待ち・コード未着手）。dev-tools-pro 計画はこれで置き換え。方式は管理サイト内に iframe でゲームを埋め込み postMessage で操作（送り元 URL を照合）。
 - 2026-12-18: ユーザー依頼「dev ツールを超高性能にして」。計画 docs/superpowers/plans/2026-12-18-dev-tools-pro.md（承認待ち・コード未着手）。「超高性能」は開発・デバッグ機能の追加と解釈。

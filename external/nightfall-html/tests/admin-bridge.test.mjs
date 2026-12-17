@@ -55,3 +55,7 @@ test('spawn / warp / time', () => {
   assert.equal(validate(m({ cmd: 'time' }), SPEC).ok, false);
   assert.equal(validate(m({ cmd: 'time', step: true }), SPEC).cmd.step, true);
 });
+test('deep: 地下へ / 地上へ', () => {
+  assert.deepEqual(validate(m({ cmd: 'deep', on: true }), SPEC).cmd, { type: 'deep', on: true });
+  assert.deepEqual(validate(m({ cmd: 'deep' }), SPEC).cmd, { type: 'deep', on: false });
+});
