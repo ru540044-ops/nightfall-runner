@@ -19,6 +19,16 @@ def wrap(name, exports, extra=''):
     return '(()=>{' + src + extra + 'return{' + ','.join(exports) + '}})()'
 
 
+def wrap_many(names, exports):
+    """複数の ES module を 1 つの IIFE にまとめる（互いの export をそのまま参照できる）"""
+    src = ''
+    for n in names:
+        t = (ADD / n).read_text(encoding='utf-8')
+        t = re.sub(r'^export\s+', '', t, flags=re.M)
+        src += re.sub(r"^import .*$", '', t, flags=re.M) + '\n'
+    return '(()=>{' + src + 'return{' + ','.join(exports) + '}})()'
+
+
 def sub_once(text, old, new, label):
     n = text.count(old)
     if n != 1:
@@ -37,6 +47,10 @@ def slice_replace(text, start, end, new, label):
 def main(src, dst):
     html = pathlib.Path(src).read_text(encoding='utf-8')
 
+    tuning = wrap('tuning.js', ['DEFAULTS', 'SPEC', 'createTuning', 'dayAt', 'hourLabel', 'toJson', 'toJs', 'applyJson', 'resetTuning'])
+    html = sub_once(html, '// Two thumbs at once must not pinch-zoom the page: iOS ignores the viewport tag for that.',
+                    'globalThis.NRTUNE=' + tuning + ';globalThis.NRT=NRTUNE.createTuning();try{NRT.mute=localStorage.getItem("nr-mute")==="1"}catch{}\n'
+                    '// Two thumbs at once must not pinch-zoom the page: iOS ignores the viewport tag for that.', 'head NRT')
     layout = wrap('layout.js', ['SITES', 'siteBox', 'generateLayout', 'layouts', 'STORE', 'storePositions'])
     store = wrap('store3d.js', ['buildStore', 'buildSign'])
     shop = wrap('shop-logic.js', ['PRICE', 'assortment', 'freshState', 'bucketOf', 'remaining', 'canBuy', 'recordSale', 'BUCKET_MS', 'BAG_CAP', 'MAX_GRADE', 'STOCK_MAX', 'sellable']) 
@@ -51,11 +65,20 @@ def main(src, dst):
     story = story.replace('(()=>{', '(()=>{' + story_data, 1)
     guide = wrap('guide.js', ['createGuide'])
     hud = wrap('story-hud.js', ['createHud'])
+    devm = wrap_many(['dev-ui.js', 'fps-monitor.js', 'dev-panel.js'], ['createDevPanel', 'createFps'])
+    scale = wrap('dyn-scale.js', ['createScaler'])
+    audm = wrap_many(['dyn-audio-mix.js', 'dyn-audio.js', 'audio-bridge.js'], ['createAudio', 'createBridge'])
+    mapm = wrap_many(['map-schema.js', 'map-custom.js'], ['createCustomMap', 'SAMPLE'])
 
     # 1) 集落一覧 ro: 新しい範囲・人口（x0..z1 の計算は元の .map をそのまま使う）
     html = slice_replace(
         html, 'const ro=[{id:"camp"', '.map(n=>{const t=n.i0*24-12',
         'const NRL=' + layout + ',NRRD=' + rank + ',NRDF=' + diff + ',NRTR=' + travel + ',NRTRASH=' + trash +
+         ',NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm +
+        ',NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT})' +
+        ',NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,'
+        'post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;'
+        'if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}}}' +
         ',NRXY=/nrdebug/.test(location.search)&&(window.__nrXy=n=>Xy(n,1)),NRST=' + story + ',NRGUIDE=' + guide + ',NRHUD=' + hud + ',NRS=' + store + ',NRSHOPL=' + shop + ',NRSHOP=globalThis.NRSHOP=' + shop_ui +
         ',ro=NRL.SITES.map(s=>({id:s.id,name:s.name,kind:s.kind,pop:s.pop,i0:s.i0,i1:s.i1,j0:s.j0,j1:s.j1}))',
         'ro')
@@ -82,6 +105,10 @@ def main(src, dst):
             'window.__nrGuide=NRGUIDE.createGuide({G,stores:NRL.storePositions()});'
             'const nrHud=NRHUD.createHud({story:window.__nrStory});'
             'G.onUpdate(dt=>{nrHud.tick();window.__nrGuide.tick(dt,player.p.x,player.p.z)});'
+            'window.__nrCustom=NRMAPM.createCustomMap({G,tune:NRT});window.loadCustomMap=j=>window.__nrCustom.load(j);'
+            'window.__nrAudio=NRAUM.createAudio({tune:NRT});window.__nrAudioInit=c=>window.__nrAudio.init(c);'
+            'NRAUM.createBridge({G,X:window.__nrX,audio:window.__nrAudio});'
+            'window.__nrDev=NRDEVM.createDevPanel({tune:NRT,TU:NRTUNE,G,X:window.__nrX,audio:window.__nrAudio,scaler:NRSCALER,fps:NRDEVM.createFps(),custom:window.__nrCustom,schemaSample:NRMAPM.SAMPLE});'
             '/nrdebug/.test(location.search)&&(window.__nrG=G)')
     html = sub_once(html, 'const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}})',
                     'const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}});' + init, 'kitchen')
@@ -134,6 +161,35 @@ def main(src, dst):
 
     # 11) スーパーのミニマップ印
     html = sub_once(html, 'G.land.marks=()=>[...marks(),', 'G.land.marks=()=>[...marks(),...(window.__nrGuide?window.__nrGuide.marks():[]),', 'guide marks')
+
+
+    # 12) DEV: 移動・Natural Movement の定数を NRT に（既定値は元と同じ）
+    for old, new, label in [
+        ('h?9.8:5.8)*(this.haste||1)', 'h?NRT.run:NRT.walk)*(this.haste||1)', 'run/walk'),
+        ('s.y=this.wall?6:7.7', 's.y=this.wall?6:NRT.jump', 'jump'),
+        ('s.y-=t*(this.wall?5:21)', 's.y-=t*(this.wall?5:NRT.gravity)', 'gravity'),
+        ('this.tumble?4:this.slide?.83:this.ground?14:3.4', 'this.tumble?4:this.slide?.83:this.ground?NRT.accelGround:NRT.accelAir', 'accel'),
+        ('?-.073/(this.vigor||1):.141', '?-NRT.stamina/(this.vigor||1):NRT.regen', 'stamina'),
+        ('Hi((i-5)*2.1,0,14)', 'Hi((i-5)*NRT.fovGain,0,NRT.fovMax)', 'fov'),
+        ('Math.sin(this.stride)*.047*s', 'Math.sin(this.stride)*NRT.bob*s', 'bob'),
+        ('Hi(-s.y*.024,0,.4)', 'Hi(-s.y*NRT.land,0,.4)', 'landing dip'),
+        ('Math.min(1,p.t+=t/.43)', 'Math.min(1,p.t+=t/NRT.climbTime)', 'mantle time'),
+        ('m.Y-i.y<1.65&&s.y<3', 'm.Y-i.y<NRT.mantleReach&&s.y<3', 'mantle reach'),
+        ('this.slide=.78,s.multiplyScalar(1.15)', 'this.slide=NRT.slideTime,s.multiplyScalar(1.15)', 'slide'),
+        ('this.grace=this.ground?.2:Math.max(0,this.grace-t)', 'this.grace=this.ground?NRT.coyote:Math.max(0,this.grace-t)', 'coyote'),
+    ]:
+        html = sub_once(html, old, new, 'NRT ' + label)
+    # 13) 時刻の上書き（昼夜値と HUD の時計）
+    html = sub_once(html, 'function ls(){if(Ki>=0)return Qy[Ki];', 'function ls(){if(NRT.hour>=0)return NRTUNE.dayAt(NRT.hour);if(Ki>=0)return Qy[Ki];', 'ls hour')
+    html = sub_once(html, 'const c=Math.floor(940+390*(1-n));', 'const c=NRT.hour>=0?Math.floor(NRT.hour*60):Math.floor(940+390*(1-n));', 'clock')
+    # 14) 無敵モード（体力・免疫タイマーが尽きても死なない）
+    html = sub_once(html, 'if((Oe<=0||ri<=0)&&lo(!0),tp()', 'if(NRT.god&&(Oe<=0&&(Oe=Le.maxHp),ri<=0&&(ri=ao)),(Oe<=0||ri<=0)&&lo(!0),tp()', 'god')
+    # 15) 光・霧・露出・Hemisphere・UV 距離の倍率（na() の直後）と動的解像度
+    html = sub_once(html, 'na(ls()),qo(n,we&&!Gt.active),we&&requestAnimationFrame(_0)', 'na(ls()),NRX.post(),qo(n,we&&!Gt.active),we&&requestAnimationFrame(_0)', 'post hook')
+    html = sub_once(html, 'an&&Ps>.68&&(zr=t>43?zr+1:Math.max(0,zr-2),zr>=10&&(Ps=Math.max(.68,Ps-.16),xu(),zr=0));', 'NRSCALER.step(t);', 'dyn scale')
+    # 16) AudioContext の初期化（START 押下＝初回ユーザー操作の中）と、カスタム UV ゾーンの安全判定
+    html = sub_once(html, 'n&&(qs??=new n,qs.resume())', 'n&&(qs??=new n,qs.resume(),window.__nrAudioInit&&window.__nrAudioInit(qs))', 'audio init')
+    html = sub_once(html, '||es.safe(t)||pn.safe(t)', '||es.safe(t)||pn.safe(t)||(window.__nrCustom&&window.__nrCustom.safe(t))', 'custom uv safe')
 
     pathlib.Path(dst).write_text(html, encoding='utf-8')
     print(f'[patch] OK -> {dst} ({len(html)/1e6:.2f} MB)')

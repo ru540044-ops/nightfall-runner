@@ -1,4 +1,5 @@
 # 計画: DEV チューニング UI / マップエディタ / Natural Movement・動的オーディオ・動的解像度（HTML 版）
+> **状態: 実装済み（2026-12-17）。** 結果は `docs/PROGRESS.md` と `external/nightfall-html/README.md` を参照。
 
 対象: 添付 HTML 版（`external/nightfall-html/`、three r170 ビルド済み・ソースなし）。パッチ方式のまま `addons/` を足す。
 承認: ユーザーが「プランを出してそのまま進めて」と明示（CLAUDE.md ルール 1 の「明示的な進めて」に当たる）。
