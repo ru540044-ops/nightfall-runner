@@ -1,0 +1,6 @@
+{
+  // Cloudflare Workers（静的アセット）。HTML 版の完成品を配信する
+  "name": "nightfall-runner",
+  "compatibility_date": "2026-12-16",
+  "assets": { "directory": "./external/nightfall-html/release" }
+}

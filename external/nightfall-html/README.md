@@ -85,3 +85,7 @@ python3 -I external/nightfall-html/patch.py <元のHTML> <出力HTML>
 ## 完成品
 `release/NIGHTFALL-RUNNER.html`（ゲーム）と `release/map-editor.html`（エディタ）。ゲームは開けば遊べる（外部通信なし）。`?nrdebug` 付きでデバッグ用の `window.__nrG` が有効。
 作り直すときは `patch.py` で再生成して置き換える。
+
+## Cloudflare Workers での配信
+リポジトリ直下の `wrangler.jsonc` が `release/` を静的アセットとして配信する（Worker 名 `nightfall-runner`）。ルート `/` は `release/index.html` が `NIGHTFALL-RUNNER.html` へ移動させ、`/map-editor.html` でエディタが開く。
+Git 連携のビルドは、Cloudflare 側の「ビルドコマンド」を空か `npm run build`、「デプロイコマンド」を `npx wrangler deploy` にしておく。
