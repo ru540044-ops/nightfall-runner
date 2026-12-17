@@ -10,3 +10,5 @@ external/nightfall-html/out/
 backend/node_modules/
 backend/**/.wrangler/
 .dev.vars
+backend/.state/
+backend/**/.dev.vars
