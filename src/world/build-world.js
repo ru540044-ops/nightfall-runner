@@ -50,10 +50,17 @@ export function buildWorld(scene, tier = TIERS.mid) {
   const ground = new Mesh(new PlaneGeometry(x1 - x0, z1 - z0), groundMat);
   ground.rotation.x = -Math.PI / 2; ground.position.set((x0 + x1) / 2, 0, (z0 + z1) / 2);
   const facades = fb.build(tier);
-  scene.add(solids, ground, ...facades);
+  const roofs = fb.buildRoofs();
+  scene.add(solids, ground, roofs, ...facades);
   const signs = signPlacements(BUILDINGS, 5, reserved, FIRE_ESCAPES), neon = createNeonSigns(scene, signs), spills = createSpills(scene, signs);
   // 反射（環境マップ）と濡れ: 路面だけ。夜に反射が強まり、雨で更に強く暗くなる
   const setEnv = (tex) => { groundMat.envMap = tex; groundMat.needsUpdate = true; };
   const setWet = (wet, nf) => { groundMat.reflectivity = groundMat.envMap ? (RAIN.baseReflect * (0.4 + 0.6 * nf) + RAIN.wetReflect * wet * nf) : 0; groundMat.color.setScalar(1 - 0.4 * wet); };
-  return { collision: col, setEnv, setWet, setWindowGlow: (nf) => { fb.setGlow(nf); neon.setGlow(nf); spills.setGlow(nf); } };
+  // 写真の質感（P1）。map の差し替えのみで、材質の再生成はしない（屋根は map の有無が変わるので一度だけ再コンパイル）
+  const photo = {
+    fb,
+    setGround(tex, tile) { groundMat.map = tex || gt; (tex || gt).repeat.set((x1 - x0) / (tex ? tile : 16), (z1 - z0) / (tex ? tile : 16)); },
+    setRoof(tex) { roofs.material.map = tex; roofs.material.color.setScalar(tex ? 2.1 : 1); roofs.material.needsUpdate = true; },
+  };
+  return { collision: col, photo, setEnv, setWet, setWindowGlow: (nf) => { fb.setGlow(nf); neon.setGlow(nf); spills.setGlow(nf); } };
 }

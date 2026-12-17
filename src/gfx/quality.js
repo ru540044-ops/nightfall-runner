@@ -1,8 +1,8 @@
 // 画質ティア。純ロジック（DOM/three 非依存）。LOW は従来の素通し描画、MID/HIGH はポスト処理あり
 export const TIERS = {
-  low:  { composer: false, bloomScale: 0,    msaa: 0, grain: 0,     tex: 256, rain: 0,    env: false },
-  mid:  { composer: true,  bloomScale: 0.5,  msaa: 0, grain: 0.02,  tex: 256, rain: 800,  env: true },
-  high: { composer: true,  bloomScale: 0.75, msaa: 4, grain: 0.025, tex: 512, rain: 1600, env: true },
+  low:  { composer: false, bloomScale: 0,    msaa: 0, grain: 0,     tex: 256, rain: 0,    env: false, photo: false },
+  mid:  { composer: true,  bloomScale: 0.5,  msaa: 0, grain: 0.02,  tex: 256, rain: 800,  env: true,  photo: true },
+  high: { composer: true,  bloomScale: 0.75, msaa: 4, grain: 0.025, tex: 512, rain: 1600, env: true,  photo: true },
 };
 export const TIER_ORDER = ['low', 'mid', 'high'];
 

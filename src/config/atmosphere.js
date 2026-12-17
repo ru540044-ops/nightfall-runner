@@ -17,6 +17,8 @@ export const SKY = {
   dusk: { horizon: 0xff8a50, fog: 0xc98a70 },
   exposure: { day: 1.55, night: 1.2 },
   sunDir: [-30, 60, 20], moonDir: [25, 45, -30],
+  // 夕焼けの写真（P1）。sunDir は写真の太陽の方向（scripts/fetch-polyhaven.py が出力）。lightLift は光源の仰角の持ち上げ（地面と屋根にも日が当たるように）
+  photo: { sunDir: [0.792, 0.037, 0.61], tint: 0xffe6c8, lightLift: 0.24 },
 };
 
 // 雨（見た目のみ）。夜(nf > minNf)に、夜ごとの確率で降る。wet は路面の濡れ具合(0..1)で、上り/下りの速さ(1/秒)が違う

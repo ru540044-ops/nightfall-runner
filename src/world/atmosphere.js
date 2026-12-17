@@ -1,5 +1,5 @@
 import { Color, DirectionalLight, FogExp2, HemisphereLight, BufferGeometry, Float32BufferAttribute, Points, PointsMaterial } from 'three';
-import { ATMO } from '../config/atmosphere.js';
+import { ATMO, SKY } from '../config/atmosphere.js';
 import { skyColors, makeSkyColors, fogDensity } from '../gfx/sky/palette.js';
 import { createSkyDome } from '../gfx/sky/sky-dome.js';
 
@@ -28,7 +28,7 @@ export function createAtmosphere(scene) {
       mix(hemi.color, 'hemiSky', nf); mix(hemi.groundColor, 'hemiGround', nf); hemi.intensity = num('hemiI', nf);
       mix(sun.color, 'sunColor', nf); sun.intensity = num('sunI', nf);
       // 光源の向きは昼は太陽、夜は月へ寄せる
-      sun.position.set(0, 0, 0).addScaledVector(dome.sun, 80 * (1 - nf)).addScaledVector(dome.moon, 80 * nf);
+      sun.position.set(0, 0, 0).addScaledVector(dome.sun, 80 * (1 - nf)).addScaledVector(dome.moon, 80 * nf); sun.position.y += 80 * SKY.photo.lightLift * (1 - nf);
       sm.opacity = Math.max(0, nf * 1.2 - 0.2);
     },
   };
