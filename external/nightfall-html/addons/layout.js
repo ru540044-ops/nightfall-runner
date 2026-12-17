@@ -108,5 +108,13 @@ export function layouts() {
   return out;
 }
 
+// 食料品店の窓口の位置（ミニマップの印と案内用）
+export function storePositions() {
+  return SITES.filter((x) => x.id !== 'camp').map((x) => {
+    const b = siteBox(x), st = generateLayout(x).store;
+    return { id: x.id, name: x.name, x: b.x + st.x + st.w / 4, z: b.z + st.z + st.d / 2 };
+  });
+}
+
 // ro 互換のサイト一覧（x0..z1, x, z 付き）
 export const toSites = () => SITES.map((n) => ({ ...n, ...siteBox(n) }));

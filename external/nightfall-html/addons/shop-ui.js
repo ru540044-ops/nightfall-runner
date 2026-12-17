@@ -15,19 +15,22 @@ export function createShop({ G, kitchen, ITEMS, TIERS, KINDS, L, now = () => Dat
   const kindCount = (all) => { const c = {}; all.forEach((e) => { c[e.kind] = (c[e.kind] || 0) + 1; }); return c; };
   const head = () => `ネジ ${balance()}`;
   const back = [['back', 'ほかの話をする']];
+  const EFFECT = { heal: '体力が回復', power: '攻撃力アップ', guard: '受けるダメージ軽減', speed: '足が速くなる', stamina: 'スタミナが増える',
+    jump: 'ジャンプ力アップ', glide: '滑空が伸びる', regen: 'じわじわ回復', immune: '感染に強くなる', luck: 'ネジと経験値が増える' };
+  const held = (name) => (kitchen.bag && kitchen.bag[name]) || 0;
 
   function root(siteId, note) {
     const s = state(), all = list(siteId, s), cnt = kindCount(all);
     const buttons = Object.keys(KINDS).filter((k) => cnt[k]).map((k) => [`sg:k:${k}`, `${KINDS[k].name}の食材 (${cnt[k]})`]);
-    return { text: `${note ? note + '　' : ''}${head()}　品揃えは時々入れ替わるよ。`, buttons: [...buttons, ...back] };
+    return { text: `${note ? note + '　' : ''}${head()}　食べるとしばらく効果が出る。鍋で料理もできる。種類を選んでくれ。`, buttons: [...buttons, ...back] };
   }
   function kindPage(siteId, kind, note) {
     const s = state(), all = list(siteId, s).filter((e) => e.kind === kind);
     const buttons = all.map((e) => {
       const left = L.remaining(s, siteId, e);
-      return [left > 0 ? `sg:b:${kind}:${e.name}` : `sg:k:${kind}`, `${e.name}［${TIERS[e.grade - 1]}］ ${e.price}ネジ ${left > 0 ? '×' + left : '売切'}`];
+      return [left > 0 ? `sg:b:${kind}:${e.name}` : `sg:k:${kind}`, `${e.name}［${TIERS[e.grade - 1]}］ ${e.price}ネジ ${left > 0 ? '×' + left : '売切'}${held(e.name) ? '（持' + held(e.name) + '）' : ''}`];
     });
-    return { text: `${note ? note + '　' : ''}${head()}｜${KINDS[kind].name}の食材`, buttons: [...buttons, ['sg:root', '食材の種類へ戻る'], ...back] };
+    return { text: `${note ? note + '　' : ''}${head()}｜${KINDS[kind].name}：${EFFECT[kind] || ''}（強さは名前の横）`, buttons: [...buttons, ['sg:root', '食材の種類へ戻る'], ...back] };
   }
   function buy(siteId, kind, name) {
     const s = state(), entry = list(siteId, s).find((e) => e.name === name);
