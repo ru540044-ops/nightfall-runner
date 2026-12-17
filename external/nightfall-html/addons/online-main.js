@@ -50,7 +50,7 @@ export function createOnlineClient({ G, win, doc, storage, fetchFn, config, vers
   }
   // BAN の表示はキャッシュから即時に出す（オフラインで起動しても止まる）
   guard.set(online.cachedBan());
-  const mount = (n = 0) => { const host = doc.getElementById('options'); if (host) ui.mountButton(host); else if (n < 20) win.setTimeout(() => mount(n + 1), 500); };
+  const mount = (n = 0) => { const host = doc.getElementById('options'); if (host) { ui.mountButton(host); ui.mountCodeButton(host); } else if (n < 20) win.setTimeout(() => mount(n + 1), 500); };
   mount();
   poll();
   win.setInterval(poll, POLL_MS);

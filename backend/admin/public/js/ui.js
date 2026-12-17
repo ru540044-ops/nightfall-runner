@@ -48,3 +48,13 @@ export async function weaponSelect(apiFn) {
   });
   return sel;
 }
+// ワンタップコピー: navigator.clipboard → execCommand → 選択状態にして手動コピーを案内（iOS Safari 対応）
+export async function copyText(text) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return 'copied'; } } catch { /* 次へ */ }
+  const ta = el('textarea', { 'aria-hidden': 'true', style: 'position:fixed;left:0;top:0;opacity:0' }); ta.value = text; document.body.append(ta);
+  ta.focus(); ta.select(); try { ta.setSelectionRange(0, text.length); } catch { /* 無視 */ }
+  let ok = false; try { ok = document.execCommand('copy'); } catch { /* 無視 */ }
+  ta.remove(); return ok ? 'copied' : 'manual';
+}
+export const copyButton = (text, label = 'コピー') => el('button', { type: 'button', class: 'copy', text: `📋 ${label}`, 'aria-label': `${label}: ${text}`,
+  onclick: async (e) => { const b = e.currentTarget; const r = await copyText(text); toast(r === 'copied' ? `コピーしました: ${text}` : `自動でコピーできませんでした。手でコピーしてください: ${text}`, r !== 'copied'); b.textContent = r === 'copied' ? '✓ コピー済み' : `📋 ${label}`; } });

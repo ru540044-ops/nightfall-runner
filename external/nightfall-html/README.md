@@ -115,3 +115,7 @@ python3 -I external/nightfall-html/patch.py <元のHTML> <出力HTML>
 ## Cloudflare Workers での配信
 リポジトリ直下の `wrangler.jsonc` が `release/` を静的アセットとして配信する（Worker 名 `nightfall-runner`）。ルート `/` は `release/index.html` が `NIGHTFALL-RUNNER.html` へ移動させ、`/map-editor.html` でエディタが開く。
 Git 連携のビルドは、Cloudflare 側の「ビルドコマンド」を空か `npm run build`、「デプロイコマンド」を `npx wrangler deploy` にしておく。
+
+## 引換コードの入力
+- タイトル/ポーズ画面の「🔑 コード」ボタンからコード画面を開ける。「📋 貼り付け」でコピー済みの文章からコードを取り出して入力欄に入れる（`online-core.js` の `normalizeCode`）。
+- 管理サイト側の発行画面・一覧にはコードの「コピー」ボタンがある。

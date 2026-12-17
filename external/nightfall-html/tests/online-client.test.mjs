@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { normalizeApi, apiFromEnv, createClock, banActive, createOnline, errorText, KEY } from '../addons/online-core.js';
+import { normalizeApi, apiFromEnv, createClock, banActive, createOnline, errorText, normalizeCode, KEY } from '../addons/online-core.js';
 import { grantWeapon, createPending, BAG_LIMIT } from '../addons/online-gift.js';
 
 const mem = () => { const m = new Map(); return { getItem: (k) => m.get(k) ?? null, setItem: (k, v) => m.set(k, String(v)), removeItem: (k) => m.delete(k), _m: m }; };
@@ -77,4 +77,15 @@ test('端末の待ち行列: 追加・読み出し・置き換え・壊れた保
   p.add({ type: 'a' }); p.add({ type: 'b' }); assert.equal(p.list().length, 2);
   p.replace([{ type: 'b' }]); assert.deepEqual(p.list(), [{ type: 'b' }]);
   s.setItem('k', '{broken'); assert.deepEqual(p.list(), []);
+});
+
+test('貼り付けたコードの整形: 説明文・小文字・ハイフン/空白の有無に関わらず XXXX-XXXX-XXXX になる', () => {
+  assert.equal(normalizeCode('ABCD-EFGH-JKLM'), 'ABCD-EFGH-JKLM');
+  assert.equal(normalizeCode('  abcd efgh jklm  '), 'ABCD-EFGH-JKLM');
+  assert.equal(normalizeCode('運営からのコード → abcdefghjklm です'), 'ABCD-EFGH-JKLM');
+  assert.equal(normalizeCode('コード: 2345-6789-ABCD\n'), '2345-6789-ABCD');
+  assert.equal(normalizeCode('ABCD-EFGH'), '', '足りない');
+  assert.equal(normalizeCode('ABCD-EFGH-JKL0'), '', '使われない文字（0）が入っていたら拒否');
+  assert.equal(normalizeCode('ABCD-EFGH-JKLI'), '', 'I は使われない文字');
+  assert.equal(normalizeCode(''), ''); assert.equal(normalizeCode(null), '');
 });

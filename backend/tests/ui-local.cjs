@@ -22,12 +22,13 @@ const pub = async (p, path, body) => (await fetch(API + path, { method: 'POST', 
     const XSS = '<img src=x onerror="window.__xss=1"><script>window.__xss=2</script>';
     await pub(A, '/api/reports', { kind: 'bug', subject: XSS, body: XSS + '\n本文です', contact: 'a@example.com', consent: true, diag: { fps: 28 } });
     await pub(A, '/api/reports', { kind: 'inquiry', subject: '遊び方', body: '操作を教えてください' });
-    const b = await chromium.launch(); const c = await b.newContext({ ...devices['iPhone 13'] }); const p = await c.newPage();
+    const b = await chromium.launch(); const c = await b.newContext({ ...devices['iPhone 13'] }); await c.grantPermissions(['clipboard-read', 'clipboard-write']); const p = await c.newPage();
     p.on('pageerror', (e) => errs.push(String(e).slice(0, 200))); p.on('console', (m) => m.type() === 'error' && !/401/.test(m.text()) && errs.push(m.text().slice(0, 200)));
     await p.goto(ADM + '/');
     await p.waitForSelector('#loginForm:visible');
     await p.fill('#pw', 'wrong'); await p.click('#loginForm button'); await p.waitForFunction(() => document.getElementById('loginMsg').textContent.includes('違います'));
     await p.fill('#pw', PASS); await p.click('#loginForm button'); await p.waitForSelector('#app:visible');
+    await p.waitForFunction(() => /新着の報告/.test((document.querySelector('#view .grid') || {}).textContent || ''), null, { timeout: 15000 });
     R.dash = await p.textContent('#view .grid');
     assert.match(R.dash, /2.*新着の報告|新着の報告/);
     await p.click('nav a:has-text("受信トレイ")'); await p.waitForSelector('.item');
@@ -47,6 +48,8 @@ const pub = async (p, path, body) => (await fetch(API + path, { method: 'POST', 
     await p.click('nav a:has-text("メッセージ")'); await p.fill('input[placeholder="件名"]', '全員へのお知らせ'); await p.fill('textarea', 'ありがとう'); await p.click('button:has-text("送信")'); await p.waitForSelector('text=全員宛て');
     await p.click('nav a:has-text("プレゼント")'); await p.selectOption('select[aria-label="武器"]', 'railgun'); await p.click('button:has-text("引換コードを発行")'); await p.waitForSelector('text=発行しました:');
     R.code = (await p.locator('p.ok').textContent()).match(/[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}/)?.[0]; assert.ok(R.code);
+    await p.click('button:has-text("コードをコピー")'); R.copied = await p.evaluate(() => navigator.clipboard.readText()); assert.equal(R.copied, R.code, '発行したコードだけがコピーされる');
+    await p.click('.item button.copy').catch(() => {}); // 一覧の「コピー」（未使用のコード）
     await p.click('nav a:has-text("監査ログ")'); await p.waitForSelector('tbody tr'); R.audit = await p.locator('tbody tr').count(); assert.ok(R.audit >= 5);
     R.overflow = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(R.overflow <= 1, '横スクロールが出ている');
     await p.screenshot({ path: process.env.SHOT || '/tmp/admin-ui.png', fullPage: false });

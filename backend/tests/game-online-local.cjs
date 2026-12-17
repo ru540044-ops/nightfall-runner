@@ -29,7 +29,7 @@ const T0 = Date.now(); const log = (m) => console.log(`[${((Date.now() - T0) / 1
     await Promise.all([until(API + '/api/health'), until(ADM + '/admin/api/session')]); log('Workers 起動');
     assert.equal((await adm('POST', '/login', { password: PASS })).status, 200);
     const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--no-sandbox'] });
-    const c = await b.newContext({ ...devices['iPhone 13 landscape'] }); const p = await c.newPage();
+    const c = await b.newContext({ ...devices['iPhone 13 landscape'] }); await c.grantPermissions(['clipboard-read', 'clipboard-write']); const p = await c.newPage();
     p.on('pageerror', (e) => errs.push(String(e).slice(0, 200))); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push(m.text().slice(0, 200)); });
     const url = `${GAME}/NIGHTFALL-RUNNER.html?nrdebug&nrapi=${encodeURIComponent(API)}`;
     await p.goto(url, { waitUntil: 'domcontentloaded' });
@@ -73,7 +73,11 @@ const T0 = Date.now(); const log = (m) => console.log(`[${((Date.now() - T0) / 1
     await p.evaluate(() => { const d = window.__nrG.gear.data(); d.weapons = d.weapons.slice(0, 3); window.__nrG.gear.load(d); });
     // 3) 引換コード
     const code = (await adm('POST', '/gifts', { code: true, item: { type: 'railgun' } })).body.code;
-    await p.evaluate(() => window.__nrOnline.ui.open('code')); await p.fill('#nr-on input[aria-label=引換コード]', code); await p.click('#nr-on button:has-text("引き換える")'); await p.waitForSelector('#nr-on .msg.ok', { timeout: 20000 });
+    // 画面の「🔑 コード」ボタンから開き、説明文つきでコピーされたコードも「貼り付け」で整形して入る
+    await p.evaluate(() => window.__nrOnline.ui.close()); assert.equal(await p.locator('#nr-code-btn').count(), 1, '画面に「コード」ボタンがある');
+    await p.evaluate((t) => navigator.clipboard.writeText(`運営からのコード → ${t.toLowerCase()} です`), code); await p.getByText('スキップ').first().click({ timeout: 3000 }).catch(() => {}); await sleep(1200); await p.click('#nr-code-btn');
+    await p.click('#nr-on button:has-text("貼り付け")'); await p.waitForFunction(() => (document.querySelector('#nr-on input[aria-label=引換コード]') || {}).value, null, { timeout: 5000 }).catch(() => {}); assert.equal(await p.inputValue('#nr-on input[aria-label=引換コード]'), code, '貼り付けでコードが整って入る');
+    await p.click('#nr-on button:has-text("引き換える")'); await p.waitForSelector('#nr-on .msg.ok', { timeout: 20000 });
     assert.equal(await p.evaluate(() => window.__nrG.gear.data().weapons.some((w) => w.type === 'railgun')), true, 'コードの武器が入る'); log('コード引換');
     await p.evaluate(() => window.__nrOnline.ui.close());
     // 4) BAN: ゲームが止まる（理由と期限が出る）

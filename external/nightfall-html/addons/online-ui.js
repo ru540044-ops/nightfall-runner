@@ -1,10 +1,10 @@
 // 受信箱・お問い合わせ・プレゼント・コード入力の画面。ポーズ/タイトルの #options にボタンを足して開く
 // ユーザー入力や運営メッセージは textContent だけで表示する（innerHTML は使わない）
 import { el, isolate } from './dev-ui.js';
-import { errorText } from './online-core.js';
+import { errorText, normalizeCode } from './online-core.js';
 
 const UI_CSS = `
-#nr-on-btn{position:relative}
+#nr-on-btn,#nr-code-btn{position:relative}
 #nr-on-btn i{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#e53935;color:#fff;font:700 12px/20px system-ui;text-align:center;font-style:normal;padding:0 4px}
 #nr-on{position:fixed;inset:0;z-index:2147482000;background:#05090fee;color:#e8f1f8;font:14px/1.5 system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));touch-action:pan-y}
 #nr-on[hidden]{display:none}
@@ -43,7 +43,7 @@ export function createOnlineUi({ doc, online, claimGift, diagnostics, history })
   const closeBtn = el(doc, 'button', { type: 'button', text: '閉じる', 'aria-label': '閉じる' });
   root.append(el(doc, 'div', { class: 'top' }, el(doc, 'b', { text: '運営との連絡' }), closeBtn), tabsBox, pane);
   doc.body.append(root);
-  let state = { messages: [], gifts: [] }, tab = 'inbox', badgeEl = null, openBtn = null;
+  let state = { messages: [], gifts: [] }, tab = 'inbox', badgeEl = null, openBtn = null, codeBtn = null;
 
   const note = (cls, text) => { const n = el(doc, 'div', { class: `msg ${cls}`, role: 'status', text }); return n; };
   const card = (title, body, sub) => el(doc, 'div', { class: 'card' }, el(doc, 'h4', { text: title }), el(doc, 'p', { text: body }), sub ? el(doc, 'small', { text: sub }) : '');
@@ -104,6 +104,15 @@ export function createOnlineUi({ doc, online, claimGift, diagnostics, history })
     code() {
       const input = el(doc, 'input', { type: 'text', maxlength: '14', autocapitalize: 'characters', autocomplete: 'off', 'aria-label': '引換コード', placeholder: 'XXXX-XXXX-XXXX' });
       const out = note('', ''); const b = el(doc, 'button', { type: 'button', class: 'pri', text: '引き換える' });
+      // ワンタップ貼り付け: クリップボードのコードを入力欄へ。読み取りが許可されない端末では、長押しで貼り付けてもらう
+      const paste = el(doc, 'button', { type: 'button', text: '📋 貼り付け' });
+      paste.addEventListener('click', async () => {
+        let t = ''; try { t = await navigator.clipboard.readText(); } catch { t = ''; }
+        const c = normalizeCode(t);
+        if (c) { input.value = c; out.className = 'msg ok'; out.textContent = 'コードを貼り付けました。「引き換える」を押してください。'; }
+        else { input.focus(); out.className = 'msg err'; out.textContent = t ? 'クリップボードにコードが見つかりません。' : '読み取れませんでした。入力欄を長押しして「ペースト」してください。'; }
+      });
+      input.addEventListener('input', () => { const c = normalizeCode(input.value); if (c && c !== input.value) input.value = c; });   // 手で貼り付けた文字も整える
       b.addEventListener('click', async () => {
         b.disabled = true; out.className = 'msg'; out.textContent = '確認中…';
         const r = await online.redeem(input.value.trim().toUpperCase());
@@ -114,7 +123,7 @@ export function createOnlineUi({ doc, online, claimGift, diagnostics, history })
         out.textContent = g.ok ? `${r.item.name} を持ち物に入れました。` : (g.error === 'bag_full' ? '持ち物がいっぱいでした。空きを作ると、次にゲームを開いたとき自動で受け取れます。' : errorText(g.error));
         if (g.ok) input.value = '';
       });
-      return el(doc, 'div', {}, el(doc, 'div', { class: 'card' }, el(doc, 'p', { text: '運営から受け取った引換コードを入力してください。' })), el(doc, 'label', { text: 'コード' }), input, b, out);
+      return el(doc, 'div', {}, el(doc, 'div', { class: 'card' }, el(doc, 'p', { text: '運営から受け取った引換コードを入力してください。' })), el(doc, 'label', { text: 'コード' }), input, el(doc, 'div', { style: 'display:flex;gap:8px;margin-top:8px' }, paste, b), out);
     },
   };
 
@@ -133,7 +142,7 @@ export function createOnlineUi({ doc, online, claimGift, diagnostics, history })
 
   return {
     open, close, isOpen: () => !root.hidden,
-    setState(next) { state = { messages: next.messages || [], gifts: next.gifts || [] }; updateBadge(); if (!root.hidden) show(tab); },
+    setState(next) { state = { messages: next.messages || [], gifts: next.gifts || [] }; updateBadge(); if (!root.hidden && tab !== 'code' && tab !== 'report') show(tab); },   // 入力中の画面（コード・お問い合わせ）は、定期更新で作り直さない（入力が消えるため）
     // ポーズ/タイトルのメニューにボタンを足す（複数回呼ばれても 1 つだけ）
     mountButton(host) {
       if (!host || host.querySelector('#nr-on-btn')) return;
@@ -141,6 +150,12 @@ export function createOnlineUi({ doc, online, claimGift, diagnostics, history })
       badgeEl = el(doc, 'i', { hidden: '', text: '0' }); openBtn.append(badgeEl);
       openBtn.addEventListener('click', () => open()); host.append(openBtn); updateBadge();
     },
-    unmountButton() { if (openBtn) openBtn.remove(); openBtn = null; badgeEl = null; },
+    // 「🔑 コード」ボタン: 押すと引換コードの入力へ直接入る
+    mountCodeButton(host) {
+      if (!host || host.querySelector('#nr-code-btn')) return;
+      codeBtn = el(doc, 'button', { id: 'nr-code-btn', type: 'button', text: '🔑 コード' });
+      codeBtn.addEventListener('click', () => open('code')); host.append(codeBtn);
+    },
+    unmountButton() { if (openBtn) openBtn.remove(); if (codeBtn) codeBtn.remove(); openBtn = null; codeBtn = null; badgeEl = null; },
   };
 }

@@ -73,3 +73,12 @@ export function createOnline({ api, fetchFn, storage, clock = createClock(), tim
     redeem: (code) => call('POST', '/api/redeem', { code }),
   };
 }
+
+// 貼り付けた文字列から引換コード（XXXX-XXXX-XXXX）を取り出す。前後の説明文や空白・ハイフンの有無は問わない
+const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export function normalizeCode(text) {
+  const m = String(text || '').toUpperCase().match(/[A-Z0-9]{4}[\s-]?[A-Z0-9]{4}[\s-]?[A-Z0-9]{4}/);
+  if (!m) return '';
+  const c = m[0].replace(/[^A-Z0-9]/g, '');
+  return [...c].every((ch) => CODE_CHARS.includes(ch)) ? `${c.slice(0, 4)}-${c.slice(4, 8)}-${c.slice(8, 12)}` : '';
+}
