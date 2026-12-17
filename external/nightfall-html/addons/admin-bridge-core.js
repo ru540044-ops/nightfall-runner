@@ -1,0 +1,59 @@
+// 管理サイト → ゲームの命令の検証（純ロジック。DOM・ゲームに触れない）
+// 受け付けるのは、決めた種類と値の範囲だけ。任意のコードは実行しない。
+export const ADMIN_ORIGINS = ['https://nightfall-admin.ru540044.workers.dev'];
+const LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
+export const CHEATS = ['level', 'screws', 'heal', 'weaponAll', 'weapon', 'hour', 'god'];
+export const WARPS = ['start', 'lynel'];
+const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null);
+const int = (v, lo, hi) => { const n = num(v, lo, hi); return n === null ? null : Math.round(n); };
+const name = (v) => (typeof v === 'string' && /^[a-zA-Z0-9_-]{1,32}$/.test(v) ? v : null);
+
+// 送り元の URL が許可リストにあるか。?nrdebug のときだけローカルも許可（試験用）
+export function originAllowed(origin, { debug = false, extra = [] } = {}) {
+  if (typeof origin !== 'string') return false;
+  return ADMIN_ORIGINS.includes(origin) || extra.includes(origin) || (debug && LOCAL.test(origin));
+}
+// spec: tuning.js の SPEC（[key, label, min, max, step, group]）
+export function validate(msg, spec = []) {
+  if (!msg || typeof msg !== 'object' || msg.nr !== 'admin' || typeof msg.cmd !== 'string') return { ok: false, why: '形式が違います' };
+  const id = typeof msg.id === 'string' || typeof msg.id === 'number' ? msg.id : null;
+  const no = (why) => ({ ok: false, why, id });
+  const yes = (cmd) => ({ ok: true, cmd, id });
+  switch (msg.cmd) {
+    case 'ping': case 'snapshot': case 'clear': return yes({ type: msg.cmd });
+    case 'set': {
+      const row = spec.find((s) => s[0] === msg.key); if (!row) return no('その調整値はありません');
+      const v = num(msg.value, row[2], row[3]); return v === null ? no('値が数字ではありません') : yes({ type: 'set', key: row[0], value: v });
+    }
+    case 'cheat': {
+      if (!CHEATS.includes(msg.what)) return no('そのチートはありません');
+      if (msg.what === 'level') { const v = int(msg.value, 1, 50); return v === null ? no('Lv は 1〜50') : yes({ type: 'cheat', what: 'level', value: v }); }
+      if (msg.what === 'screws') { const v = int(msg.value, -100000, 1000000); return v === null ? no('ネジの数が不正です') : yes({ type: 'cheat', what: 'screws', value: v }); }
+      if (msg.what === 'hour') { const v = num(msg.value, -1, 24); return v === null ? no('時刻は 0〜24（-1 で自動）') : yes({ type: 'cheat', what: 'hour', value: v }); }
+      if (msg.what === 'weapon') { const t = name(msg.value); return t ? yes({ type: 'cheat', what: 'weapon', value: t }) : no('武器の名前が不正です'); }
+      if (msg.what === 'god') return yes({ type: 'cheat', what: 'god', value: !!msg.value });
+      return yes({ type: 'cheat', what: msg.what });
+    }
+    case 'spawn': { const kind = name(msg.kind), n = int(msg.n ?? 1, 1, 10); return kind && n ? yes({ type: 'spawn', kind, n }) : no('敵の種類か数が不正です'); }
+    case 'ai': return yes({ type: 'ai', frozen: !!msg.frozen });
+    case 'hitbox': return yes({ type: 'hitbox', on: !!msg.on });
+    case 'warp': {
+      if (typeof msg.to === 'string') { const to = name(msg.to); return to ? yes({ type: 'warp', to }) : no('行き先が不正です'); }
+      const x = num(msg.x, -2000, 2000), z = num(msg.z, -2000, 2000), y = msg.y === undefined ? null : num(msg.y, -50, 500);
+      return x === null || z === null ? no('座標が不正です') : yes({ type: 'warp', x, y, z });
+    }
+    case 'time': {
+      if (msg.scale !== undefined) { const v = num(msg.scale, 0.25, 3); return v === null ? no('速度は 0.25〜3') : yes({ type: 'time', scale: v }); }
+      if (msg.paused !== undefined) return yes({ type: 'time', paused: !!msg.paused });
+      if (msg.step) return yes({ type: 'time', step: true });
+      return no('時間の命令が空です');
+    }
+    default: return no('知らない命令です');
+  }
+}
+// 受信の判定（メッセージ全体）: 埋め込まれていて、送り元が親ウィンドウで、URL が許可リストにあること
+export function accept(ev, { win, debug }) {
+  if (!win || win.parent === win) return false;
+  if (ev.source !== win.parent) return false;
+  return originAllowed(ev.origin, { debug });
+}
