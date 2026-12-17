@@ -1,0 +1,863 @@
+[
+{
+"key": "ruler",
+"name": "長い定規",
+"tier": 1,
+"kind": "melee",
+"dmg": 0.6,
+"reach": 2.5,
+"cool": 0.3,
+"cost": 0.05,
+"knock": 2,
+"dur": 18,
+"price": 3,
+"look": {
+"a": "blade",
+"len": 0.62,
+"c": "bone",
+"g": "grip",
+"guard": 0
+}
+},
+{
+"key": "bottle",
+"name": "空き瓶",
+"tier": 1,
+"kind": "throw",
+"dmg": 0.9,
+"reach": 18,
+"cool": 0.5,
+"cost": 0.04,
+"knock": 2,
+"dur": 6,
+"price": 2,
+"look": {
+"a": "nade",
+"c": "green",
+"glow": 0
+},
+"opts": {
+"fx": "hit"
+}
+},
+{
+"key": "mop",
+"name": "モップ",
+"tier": 1,
+"kind": "sweep",
+"dmg": 0.6,
+"reach": 3,
+"cool": 0.5,
+"cost": 0.08,
+"knock": 4,
+"dur": 20,
+"price": 4,
+"look": {
+"a": "club",
+"len": 0.9,
+"c": "wood",
+"head": "bone",
+"hs": 0.13
+}
+},
+{
+"key": "rolling",
+"name": "めん棒",
+"tier": 1,
+"kind": "melee",
+"dmg": 0.7,
+"reach": 2.3,
+"cool": 0.34,
+"cost": 0.06,
+"knock": 3,
+"dur": 24,
+"price": 3,
+"look": {
+"a": "club",
+"len": 0.42,
+"c": "wood",
+"head": "wood",
+"hs": 0.06
+}
+},
+{
+"key": "golf",
+"name": "ゴルフクラブ",
+"tier": 2,
+"kind": "melee",
+"dmg": 1.5,
+"reach": 2.9,
+"cool": 0.45,
+"cost": 0.09,
+"knock": 5,
+"dur": 28,
+"price": 8,
+"look": {
+"a": "club",
+"len": 0.8,
+"c": "steel",
+"head": "alloy",
+"hs": 0.09
+}
+},
+{
+"key": "poker",
+"name": "火かき棒",
+"tier": 2,
+"kind": "melee",
+"dmg": 1.4,
+"reach": 2.5,
+"cool": 0.4,
+"cost": 0.08,
+"knock": 5,
+"dur": 34,
+"price": 8,
+"look": {
+"a": "spear",
+"len": 0.7,
+"c": "rust",
+"tip": 0.05
+}
+},
+{
+"key": "darts",
+"name": "ダーツ",
+"tier": 2,
+"kind": "throw",
+"dmg": 1.3,
+"reach": 22,
+"cool": 0.35,
+"cost": 0.03,
+"knock": 1,
+"dur": 12,
+"price": 6,
+"look": {
+"a": "dart",
+"c": "red"
+},
+"opts": {
+"fx": "hit"
+}
+},
+{
+"key": "hockey",
+"name": "ホッケースティック",
+"tier": 2,
+"kind": "sweep",
+"dmg": 1.5,
+"reach": 3,
+"cool": 0.55,
+"cost": 0.1,
+"knock": 5,
+"dur": 26,
+"price": 8,
+"look": {
+"a": "club",
+"len": 0.95,
+"c": "wood",
+"head": "red",
+"hs": 0.1
+}
+},
+{
+"key": "rake",
+"name": "熊手",
+"tier": 2,
+"kind": "melee",
+"dmg": 1.3,
+"reach": 2.7,
+"cool": 0.5,
+"cost": 0.09,
+"knock": 3,
+"dur": 24,
+"price": 7,
+"look": {
+"a": "club",
+"len": 0.85,
+"c": "wood",
+"head": "steel",
+"hs": 0.15
+}
+},
+{
+"key": "kitchen",
+"name": "牛刀",
+"tier": 3,
+"kind": "melee",
+"dmg": 2,
+"reach": 2.2,
+"cool": 0.3,
+"cost": 0.07,
+"knock": 2,
+"dur": 32,
+"price": 14,
+"look": {
+"a": "blade",
+"len": 0.5,
+"c": "steel",
+"g": "grip",
+"guard": 1
+},
+"opts": {
+"cut": true
+}
+},
+{
+"key": "tonfa",
+"name": "トンファー",
+"tier": 3,
+"kind": "melee",
+"dmg": 1.9,
+"reach": 2.3,
+"cool": 0.26,
+"cost": 0.06,
+"knock": 3,
+"dur": 50,
+"price": 13,
+"look": {
+"a": "club",
+"len": 0.5,
+"c": "grip",
+"head": "alloy",
+"hs": 0.05
+}
+},
+{
+"key": "revolver",
+"name": "リボルバー",
+"tier": 3,
+"kind": "gun",
+"dmg": 2.2,
+"reach": 30,
+"cool": 0.5,
+"cost": 0,
+"knock": 3.5,
+"dur": 30,
+"price": 18,
+"look": {
+"a": "gun",
+"len": 0.28,
+"c": "alloy",
+"s": "wood"
+},
+"opts": {
+"kick": true
+}
+},
+{
+"key": "pitchfork",
+"name": "干し草フォーク",
+"tier": 3,
+"kind": "melee",
+"dmg": 2.1,
+"reach": 3.3,
+"cool": 0.52,
+"cost": 0.1,
+"knock": 4,
+"dur": 26,
+"price": 14,
+"look": {
+"a": "spear",
+"len": 0.95,
+"c": "steel",
+"tip": 0.1
+}
+},
+{
+"key": "maul",
+"name": "薪割り斧",
+"tier": 3,
+"kind": "melee",
+"dmg": 2.3,
+"reach": 2.5,
+"cool": 0.55,
+"cost": 0.12,
+"knock": 6,
+"dur": 26,
+"price": 14,
+"look": {
+"a": "axe",
+"len": 0.6,
+"c": "steel"
+},
+"opts": {
+"cut": true
+}
+},
+{
+"key": "cutlass",
+"name": "カトラス",
+"tier": 4,
+"kind": "melee",
+"dmg": 2.5,
+"reach": 2.5,
+"cool": 0.38,
+"cost": 0.09,
+"knock": 3,
+"dur": 30,
+"price": 21,
+"look": {
+"a": "blade",
+"len": 0.66,
+"c": "steel",
+"g": "gold",
+"guard": 2
+},
+"opts": {
+"cut": true
+}
+},
+{
+"key": "shortbow",
+"name": "短弓",
+"tier": 4,
+"kind": "bow",
+"dmg": 2.8,
+"reach": 40,
+"cool": 0.5,
+"cost": 0.04,
+"knock": 3,
+"dur": 36,
+"price": 20,
+"look": {
+"a": "bow",
+"c": "wood"
+}
+},
+{
+"key": "taser",
+"name": "スタンガン",
+"tier": 4,
+"kind": "melee",
+"dmg": 2.4,
+"reach": 2.1,
+"cool": 0.3,
+"cost": 0.06,
+"knock": 2,
+"dur": 40,
+"price": 22,
+"look": {
+"a": "club",
+"len": 0.3,
+"c": "grip",
+"head": "zap",
+"hs": 0.07
+},
+"opts": {
+"zap": true,
+"stun": 0.8
+}
+},
+{
+"key": "pipebomb",
+"name": "パイプ爆弾",
+"tier": 4,
+"kind": "throw",
+"dmg": 3.4,
+"reach": 20,
+"cool": 0.85,
+"cost": 0.05,
+"knock": 6,
+"dur": 3,
+"price": 26,
+"look": {
+"a": "nade",
+"c": "steel",
+"glow": 1
+},
+"opts": {
+"fx": "blast"
+}
+},
+{
+"key": "autopistol",
+"name": "自動拳銃",
+"tier": 4,
+"kind": "gun",
+"dmg": 1.1,
+"reach": 28,
+"cool": 0.22,
+"cost": 0,
+"knock": 2,
+"dur": 100,
+"price": 28,
+"look": {
+"a": "gun",
+"len": 0.3,
+"c": "alloy",
+"s": "grip"
+},
+"opts": {
+"auto": true
+}
+},
+{
+"key": "rapier",
+"name": "レイピア",
+"tier": 5,
+"kind": "melee",
+"dmg": 3.2,
+"reach": 3,
+"cool": 0.26,
+"cost": 0.06,
+"knock": 2,
+"dur": 28,
+"price": 36,
+"look": {
+"a": "blade",
+"len": 0.82,
+"c": "steel",
+"g": "gold",
+"guard": 3
+},
+"opts": {
+"cut": true
+}
+},
+{
+"key": "warhammer",
+"name": "戦鎚",
+"tier": 5,
+"kind": "sweep",
+"dmg": 4.6,
+"reach": 3.1,
+"cool": 0.75,
+"cost": 0.16,
+"knock": 9,
+"dur": 30,
+"price": 38,
+"look": {
+"a": "hammer",
+"len": 0.8,
+"c": "wood",
+"head": "steel",
+"hs": 0.2
+}
+},
+{
+"key": "repeater",
+"name": "連射クロスボウ",
+"tier": 5,
+"kind": "bow",
+"dmg": 4.5,
+"reach": 45,
+"cool": 0.45,
+"cost": 0.04,
+"knock": 5,
+"dur": 40,
+"price": 38,
+"look": {
+"a": "bow",
+"c": "alloy"
+}
+},
+{
+"key": "carbine",
+"name": "カービン",
+"tier": 5,
+"kind": "gun",
+"dmg": 1.5,
+"reach": 40,
+"cool": 0.2,
+"cost": 0,
+"knock": 2,
+"dur": 120,
+"price": 42,
+"look": {
+"a": "gun",
+"len": 0.5,
+"c": "alloy",
+"s": "wood"
+},
+"opts": {
+"auto": true
+}
+},
+{
+"key": "incendiary",
+"name": "焼夷弾",
+"tier": 5,
+"kind": "throw",
+"dmg": 6,
+"reach": 20,
+"cool": 0.9,
+"cost": 0.05,
+"knock": 5,
+"dur": 3,
+"price": 34,
+"look": {
+"a": "nade",
+"c": "red",
+"glow": 1
+},
+"opts": {
+"fx": "fire"
+}
+},
+{
+"key": "zweihander",
+"name": "両手剣",
+"tier": 6,
+"kind": "sweep",
+"dmg": 7.6,
+"reach": 3.4,
+"cool": 0.72,
+"cost": 0.17,
+"knock": 9,
+"dur": 38,
+"price": 60,
+"look": {
+"a": "blade",
+"len": 0.95,
+"c": "steel",
+"g": "royal",
+"guard": 3
+},
+"opts": {
+"cut": true
+}
+},
+{
+"key": "sniper",
+"name": "狙撃銃",
+"tier": 6,
+"kind": "gun",
+"dmg": 14,
+"reach": 80,
+"cool": 1,
+"cost": 0,
+"knock": 10,
+"dur": 28,
+"price": 62,
+"look": {
+"a": "gun",
+"len": 0.78,
+"c": "alloy",
+"s": "wood"
+},
+"opts": {
+"pierce": true,
+"kick": true
+}
+},
+{
+"key": "autoshot",
+"name": "自動散弾銃",
+"tier": 6,
+"kind": "gun",
+"dmg": 4.8,
+"reach": 14,
+"cool": 0.35,
+"cost": 0,
+"knock": 8,
+"dur": 60,
+"price": 62,
+"look": {
+"a": "gun",
+"len": 0.6,
+"c": "steel",
+"s": "grip"
+},
+"opts": {
+"auto": true,
+"cone": 0.27,
+"kick": true
+}
+},
+{
+"key": "plasmatorch",
+"name": "プラズマトーチ",
+"tier": 6,
+"kind": "spray",
+"dmg": 1.2,
+"reach": 8,
+"cool": 0.1,
+"cost": 0,
+"knock": 0.5,
+"dur": 240,
+"price": 62,
+"look": {
+"a": "gun",
+"len": 0.4,
+"c": "uv",
+"s": "alloy"
+},
+"opts": {
+"auto": true
+}
+},
+{
+"key": "soulblade",
+"name": "魂喰らいの刃",
+"tier": 7,
+"kind": "melee",
+"dmg": 10,
+"reach": 3.3,
+"cool": 0.28,
+"cost": 0.05,
+"knock": 5,
+"dur": 90,
+"price": 170,
+"look": {
+"a": "blade",
+"len": 0.9,
+"c": "uv",
+"g": "gem",
+"guard": 3
+},
+"opts": {
+"cut": true,
+"stun": 2
+}
+},
+{
+"key": "gravity",
+"name": "重力ハンマー",
+"tier": 7,
+"kind": "sweep",
+"dmg": 16,
+"reach": 3.4,
+"cool": 0.8,
+"cost": 0.15,
+"knock": 18,
+"dur": 60,
+"price": 175,
+"look": {
+"a": "hammer",
+"len": 0.85,
+"c": "alloy",
+"head": "uv",
+"hs": 0.24
+},
+"opts": {
+"zap": true,
+"stun": 1.6
+}
+},
+{
+"key": "ionrifle",
+"name": "イオンライフル",
+"tier": 7,
+"kind": "gun",
+"dmg": 3,
+"reach": 50,
+"cool": 0.08,
+"cost": 0,
+"knock": 2,
+"dur": 600,
+"price": 190,
+"look": {
+"a": "gun",
+"len": 0.6,
+"c": "uv",
+"s": "alloy"
+},
+"opts": {
+"auto": true,
+"kick": true
+}
+},
+{
+"key": "novabomb",
+"name": "ノヴァ爆弾",
+"tier": 7,
+"kind": "throw",
+"dmg": 28,
+"reach": 20,
+"cool": 1,
+"cost": 0.05,
+"knock": 12,
+"dur": 3,
+"price": 175,
+"look": {
+"a": "nade",
+"c": "uv",
+"glow": 1
+},
+"opts": {
+"fx": "blast"
+}
+},
+{
+"key": "nuke",
+"name": "核ミサイル",
+"tier": 8,
+"kind": "rocket",
+"dmg": 0,
+"reach": 60,
+"cool": 1.2,
+"cost": 0,
+"knock": 0,
+"dur": 1,
+"price": 1,
+"look": {
+"a": "nuke"
+},
+"opts": {
+"admin": true,
+"arms": "nuke"
+}
+},
+{
+"key": "jet",
+"name": "戦闘機（空爆の指令書）",
+"tier": 8,
+"kind": "throw",
+"dmg": 0,
+"reach": 20,
+"cool": 1.2,
+"cost": 0,
+"knock": 0,
+"dur": 0,
+"price": 1,
+"look": {
+"a": "jet"
+},
+"opts": {
+"admin": true,
+"arms": "jet"
+}
+},
+{
+"key": "tank",
+"name": "戦車（召喚の指令書）",
+"tier": 8,
+"kind": "throw",
+"dmg": 0,
+"reach": 20,
+"cool": 1.2,
+"cost": 0,
+"knock": 0,
+"dur": 0,
+"price": 1,
+"look": {
+"a": "tank"
+},
+"opts": {
+"admin": true,
+"arms": "tank"
+}
+},
+{
+"key": "rod",
+"name": "神の杖",
+"tier": 8,
+"kind": "spray",
+"dmg": 0,
+"reach": 3,
+"cool": 1,
+"cost": 0,
+"knock": 0,
+"dur": 0,
+"price": 1,
+"look": {
+"a": "rod"
+},
+"opts": {
+"admin": true,
+"arms": "rod"
+}
+},
+{
+"key": "gatling",
+"name": "無限ガトリング",
+"tier": 8,
+"kind": "gun",
+"dmg": 9,
+"reach": 70,
+"cool": 0.04,
+"cost": 0,
+"knock": 0,
+"dur": 0,
+"price": 1,
+"look": {
+"a": "gatling"
+},
+"opts": {
+"admin": true,
+"auto": true,
+"kick": true,
+"pierce": true
+}
+},
+{
+"key": "amulet",
+"name": "不死の護符",
+"tier": 8,
+"kind": "spray",
+"dmg": 0,
+"reach": 2,
+"cool": 1,
+"cost": 0,
+"knock": 0,
+"dur": 0,
+"price": 1,
+"look": {
+"a": "amulet"
+},
+"opts": {
+"admin": true,
+"arms": "amulet"
+}
+},
+{
+"key": "boots",
+"name": "疾風の靴",
+"tier": 8,
+"kind": "spray",
+"dmg": 0,
+"reach": 2,
+"cool": 1,
+"cost": 0,
+"knock": 0,
+"dur": 0,
+"price": 1,
+"look": {
+"a": "boots"
+},
+"opts": {
+"admin": true,
+"arms": "boots"
+}
+},
+{
+"key": "watch",
+"name": "時間停止の懐中時計",
+"tier": 8,
+"kind": "spray",
+"dmg": 0,
+"reach": 2,
+"cool": 1,
+"cost": 0,
+"knock": 0,
+"dur": 0,
+"price": 1,
+"look": {
+"a": "watch"
+},
+"opts": {
+"admin": true,
+"arms": "watch"
+}
+},
+{
+"key": "wallet",
+"name": "黄金の財布",
+"tier": 8,
+"kind": "spray",
+"dmg": 0,
+"reach": 2,
+"cool": 1,
+"cost": 0,
+"knock": 0,
+"dur": 0,
+"price": 1,
+"look": {
+"a": "wallet"
+},
+"opts": {
+"admin": true,
+"arms": "wallet"
+}
+}
+]

@@ -57,6 +57,14 @@ const T0 = Date.now(); const log = (m) => console.log(`[${((Date.now() - T0) / 1
     const after = await p.evaluate(() => window.__nrG.gear.data().weapons.map((w) => w.type));
     assert.equal(after.length, before + 1); assert.equal(after.at(-1), 'dragon', '武器が持ち物に入る'); log('プレゼントを受け取り・武器が入った');
     assert.equal((await adm('GET', '/gifts?status=pending')).body.items.length, 0, 'サーバー側は受け取り済み');
+    // 管理者限定（階級 8）の武器も、管理サイトから送れば同じ経路で受け取れ、使える
+    assert.equal((await adm('POST', '/gifts', { playerId: creds.id, item: { type: 'wallet' }, reason: '管理者限定のテスト' })).status, 201);
+    await p.evaluate(() => window.__nrOnline.poll()); await sleep(600);
+    await p.evaluate(() => window.__nrOnline.ui.open('gifts'));
+    await p.click('#nr-on .pane button:has-text("受け取る")'); await p.waitForSelector('#nr-on .msg.ok', { timeout: 20000 });
+    assert.equal(await p.evaluate(() => window.__nrG.gear.data().weapons.at(-1).type), 'wallet', '管理者限定の武器が持ち物に入る');
+    assert.equal(await p.evaluate(() => window.__nrX.tierName(8)), '管理者', '階級 8 は「管理者」と表示される');
+    log('管理者限定の武器を受け取れた');
     // 持ち物いっぱいなら受け取りを断り、サーバー側は未受領のまま残る
     await adm('POST', '/gifts', { playerId: creds.id, item: { type: 'spear' }, reason: 'テスト' });
     await p.evaluate(() => { const d = window.__nrG.gear.data(); while (d.weapons.length < 20) d.weapons.push({ type: 'pipe', grade: 'std', mat: null, dur: -1 }); window.__nrG.gear.load(d); window.__nrOnline.poll(); }); await sleep(800);

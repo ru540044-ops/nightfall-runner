@@ -300,5 +300,251 @@ export const WEAPONS = {
   "tier": 7,
   "kind": "spray",
   "dur": 300
+ },
+ "ruler": {
+  "name": "長い定規",
+  "tier": 1,
+  "kind": "melee",
+  "dur": 18
+ },
+ "bottle": {
+  "name": "空き瓶",
+  "tier": 1,
+  "kind": "throw",
+  "dur": 6
+ },
+ "mop": {
+  "name": "モップ",
+  "tier": 1,
+  "kind": "sweep",
+  "dur": 20
+ },
+ "rolling": {
+  "name": "めん棒",
+  "tier": 1,
+  "kind": "melee",
+  "dur": 24
+ },
+ "golf": {
+  "name": "ゴルフクラブ",
+  "tier": 2,
+  "kind": "melee",
+  "dur": 28
+ },
+ "poker": {
+  "name": "火かき棒",
+  "tier": 2,
+  "kind": "melee",
+  "dur": 34
+ },
+ "darts": {
+  "name": "ダーツ",
+  "tier": 2,
+  "kind": "throw",
+  "dur": 12
+ },
+ "hockey": {
+  "name": "ホッケースティック",
+  "tier": 2,
+  "kind": "sweep",
+  "dur": 26
+ },
+ "rake": {
+  "name": "熊手",
+  "tier": 2,
+  "kind": "melee",
+  "dur": 24
+ },
+ "kitchen": {
+  "name": "牛刀",
+  "tier": 3,
+  "kind": "melee",
+  "dur": 32
+ },
+ "tonfa": {
+  "name": "トンファー",
+  "tier": 3,
+  "kind": "melee",
+  "dur": 50
+ },
+ "revolver": {
+  "name": "リボルバー",
+  "tier": 3,
+  "kind": "gun",
+  "dur": 30
+ },
+ "pitchfork": {
+  "name": "干し草フォーク",
+  "tier": 3,
+  "kind": "melee",
+  "dur": 26
+ },
+ "maul": {
+  "name": "薪割り斧",
+  "tier": 3,
+  "kind": "melee",
+  "dur": 26
+ },
+ "cutlass": {
+  "name": "カトラス",
+  "tier": 4,
+  "kind": "melee",
+  "dur": 30
+ },
+ "shortbow": {
+  "name": "短弓",
+  "tier": 4,
+  "kind": "bow",
+  "dur": 36
+ },
+ "taser": {
+  "name": "スタンガン",
+  "tier": 4,
+  "kind": "melee",
+  "dur": 40
+ },
+ "pipebomb": {
+  "name": "パイプ爆弾",
+  "tier": 4,
+  "kind": "throw",
+  "dur": 3
+ },
+ "autopistol": {
+  "name": "自動拳銃",
+  "tier": 4,
+  "kind": "gun",
+  "dur": 100
+ },
+ "rapier": {
+  "name": "レイピア",
+  "tier": 5,
+  "kind": "melee",
+  "dur": 28
+ },
+ "warhammer": {
+  "name": "戦鎚",
+  "tier": 5,
+  "kind": "sweep",
+  "dur": 30
+ },
+ "repeater": {
+  "name": "連射クロスボウ",
+  "tier": 5,
+  "kind": "bow",
+  "dur": 40
+ },
+ "carbine": {
+  "name": "カービン",
+  "tier": 5,
+  "kind": "gun",
+  "dur": 120
+ },
+ "incendiary": {
+  "name": "焼夷弾",
+  "tier": 5,
+  "kind": "throw",
+  "dur": 3
+ },
+ "zweihander": {
+  "name": "両手剣",
+  "tier": 6,
+  "kind": "sweep",
+  "dur": 38
+ },
+ "sniper": {
+  "name": "狙撃銃",
+  "tier": 6,
+  "kind": "gun",
+  "dur": 28
+ },
+ "autoshot": {
+  "name": "自動散弾銃",
+  "tier": 6,
+  "kind": "gun",
+  "dur": 60
+ },
+ "plasmatorch": {
+  "name": "プラズマトーチ",
+  "tier": 6,
+  "kind": "spray",
+  "dur": 240
+ },
+ "soulblade": {
+  "name": "魂喰らいの刃",
+  "tier": 7,
+  "kind": "melee",
+  "dur": 90
+ },
+ "gravity": {
+  "name": "重力ハンマー",
+  "tier": 7,
+  "kind": "sweep",
+  "dur": 60
+ },
+ "ionrifle": {
+  "name": "イオンライフル",
+  "tier": 7,
+  "kind": "gun",
+  "dur": 600
+ },
+ "novabomb": {
+  "name": "ノヴァ爆弾",
+  "tier": 7,
+  "kind": "throw",
+  "dur": 3
+ },
+ "nuke": {
+  "name": "核ミサイル",
+  "tier": 8,
+  "kind": "rocket",
+  "dur": 1
+ },
+ "jet": {
+  "name": "戦闘機（空爆の指令書）",
+  "tier": 8,
+  "kind": "throw",
+  "dur": -1
+ },
+ "tank": {
+  "name": "戦車（召喚の指令書）",
+  "tier": 8,
+  "kind": "throw",
+  "dur": -1
+ },
+ "rod": {
+  "name": "神の杖",
+  "tier": 8,
+  "kind": "spray",
+  "dur": -1
+ },
+ "gatling": {
+  "name": "無限ガトリング",
+  "tier": 8,
+  "kind": "gun",
+  "dur": -1
+ },
+ "amulet": {
+  "name": "不死の護符",
+  "tier": 8,
+  "kind": "spray",
+  "dur": -1
+ },
+ "boots": {
+  "name": "疾風の靴",
+  "tier": 8,
+  "kind": "spray",
+  "dur": -1
+ },
+ "watch": {
+  "name": "時間停止の懐中時計",
+  "tier": 8,
+  "kind": "spray",
+  "dur": -1
+ },
+ "wallet": {
+  "name": "黄金の財布",
+  "tier": 8,
+  "kind": "spray",
+  "dur": -1
  }
 };

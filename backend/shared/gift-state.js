@@ -1,6 +1,6 @@
 // プレゼント（報酬武器）の状態遷移と武器カタログ。サーバーが保証するのは「記録」と「二重受け取りの防止」まで
 import { WEAPONS } from './weapon-catalog.js';
-export const TIERS = ['弱い', 'ちょい弱い', 'ちょい普通', '普通', 'ちょい強い', '強い', '最強'];   // 1〜7
+export const TIERS = ['弱い', 'ちょい弱い', 'ちょい普通', '普通', 'ちょい強い', '強い', '最強', '管理者'];   // 1〜7 は通常、8 は管理者限定（ゲーム内には出ない）
 export const GIFT_STATUS = ['pending', 'claimed', 'revoked'];
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // 紛らわしい文字を除く
 

@@ -72,7 +72,7 @@ test('プレゼント: 武器は強さ 1〜7、受け取りは本人・未受領
   assert.deepEqual(validateItem({ type: 'dragon', name: 'にせ', tier: 1 }), { kind: 'weapon', type: 'dragon', name: '火竜放射器', tier: 7, tierName: '最強', dur: 300 }, '名前・強さは武器表から決める');
   assert.equal(validateItem({ type: 'pipe' }).dur, -1, '耐久∞');
   for (const bad of [{ type: 'nope' }, { type: '__proto__' }, { type: 'constructor' }, { name: '鉄パイプ', tier: 1 }, null, 'pipe']) assert.equal(validateItem(bad), null);
-  assert.equal(TIERS.length, 7); assert.ok(Object.keys(WEAPONS).length >= 40);
+  assert.equal(TIERS.length, 8); assert.ok(Object.keys(WEAPONS).length >= 40);
   assert.equal(validateGrant({ item: { type: 'pipe' }, reportId: 'r1' }).value.reportId, 'r1');
   assert.equal(validateGrant({ item: { type: 'zzz' } }).error, 'bad_item');
   const g = { player_id: 'p1', status: 'pending' };

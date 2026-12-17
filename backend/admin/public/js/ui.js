@@ -32,7 +32,7 @@ export function confirmButton(label, onConfirm, cls = 'danger') {
   });
   return b;
 }
-export const TIERS = ['弱い', 'ちょい弱い', 'ちょい普通', '普通', 'ちょい強い', '強い', '最強'];
+export const TIERS = ['弱い', 'ちょい弱い', 'ちょい普通', '普通', 'ちょい強い', '強い', '最強', '管理者'];
 export const STATUS = { new: '新着', open: '対応中', resolved: '解決済み', rejected: '却下' };
 export const KIND = { bug: 'バグ', inquiry: '問い合わせ' };
 export const tag = (text, cls = '') => el('span', { class: `tag ${cls}`, text });
@@ -42,7 +42,7 @@ export async function weaponSelect(apiFn) {
   weaponCache ??= await apiFn('GET', '/weapons');
   const sel = el('select', { 'aria-label': '武器' });
   TIERS.forEach((tn, i) => {
-    const g = el('optgroup', { label: `${i + 1}  ${tn}` });
+    const g = el('optgroup', { label: i === 7 ? '8  管理者限定（ゲーム内には出ない）' : `${i + 1}  ${tn}` });
     for (const [type, w] of Object.entries(weaponCache.weapons || {})) if (w.tier === i + 1) g.append(el('option', { value: type, text: w.name }));
     if (g.children.length) sel.append(g);
   });

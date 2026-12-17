@@ -5,7 +5,7 @@
 元ファイルは変更しない。各置換は「ちょうど1か所だけ一致」を検査し、外れたら中止する。
 追加コードは addons/*.js（ES module）の `export` を外し、IIFE で包んで埋め込む。
 """
-import re, sys, pathlib
+import json, re, sys, pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 ADD = HERE / 'addons'
@@ -27,6 +27,36 @@ def wrap_many(names, exports):
         t = re.sub(r'^export\s+', '', t, flags=re.M)
         src += re.sub(r"^import .*$", '', t, flags=re.M) + '\n'
     return '(()=>{' + src + 'return{' + ','.join(exports) + '}})()'
+
+
+def js_val(v):
+    if v is True: return '!0'
+    if v is False: return '!1'
+    return json.dumps(v, ensure_ascii=False)
+
+
+def weapon_row(w):
+    dur = '1/0' if w['dur'] == 0 else js_val(w['dur'])
+    row = [js_val(w['name']), str(w['tier']), js_val(w['kind'])] + [js_val(w[k]) for k in ('dmg', 'reach', 'cool', 'cost', 'knock')] + [dur, js_val(w['price'])]
+    if w.get('opts'):
+        row.append('{' + ','.join(f'{k}:{js_val(v)}' for k, v in w['opts'].items()) + '}')
+    return w['key'] + ':[' + ','.join(row) + ']'
+
+
+def apply_extra_weapons(html, extra):
+    """武器表に行を足し、階級「管理者」・見た目・攻撃・パッシブ効果を元ゲームに繋ぐ"""
+    rows = ','.join(weapon_row(w) for w in extra)
+    html = sub_once(html, '{auto:!0}]},gi={},xl={};', '{auto:!0}],' + rows + '},gi={},xl={};', 'weapons table')
+    html = sub_once(html, '{name:"最強",color:"#ff4d6d"}],Pv={pipe:', '{name:"最強",color:"#ff4d6d"},{name:"管理者",color:"#ff2fd0"}],Pv={pipe:', 'tier names')
+    html = sub_once(html, 'function Lv(n,t,{box:e,cyl:i,cone:s,ball:o,ring:r}){const a=Math.PI/2;',
+                    'function Lv(n,t,{box:e,cyl:i,cone:s,ball:o,ring:r}){{const w=NRWX(n,t,{box:e,cyl:i,cone:s,ball:o,ring:r});if(w!==void 0)return w}const a=Math.PI/2;', 'weapon model')
+    html = sub_once(html, 'H.kind==="melee"||H.kind==="sweep"?s(210,49,.21,.085):H.kind==="throw"||H.kind==="rocket"?',
+                    'H.arms?(window.__nrArms&&window.__nrArms.use(o.weapon().type)&&o.wear()):H.kind==="melee"||H.kind==="sweep"?s(210,49,.21,.085):H.kind==="throw"||H.kind==="rocket"?', 'weapon use')
+    html = sub_once(html, 'fx:t.fx,pierce:!!t.pierce,', 'fx:t.fx,arms:t.arms,pierce:!!t.pierce,', 'weapon stats')
+    html = sub_once(html, 'st.y<-12&&(t.fallDamage=32,', 'st.y<-12&&(t.fallDamage=window.__nrArms&&window.__nrArms.noFall()?0:32,', 'fall')
+    html = sub_once(html, 'h?NRT.run:NRT.walk)*(this.haste||1)', 'h?NRT.run:NRT.walk)*(this.haste||1)*(window.__nrArms?window.__nrArms.speedMul():1)', 'boots speed')
+    html = sub_once(html, 's.y=this.wall?6:NRT.jump', 's.y=this.wall?6:NRT.jump*(window.__nrArms?window.__nrArms.jumpMul():1)', 'boots jump')
+    return html
 
 
 def sub_once(text, old, new, label):
@@ -69,6 +99,9 @@ def main(src, dst):
     scale = wrap('dyn-scale.js', ['createScaler'])
     audm = wrap_many(['dyn-audio-mix.js', 'dyn-audio.js', 'audio-bridge.js'], ['createAudio', 'createBridge'])
     mapm = wrap_many(['map-schema.js', 'map-custom.js'], ['createCustomMap', 'SAMPLE'])
+    extra = json.loads((ADD / 'weapons-extra.json').read_text(encoding='utf-8'))
+    arms = wrap_many(['arms-logic.js', 'arms-fx.js', 'arms-heavy.js', 'admin-arms.js'], ['createArms', 'ARMS', 'passives'])
+    wmodel = wrap('weapons-model.js', ['createModelFor'])
     lynel = wrap_many(['level-scale.js', 'lynel-data.js', 'lynel-brain.js', 'lynel-model.js', 'lynel-arrows.js', 'lynel-spawn.js', 'lynel-main.js'], ['createLynel', 'define', 'createScaler', 'hpMul', 'dmgMul', 'LYNEL'])
     onl = wrap_many(['dev-ui.js', 'online-core.js', 'online-gift.js', 'online-ban.js', 'online-ui.js', 'online-main.js'], ['startOnline', 'createOnlineClient'])
 
@@ -76,11 +109,11 @@ def main(src, dst):
     html = slice_replace(
         html, 'const ro=[{id:"camp"', '.map(n=>{const t=n.i0*24-12',
         'const NRL=' + layout + ',NRRD=' + rank + ',NRDF=' + diff + ',NRTR=' + travel + ',NRTRASH=' + trash +
-         ',NRLYN=' + lynel + ',NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRONL=' + onl +
+         ',NRLYN=' + lynel + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRONL=' + onl +
         ',NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT})' +
         ',NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,'
         'agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},'
-        'player(){return Ut},lv(){return Le.lv},active(){return we},kit(){return{Group:he,Mesh:ie,Box:Cn,Basic:We,Std:Pe}},'
+        'player(){return Ut},lv(){return Le.lv},active(){return we},kit(){return{Group:he,Mesh:ie,Box:Cn,Basic:We,Std:Pe,Cyl:Hn,Cone:uo,Sphere:_n}},'
         'harm(n,s){J0(n,s.isVector3?s:new W(s.x,s.y,s.z))},safeAt(t){t=t.isVector3?t:new W(t.x,t.y,t.z);return!!(pn.safe(t)||oe.safe(t)||es.safe(t))},'
         'hurt(a,d){return dn.hurt(a,d,new W(0,0,1),{knock:0,stun:0})},'
         'solid(x,y,z){return pe.some(h=>!h.soft&&x>h.x-.3&&x<h.X+.3&&z>h.z-.3&&z<h.Z+.3&&h.Y>y+.5&&h.y<y+1.6)},sites(){return ro},'
@@ -118,6 +151,7 @@ def main(src, dst):
             'NRAUM.createBridge({G,X:window.__nrX,audio:window.__nrAudio});'
             'window.__nrDev=NRDEVM.createDevPanel({tune:NRT,TU:NRTUNE,G,X:window.__nrX,audio:window.__nrAudio,scaler:NRSCALER,fps:NRDEVM.createFps(),custom:window.__nrCustom,schemaSample:NRMAPM.SAMPLE});'
             'window.__nrOnline=null;NRONL.startOnline({G,win:window,doc:document,storage:localStorage,fetchFn:(u,o)=>fetch(u,o),version:"html-1"}).then(o=>{window.__nrOnline=o}).catch(()=>{});'
+            'window.__nrArms=NRARMS.createArms({X:window.__nrX,G});G.onUpdate(dt=>window.__nrArms.tick(dt));'
             'window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));'
             '/nrdebug/.test(location.search)&&(window.__nrG=G)')
     html = sub_once(html, 'const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}})',
@@ -196,7 +230,8 @@ def main(src, dst):
     html = sub_once(html, 'function ls(){if(Ki>=0)return Qy[Ki];', 'function ls(){if(NRT.hour>=0)return NRTUNE.dayAt(NRT.hour);if(Ki>=0)return Qy[Ki];', 'ls hour')
     html = sub_once(html, 'const c=Math.floor(940+390*(1-n));', 'const c=NRT.hour>=0?Math.floor(NRT.hour*60):Math.floor(940+390*(1-n));', 'clock')
     # 14) 無敵モード（体力・免疫タイマーが尽きても死なない）
-    html = sub_once(html, 'if((Oe<=0||ri<=0)&&lo(!0),tp()', 'if(NRT.god&&(Oe<=0&&(Oe=Le.maxHp),ri<=0&&(ri=ao)),(Oe<=0||ri<=0)&&lo(!0),tp()', 'god')
+    html = sub_once(html, 'if((Oe<=0||ri<=0)&&lo(!0),tp()', 'if(window.__nrArms&&window.__nrArms.god()&&(Oe=Le.maxHp,ri<=0&&(ri=ao)),NRT.god&&(Oe<=0&&(Oe=Le.maxHp),ri<=0&&(ri=ao)),(Oe<=0||ri<=0)&&lo(!0),tp()', 'god')
+    html = apply_extra_weapons(html, extra)
     # 15) 光・霧・露出・Hemisphere・UV 距離の倍率（na() の直後）と動的解像度
     html = sub_once(html, 'na(ls()),qo(n,we&&!Gt.active),we&&requestAnimationFrame(_0)', 'na(ls()),NRX.post(),qo(n,we&&!Gt.active),we&&requestAnimationFrame(_0)', 'post hook')
     html = sub_once(html, 'an&&Ps>.68&&(zr=t>43?zr+1:Math.max(0,zr-2),zr>=10&&(Ps=Math.max(.68,Ps-.16),xu(),zr=0));', 'NRSCALER.step(t);', 'dyn scale')
