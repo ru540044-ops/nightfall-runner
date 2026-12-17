@@ -1,0 +1,12 @@
+{
+  "name": "nightfall-backend",
+  "private": true,
+  "type": "module",
+  "description": "NIGHTFALL RUNNER の公開 API / 管理サイト（Cloudflare Workers + D1）",
+  "scripts": {
+    "dev:api": "wrangler dev -c api/wrangler.jsonc --local --port 8787",
+    "dev:admin": "wrangler dev -c admin/wrangler.jsonc --local --port 8788",
+    "migrate:local": "wrangler d1 migrations apply nightfall --local -c api/wrangler.jsonc"
+  },
+  "devDependencies": { "wrangler": "4.175.0" }
+}

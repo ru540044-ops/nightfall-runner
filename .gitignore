@@ -5,3 +5,8 @@ dist/
 
 # 添付 HTML 版の生成物（約 6MB。コミットしない）
 external/nightfall-html/out/
+
+# backend (Cloudflare Workers)
+backend/node_modules/
+backend/**/.wrangler/
+.dev.vars

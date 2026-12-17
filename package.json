@@ -4,13 +4,16 @@
   "private": true,
   "type": "module",
   "description": "Mobile-first parkour survival game (Three.js)",
-  "engines": { "node": ">=20" },
+  "engines": {
+    "node": ">=20"
+  },
   "scripts": {
     "dev": "vite --host",
     "build": "vite build",
     "preview": "vite preview --host",
     "check:size": "node scripts/check-file-size.mjs",
-    "test": "node --test --test-reporter=spec tests/*/*.test.mjs external/nightfall-html/tests/*.test.mjs"
+    "test": "node --test --test-reporter=spec tests/*/*.test.mjs external/nightfall-html/tests/*.test.mjs backend/tests/shared.test.mjs",
+    "test:backend": "cd backend && node tests/e2e-local.mjs"
   },
   "dependencies": {
     "three": "0.187.0",

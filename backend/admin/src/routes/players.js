@@ -1,0 +1,60 @@
+import { json, fail } from '../../../shared/http.js';
+import { validateBan } from '../../../shared/validate.js';
+import { LIMITS } from '../../../shared/limits.js';
+import { audit, expireBan, playerBanStrikes } from '../../../shared/db.js';
+import { autoDuration, countStrikes, banUntil, banState, describeDuration, REASONS } from '../../../shared/ban-policy.js';
+import { clean } from '../../../shared/text.js';
+
+export async function listPlayers(url, env) {
+  const text = clean(url.searchParams.get('q') || '', 40), onlyBanned = url.searchParams.get('banned') === '1';
+  const where = [], args = [];
+  if (text) { where.push("(id LIKE ? ESCAPE '\\' OR name LIKE ? ESCAPE '\\')"); const like = `%${text.replace(/[\\%_]/g, '\\$&')}%`; args.push(like, like); }
+  if (onlyBanned) where.push('banned=1');
+  const offset = Math.max(0, Number(url.searchParams.get('offset')) || 0);
+  const rows = await env.DB.prepare(`SELECT id, name, first_seen, last_seen, banned, banned_until, ban_reason,
+    (SELECT COUNT(*) FROM reports r WHERE r.player_id=players.id) AS reports FROM players ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+    ORDER BY last_seen DESC LIMIT ? OFFSET ?`).bind(...args, LIMITS.listLimit, offset).all();
+  const now = Date.now();
+  return json({ ok: true, items: rows.results.map((p) => ({ ...p, ban: banState(p, now) })), nextOffset: rows.results.length === LIMITS.listLimit ? offset + LIMITS.listLimit : null });
+}
+export async function getPlayer(env, id, now) {
+  let p = await env.DB.prepare('SELECT id, name, first_seen, last_seen, banned, banned_until, ban_reason FROM players WHERE id=?').bind(id).first();
+  if (!p) return fail(404, 'not_found');
+  p = await expireBan(env.DB, { ...p }, now);
+  const [reports, bans, gifts] = await Promise.all([
+    env.DB.prepare('SELECT id, kind, subject, status, created_at FROM reports WHERE player_id=? ORDER BY created_at DESC LIMIT 30').bind(id).all(),
+    env.DB.prepare('SELECT action, reason, note, days, auto, created_at FROM ban_log WHERE player_id=? ORDER BY created_at DESC LIMIT 30').bind(id).all(),
+    env.DB.prepare('SELECT id, item_json, status, reason, created_at, claimed_at FROM gifts WHERE player_id=? ORDER BY created_at DESC LIMIT 30').bind(id).all(),
+  ]);
+  return json({ ok: true, player: { ...p, ban: banState(p, now) }, reports: reports.results, bans: bans.results, gifts: gifts.results.map((g) => ({ ...g, item: JSON.parse(g.item_json), item_json: undefined })) });
+}
+// 自動で決まる期間のプレビュー（確定前に管理者に見せる）
+export async function banPreview(env, id, reason, now) {
+  if (!REASONS[reason]) return fail(400, 'bad_reason');
+  const strikes = countStrikes(await playerBanStrikes(env.DB, id), now);
+  const a = autoDuration({ reason, strikes });
+  return json({ ok: true, strikes, days: a.days, label: describeDuration(a.days), step: a.step, of: a.of });
+}
+export async function ban(env, id, body, now) {
+  const v = validateBan(body);
+  if (!v.ok) return fail(400, v.error);
+  const p = await env.DB.prepare('SELECT id FROM players WHERE id=?').bind(id).first();
+  if (!p) return fail(404, 'not_found');
+  const strikes = countStrikes(await playerBanStrikes(env.DB, id), now);
+  const auto = v.value.days === 'auto';
+  const days = auto ? autoDuration({ reason: v.value.reason, strikes }).days : v.value.days;
+  const label = REASONS[v.value.reason].label + (v.value.note ? `（${v.value.note}）` : '');
+  await env.DB.batch([
+    env.DB.prepare('UPDATE players SET banned=1, banned_until=?, ban_reason=? WHERE id=?').bind(banUntil(days, now), label, id),
+    env.DB.prepare('INSERT INTO ban_log(id,player_id,action,reason,note,days,auto,created_at) VALUES(?,?,?,?,?,?,?,?)').bind(crypto.randomUUID(), id, 'ban', v.value.reason, v.value.note, days, auto ? 1 : 0, now),
+  ]);
+  await audit(env.DB, 'ban', id, `${v.value.reason} ${describeDuration(days)}${auto ? '（自動）' : ''}`, now);
+  return json({ ok: true, days, label: describeDuration(days), until: banUntil(days, now), auto });
+}
+export async function unban(env, id, now) {
+  const r = await env.DB.prepare("UPDATE players SET banned=0, banned_until=NULL, ban_reason='' WHERE id=? AND banned=1").bind(id).run();
+  if (!r.meta.changes) return fail(404, 'not_banned');
+  await env.DB.prepare('INSERT INTO ban_log(id,player_id,action,created_at) VALUES(?,?,?,?)').bind(crypto.randomUUID(), id, 'unban', now).run();
+  await audit(env.DB, 'unban', id, '', now);
+  return json({ ok: true });
+}

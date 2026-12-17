@@ -1,0 +1,18 @@
+{
+  // 管理サイト（運営だけが使う）。画面（public/）と管理 API を同じ Worker で配信する
+  "name": "nightfall-admin",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-16",
+  "assets": { "directory": "./public", "binding": "ASSETS", "run_worker_first": ["/admin/api/*"] },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "nightfall",
+      // 公開 API と同じ D1 を指す（ID は api/wrangler.jsonc と同じ値にする）
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../migrations"
+    }
+  ]
+  // シークレット（リポジトリに書かない）: ADMIN_PASSWORD, SESSION_SECRET
+  // 設定方法は docs/ONLINE_SETUP.md を参照
+}

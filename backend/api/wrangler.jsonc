@@ -1,0 +1,19 @@
+{
+  // 公開 API（ゲームが呼ぶ）。管理用の経路は一切置かない
+  "name": "nightfall-api",
+  "main": "src/index.js",
+  "compatibility_date": "2026-12-16",
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "nightfall",
+      // 本番は `wrangler d1 create nightfall` で出た ID に書き換える（手順は docs/ONLINE_SETUP.md）
+      "database_id": "00000000-0000-0000-0000-000000000000",
+      "migrations_dir": "../migrations"
+    }
+  ],
+  // ゲームの URL（カンマ区切り）。本番は必ずゲームの URL だけにする
+  "vars": { "ALLOWED_ORIGINS": "*" },
+  // 解決済み報告・期限切れデータの掃除（毎日 3:17 UTC）
+  "triggers": { "crons": ["17 3 * * *"] }
+}
