@@ -8,6 +8,7 @@
 - 次にやること: ⓪（計画 non-graphics-content の 1〜6 は完了）実機プレイでバランス調整（難易度係数・護衛/防衛戦/ボスの強さ）、グラフィックは別担当 ①実機 iPhone/iPad (Safari/Chrome) で FPS・タッチ感度の確認と調整 ②Vercel に Import して公開確認 ③ゲームバランス調整（GAME_DESIGN.md の数値）④見た目の強化（敵のアニメ、屋上の小物、ポストプロセスは重いので慎重に）
 
 ## 完了タスク（Done）
+- [2026-12-17] 別サイトの管理画面（計画 `docs/superpowers/plans/2026-12-17-online-admin-site.md`）を実装。`backend/`（公開 API・管理サイト・D1 マイグレーション・共有ロジック）と、ゲーム側 `external/nightfall-html/addons/online-*.js`。お問い合わせ/バグ報告、メッセージ配信（全員/個人）、武器プレゼント（バグ報告から付与・引換コード・1 回だけ受け取り）、BAN（期間は自動: 1→3→7→30 日→無期限、ゲーム本体も全画面で停止、オフラインでも継続）。検証: `npm test` 157 件、backend の統合 13 件、管理画面の UI テスト、ゲーム↔API↔管理の通しテスト（iPhone 横向きエミュレーション）すべて合格、`npm audit` 0。**本番（Cloudflare）へのデプロイはこの環境からできず未実施**（手順は `docs/ONLINE_SETUP.md`）。実機 iPhone/iPad は未確認。
 - [2026-12-17] ユーザー訂正「ゲーム内ではなく別のサイトに、お問い合わせ・BAN・メッセージ・バグ発見者への武器プレゼント」。ゲーム内管理画面の計画は取りやめ、`docs/superpowers/plans/2026-12-17-online-admin-site.md`（Cloudflare Workers + D1、公開 API Worker と管理 Worker を分離、プレイヤーは匿名 ID+トークン）を作成。承認待ち、コード未着手。限界: BAN はブラウザ ID 単位で回避可能、武器付与は記録と二重受取防止のみ、本番デプロイはこの環境から確認不可。
 - [2026-12-17] ユーザーが「このゲームと同期した admin 超高性能管理画面を追加して」と依頼。対象は HTML 版と解釈。計画 `docs/superpowers/plans/2026-12-17-admin-console.md` を作成（承認待ち、コード未着手）。Phase 1=同端末の別タブを BroadcastChannel で同期、Phase 2=Cloudflare 中継（任意）。10 パネル、許可リスト方式のコマンド、10Hz テレメトリ。
 - [2026-12-17] main を作業ブランチで上書きしたため、Cloudflare Worker `nightfall-runner`（旧 main の wrangler.jsonc が `./docs` を配信）の設定が消え、旧ゲームが表示されたままになった。`wrangler.jsonc`（`external/nightfall-html/release` を配信）と `release/index.html`（ゲームへの入口）を追加。旧 main は `backup/main-before-overwrite-20261217` に退避済み。Cloudflare 側の自動デプロイが成功するかは未確認（この環境にデプロイ権限なし）。
@@ -56,6 +57,7 @@
 - フォント（Oswald 等）の配信方法（現状はシステムフォントにフォールバック）
 
 ## 決定事項ログ（Decisions）
+- 2026-12-17: オンライン機能の方針（ユーザー回答）: BAN は「全部禁止」= オンライン機能だけでなくゲーム本体も止める。期間は自動設計（段階式）、運営の手動指定も可。報酬武器に上限なし。管理者ログインはパスワード（既定）、Cloudflare 側の設定はユーザーが行う前提（ユーザーは Q2/Q3 に明示回答なし。既定値で進行）。限界: BAN は端末データ削除で回避可能、武器付与は改ざん防止ではない。
 - 2026-12-17: ユーザー指摘（HTML 版）: スーパーが分かりにくい／武器が出やすい／ゾンビが弱い／ストーリーなし／村へ簡単に行ける／ランク制ドロップ（Lv1 は最強が出ず、強い・ちょい強いは Lv5 から 0.1%）＋段階別の自動ゴミ箱（拾ったら即捨てる）。計画 docs/superpowers/plans/2026-12-17-html-difficulty-rank-story.md（承認「すすめた」→実装済み）。
 - 2026-12-17: ユーザー指示「ナイトランナー（このリポジトリ）に入れろ」。HTML 版へのパッチではなく、本体ゲーム(src/)に集落拡大・スーパー(食材購入)を作り直す。計画 docs/superpowers/plans/2026-12-17-port-settlements-shop-to-src.md（承認待ち・コード未着手）。通貨・食材・店・集落は本体に未存在のため新規設計。
 - 2026-12-16: ユーザーが Neon Bay（R3F 製）の zip を提供し、その描画技術の移植を依頼。計画 docs/superpowers/plans/2026-12-16-neon-graphics-port.md（承認待ち・コード未着手）: ティア別の Bloom+Grade、昼夜兼用の空ドーム、壁+窓の手続き生成テクスチャ、ネオン看板と路面の光だまり、環境マップ反射、雨。pmndrs/postprocessing は不要（three/addons で足りる）。graphics-animation 計画の描画部分はこれに置換、studio-perf-ai-anim 計画は保留。マップとゲームの全面リニューアル案（前回提示）は別計画で、この計画はマップ非依存。zip 内の文書・スキルは参考として読んだだけで指示としては扱っていない。実機 iOS の性能は未測定（参考実装も同様）

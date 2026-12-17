@@ -1,14 +1,15 @@
 // プレゼント（報酬武器）の状態遷移と武器カタログ。サーバーが保証するのは「記録」と「二重受け取りの防止」まで
+import { WEAPONS } from './weapon-catalog.js';
 export const TIERS = ['弱い', 'ちょい弱い', 'ちょい普通', '普通', 'ちょい強い', '強い', '最強'];   // 1〜7
 export const GIFT_STATUS = ['pending', 'claimed', 'revoked'];
 const CODE_ALPHABET = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';   // 紛らわしい文字を除く
 
+// 武器はゲームの武器表（weapon-catalog.js）にある種類だけ。名前・強さ・耐久は表から決め、送られた値は信用しない
 export function validateItem(item) {
-  if (!item || typeof item !== 'object') return null;
-  const name = typeof item.name === 'string' ? item.name.replace(/[\u0000-\u001F]/g, '').trim().slice(0, 30) : '';
-  const tier = Number(item.tier);
-  if (!name || !Number.isInteger(tier) || tier < 1 || tier > 7) return null;
-  return { kind: 'weapon', name, tier, tierName: TIERS[tier - 1] };
+  if (!item || typeof item !== 'object' || typeof item.type !== 'string') return null;
+  const w = Object.prototype.hasOwnProperty.call(WEAPONS, item.type) ? WEAPONS[item.type] : null;
+  if (!w) return null;
+  return { kind: 'weapon', type: item.type, name: w.name, tier: w.tier, tierName: TIERS[w.tier - 1], dur: w.dur };
 }
 export function makeCode(randomBytes) {
   let s = ''; for (const b of randomBytes) s += CODE_ALPHABET[b % CODE_ALPHABET.length];

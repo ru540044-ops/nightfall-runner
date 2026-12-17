@@ -53,6 +53,13 @@
 
 実機 iPhone / iPad では未検証。ヘッドレス（ソフトウェア描画）では DC 約 400・△約 115 万と重いので、実機で FPS と動的解像度の挙動を確認してほしい。
 
+## 追加している機能（2026-12-17 第4弾: オンライン連携 — お問い合わせ・BAN・メッセージ・報酬武器）
+別サイトの管理画面（`backend/`、Cloudflare Workers + D1）とつながる。接続先は `release/online-config.json` の `"api"`（空ならオフ。今までどおり遊べる）。
+- `addons/online-core.js`（通信・匿名 ID・サーバー時計・BAN 判定）/ `online-gift.js`（武器を持ち物へ）/ `online-ban.js`（BAN 中は全画面で停止）/ `online-ui.js`（受信箱・お問い合わせ・プレゼント・コード）/ `online-main.js`（組み立て・5 分ごとの確認）。
+- ポーズ/タイトルのメニューに「✉ 運営へ連絡」。未読があると赤いバッジ。
+- セットアップ手順と限界は `docs/ONLINE_SETUP.md`。
+- 確認: `node --test tests/online-client.test.mjs`（純ロジック）、`backend/tests/game-online-local.cjs`（ゲーム → API → 管理 の通し）。
+
 ## 使い方
 ```bash
 python3 -I external/nightfall-html/patch.py <元のHTML> <出力HTML>

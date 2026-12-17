@@ -1,0 +1,65 @@
+# オンライン機能（お問い合わせ・BAN・メッセージ・バグ報告の報酬武器）セットアップ
+
+ゲームとは別のサイト（管理サイト）から、お問い合わせの確認・BAN・メッセージ配信・武器のプレゼントを行う仕組み。
+Cloudflare Workers + D1（SQLite）で動く。**本番へのデプロイはこの開発環境からはできない**ので、以下をあなたの Cloudflare で行う。
+
+## 構成
+
+| 部品 | 場所 | 役割 |
+|---|---|---|
+| 公開 API（`nightfall-api`） | `backend/api/` | ゲームが呼ぶ。問い合わせ受付・受信箱・プレゼント受け取り。管理用の経路は無い |
+| 管理サイト（`nightfall-admin`） | `backend/admin/` | 運営だけが使う。パスワードでログイン |
+| D1 データベース（`nightfall`） | `backend/migrations/` | 2 つの Worker が同じものを使う |
+| ゲーム側 | `external/nightfall-html/addons/online-*.js` | 接続先が空ならオフ（今までどおり） |
+
+## 手順（Cloudflare 側）
+
+1. **D1 を作る**: `cd backend && npx wrangler d1 create nightfall` → 出力された `database_id` を控える。
+2. **ID を 2 か所に書く**: `backend/api/wrangler.jsonc` と `backend/admin/wrangler.jsonc` の `database_id`（`0000…` のところ）を、同じ値にする。
+3. **テーブルを作る**: `npx wrangler d1 migrations apply nightfall --remote -c api/wrangler.jsonc`
+4. **管理サイトのシークレットを入れる**（値はリポジトリに書かない。長くて推測されにくいものにする）:
+   - `cd backend/admin && npx wrangler secret put ADMIN_PASSWORD`
+   - `npx wrangler secret put SESSION_SECRET`（32 文字以上のランダムな文字列）
+5. **ゲームの URL を許可する**: `backend/api/wrangler.jsonc` の `ALLOWED_ORIGINS` を、ゲームの URL（例 `https://nightfall-runner.<あなた>.workers.dev`）だけにする。`*` のままだと、どのサイトからも API を呼べる。
+6. **2 つの Worker を出す**: `cd backend/api && npx wrangler deploy` と `cd backend/admin && npx wrangler deploy`。Cloudflare の Workers Builds を使う場合は、ルートディレクトリをそれぞれ `backend/api`、`backend/admin` にして別プロジェクトにする。
+7. **ゲームに接続先を教える**: `external/nightfall-html/release/online-config.json` の `"api"` を、公開 API の URL（`https://nightfall-api.<あなた>.workers.dev`）にして、ゲームを再デプロイする。空のままならオンライン機能は出ない。
+8. （任意・推奨）管理サイトの前に **Cloudflare Access**（メール認証）を置くと、パスワードに加えてもう 1 枚の壁になる。
+
+## ローカルで試す（本番にはつながない）
+
+```
+cd backend && npm install
+node --test tests/shared.test.mjs        # 純ロジック
+node tests/e2e-local.mjs                  # API + 管理 API の統合（wrangler dev でローカル D1）
+NODE_PATH=$(npm root -g) node tests/ui-local.cjs           # 管理サイトの画面
+NODE_PATH=$(npm root -g) node tests/game-online-local.cjs  # ゲーム ↔ API ↔ 管理 の通し
+```
+
+手で触るときは、`npm run dev:api`（8787）と `npm run dev:admin`（8788）を別々に起動し、`backend/admin/.dev.vars` に `ADMIN_PASSWORD=...` と `SESSION_SECRET=...` を書く（このファイルは git に入らない）。
+ゲームは、ローカルのページに限り `?nrapi=http://127.0.0.1:8787` で接続先を上書きできる。
+
+## BAN の仕組み（期間は自動）
+
+- 段階: 1 日 → 3 日 → 7 日 → 30 日 → 無期限。段階 = 過去 180 日の BAN 回数 + 重さ（スパム 1・迷惑行為 2・不正 3・悪質 4）。重いほど最初から長くなる。
+- 運営が日数や「無期限」を手動で指定することもできる。BAN 前に、期間のプレビューが出る。
+- BAN 中は、オンライン機能が止まり、**ゲーム本体も全画面の表示で止まる**（理由と期限つき）。期限が来ると自動で戻る。端末の時計を進めても、サーバー時刻で数えるので期限は短くならない。
+- オフラインで起動しても、前回のサーバーの BAN 情報が端末に残っているので、期限まで止まる。
+
+## プレゼント（武器）
+
+- 運営がバグ報告の画面から「この報告者にプレゼントを付与」すると、報告者の端末に届く。武器の種類・強さに上限は設けていない（ゲームにある 50 種から選ぶ）。
+- 受け取りは 1 回だけ。同時に押しても 1 回しか成功しない。持ち物が満杯（20 本）のときは受け取りを断り、未受領のまま残る。
+- 引換コード（`XXXX-XXXX-XXXX`）も発行できる。コードは 1 回だけ使え、取り消せる。
+
+## 限界（正直に）
+
+- **BAN は回避できる。** ログインの無いゲームなので、プレイヤーは端末ごとの匿名 ID で識別している。ブラウザのデータを消す・別のブラウザを使うと、別人として戻れる。完全には防げない。
+- **武器の付与は、記録と二重受け取りの防止まで。** セーブはブラウザ内にあるので、自分で武器を作る改造までは防げない。
+- 本番に出す前の動作確認は、この環境ではローカルまで。実機の iPhone / iPad での確認はしていない。
+
+## プライバシー
+
+- 名前・メールなどの個人情報は集めない。フォームにも「個人情報は書かない」と明記している。
+- 診断情報（画面サイズ・ブラウザの種類・Lv など）は、送信者が同意のチェックを入れたときだけ送る。
+- IP アドレスは、回数制限のために「日替わりの塩で混ぜたハッシュ」として一時的に使うだけで、保存しない。
+- 解決済み・却下の報告は 90 日後に自動で消える（毎日 3:17 UTC の掃除）。

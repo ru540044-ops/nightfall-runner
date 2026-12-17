@@ -4680,7 +4680,420 @@ function createCustomMap({ G, tune, storage = localStorage }) {
   };
 }
 
-return{createCustomMap,SAMPLE}})(),NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT}),NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}}},NRXY=/nrdebug/.test(location.search)&&(window.__nrXy=n=>Xy(n,1)),NRST=(()=>{// メインクエスト（全 5 幕）のデータ。台詞を足すだけで増やせる。giver/reporter は集落 id（リーダーに話しかけて受注/報告）
+return{createCustomMap,SAMPLE}})(),NRONL=(()=>{// DEV パネル用の DOM 部品。タッチ操作がゲームに漏れない／ゲームのピンチ防止を邪魔しないことを前提にしている
+const EVENTS = ['pointerdown', 'pointerup', 'pointermove', 'touchstart', 'touchmove', 'touchend', 'mousedown', 'mouseup', 'click', 'wheel', 'keydown', 'keyup', 'contextmenu'];
+
+// ゲーム側のリスナー（window / document）にイベントを渡さない。ブラウザ既定動作（スクロール・文字入力）は止めない
+// キー入力は、文字を打つ欄（textarea / 数値入力）のときだけ遮断する（スライダーやボタンにフォーカスが残っても WASD は効く）
+const TYPING = 'textarea,input[type=number],input[type=text]';
+function isolate(node) {
+  for (const ev of EVENTS) {
+    const key = ev === 'keydown' || ev === 'keyup';
+    node.addEventListener(ev, (e) => { if (!key || (e.target.matches && e.target.matches(TYPING))) e.stopPropagation(); }, { passive: true });
+  }
+  return node;
+}
+function el(doc, tag, props = {}, ...kids) {
+  const n = doc.createElement(tag);
+  for (const [k, v] of Object.entries(props)) (k === 'text' ? (n.textContent = v) : k === 'class' ? (n.className = v) : k.startsWith('on') ? n.addEventListener(k.slice(2), v) : n.setAttribute(k, v));
+  for (const c of kids) n.append(c);
+  return n;
+}
+const CSS = `
+#nrdev-btn{position:fixed;right:max(6px,env(safe-area-inset-right));top:42%;z-index:60;min-width:44px;min-height:44px;border-radius:12px;border:1px solid #7fe7ffcc;background:#0b2a3af2;color:#d8fbff;font:700 13px/1 system-ui,sans-serif;letter-spacing:.08em;opacity:1;touch-action:manipulation;box-shadow:0 0 0 1px #000a}
+#nrdev-btn.on{opacity:1;background:#0b2a3acc}
+#nrdev{position:fixed;right:calc(max(6px,env(safe-area-inset-right)) + 56px);top:max(6px,env(safe-area-inset-top));max-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));z-index:59;width:min(88vw,300px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:8px 10px 14px;border-radius:12px;background:#06101acc;border:1px solid #7fe7ff55;color:#dff7ff;font:12px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#nrdev[hidden]{display:none}
+#nrdev details.menu>summary{color:#ffe08a}
+#nrdev details.menu details{margin-left:4px}
+#nrdev h4{margin:10px 0 4px;font-size:12px;color:#ffd27a;letter-spacing:.06em}
+#nrdev summary{min-height:36px;display:flex;align-items:center;font-weight:700;color:#ffd27a;cursor:pointer}
+#nrdev .row{display:flex;align-items:center;gap:6px;min-height:34px}
+#nrdev .row label{flex:0 0 112px;font-size:11px;color:#b7d4e0}
+#nrdev .row input[type=range]{flex:1;min-width:0;height:28px}
+#nrdev .row output{flex:0 0 46px;text-align:right;font-variant-numeric:tabular-nums;color:#fff}
+#nrdev button,#nrdev input[type=number],#nrdev select{min-height:44px;border-radius:8px;border:1px solid #7fe7ff66;background:#0e2233;color:#e8fbff;font:inherit;padding:0 8px}
+#nrdev button{touch-action:manipulation}
+#nrdev a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;border:1px solid #7fe7ff99;background:#12405a;color:#e8fbff;text-decoration:none;font-weight:700;margin:4px 0}
+#nrdev button.on{background:#1b6b4f}
+#nrdev button.warn{border-color:#ff8a6a;color:#ffb39e}
+#nrdev .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0}
+#nrdev .stat{font:11px/1.5 ui-monospace,Menlo,monospace;color:#9fe;white-space:pre-wrap}
+#nrdev textarea{width:100%;min-height:90px;box-sizing:border-box;border-radius:8px;border:1px solid #7fe7ff66;background:#050c14;color:#dff;font:11px/1.4 ui-monospace,Menlo,monospace;-webkit-user-select:text;user-select:text}
+#nrdev input[type=number]{width:0;flex:1;min-width:0}
+`;
+
+function slider(doc, tune, [key, label, min, max, step], onChange) {
+  const out = el(doc, 'output');
+  const inp = el(doc, 'input', { type: 'range', min, max, step });
+  const show = () => { out.textContent = String(+tune[key].toFixed(3)); inp.value = tune[key]; };
+  inp.addEventListener('change', () => inp.blur());   // 指を離したらフォーカスを外す（キー入力をゲームへ戻す）
+  inp.addEventListener('input', () => { tune[key] = +inp.value; out.textContent = String(+tune[key].toFixed(3)); onChange && onChange(key); });
+  show();
+  const row = el(doc, 'div', { class: 'row' }, el(doc, 'label', { text: label }), inp, out); row.refresh = show;
+  return row;
+}
+function toggle(doc, label, get, set) {
+  const b = el(doc, 'button', { type: 'button' });
+  const show = () => { b.classList.toggle('on', !!get()); b.textContent = `${label}: ${get() ? 'ON' : 'OFF'}`; };
+  b.addEventListener('click', () => { set(!get()); show(); });
+  show(); b.refresh = show; return b;
+}
+const button = (doc, text, fn, cls = '') => el(doc, 'button', { type: 'button', text, class: cls, onclick: fn });
+
+// クリップボード: navigator.clipboard → execCommand → 選択済みテキストエリア（iOS Safari の最終手段）の順
+async function copyText(doc, text, fallbackBox) {
+  try { if (navigator.clipboard && window.isSecureContext) { await navigator.clipboard.writeText(text); return 'copied'; } } catch { /* 次へ */ }
+  const ta = fallbackBox || doc.createElement('textarea');
+  ta.value = text; if (!fallbackBox) { ta.style.cssText = 'position:fixed;left:0;top:0;opacity:0'; doc.body.append(ta); }
+  ta.focus(); ta.select(); try { ta.setSelectionRange(0, text.length); } catch { /* 無視 */ }
+  let ok = false; try { ok = doc.execCommand('copy'); } catch { /* 無視 */ }
+  if (!fallbackBox) ta.remove();
+  return ok ? 'copied' : 'manual';
+}
+
+// オンライン機能の中核（DOM 非依存）。通信・保存・サーバー時計・BAN 判定。失敗してもゲームは止めない
+const KEY = { creds: 'nr-online', ban: 'nr-ban', pending: 'nr-online-pending' };
+const ERR = { rate_limited: '送信が多すぎます。しばらくしてからもう一度', banned: 'この端末はオンライン機能が停止中です', unauthorized: '通信の認証に失敗しました。ゲームを開き直してください', subject_required: '件名を 2 文字以上で書いてください', body_required: '本文を 5 文字以上で書いてください', bad_kind: '種類を選んでください', diag_too_large: '診断情報が大きすぎます', code_invalid: 'このコードは使えません（間違いか、使用済みです）', bad_code: 'コードの形式が違います', already_claimed: 'すでに受け取り済みです', not_found: '見つかりません', too_large: '内容が長すぎます', offline: '通信できません。電波の良いところでもう一度', server_error: 'サーバーでエラーが起きました。後でもう一度' };
+const errorText = (code) => ERR[code] || `エラー（${code || '不明'}）`;
+
+// 接続先の確認: https か、ローカル開発用の http（localhost / 127.0.0.1）だけ許可。空なら機能オフ
+function normalizeApi(raw) {
+  if (typeof raw !== 'string' || !raw.trim()) return '';
+  try {
+    const u = new URL(raw.trim());
+    const local = u.hostname === 'localhost' || u.hostname === '127.0.0.1';
+    if (u.protocol !== 'https:' && !(u.protocol === 'http:' && local)) return '';
+    return u.origin;
+  } catch { return ''; }
+}
+// URL パラメータでの接続先上書きは、ページ自身がローカルのときだけ（悪意のあるリンクで別サーバーにつながないため）
+function apiFromEnv(config, search, host) {
+  const m = /[?&]nrapi=([^&]+)/.exec(search || '');
+  if (m && (host === 'localhost' || host === '127.0.0.1')) return normalizeApi(decodeURIComponent(m[1]));
+  return normalizeApi(config && config.api);
+}
+
+// サーバー時計: 最後に同期したサーバー時刻 + 経過時間。端末の時計を進めても BAN の期限は短くならない
+function createClock(perf = () => performance.now(), local = () => Date.now()) {
+  let base = null;   // { server, perf, local }
+  return {
+    sync(serverNow) { base = { server: serverNow, perf: perf(), local: local() }; },
+    now() { return base ? base.server + (perf() - base.perf) : local(); },
+    offset() { return base ? base.server - base.local : 0 },
+  };
+}
+// BAN: { until(ms|null), reason }。until が null は無期限
+const banActive = (ban, now) => !!ban && (ban.until === null || ban.until === undefined || ban.until > now);
+
+const read = (storage, key) => { try { const v = storage.getItem(key); return v ? JSON.parse(v) : null; } catch { return null; } };
+const write = (storage, key, v) => { try { v === null ? storage.removeItem(key) : storage.setItem(key, JSON.stringify(v)); } catch { /* 保存できなくても動く */ } };
+
+function createOnline({ api, fetchFn, storage, clock = createClock(), timeoutMs = 8000 }) {
+  let creds = read(storage, KEY.creds);
+  async function call(method, path, body, auth = true) {
+    const ctl = typeof AbortController === 'function' ? new AbortController() : null;
+    const timer = ctl ? setTimeout(() => ctl.abort(), timeoutMs) : null;
+    try {
+      const headers = { 'content-type': 'application/json', ...(auth && creds ? { 'x-player-id': creds.id, 'x-player-token': creds.token } : {}) };
+      const res = await fetchFn(api + path, { method, headers, body: body === undefined ? undefined : JSON.stringify(body), signal: ctl ? ctl.signal : undefined });
+      const data = await res.json().catch(() => ({ ok: false, error: 'server_error' }));
+      return { status: res.status, ...data };
+    } catch { return { ok: false, offline: true, error: 'offline', status: 0 }; } finally { if (timer) clearTimeout(timer); }
+  }
+  // 初回だけ匿名の ID とトークンを作る（個人情報は送らない）
+  async function ensure() {
+    if (creds) return true;
+    const r = await call('POST', '/api/register', {}, false);
+    if (!r.ok) return false;
+    creds = { id: r.id, token: r.token }; write(storage, KEY.creds, creds); return true;
+  }
+  // 状態の取得。BAN は端末にキャッシュして、オフラインで起動しても期限まで止まる
+  async function refresh() {
+    if (!(await ensure())) return { ok: false, offline: true, ban: read(storage, KEY.ban), messages: [], gifts: [] };
+    let r = await call('GET', '/api/me');
+    if (r.status === 401 && creds) { creds = null; write(storage, KEY.creds, null); if (await ensure()) r = await call('GET', '/api/me'); }   // サーバーに無い ID なら作り直す
+    if (!r.ok) return { ok: false, offline: !!r.offline, ban: read(storage, KEY.ban), messages: [], gifts: [] };
+    clock.sync(r.now); write(storage, KEY.ban, r.ban || null);
+    return { ok: true, ban: r.ban || null, messages: r.messages || [], gifts: r.gifts || [] };
+  }
+  return {
+    ensure, refresh, clock, call,
+    cachedBan: () => read(storage, KEY.ban),
+    hasCreds: () => !!creds,
+    report: (data) => call('POST', '/api/reports', data),
+    markRead: (ids) => call('POST', '/api/messages/read', { ids }),
+    claim: (id) => call('POST', `/api/gifts/${id}/claim`),
+    redeem: (code) => call('POST', '/api/redeem', { code }),
+  };
+}
+
+// プレゼント（武器）をゲームの持ち物に入れる。ゲームの公開関数 G.gear.data() / G.gear.load() だけを使う
+const BAG_LIMIT = 20;   // ゲーム側の武器の所持上限
+function grantWeapon(G, item) {
+  if (!item || item.kind !== 'weapon' || typeof item.type !== 'string') return { ok: false, error: 'bad_item' };
+  const d = G.gear.data();
+  if (d.weapons.length >= BAG_LIMIT) return { ok: false, error: 'bag_full' };
+  const before = d.weapons.length;
+  d.weapons.push({ type: item.type, grade: 'std', mat: null, dur: item.dur === undefined ? -1 : item.dur });   // dur -1 は耐久∞
+  G.gear.load(d);
+  const after = G.gear.data().weapons.length;
+  return after === before + 1 ? { ok: true } : { ok: false, error: 'unknown_weapon' };   // ゲームに無い武器は読み込み時に捨てられる
+}
+// 受け取り済みなのに持ち物に入れられなかった分を端末に残して、次の起動で再挑戦する
+function createPending(storage, key) {
+  const read = () => { try { const v = JSON.parse(storage.getItem(key) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } };
+  const write = (v) => { try { storage.setItem(key, JSON.stringify(v.slice(0, 20))); } catch { /* 無視 */ } };
+  return { list: read, add(item) { write([...read(), item]); }, replace: write };
+}
+
+// BAN 中はゲーム全体を止めて、全画面で理由と期限を表示する。期限が来たら自動で解除する
+
+
+const BAN_CSS = '#nr-ban{position:fixed;inset:0;z-index:2147483000;background:#0b0f14f2;color:#eaf1f8;display:flex;align-items:center;justify-content:center;padding:max(16px,env(safe-area-inset-top)) 16px;font:16px/1.6 system-ui,-apple-system,sans-serif;text-align:center;touch-action:none}#nr-ban[hidden]{display:none}#nr-ban div{max-width:420px}#nr-ban h2{margin:0 0 10px;font-size:22px;color:#ff8a80}#nr-ban p{margin:6px 0}#nr-ban small{color:#8da0b3}';
+const pad = (n) => String(n).padStart(2, '0');
+const fmt = (t) => { const d = new Date(t); return `${d.getFullYear()}/${pad(d.getMonth() + 1)}/${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+
+function createBanGuard({ doc, G, clock, onChange = () => {} }) {
+  const style = doc.createElement('style'); style.textContent = BAN_CSS; doc.head.append(style);
+  const box = doc.createElement('div'); box.id = 'nr-ban'; box.hidden = true; box.setAttribute('role', 'alertdialog'); box.setAttribute('aria-modal', 'true');
+  const inner = doc.createElement('div'); box.append(inner); doc.body.append(box);
+  let ban = null, active = false;
+  const render = () => {
+    inner.replaceChildren();
+    const h = doc.createElement('h2'); h.textContent = 'アカウントが停止されています';
+    const p1 = doc.createElement('p'); p1.textContent = ban.reason ? `理由: ${ban.reason}` : '運営により利用が停止されています。';
+    const p2 = doc.createElement('p'); p2.textContent = ban.until === null || ban.until === undefined ? '停止期間: 無期限' : `停止期間: ${fmt(ban.until)} まで`;
+    const s = doc.createElement('small'); s.textContent = '心当たりがない場合は、期限をお待ちください。期限が過ぎると自動で遊べるようになります。';
+    inner.append(h, p1, p2, s);
+  };
+  function set(next) {
+    ban = next || null;
+    const now = banActive(ban, clock.now());
+    if (now) render();
+    if (now !== active) { active = now; box.hidden = !now; onChange(now); }
+  }
+  G.onPause(() => active);                           // BAN 中はゲームの進行を止める
+  const tick = () => { if (ban) set(ban); };         // 期限が来たら自動で解除
+  const t = setInterval(tick, 5000);
+  return { set, isBanned: () => active, stop: () => clearInterval(t) };
+}
+
+// 受信箱・お問い合わせ・プレゼント・コード入力の画面。ポーズ/タイトルの #options にボタンを足して開く
+// ユーザー入力や運営メッセージは textContent だけで表示する（innerHTML は使わない）
+
+
+
+const UI_CSS = `
+#nr-on-btn{position:relative}
+#nr-on-btn i{position:absolute;top:-6px;right:-6px;min-width:20px;height:20px;border-radius:10px;background:#e53935;color:#fff;font:700 12px/20px system-ui;text-align:center;font-style:normal;padding:0 4px}
+#nr-on{position:fixed;inset:0;z-index:2147482000;background:#05090fee;color:#e8f1f8;font:14px/1.5 system-ui,-apple-system,sans-serif;display:flex;flex-direction:column;padding:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-right)) max(8px,env(safe-area-inset-bottom)) max(8px,env(safe-area-inset-left));touch-action:pan-y}
+#nr-on[hidden]{display:none}
+#nr-on .top{display:flex;gap:6px;align-items:center;flex:0 0 auto}
+#nr-on .top b{flex:1;font-size:16px}
+#nr-on button,#nr-on select,#nr-on input[type=text],#nr-on textarea{min-height:44px;border-radius:10px;border:1px solid #4a6b86;background:#0f1d2b;color:#e8f1f8;font:inherit;padding:6px 10px}
+#nr-on button{cursor:pointer;touch-action:manipulation}
+#nr-on button.pri{background:#1b5e8f;border-color:#6fc3ff;font-weight:700}
+#nr-on .tabs{display:flex;gap:6px;margin:8px 0;flex:0 0 auto;overflow-x:auto}
+#nr-on .tabs button{flex:1 0 auto}
+#nr-on .tabs button[aria-selected=true]{background:#1b5e8f;border-color:#6fc3ff}
+#nr-on .pane{flex:1;overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
+#nr-on .card{background:#0d1824;border:1px solid #27425a;border-radius:10px;padding:10px;margin:0 0 8px}
+#nr-on .card h4{margin:0 0 4px;font-size:14px}
+#nr-on .card p{margin:0;white-space:pre-wrap;word-break:break-word}
+#nr-on .card small{color:#8da0b3}
+#nr-on label{display:block;margin:8px 0 2px;color:#a9bccd}
+#nr-on input[type=text],#nr-on textarea,#nr-on select{width:100%;box-sizing:border-box}
+#nr-on textarea{min-height:120px;resize:vertical}
+#nr-on .hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+#nr-on .chk{display:flex;gap:8px;align-items:flex-start;margin:10px 0}
+#nr-on .chk input{width:24px;height:24px;flex:0 0 auto}
+#nr-on .msg{margin:8px 0;min-height:1.4em}
+#nr-on .msg.err{color:#ff8a80}#nr-on .msg.ok{color:#9be29b}
+`;
+const TABS = [['inbox', '受信箱'], ['report', 'お問い合わせ'], ['gifts', 'プレゼント'], ['code', 'コード']];
+const KINDS = [['bug', 'バグの報告'], ['inquiry', 'お問い合わせ']];
+const when = (t) => { const d = new Date(t); const p = (n) => String(n).padStart(2, '0'); return `${d.getMonth() + 1}/${d.getDate()} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+
+// deps: { doc, online, claimGift(item)->{ok,error}, diagnostics()->object, history:{list,add} }
+function createOnlineUi({ doc, online, claimGift, diagnostics, history }) {
+  const st = doc.createElement('style'); st.textContent = UI_CSS; doc.head.append(st);
+  const root = isolate(el(doc, 'div', { id: 'nr-on', role: 'dialog', 'aria-modal': 'true', 'aria-label': '運営との連絡', hidden: '' }));
+  const pane = el(doc, 'div', { class: 'pane' });
+  const tabsBox = el(doc, 'div', { class: 'tabs', role: 'tablist' });
+  const closeBtn = el(doc, 'button', { type: 'button', text: '閉じる', 'aria-label': '閉じる' });
+  root.append(el(doc, 'div', { class: 'top' }, el(doc, 'b', { text: '運営との連絡' }), closeBtn), tabsBox, pane);
+  doc.body.append(root);
+  let state = { messages: [], gifts: [] }, tab = 'inbox', badgeEl = null, openBtn = null;
+
+  const note = (cls, text) => { const n = el(doc, 'div', { class: `msg ${cls}`, role: 'status', text }); return n; };
+  const card = (title, body, sub) => el(doc, 'div', { class: 'card' }, el(doc, 'h4', { text: title }), el(doc, 'p', { text: body }), sub ? el(doc, 'small', { text: sub }) : '');
+  const count = () => state.messages.length + state.gifts.length;
+  function updateBadge() { if (!badgeEl) return; const n = count(); badgeEl.textContent = String(n); badgeEl.hidden = !n; }
+
+  const views = {
+    inbox() {
+      const box = el(doc, 'div');
+      const items = [...state.messages.map((m) => ({ ...m, fresh: true })), ...history.list().filter((h) => !state.messages.some((m) => m.id === h.id))];
+      if (!items.length) box.append(card('メッセージはありません', '運営からのお知らせが届くと、ここに表示されます。'));
+      for (const m of items) box.append(card(m.title + (m.fresh ? '（新着）' : ''), m.body, when(m.created_at)));
+      if (state.messages.length) {   // 表示したものは既読にして、端末に控えを残す
+        const ids = state.messages.map((m) => m.id);
+        state.messages.forEach((m) => history.add({ id: m.id, title: m.title, body: m.body, created_at: m.created_at }));
+        online.markRead(ids); state = { ...state, messages: [] }; updateBadge();
+      }
+      return box;
+    },
+    report() {
+      const kind = el(doc, 'select', { 'aria-label': '種類' }, ...KINDS.map(([v, t]) => el(doc, 'option', { value: v, text: t })));
+      const subject = el(doc, 'input', { type: 'text', maxlength: '80', 'aria-label': '件名', placeholder: '件名（2 文字以上）' });
+      const body = el(doc, 'textarea', { maxlength: '2000', 'aria-label': '内容', placeholder: 'いつ・どこで・何をしたら起きたかを書いてください' });
+      const hp = el(doc, 'input', { type: 'text', name: 'website', tabindex: '-1', autocomplete: 'off', 'aria-hidden': 'true' });   // ハニーポット（人間には見えない）
+      const consent = el(doc, 'input', { type: 'checkbox', id: 'nr-on-consent' });
+      const out = note('', '');
+      const send = el(doc, 'button', { type: 'button', class: 'pri', text: '送信する' });
+      send.addEventListener('click', async () => {
+        send.disabled = true; out.className = 'msg'; out.textContent = '送信中…';
+        const r = await online.report({ kind: kind.value, subject: subject.value, body: body.value, website: hp.value, consent: consent.checked, diag: consent.checked ? diagnostics() : undefined });
+        send.disabled = false;
+        if (r.ok) { out.className = 'msg ok'; out.textContent = 'ありがとうございます。送信しました。返信は「受信箱」に届きます。'; subject.value = ''; body.value = ''; }
+        else { out.className = 'msg err'; out.textContent = errorText(r.error); }
+      });
+      return el(doc, 'div', {},
+        el(doc, 'div', { class: 'card' }, el(doc, 'p', { text: '個人情報（名前・住所・連絡先など）は書かないでください。バグを見つけて報告してくれた方には、お礼のプレゼントを送ることがあります。' })),
+        el(doc, 'label', { text: '種類' }), kind, el(doc, 'label', { text: '件名' }), subject, el(doc, 'label', { text: '内容' }), body,
+        el(doc, 'div', { class: 'hp' }, hp),
+        el(doc, 'label', { class: 'chk', for: 'nr-on-consent' }, consent, el(doc, 'span', { text: '診断情報（画面の大きさ・ブラウザの種類・ゲームのバージョン）を一緒に送る' })),
+        send, out);
+    },
+    gifts() {
+      const box = el(doc, 'div'); const out = note('', '');
+      if (!state.gifts.length) box.append(card('受け取れるプレゼントはありません', 'バグ報告のお礼などが届くと、ここに表示されます。'));
+      for (const g of state.gifts) {
+        const it = g.item || {};
+        const b = el(doc, 'button', { type: 'button', class: 'pri', text: '受け取る' });
+        b.addEventListener('click', async () => {
+          b.disabled = true; out.className = 'msg'; out.textContent = '';
+          const r = await claimGift(g);
+          if (r.ok) { out.className = 'msg ok'; out.textContent = `${r.name || it.name || '武器'} を持ち物に入れました。`; state = { ...state, gifts: state.gifts.filter((x) => x.id !== g.id) }; updateBadge(); show('gifts', out.textContent); }
+          else { b.disabled = false; out.className = 'msg err'; out.textContent = r.error === 'bag_full' ? '持ち物がいっぱいです。武器を捨ててからもう一度押してください。' : errorText(r.error); }
+        });
+        box.append(el(doc, 'div', { class: 'card' }, el(doc, 'h4', { text: `${it.name || '武器'}（${it.tierName || ''}）` }), el(doc, 'p', { text: g.reason || '' }), b));
+      }
+      box.append(out); return box;
+    },
+    code() {
+      const input = el(doc, 'input', { type: 'text', maxlength: '14', autocapitalize: 'characters', autocomplete: 'off', 'aria-label': '引換コード', placeholder: 'XXXX-XXXX-XXXX' });
+      const out = note('', ''); const b = el(doc, 'button', { type: 'button', class: 'pri', text: '引き換える' });
+      b.addEventListener('click', async () => {
+        b.disabled = true; out.className = 'msg'; out.textContent = '確認中…';
+        const r = await online.redeem(input.value.trim().toUpperCase());
+        if (!r.ok) { b.disabled = false; out.className = 'msg err'; out.textContent = errorText(r.error); return; }
+        const g = await claimGift({ id: null, item: r.item, local: true });   // コードは受け取り済みになるので、そのまま持ち物へ（入れられなければ後でやり直す）
+        b.disabled = false;
+        out.className = g.ok ? 'msg ok' : 'msg err';
+        out.textContent = g.ok ? `${r.item.name} を持ち物に入れました。` : (g.error === 'bag_full' ? '持ち物がいっぱいでした。空きを作ると、次にゲームを開いたとき自動で受け取れます。' : errorText(g.error));
+        if (g.ok) input.value = '';
+      });
+      return el(doc, 'div', {}, el(doc, 'div', { class: 'card' }, el(doc, 'p', { text: '運営から受け取った引換コードを入力してください。' })), el(doc, 'label', { text: 'コード' }), input, b, out);
+    },
+  };
+
+  function show(name, msg) {
+    tab = name; pane.replaceChildren(views[name]());
+    if (msg && name === 'gifts') pane.append(note('ok', msg));
+    for (const b of tabsBox.children) b.setAttribute('aria-selected', String(b.dataset.tab === name));
+  }
+  for (const [id, label] of TABS) {
+    const b = el(doc, 'button', { type: 'button', role: 'tab', text: label, 'data-tab': id }); b.addEventListener('click', () => show(id)); tabsBox.append(b);
+  }
+  const open = (name) => { root.hidden = false; show(name || (state.gifts.length && !state.messages.length ? 'gifts' : 'inbox')); closeBtn.focus(); };
+  const close = () => { root.hidden = true; };
+  closeBtn.addEventListener('click', close);
+  root.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+
+  return {
+    open, close, isOpen: () => !root.hidden,
+    setState(next) { state = { messages: next.messages || [], gifts: next.gifts || [] }; updateBadge(); if (!root.hidden) show(tab); },
+    // ポーズ/タイトルのメニューにボタンを足す（複数回呼ばれても 1 つだけ）
+    mountButton(host) {
+      if (!host || host.querySelector('#nr-on-btn')) return;
+      openBtn = el(doc, 'button', { id: 'nr-on-btn', type: 'button', text: '✉ 運営へ連絡' });
+      badgeEl = el(doc, 'i', { hidden: '', text: '0' }); openBtn.append(badgeEl);
+      openBtn.addEventListener('click', () => open()); host.append(openBtn); updateBadge();
+    },
+    unmountButton() { if (openBtn) openBtn.remove(); openBtn = null; badgeEl = null; },
+  };
+}
+
+// オンライン機能の組み立て。接続先が空なら何もしない（ゲームは今までどおり）
+
+
+
+
+
+const POLL_MS = 5 * 60 * 1000;
+const INBOX_KEY = 'nr-online-inbox';
+
+function createOnlineClient({ G, win, doc, storage, fetchFn, config, version = 'html-1' }) {
+  const api = apiFromEnv(config, win.location.search, win.location.hostname);
+  if (!api) return { enabled: false };
+  const clock = createClock();
+  const online = createOnline({ api, fetchFn, storage, clock });
+  const pending = createPending(storage, KEY.pending);
+  const guard = createBanGuard({ doc, G, clock });
+  const history = {
+    list() { try { const v = JSON.parse(storage.getItem(INBOX_KEY) || '[]'); return Array.isArray(v) ? v : []; } catch { return []; } },
+    add(m) { const l = history.list().filter((x) => x.id !== m.id); l.unshift(m); try { storage.setItem(INBOX_KEY, JSON.stringify(l.slice(0, 20))); } catch { /* 無視 */ } },
+  };
+  const bagFull = () => G.gear.data().weapons.length >= BAG_LIMIT;
+  // 診断情報は「同意のチェックを入れたとき」だけ送る。個人を特定するものは入れない
+  const diagnostics = () => ({ ver: version, vw: win.innerWidth, vh: win.innerHeight, dpr: win.devicePixelRatio || 1, touch: 'ontouchstart' in win, lv: G.level ? G.level.lv : null, ua: String(win.navigator.userAgent || '').slice(0, 160) });
+
+  // サーバーで受け取り → 持ち物へ。持ち物がいっぱいなら先に断る（受け取り済みにしてから失うのを防ぐ）
+  async function claimGift(g) {
+    if (g.local) {   // 引換コード: サーバー側は引き換え済み。入れられなければ端末に残して次回再挑戦
+      const r = grantWeapon(G, g.item);
+      if (!r.ok) pending.add(g.item);
+      return { ...r, name: g.item.name };
+    }
+    if (bagFull()) return { ok: false, error: 'bag_full' };
+    const s = await online.claim(g.id);
+    if (!s.ok) return { ok: false, error: s.error };
+    const r = grantWeapon(G, s.item);
+    if (!r.ok) pending.add(s.item);   // サーバー側は受け取り済み。端末の待ち行列から後で入れる
+    return { ok: true, name: s.item.name };
+  }
+  const ui = createOnlineUi({ doc, online, claimGift, diagnostics, history });
+
+  function flushPending() {
+    const keep = [];
+    for (const it of pending.list()) { if (bagFull() || !grantWeapon(G, it).ok) keep.push(it); }
+    if (keep.length !== pending.list().length) pending.replace(keep);
+  }
+  async function poll() {
+    const r = await online.refresh();
+    guard.set(r.ban);
+    if (r.ok) { ui.setState(r); flushPending(); }
+  }
+  // BAN の表示はキャッシュから即時に出す（オフラインで起動しても止まる）
+  guard.set(online.cachedBan());
+  const mount = (n = 0) => { const host = doc.getElementById('options'); if (host) ui.mountButton(host); else if (n < 20) win.setTimeout(() => mount(n + 1), 500); };
+  mount();
+  poll();
+  win.setInterval(poll, POLL_MS);
+  doc.addEventListener('visibilitychange', () => { if (!doc.hidden) poll(); });
+  return { enabled: true, api, online, ui, guard, poll, claimGift, pending };
+}
+
+// 設定ファイル（release/online-config.json）を読んでから起動。読めない・空なら機能オフ
+async function startOnline(ctx) {
+  let config = {};
+  try { const r = await ctx.fetchFn('online-config.json', { cache: 'no-store' }); if (r.ok) config = await r.json(); } catch { /* 無し = オフ */ }
+  return createOnlineClient({ ...ctx, config });
+}
+
+return{startOnline,createOnlineClient}})(),NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT}),NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}}},NRXY=/nrdebug/.test(location.search)&&(window.__nrXy=n=>Xy(n,1)),NRST=(()=>{// メインクエスト（全 5 幕）のデータ。台詞を足すだけで増やせる。giver/reporter は集落 id（リーダーに話しかけて受注/報告）
 // 目標: talk = 報告先で話すだけ / deliver = 食材を n 個渡す / kill = 指定の敵（types 省略で何でも）を n 体
 const ACTS = [
   { id: 1, title: '伝言', giver: 'camp', reporter: 'hamlet', goal: { type: 'talk' },
@@ -5817,7 +6230,7 @@ function makeKitchen(G,{changed,touched}){
 const V=G.V,STREET=G.STREET,player=G.player
 const SAVE='nr-tears'
 let found=new Set(),opened=new Set(),launched=false,flown=false
-const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}});window.__nrShop=NRSHOP.createShop({G,kitchen,ITEMS,TIERS,KINDS,L:NRSHOPL});window.__nrKitchen=kitchen;NRRD.setRank(()=>G.level.lv);window.__nrTrash=NRTRASH.createTrash({TIERS,COLORS:TIER_COLOR});window.__nrStory=NRST.createStory({G,kitchen,siteName:id=>(G.sites.find(x=>x.id===id)||{}).name||id});window.__nrGuide=NRGUIDE.createGuide({G,stores:NRL.storePositions()});const nrHud=NRHUD.createHud({story:window.__nrStory});G.onUpdate(dt=>{nrHud.tick();window.__nrGuide.tick(dt,player.p.x,player.p.z)});window.__nrCustom=NRMAPM.createCustomMap({G,tune:NRT});window.loadCustomMap=j=>window.__nrCustom.load(j);window.__nrAudio=NRAUM.createAudio({tune:NRT});window.__nrAudioInit=c=>window.__nrAudio.init(c);NRAUM.createBridge({G,X:window.__nrX,audio:window.__nrAudio});window.__nrDev=NRDEVM.createDevPanel({tune:NRT,TU:NRTUNE,G,X:window.__nrX,audio:window.__nrAudio,scaler:NRSCALER,fps:NRDEVM.createFps(),custom:window.__nrCustom,schemaSample:NRMAPM.SAMPLE});/nrdebug/.test(location.search)&&(window.__nrG=G)
+const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}});window.__nrShop=NRSHOP.createShop({G,kitchen,ITEMS,TIERS,KINDS,L:NRSHOPL});window.__nrKitchen=kitchen;NRRD.setRank(()=>G.level.lv);window.__nrTrash=NRTRASH.createTrash({TIERS,COLORS:TIER_COLOR});window.__nrStory=NRST.createStory({G,kitchen,siteName:id=>(G.sites.find(x=>x.id===id)||{}).name||id});window.__nrGuide=NRGUIDE.createGuide({G,stores:NRL.storePositions()});const nrHud=NRHUD.createHud({story:window.__nrStory});G.onUpdate(dt=>{nrHud.tick();window.__nrGuide.tick(dt,player.p.x,player.p.z)});window.__nrCustom=NRMAPM.createCustomMap({G,tune:NRT});window.loadCustomMap=j=>window.__nrCustom.load(j);window.__nrAudio=NRAUM.createAudio({tune:NRT});window.__nrAudioInit=c=>window.__nrAudio.init(c);NRAUM.createBridge({G,X:window.__nrX,audio:window.__nrAudio});window.__nrDev=NRDEVM.createDevPanel({tune:NRT,TU:NRTUNE,G,X:window.__nrX,audio:window.__nrAudio,scaler:NRSCALER,fps:NRDEVM.createFps(),custom:window.__nrCustom,schemaSample:NRMAPM.SAMPLE});window.__nrOnline=null;NRONL.startOnline({G,win:window,doc:document,storage:localStorage,fetchFn:(u,o)=>fetch(u,o),version:"html-1"}).then(o=>{window.__nrOnline=o}).catch(()=>{});/nrdebug/.test(location.search)&&(window.__nrG=G)
 
 const root=new G.Group();G.scene.add(root)
 const solid=(color,extra={})=>new G.Std({color,roughness:.92,...extra})

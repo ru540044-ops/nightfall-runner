@@ -17,7 +17,7 @@ execFileSync('npx', ['wrangler', 'd1', 'migrations', 'apply', 'nightfall', '--lo
 const procs = [['api', 8787, 9331], ['admin', 8788, 9332]].map(([n, port, insp]) => spawn('npx', ['wrangler', 'dev', '-c', `${n}/wrangler.jsonc`, '--local', '--persist-to', '.state', '--port', String(port), '--inspector-port', String(insp), '--ip', '127.0.0.1'], { env, stdio: 'ignore', detached: true }));
 const stop = () => procs.forEach((p) => { try { process.kill(-p.pid, 'SIGKILL'); } catch { /* 既に終了 */ } });
 process.on('exit', stop);
-const until = async (url, ms = 60000) => { const t = Date.now(); for (;;) { try { await fetch(url); return; } catch { if (Date.now() - t > ms) throw new Error('起動待ちタイムアウト ' + url); await new Promise((r) => setTimeout(r, 500)); } } };
+const until = async (url, ms = 180000) => { const t = Date.now(); for (;;) { try { await fetch(url); return; } catch { if (Date.now() - t > ms) throw new Error('起動待ちタイムアウト ' + url); await new Promise((r) => setTimeout(r, 500)); } } };
 
 let cookie = '';
 const adm = async (method, path, body, opts = {}) => {
@@ -78,26 +78,26 @@ t('全員宛てのメッセージは全プレイヤーに届き、個人宛て�
 });
 let gid;
 t('バグ報告にプレゼントを付与 → 報告者だけが 1 回だけ受け取れる', async () => {
-  const g = await adm('POST', '/gifts', { reportId: rid, item: { name: '鉄パイプ・改', tier: 7 }, reason: 'バグ発見のお礼' }); assert.equal(g.status, 201);
+  const g = await adm('POST', '/gifts', { reportId: rid, item: { type: 'dragon' }, reason: 'バグ発見のお礼' }); assert.equal(g.status, 201);
   const mine = (await pub(A, 'GET', '/api/me')).body.gifts; assert.equal(mine.length, 1); assert.equal(mine[0].item.tierName, '最強'); gid = mine[0].id;
   assert.equal((await pub(B, 'POST', `/api/gifts/${gid}/claim`)).status, 404, '他人は受け取れない');
-  const c = await pub(A, 'POST', `/api/gifts/${gid}/claim`); assert.equal(c.status, 200); assert.equal(c.body.item.name, '鉄パイプ・改');
+  const c = await pub(A, 'POST', `/api/gifts/${gid}/claim`); assert.equal(c.status, 200); assert.equal(c.body.item.name, '火竜放射器');
   assert.equal((await pub(A, 'POST', `/api/gifts/${gid}/claim`)).status, 409, '2 回目は拒否');
   const both = await Promise.all([1, 2, 3].map(() => pub(A, 'POST', `/api/gifts/${gid}/claim`))); assert.ok(both.every((r) => r.status === 409));
   assert.equal((await adm('POST', `/gifts/${gid}/revoke`)).status, 409, '受領済みは取り消せない');
 });
 t('同時に受け取っても 1 回しか成功しない', async () => {
-  const g = await adm('POST', '/gifts', { playerId: B.id, item: { name: '包丁', tier: 3 } }); assert.equal(g.status, 201);
+  const g = await adm('POST', '/gifts', { playerId: B.id, item: { type: 'spear' } }); assert.equal(g.status, 201);
   const id = (await pub(B, 'GET', '/api/me')).body.gifts[0].id;
   const rs = await Promise.all([1, 2, 3, 4, 5].map(() => pub(B, 'POST', `/api/gifts/${id}/claim`)));
   assert.equal(rs.filter((r) => r.status === 200).length, 1); assert.equal(rs.filter((r) => r.status === 409).length, 4);
 });
 t('引換コード: 1 回だけ使える・取り消したら使えない', async () => {
-  const c = await adm('POST', '/gifts', { code: true, item: { name: 'ボルトカッター', tier: 5 } }); const code = c.body.code; assert.match(code, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
+  const c = await adm('POST', '/gifts', { code: true, item: { type: 'railgun' } }); const code = c.body.code; assert.match(code, /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/);
   assert.equal((await pub(A, 'POST', '/api/redeem', { code: 'ZZZZ-ZZZZ-ZZZZ' })).status, 404);
   assert.equal((await pub(A, 'POST', '/api/redeem', { code })).status, 200);
   assert.equal((await pub(B, 'POST', '/api/redeem', { code })).status, 404, '2 人目は使えない');
-  const c2 = await adm('POST', '/gifts', { code: true, item: { name: 'x', tier: 1 } }); const rev = await adm('GET', '/gifts?status=pending');
+  const c2 = await adm('POST', '/gifts', { code: true, item: { type: 'pipe' } }); const rev = await adm('GET', '/gifts?status=pending');
   const target = rev.body.items.find((g) => g.code === c2.body.code); assert.equal((await adm('POST', `/gifts/${target.id}/revoke`)).status, 200);
   assert.equal((await pub(A, 'POST', '/api/redeem', { code: c2.body.code })).status, 404);
 });

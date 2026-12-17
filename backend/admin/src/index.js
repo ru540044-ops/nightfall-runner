@@ -5,7 +5,7 @@ import { listReports, getReport, patchReport, reply, deleteReport } from './rout
 import { listPlayers, getPlayer, banPreview, ban, unban } from './routes/players.js';
 import { listMessages, sendMessage, deleteMessage } from './routes/messages.js';
 import { listGifts, grant, revoke } from './routes/gifts.js';
-import { stats, auditList } from './routes/overview.js';
+import { stats, auditList, weapons } from './routes/overview.js';
 import { isId } from '../../shared/text.js';
 
 const ID = '([0-9A-Za-z-]{1,40})';
@@ -21,6 +21,7 @@ async function api(request, env, now) {
   let x;
   if (p === '/stats') return stats(env, now);
   if (p === '/audit') return auditList(env);
+  if (p === '/weapons') return weapons();
   if (p === '/reports' && m === 'GET') return listReports(url, env);
   if ((x = p.match(new RegExp(`^/reports/${ID}$`)))) { if (m === 'GET') return getReport(env, x[1]); if (m === 'PATCH') return patchReport(env, x[1], body, now); if (m === 'DELETE') return deleteReport(env, x[1], now); }
   if ((x = p.match(new RegExp(`^/reports/${ID}/reply$`))) && m === 'POST') return reply(env, x[1], body, now);

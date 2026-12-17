@@ -1,5 +1,7 @@
 import { json } from '../../../shared/http.js';
 import { LIMITS } from '../../../shared/limits.js';
+import { WEAPONS } from '../../../shared/weapon-catalog.js';
+import { TIERS } from '../../../shared/gift-state.js';
 
 export async function stats(env, now) {
   const one = (sql, ...a) => env.DB.prepare(sql).bind(...a).first('n');
@@ -15,3 +17,5 @@ export async function auditList(env) {
   const rows = await env.DB.prepare('SELECT action, target, detail, created_at FROM audit_log ORDER BY created_at DESC LIMIT ?').bind(LIMITS.listLimit * 2).all();
   return json({ ok: true, items: rows.results });
 }
+
+export const weapons = () => json({ ok: true, weapons: WEAPONS, tiers: TIERS });

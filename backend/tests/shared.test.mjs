@@ -3,6 +3,9 @@ import assert from 'node:assert/strict';
 import { LADDER, autoDuration, countStrikes, banState, banUntil, describeDuration, REASONS } from '../shared/ban-policy.js';
 import { validateReport, validateMessage, validateBan, validateGrant, validateReportPatch, validateRedeem, validateRegister } from '../shared/validate.js';
 import { canClaim, canRevoke, makeCode, validateItem, TIERS } from '../shared/gift-state.js';
+import { WEAPONS } from '../shared/weapon-catalog.js';
+import { readFileSync } from 'node:fs';
+import { extractWeapons } from '../scripts/gen-weapon-catalog.mjs';
 import { signSession, verifySession, timingSafeEqual, newToken, newId, sha256Hex } from '../shared/crypto.js';
 import { rateKey, windowStart, allowed } from '../shared/rate-limit.js';
 import { clean, isId, isToken } from '../shared/text.js';
@@ -66,10 +69,12 @@ test('メッセージ・BAN・報告更新・引換コードの検証', () => {
   assert.equal(validateRegister({ name: ' たろう ' }).value.name, 'たろう');
 });
 test('プレゼント: 武器は強さ 1〜7、受け取りは本人・未受領のときだけ', () => {
-  assert.deepEqual(validateItem({ name: '鉄パイプ', tier: 7 }), { kind: 'weapon', name: '鉄パイプ', tier: 7, tierName: '最強' });
-  assert.equal(validateItem({ name: '鉄パイプ', tier: 8 }), null); assert.equal(validateItem({ name: '', tier: 1 }), null); assert.equal(TIERS.length, 7);
-  assert.equal(validateGrant({ item: { name: 'a', tier: 3 }, reportId: 'r1' }).value.reportId, 'r1');
-  assert.equal(validateGrant({ item: { name: 'a', tier: 0 } }).error, 'bad_item');
+  assert.deepEqual(validateItem({ type: 'dragon', name: 'にせ', tier: 1 }), { kind: 'weapon', type: 'dragon', name: '火竜放射器', tier: 7, tierName: '最強', dur: 300 }, '名前・強さは武器表から決める');
+  assert.equal(validateItem({ type: 'pipe' }).dur, -1, '耐久∞');
+  for (const bad of [{ type: 'nope' }, { type: '__proto__' }, { type: 'constructor' }, { name: '鉄パイプ', tier: 1 }, null, 'pipe']) assert.equal(validateItem(bad), null);
+  assert.equal(TIERS.length, 7); assert.ok(Object.keys(WEAPONS).length >= 40);
+  assert.equal(validateGrant({ item: { type: 'pipe' }, reportId: 'r1' }).value.reportId, 'r1');
+  assert.equal(validateGrant({ item: { type: 'zzz' } }).error, 'bad_item');
   const g = { player_id: 'p1', status: 'pending' };
   assert.equal(canClaim(g, 'p1').ok, true);
   assert.equal(canClaim(g, 'p2').error, 'not_yours');
@@ -105,4 +110,9 @@ test('CORS は許可したオリジンにだけ返す', () => {
   assert.equal(corsHeaders(req('https://evil.example'), 'https://game.example')['access-control-allow-origin'], undefined);
   assert.equal(corsHeaders(req(null), 'https://game.example')['access-control-allow-origin'], undefined);
   assert.equal(corsHeaders(req('https://x.example'), '*')['access-control-allow-origin'], 'https://x.example');
+});
+
+test('武器表はゲームの HTML と一致している（ゲームに武器が増えたら gen-weapon-catalog を再実行）', () => {
+  const html = readFileSync(new URL('../../external/nightfall-html/release/NIGHTFALL-RUNNER.html', import.meta.url), 'utf8');
+  assert.deepEqual(extractWeapons(html), WEAPONS);
 });
