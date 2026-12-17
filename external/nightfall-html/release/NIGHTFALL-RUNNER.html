@@ -4250,10 +4250,12 @@ function el(doc, tag, props = {}, ...kids) {
   return n;
 }
 const CSS = `
-#nrdev-btn{position:fixed;right:max(6px,env(safe-area-inset-right));top:42%;z-index:60;min-width:44px;min-height:44px;border-radius:12px;border:1px solid #7fe7ff88;background:#06101ab0;color:#9fefff;font:700 12px/1 system-ui,sans-serif;letter-spacing:.08em;opacity:.55;touch-action:manipulation}
+#nrdev-btn{position:fixed;right:max(6px,env(safe-area-inset-right));top:42%;z-index:60;min-width:44px;min-height:44px;border-radius:12px;border:1px solid #7fe7ffcc;background:#0b2a3af2;color:#d8fbff;font:700 13px/1 system-ui,sans-serif;letter-spacing:.08em;opacity:1;touch-action:manipulation;box-shadow:0 0 0 1px #000a}
 #nrdev-btn.on{opacity:1;background:#0b2a3acc}
-#nrdev{position:fixed;right:calc(max(6px,env(safe-area-inset-right)) + 56px);top:max(6px,env(safe-area-inset-top));bottom:max(6px,env(safe-area-inset-bottom));z-index:59;width:min(88vw,330px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:8px 10px 14px;border-radius:12px;background:#06101ad8;border:1px solid #7fe7ff55;color:#dff7ff;font:12px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#nrdev{position:fixed;right:calc(max(6px,env(safe-area-inset-right)) + 56px);top:max(6px,env(safe-area-inset-top));max-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));z-index:59;width:min(88vw,300px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:8px 10px 14px;border-radius:12px;background:#06101acc;border:1px solid #7fe7ff55;color:#dff7ff;font:12px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 #nrdev[hidden]{display:none}
+#nrdev details.menu>summary{color:#ffe08a}
+#nrdev details.menu details{margin-left:4px}
 #nrdev h4{margin:10px 0 4px;font-size:12px;color:#ffd27a;letter-spacing:.06em}
 #nrdev summary{min-height:36px;display:flex;align-items:center;font-weight:700;color:#ffd27a;cursor:pointer}
 #nrdev .row{display:flex;align-items:center;gap:6px;min-height:34px}
@@ -4262,6 +4264,7 @@ const CSS = `
 #nrdev .row output{flex:0 0 46px;text-align:right;font-variant-numeric:tabular-nums;color:#fff}
 #nrdev button,#nrdev input[type=number],#nrdev select{min-height:44px;border-radius:8px;border:1px solid #7fe7ff66;background:#0e2233;color:#e8fbff;font:inherit;padding:0 8px}
 #nrdev button{touch-action:manipulation}
+#nrdev a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;border:1px solid #7fe7ff99;background:#12405a;color:#e8fbff;text-decoration:none;font-weight:700;margin:4px 0}
 #nrdev button.on{background:#1b6b4f}
 #nrdev button.warn{border-color:#ff8a6a;color:#ffb39e}
 #nrdev .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0}
@@ -4320,7 +4323,7 @@ const loadOf = (info) => ({
 const fmtLoad = (l) => `DC ${l.calls}  △${(l.tris / 1000).toFixed(1)}k  G${l.geoms} T${l.tex} P${l.progs}`;
 
 // DEV パネル: 画面右端の「DEV」ボタンで開閉。値は window.NRT に直接書くので、移動・環境・描画の変更はリアルタイムに反映される。
-// ?dev=1 で最初から展開。タッチは isolate() でゲームに渡さない。
+// 開発中は最初から展開（閉じた状態は nr-dev-open に保存。?dev=0 で非表示、?dev=1 で強制展開）。タッチは isolate() でゲームに渡さない。
 
 
 
@@ -4333,8 +4336,9 @@ function createDevPanel({ doc = document, tune, TU, G, X, audio, scaler, fps, cu
   let paused = false, open = false, acc = 0, load = null;
   G.onPause(() => paused);
 
+  let host = panel;   // 状態のあとは「調整メニュー」の中に入れる（最初は畳んで操作ボタンを隠さない）
   const section = (title, openIt = false) => {
-    const d = el(doc, 'details', {}, el(doc, 'summary', { text: title })); if (openIt) d.open = true; panel.append(d); return d;
+    const d = el(doc, 'details', {}, el(doc, 'summary', { text: title })); if (openIt) d.open = true; host.append(d); return d;
   };
   const rerender = () => { if (!doc.body.classList.contains('playing') || paused) dispatchEvent(new Event('resize')); };   // 停止中でも見た目に反映
   const sliders = (group, d, on) => TU.SPEC.filter((s) => s[5] === group).forEach((s) => { const r = slider(doc, tune, s, on || rerender); refreshers.push(r.refresh); d.append(r); });
@@ -4347,6 +4351,8 @@ function createDevPanel({ doc = document, tune, TU, G, X, audio, scaler, fps, cu
   const stat = el(doc, 'div', { class: 'stat' }); info.append(stat, status);
   const pos = () => { const p = G.player.p; return `${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}`; };
 
+  const menu = el(doc, 'details', { class: 'menu' }, el(doc, 'summary', { text: '▶ 調整メニュー（移動・環境・検証・マップ…）' }));
+  panel.append(menu); host = menu;
   // --- 移動 / Natural Movement / 環境 ---
   const mv = section('移動（走る・ジャンプ・重力・スタミナ）'); sliders('move', mv);
   const nat = section('Natural Movement（慣性・FOV・ボブ・着地・マントル）'); sliders('nat', nat);
@@ -4388,6 +4394,7 @@ function createDevPanel({ doc = document, tune, TU, G, X, audio, scaler, fps, cu
 
   // --- マップ ---
   const mp = section('カスタムマップ（JSON 読込）');
+  mp.append(el(doc, 'a', { class: 'btn', href: 'map-editor.html', target: '_blank', rel: 'noopener', text: 'マップエディタを開く（別タブ）' }));
   const mbox = el(doc, 'textarea', { placeholder: 'map-editor.html で Export した JSON を貼り付け', spellcheck: 'false' });
   const mst = el(doc, 'div', { class: 'stat' });
   const mshow = (r) => { mst.textContent = r.ok ? `読込 OK  屋上/障害物 ${r.blocks}  UV ${r.uv}  湧き ${r.spawns}  アイテム ${r.items}${r.warnings.length ? '\n⚠ ' + r.warnings.join('\n⚠ ') : ''}` : `✗ ${r.error}`; };
@@ -4407,8 +4414,14 @@ function createDevPanel({ doc = document, tune, TU, G, X, audio, scaler, fps, cu
 
   // --- 開閉・更新 ---
   const setOpen = (v) => { open = v; X.renderer().info.autoReset = !v; panel.hidden = !v; btn.classList.toggle('on', v); if (v) fill(); };
-  btn.addEventListener('click', () => setOpen(!open));
-  if (/[?&]dev=1/.test(location.search)) setOpen(true);
+  const KEY = 'nr-dev-open';
+  const saved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+  const remember = (v) => { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch { /* 保存できなくても動く */ } };
+  btn.addEventListener('click', () => { setOpen(!open); remember(open); });
+  const q = location.search;
+  if (/[?&]dev=1/.test(q)) setOpen(true);
+  else if (/[?&]dev=0/.test(q)) setOpen(false);
+  else setOpen(saved() !== '0');   // 既定は展開。ユーザーが閉じたら次回も閉じたまま
   G.onUpdate((dt) => {
     const s = fps.tick(dt);
     if (!open) return;

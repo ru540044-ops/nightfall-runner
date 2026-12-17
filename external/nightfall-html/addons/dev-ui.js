@@ -18,10 +18,12 @@ export function el(doc, tag, props = {}, ...kids) {
   return n;
 }
 export const CSS = `
-#nrdev-btn{position:fixed;right:max(6px,env(safe-area-inset-right));top:42%;z-index:60;min-width:44px;min-height:44px;border-radius:12px;border:1px solid #7fe7ff88;background:#06101ab0;color:#9fefff;font:700 12px/1 system-ui,sans-serif;letter-spacing:.08em;opacity:.55;touch-action:manipulation}
+#nrdev-btn{position:fixed;right:max(6px,env(safe-area-inset-right));top:42%;z-index:60;min-width:44px;min-height:44px;border-radius:12px;border:1px solid #7fe7ffcc;background:#0b2a3af2;color:#d8fbff;font:700 13px/1 system-ui,sans-serif;letter-spacing:.08em;opacity:1;touch-action:manipulation;box-shadow:0 0 0 1px #000a}
 #nrdev-btn.on{opacity:1;background:#0b2a3acc}
-#nrdev{position:fixed;right:calc(max(6px,env(safe-area-inset-right)) + 56px);top:max(6px,env(safe-area-inset-top));bottom:max(6px,env(safe-area-inset-bottom));z-index:59;width:min(88vw,330px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:8px 10px 14px;border-radius:12px;background:#06101ad8;border:1px solid #7fe7ff55;color:#dff7ff;font:12px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
+#nrdev{position:fixed;right:calc(max(6px,env(safe-area-inset-right)) + 56px);top:max(6px,env(safe-area-inset-top));max-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));z-index:59;width:min(88vw,300px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:8px 10px 14px;border-radius:12px;background:#06101acc;border:1px solid #7fe7ff55;color:#dff7ff;font:12px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 #nrdev[hidden]{display:none}
+#nrdev details.menu>summary{color:#ffe08a}
+#nrdev details.menu details{margin-left:4px}
 #nrdev h4{margin:10px 0 4px;font-size:12px;color:#ffd27a;letter-spacing:.06em}
 #nrdev summary{min-height:36px;display:flex;align-items:center;font-weight:700;color:#ffd27a;cursor:pointer}
 #nrdev .row{display:flex;align-items:center;gap:6px;min-height:34px}
@@ -30,6 +32,7 @@ export const CSS = `
 #nrdev .row output{flex:0 0 46px;text-align:right;font-variant-numeric:tabular-nums;color:#fff}
 #nrdev button,#nrdev input[type=number],#nrdev select{min-height:44px;border-radius:8px;border:1px solid #7fe7ff66;background:#0e2233;color:#e8fbff;font:inherit;padding:0 8px}
 #nrdev button{touch-action:manipulation}
+#nrdev a.btn{display:flex;align-items:center;justify-content:center;min-height:44px;border-radius:8px;border:1px solid #7fe7ff99;background:#12405a;color:#e8fbff;text-decoration:none;font-weight:700;margin:4px 0}
 #nrdev button.on{background:#1b6b4f}
 #nrdev button.warn{border-color:#ff8a6a;color:#ffb39e}
 #nrdev .grid{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin:4px 0}

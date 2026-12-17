@@ -1,5 +1,5 @@
 // DEV パネル: 画面右端の「DEV」ボタンで開閉。値は window.NRT に直接書くので、移動・環境・描画の変更はリアルタイムに反映される。
-// ?dev=1 で最初から展開。タッチは isolate() でゲームに渡さない。
+// 開発中は最初から展開（閉じた状態は nr-dev-open に保存。?dev=0 で非表示、?dev=1 で強制展開）。タッチは isolate() でゲームに渡さない。
 import { el, isolate, slider, toggle, button, copyText, CSS } from './dev-ui.js';
 import { fmtLoad, loadOf } from './fps-monitor.js';
 
@@ -12,8 +12,9 @@ export function createDevPanel({ doc = document, tune, TU, G, X, audio, scaler, 
   let paused = false, open = false, acc = 0, load = null;
   G.onPause(() => paused);
 
+  let host = panel;   // 状態のあとは「調整メニュー」の中に入れる（最初は畳んで操作ボタンを隠さない）
   const section = (title, openIt = false) => {
-    const d = el(doc, 'details', {}, el(doc, 'summary', { text: title })); if (openIt) d.open = true; panel.append(d); return d;
+    const d = el(doc, 'details', {}, el(doc, 'summary', { text: title })); if (openIt) d.open = true; host.append(d); return d;
   };
   const rerender = () => { if (!doc.body.classList.contains('playing') || paused) dispatchEvent(new Event('resize')); };   // 停止中でも見た目に反映
   const sliders = (group, d, on) => TU.SPEC.filter((s) => s[5] === group).forEach((s) => { const r = slider(doc, tune, s, on || rerender); refreshers.push(r.refresh); d.append(r); });
@@ -26,6 +27,8 @@ export function createDevPanel({ doc = document, tune, TU, G, X, audio, scaler, 
   const stat = el(doc, 'div', { class: 'stat' }); info.append(stat, status);
   const pos = () => { const p = G.player.p; return `${p.x.toFixed(1)}, ${p.y.toFixed(1)}, ${p.z.toFixed(1)}`; };
 
+  const menu = el(doc, 'details', { class: 'menu' }, el(doc, 'summary', { text: '▶ 調整メニュー（移動・環境・検証・マップ…）' }));
+  panel.append(menu); host = menu;
   // --- 移動 / Natural Movement / 環境 ---
   const mv = section('移動（走る・ジャンプ・重力・スタミナ）'); sliders('move', mv);
   const nat = section('Natural Movement（慣性・FOV・ボブ・着地・マントル）'); sliders('nat', nat);
@@ -67,6 +70,7 @@ export function createDevPanel({ doc = document, tune, TU, G, X, audio, scaler, 
 
   // --- マップ ---
   const mp = section('カスタムマップ（JSON 読込）');
+  mp.append(el(doc, 'a', { class: 'btn', href: 'map-editor.html', target: '_blank', rel: 'noopener', text: 'マップエディタを開く（別タブ）' }));
   const mbox = el(doc, 'textarea', { placeholder: 'map-editor.html で Export した JSON を貼り付け', spellcheck: 'false' });
   const mst = el(doc, 'div', { class: 'stat' });
   const mshow = (r) => { mst.textContent = r.ok ? `読込 OK  屋上/障害物 ${r.blocks}  UV ${r.uv}  湧き ${r.spawns}  アイテム ${r.items}${r.warnings.length ? '\n⚠ ' + r.warnings.join('\n⚠ ') : ''}` : `✗ ${r.error}`; };
@@ -86,8 +90,14 @@ export function createDevPanel({ doc = document, tune, TU, G, X, audio, scaler, 
 
   // --- 開閉・更新 ---
   const setOpen = (v) => { open = v; X.renderer().info.autoReset = !v; panel.hidden = !v; btn.classList.toggle('on', v); if (v) fill(); };
-  btn.addEventListener('click', () => setOpen(!open));
-  if (/[?&]dev=1/.test(location.search)) setOpen(true);
+  const KEY = 'nr-dev-open';
+  const saved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
+  const remember = (v) => { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch { /* 保存できなくても動く */ } };
+  btn.addEventListener('click', () => { setOpen(!open); remember(open); });
+  const q = location.search;
+  if (/[?&]dev=1/.test(q)) setOpen(true);
+  else if (/[?&]dev=0/.test(q)) setOpen(false);
+  else setOpen(saved() !== '0');   // 既定は展開。ユーザーが閉じたら次回も閉じたまま
   G.onUpdate((dt) => {
     const s = fps.tick(dt);
     if (!open) return;
