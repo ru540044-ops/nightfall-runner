@@ -15,6 +15,8 @@ glue = '''
  get chased(){return !!pn.level||!!Je.raid},get haste(){return Je.haste},
  spree:Je,level:Le,gear:$t,clearTouch:()=>po(),gain:n=>$t.gain(n),
  get hp(){return Oe},set hp(v){const shown=Math.ceil(Oe);Oe=v;Math.ceil(v)!==shown&&cs()},get maxHp(){return Le.maxHp},refillImmune(){ri=ao},
+ Instanced:Pi,Object3D:Be,Color:kt,V2:Ot,Plane:ho,CanvasTexture:fr,SRGB:yn,camera:ne,chunks:eo,cell:no,ladders:Nl,get kit(){return Sn},
+ sky(f){const light=Ly;Ly=n=>light(f(n))},
  onPause(paused){const update=Wy;Wy=dt=>{paused()||update(dt)};const lock=document.onpointerlockchange;document.onpointerlockchange=e=>{paused()||lock(e)}},
  toast:t=>$t.toast(t),sound:(...a)=>Ze(...a),announce:(a,b)=>Je.announce(a,b),chest:()=>Je.chest("boss"),
  reward(screws,exp){$t.gain(screws);Le.earn(exp)&&ea()},
@@ -25,10 +27,14 @@ ADDON
 })(__tears)}
 '''
 debug = 'api=>{window.__t={...__tears,api,get hp(){return Oe},step(n){for(let i=0;i<n;i++)if(!$t.isOpen)Wy(1/60)},frame(){na(ls())},safeFresh(){Oe=Le.maxHp;ri=ao},level:Le,inv:$t,spree:Je,rides:Se,deepGame:Gt}}' if '--debug' in sys.argv else 'null'
-glue = glue.replace('DEBUG', debug).replace('ADDON', '\n'.join((here/name).read_text(encoding='utf-8') for name in ('food.js','cook.js','tears.js')).replace('</script', '<\\/script'))
+glue = glue.replace('DEBUG', debug).replace('ADDON', '\n'.join((here/name).read_text(encoding='utf-8') for name in ('food.js','cook.js','city.js','tears.js')).replace('</script', '<\\/script'))
 
 mark = 'document.querySelector("#preflight")?.remove();'
 assert page.count(mark) == 1
+# The hands come up while airborne: the add-on decides how far.
+hands = 'Qh=Uy(ne);'
+assert page.count(hands) == 1
+page = page.replace(hands, 'Qh=(f=>(t,d,p)=>f(globalThis.__reach?globalThis.__reach(t):t,d,p))(Uy(ne));')
 page = page.replace(mark, mark+glue)
 head = page.index('</head>')
 page = page[:head]+'<style>'+(here/'tears.css').read_text(encoding='utf-8')+'</style>'+page[head:]

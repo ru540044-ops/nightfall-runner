@@ -204,6 +204,22 @@ addEventListener('pagehide',save)
 addEventListener('visibilitychange',()=>{if(document.hidden)save()})
 G.onPause(()=>kitchen.open)
 
+// ---- the look of the city ----
+const city=makeCity(G)
+// Daytime is shown as late afternoon; night is left as it was.
+G.sky(n=>n*.7)
+// Gloved hands reach out while leaping, and the left wrist wears a watch.
+let airborne=0
+globalThis.__reach=t=>airborne>.12?Math.max(t,.92):t
+const wrist=G.camera.children.filter(o=>o.isGroup&&o.children.length>20)[0]
+if(wrist){
+ const strap=solid(0x17191b),steel=solid(0x9aa1a8,{metalness:.8,roughness:.3})
+ const band=mesh(wrist,new G.Torus(.066,.012,8,22),strap,-.056,-.052,.108);band.rotation.set(.4,-.29,0)
+ const watch=new G.Group();watch.position.set(-.072,.012,.098);watch.rotation.set(.4,-.29,.22);wrist.add(watch)
+ mesh(watch,new G.Cyl(.034,.034,.016,20),steel)
+ mesh(watch,new G.Cyl(.026,.026,.018,20),glow(0x59d8ff),0,.002,0)
+}
+
 let clock=0,shown=''
 function tick(dt){
  const off=G.deep
@@ -211,6 +227,8 @@ function tick(dt){
  act.hidden=back.hidden=food.hidden=info.hidden=off||!!G.driving
  if(off)return
  clock+=dt
+ city.update(dt)
+ airborne=player.ground||player.ride?0:airborne+dt
  ready=Math.max(0,ready-dt)
  if(rewinding)playBack(dt);else record(dt)
  kitchen.tick(dt,launched)
@@ -267,4 +285,4 @@ G.onReset(fresh=>{
  if(fresh){kitchen.empty();save()}
 })
 addEventListener('keydown',e=>{if(!G.active||e.repeat)return;if(e.code==='KeyV')rewind();if(e.code==='KeyE'&&doing)doing();if(e.code==='KeyL')kitchen.show()})
-G.debug?.({found:()=>found,opened:()=>opened,kitchen,ITEMS,DISHES,islands,pots,plants,START,launch,rewind,past,tick,get launched(){return launched},get rewinding(){return !!rewinding}})
+G.debug?.({city,found:()=>found,opened:()=>opened,kitchen,ITEMS,DISHES,islands,pots,plants,START,launch,rewind,past,tick,get launched(){return launched},get rewinding(){return !!rewinding}})
