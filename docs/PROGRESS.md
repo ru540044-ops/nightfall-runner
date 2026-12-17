@@ -57,6 +57,7 @@
 - フォント（Oswald 等）の配信方法（現状はシステムフォントにフォールバック）
 
 ## 決定事項ログ（Decisions）
+- 2026-12-18: ユーザー依頼「超超高性能の管理画面にして、アニメーションも120個追加」。計画 docs/superpowers/plans/2026-12-18-admin-pro-animations.md（承認待ち・コード未着手）。アニメは管理サイトの UI と解釈。公開には新しい API トークンが必要。
 - 2026-12-17: ユーザーが渡した Cloudflare API トークン（チャットに貼られた。使用後に失効させるよう案内）で、受付係 `nightfall-api` と管理サイト `nightfall-admin` を Cloudflare Workers に公開。Secret（ADMIN_PASSWORD / SESSION_SECRET）を登録。ALLOWED_ORIGINS はゲーム URL のみ。トークンはリポジトリに保存していない。
 - 2026-12-17: ユーザーの依頼で Cloudflare に D1 `nightfall`（ID 7d530134-…、APAC）を作成し、両 wrangler.jsonc に ID を設定。続けて 0001_init.sql の内容を Cloudflare の D1 クエリで適用し、wrangler の適用記録（d1_migrations に 0001_init.sql）も入れた（8 テーブルを確認済み）。以後のマイグレーション（0002〜）は `wrangler d1 migrations apply --remote` で適用できる。
 - 2026-12-17: オンライン機能の方針（ユーザー回答）: BAN は「全部禁止」= オンライン機能だけでなくゲーム本体も止める。期間は自動設計（段階式）、運営の手動指定も可。報酬武器に上限なし。管理者ログインはパスワード（既定）、Cloudflare 側の設定はユーザーが行う前提（ユーザーは Q2/Q3 に明示回答なし。既定値で進行）。限界: BAN は端末データ削除で回避可能、武器付与は改ざん防止ではない。
