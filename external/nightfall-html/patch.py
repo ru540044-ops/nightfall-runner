@@ -105,6 +105,7 @@ def main(src, dst):
     lynel = wrap_many(['level-scale.js', 'lynel-data.js', 'lynel-brain.js', 'lynel-model.js', 'lynel-arrows.js', 'lynel-spawn.js', 'lynel-main.js'], ['createLynel', 'define', 'createScaler', 'hpMul', 'dmgMul', 'LYNEL'])
     adm = wrap_many(['admin-bridge-core.js', 'admin-bridge-stats.js', 'admin-bridge-hitbox.js', 'admin-bridge.js'], ['createAdminBridge', 'validate', 'originAllowed'])
     deep = wrap_many(['deep-sync.js', 'deep-gate.js', 'deep-look.js'], ['createDeepSync', 'createGates', 'createDeepLook', 'floraPlan', 'gatePlan', 'packRoots', 'unpackRoots', 'pickFollowers', 'ring', 'nearGate'])
+    progress = wrap_many(['cosmetics-core.js', 'progress-core.js', 'progress-track.js', 'progress-ui.js', 'progress-main.js'], ['createProgress'])
     anim = wrap_many(['anim-data.js', 'anim-pick.js', 'anim-play.js'], ['createAnimPlayer', 'ANIMS', 'CATEGORIES', 'COUNT'])
     dis = wrap_many(['dismember-logic.js', 'dismember-main.js', 'rope-logic.js', 'rope-main.js'], ['createDismember', 'createRope', 'MODES', 'MODE_LABEL', 'INFECTED'])
     live = wrap('live-config.js', ['createLive'])
@@ -119,7 +120,7 @@ def main(src, dst):
     html = slice_replace(
         html, 'const ro=[{id:"camp"', '.map(n=>{const t=n.i0*24-12',
         'const NRL=' + layout + ',NRRD=' + rank + ',NRDF=' + diff + ',NRTR=' + travel + ',NRTRASH=' + trash +
-         ',NRLYN=' + lynel + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRLIVE=' + live + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRANIM=' + anim + ',NRDIS=' + dis +
+         ',NRLYN=' + lynel + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRLIVE=' + live + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRPROG=' + progress + ',NRANIM=' + anim + ',NRDIS=' + dis +
         ',NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT,canRaise:()=>window.__nrQ?window.__nrQ.canRaise():true})' +
         ',NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,'
         'agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},'
@@ -169,8 +170,9 @@ def main(src, dst):
             'window.__nrArms=NRARMS.createArms({X:window.__nrX,G});G.onUpdate(dt=>window.__nrArms.tick(dt));'
             'window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));'
             'window.__nrAdmin=NRADM.createAdminBridge({G,X:window.__nrX,tune:NRT,TU:NRTUNE,audio:window.__nrAudio,win:window,lynel:()=>window.__nrLynel});G.onUpdate(dt=>window.__nrAdmin.tick(dt));'
+            'window.__nrPgBoot=()=>{window.__nrPg=NRPROG.createProgress({G,X:window.__nrX,day:()=>ls(),doc:document,storage:localStorage,mats:()=>window.__nrWMats?Object.values(window.__nrWMats()[0]).concat(Object.values(window.__nrWMats()[1])):[],enabled:()=>window.__nrX.active()})};'
             'window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:window.__nrSync,plan:NRDEEP.gatePlan(G.sites)});window.__nrLook=NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:()=>!/nogfx/.test(location.search)&&(!window.__nrQ||window.__nrQ.state.tier<4)})};'
-            'G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt)});'
+            'G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt)});'
             'window.__nrAnim=NRANIM.createAnimPlayer({G});'
             'window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});'
             'window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});'
@@ -221,7 +223,7 @@ def main(src, dst):
 
     # 5b) 見た目の強化: 武器・乗り物の共有材質に錆・傷・汚れの質感を足す（addons/gfx-*.js）。材質は使い回す
     html = sub_once(html, 'return gu??={rust:n(9062948,', 'return gu??=NRGFX.kit({rust:n(9062948,', 'gfx kit start')
-    html = sub_once(html, ',vl={};for(const n in Fh)vl[n]=Fh[n].clone(),', ',vl={};NRGFX.kit(Fh,"weapon");for(const n in Fh)vl[n]=Fh[n].clone(),', 'gfx weapon kit')
+    html = sub_once(html, ',vl={};for(const n in Fh)vl[n]=Fh[n].clone(),', ',vl={};NRGFX.kit(Fh,"weapon");window.__nrWMats=()=>[Fh,vl];for(const n in Fh)vl[n]=Fh[n].clone(),', 'gfx weapon kit')
     html = sub_once(html, 'coat:n(2503487)}}const bl=', 'coat:n(2503487)})}const bl=', 'gfx kit end')
 
     # 6) ランク制ドロップ・ドロップ率の引き下げ
