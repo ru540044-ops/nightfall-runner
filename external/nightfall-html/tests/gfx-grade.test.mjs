@@ -1,0 +1,40 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { gradeParams, GRADE_FRAG, wetValue, fogTint } from '../addons/gfx-grade.js'
+import { pickNearest } from '../addons/gfx-halo.js'
+
+test('色づくり: 既定は強さ 1。スマホはグレインなし・ビネット控えめ。夜だけ黒を持ち上げる', () => {
+  const d = gradeParams({ night: 0, touch: false, grade: 1, lift: 1 }), n = gradeParams({ night: 1, touch: false, grade: 1, lift: 1 }), t = gradeParams({ night: 1, touch: true, grade: 1, lift: 1 })
+  assert.equal(d.amt, 1); assert.equal(d.lift, 0); assert.ok(n.lift > 0 && n.grain > 0 && n.vig > 0)
+  assert.equal(t.grain, 0); assert.ok(t.vig < n.vig)
+})
+
+test('色づくり: 倍率 0 で何もしない。範囲外は丸める', () => {
+  const z = gradeParams({ night: 1, touch: false, grade: 0, lift: 0 }); assert.equal(z.amt, 0); assert.equal(z.vig, 0); assert.equal(z.grain, 0); assert.equal(z.lift, 0)
+  assert.equal(gradeParams({ night: 5, touch: false, grade: 9, lift: 9 }).amt, 2)
+  assert.equal(gradeParams({ night: -3, touch: false, grade: 1, lift: 1 }).lift, 0)
+})
+
+test('シェーダーは使う uniform を宣言している', () => {
+  for (const u of ['tDiffuse', 'amt', 'night', 'vig', 'grain', 'lift', 'time']) assert.ok(new RegExp('uniform [A-Za-z0-9]+ [^;]*\\b' + u + '\\b').test(GRADE_FRAG), u)
+  assert.ok(/gl_FragColor/.test(GRADE_FRAG))
+})
+
+test('濡れた路面: 夜ほど広く、倍率 0 なら 0', () => {
+  assert.equal(wetValue(1, 0), 0); assert.ok(wetValue(1, 1) > wetValue(0, 1) && wetValue(0, 1) > 0); assert.ok(wetValue(1, 9) <= wetValue(1, 3) * 1.0001)
+})
+
+test('夜の霧: 夜だけ青紫に寄せる。倍率 0 なら元の色', () => {
+  const c = { r: 0.1, g: 0.2, b: 0.3 }; fogTint(c, 0, 1); assert.deepEqual(c, { r: 0.1, g: 0.2, b: 0.3 })
+  fogTint(c, 1, 0); assert.deepEqual(c, { r: 0.1, g: 0.2, b: 0.3 })
+  fogTint(c, 1, 1); assert.ok(c.b > 0.3 && c.g < 0.2 + 0.05)
+})
+
+test('ハロ: 近い順に最大 max 個、範囲内だけ。out を使い回す', () => {
+  const src = [{ x: 0, y: 0, z: -5 }, { x: 0, y: 0, z: -80 }, { x: 3, y: 1, z: -2 }, { x: 0, y: 0, z: -30 }, { x: 100, y: 0, z: 0 }]
+  const out = { pos: new Float32Array(9), n: 0 }; const n = pickNearest(src, 5, { x: 0, y: 0, z: 0 }, 3, 50, out)
+  assert.equal(n, 3); assert.equal(out.n, 3)
+  assert.deepEqual([...out.pos.slice(0, 9)], [3, 1, -2, 0, 0, -5, 0, 0, -30])
+  assert.equal(pickNearest(src, 0, { x: 0, y: 0, z: 0 }, 3, 50, out), 0)
+  assert.equal(pickNearest(src, 5, { x: 0, y: 0, z: 0 }, 3, 1, out), 0)
+})

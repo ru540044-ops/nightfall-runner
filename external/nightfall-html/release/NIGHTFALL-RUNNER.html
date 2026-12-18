@@ -6,7 +6,7 @@ const DEFAULTS = {
   walk: 5.8, run: 9.8, jump: 7.7, gravity: 21, stamina: 0.073, regen: 0.141,
   accelGround: 14, accelAir: 3.4, fovGain: 2.1, fovMax: 14, bob: 0.047, land: 0.024,
   climbTime: 0.43, mantleReach: 1.65, slideTime: 0.78, coyote: 0.2,
-  hour: -1, tierAuto: true, tierFix: 0, fogMul: 1, exposure: 1, hemi: 1, uvRange: 1, bloom: 1, lampGlow: 1,
+  hour: -1, tierAuto: true, tierFix: 0, fogMul: 1, exposure: 1, hemi: 1, uvRange: 1, bloom: 1, lampGlow: 1, grade: 1, nightLift: 1, halo: 1, wet: 1,
   god: false, dyn: true, dynAll: false, slowMs: 43, psMin: 0.68, vol: 0.8, mute: false,
 };
 
@@ -23,6 +23,8 @@ const SPEC = [
   ['fogMul', '霧の濃さ ×', 0, 4, 0.05, 'env'], ['exposure', '露出 ×', 0.4, 2, 0.02, 'env'],
   ['hemi', '環境光(GI) ×', 0, 3, 0.05, 'env'], ['uvRange', 'UV 照射範囲 ×', 0.3, 3, 0.05, 'env'],
   ['bloom', 'ブルームの強さ ×', 0, 3, 0.05, 'env'], ['lampGlow', '暖色ライト(街灯・炎) ×', 0, 3, 0.05, 'env'],
+  ['grade', '色づくり(コントラスト・ビネット) ×', 0, 2, 0.05, 'env'], ['nightLift', '夜の黒の持ち上げ・霧の青み ×', 0, 3, 0.05, 'env'],
+  ['halo', '光のにじみ(窓・街灯) ×', 0, 3, 0.05, 'env'], ['wet', '濡れた路面(水たまり) ×', 0, 3, 0.05, 'env'],
 ];
 
 const createTuning = (over = {}) => ({ ...DEFAULTS, ...over });
@@ -3955,7 +3957,7 @@ void main() {
  vec3 p=(instanceMatrix*vec4(position,1.)).xyz;
  vec3 a=abs(normalize(mat3(instanceMatrix)*normal));
  coords=(a.y>.65?p.xz:(a.x>.65?p.zy:p.xy))*.28;
- vMapUv=coords*${i?".57":t?"1.35":".69"}; vNormalMapUv=vMapUv;`),e&&(r.uniforms.feet={value:o.userData.feet}),i&&(r.uniforms.fissures={value:$i.cracks}),r.fragmentShader=(e?"uniform vec2 feet[8]; ":"")+(i?"uniform sampler2D fissures; ":"")+`varying vec2 coords;
+ vMapUv=coords*${i?".57":t?"1.35":".69"}; vNormalMapUv=vMapUv;`),e&&(r.uniforms.feet={value:o.userData.feet}),i&&(r.uniforms.fissures={value:$i.cracks},r.uniforms.nrWet=window.__nrWetU??={value:0}),r.fragmentShader=(e?"uniform vec2 feet[8]; ":"")+(i?"uniform sampler2D fissures; uniform float nrWet; ":"")+`varying vec2 coords;
 `+r.fragmentShader.replace("#include <map_fragment>",`
  vec3 pigment=texture2D(map,vMapUv).rgb;
  `+(t?`
@@ -3965,7 +3967,7 @@ void main() {
  float micro=texture2D(fissures,coords*.38).g;
  float stain=texture2D(map,coords*.116+vec2(.31,.43)).g;
  float basin=stain+.24*pigment.g+.032*micro;
- float water=1.-smoothstep(.052,.069,basin);
+ float water=1.-smoothstep(.052+nrWet,.069+nrWet,basin);
  float damp=1.-smoothstep(.046,.116,basin);
  diffuseColor.rgb*=pigment*vec3(5.4,7.3,11.)*clamp(micro*5.3+.32,.23,1.32)*(1.-.54*damp);
  vec2 joints=abs(fract(coords*.67)-.5);
@@ -6864,6 +6866,99 @@ function bloomMul(k, user = 1, touch = false) {
 /** 昼夜値 day（1 昼〜0 夜）から、夜の強さ k（0〜1）。夕暮れから立ち上がる */
 function nightK(day) { return Math.min(1, Math.max(0, (0.7 - day) / 0.5)) }
 
+// 画面全体の色づくり（カラーグレード）と、夜の見やすさ・濡れた路面の値。純ロジックとシェーダー文字列だけ（three には触らない）。
+// 最後のパスは、トーンマップ・sRGB 変換のあと（表示用の色）に掛ける 1 回だけの全画面パス。
+const clamp = (v, a, b) => Math.min(b, Math.max(a, v))
+
+/** night: 0 昼〜1 夜。grade / lift は DEV の倍率。touch ではグレインを切り、ビネットも控えめ */
+function gradeParams({ night, touch, grade, lift }) {
+  const amt = clamp(grade, 0, 2), k = clamp(night, 0, 1)
+  return { amt, night: k, vig: (touch ? 0.17 : 0.23) * amt, grain: touch ? 0 : 0.022 * amt, lift: clamp(lift, 0, 3) * k }
+}
+
+/** 濡れた路面の水たまりの広がり（元のシェーダーのしきい値に足す値）。夜ほど広い。上限あり */
+function wetValue(night, wet) { return clamp(wet, 0, 3) * 0.012 * (0.35 + 0.65 * clamp(night, 0, 1)) }
+
+/** 夜の霧の色を青紫に寄せる（c は {r,g,b}。元の色に毎フレーム上書きされるので、足し込みにならない） */
+function fogTint(c, night, amt) {
+  const w = clamp(night, 0, 1) * clamp(amt, 0, 3) * 0.2
+  if (w <= 0) return c
+  c.r += (0.16 - c.r) * w; c.g += (0.15 - c.g) * w; c.b += (0.42 - c.b) * w
+  return c
+}
+
+const GRADE_FRAG = `
+uniform sampler2D tDiffuse;
+uniform float amt, night, vig, grain, lift, time;
+varying vec2 vUv;
+void main(){
+  vec3 src = texture2D(tDiffuse, vUv).rgb;
+  vec3 c = src;
+  float l = dot(c, vec3(.2126, .7152, .0722));
+  c = mix(c, c * c * (3. - 2. * c), .32);
+  vec3 sh = mix(vec3(.92, 1.02, 1.07), vec3(.90, .95, 1.12), night);
+  vec3 hi = mix(vec3(1.06, 1., .93), vec3(1.08, .98, .90), night);
+  c *= mix(sh, hi, smoothstep(.12, .72, l));
+  c += lift * (1. - smoothstep(0., .25, l)) * vec3(.020, .026, .050);
+  float g2 = dot(c, vec3(.2126, .7152, .0722));
+  c = mix(vec3(g2), c, 1.06 + .10 * night);
+  c = mix(src, c, min(amt, 1.));
+  vec2 d = (vUv - .5) * vec2(1.15, 1.);
+  c *= 1. - vig * smoothstep(.28, .9, length(d));
+  float n = fract(sin(dot(gl_FragCoord.xy + time * 61., vec2(12.9898, 78.233))) * 43758.5453) - .5;
+  c += n * grain * (.35 + .65 * (1. - l));
+  gl_FragColor = vec4(max(c, 0.), 1.);
+}`
+
+/** 全画面パスを作る。ShaderPass は本体の three のクラス、vertexShader は本体の標準の頂点シェーダー */
+function createGradePass({ ShaderPass, vertexShader }) {
+  const u = { tDiffuse: { value: null }, amt: { value: 1 }, night: { value: 0 }, vig: { value: 0.2 }, grain: { value: 0 }, lift: { value: 0 }, time: { value: 0 } }
+  const pass = new ShaderPass({ uniforms: u, vertexShader, fragmentShader: GRADE_FRAG })
+  return { pass, set(p, t) { u.amt.value = p.amt; u.night.value = p.night; u.vig.value = p.vig; u.grain.value = p.grain; u.lift.value = p.lift; u.time.value = t % 100 } }
+}
+
+// 光のにじみ（ハロ）: 窓・ランプ・炎の位置に、加算合成の丸い光を置く。Points 1 つ（描画 1 回）・最大 N 個・使い回し。
+const D = new Float64Array(64), I = new Int32Array(64)
+
+/** src[0..n) から cam に近い順に最大 max 個（range 以内）を out.pos（x,y,z の並び）へ。数を返す。割り当てなし */
+function pickNearest(src, n, cam, max, range, out) {
+  const r2 = range * range; let m = 0; const cap = Math.min(max, 64)
+  for (let i = 0; i < n; i++) {
+    const s = src[i], dx = s.x - cam.x, dy = s.y - cam.y, dz = s.z - cam.z, d = dx * dx + dy * dy + dz * dz
+    if (d > r2 || (m === cap && d >= D[m - 1])) continue
+    let j = m < cap ? m++ : m - 1
+    while (j > 0 && D[j - 1] > d) { D[j] = D[j - 1]; I[j] = I[j - 1]; j-- }
+    D[j] = d; I[j] = i
+  }
+  for (let j = 0; j < m; j++) { const s = src[I[j]]; out.pos[j * 3] = s.x; out.pos[j * 3 + 1] = s.y; out.pos[j * 3 + 2] = s.z }
+  out.n = m; return m
+}
+
+const VERT = `uniform float ps, scale; varying float a; varying float h;
+void main(){ vec4 v = modelViewMatrix * vec4(position, 1.); gl_Position = projectionMatrix * v; float z = max(.6, -v.z);
+  gl_PointSize = clamp(scale * ps / z, 3., 150. * ps); a = smoothstep(75., 12., z); h = fract(position.x * 12.9898 + position.z * 78.233); }`
+const FRAG = `uniform float k; varying float a; varying float h;
+void main(){ float r = length(gl_PointCoord - .5) * 2.; float g = pow(max(0., 1. - r), 2.6);
+  vec3 col = mix(vec3(2.4, 1.15, .32), vec3(2.0, .8, .22), h);
+  gl_FragColor = vec4(col, g * a * k * .6); }`
+
+/** ハロ用の Points を 1 つ作ってシーンに置く。three のクラスは本体のものを受け取る */
+function createHalo({ Points, Geometry, Attribute, Material, Additive, scene, max = 16 }) {
+  const out = { pos: new Float32Array(max * 3), n: 0 }
+  const geo = new Geometry(); const attr = new Attribute(out.pos, 3); geo.setAttribute('position', attr); geo.setDrawRange(0, 0)
+  const u = { ps: { value: 1 }, scale: { value: 120 }, k: { value: 0 } }
+  const mat = new Material({ transparent: true, depthWrite: false, blending: Additive, uniforms: u, vertexShader: VERT, fragmentShader: FRAG })
+  const pts = new Points(geo, mat); pts.frustumCulled = false; pts.visible = false; pts.renderOrder = 6; scene.add(pts)
+  return {
+    // sources の中から近い順に選び直す（0.3 秒ごとなどに呼ぶ）
+    retarget(cam, sources, n, range = 70) { const c = pickNearest(sources, n, cam, max, range, out); attr.needsUpdate = true; geo.setDrawRange(0, c); return c },
+    // 強さ k（0 で非表示）と、画面の解像度の倍率を毎フレーム反映する
+    update(k, ps) { u.k.value = k; u.ps.value = ps; pts.visible = k > 0.01 && out.n > 0 },
+    count: () => out.n,
+    dispose() { scene.remove(pts); geo.dispose(); mat.dispose() },
+  }
+}
+
 // 品質の段（0〜4）を決める純ロジック。DOM・three には触らない（切り替えは gfx-quality.js）。
 // 低 FPS が続いたら 1 段ずつ落とし、軽い状態が続いたら 1 段ずつ戻す。解像度（動的スケール）が先、その下限に届いてから段を落とす。
 //   0 全部あり / 1 解像度を下げる（既存の動的スケール） / 2 影を軽く・暖色ライトを弱く / 3 ブルーム・AO を切る / 4 影を止める
@@ -6885,6 +6980,8 @@ function settingsFor(tier, touch) {
     shadowSize: touch || n >= 2 ? 1024 : 2048,
     redraw: n >= 2 ? 1.8 : 1, // 影を描き直す距離のしきい値の倍率（大きいほど間引く）
     bloom: n < 3,
+    grade: n < 3, // 画面全体の色づくり（全画面パス 1 つ）。ハロ（光のにじみ）も同じ段で止める
+    halo: n < 3,
     ao: n < 3,
     warm: n >= 3 ? 0 : n >= 2 ? 0.6 : 1, // 暖色ライトの強さの倍率（数は変えない＝シェーダーを作り直さない）
   }
@@ -6927,7 +7024,7 @@ function createQuality({ renderer: rIn, light: lIn, bloom, isTouch, tune, getPs,
     return ready
   }
   let enabledNow = enabled
-  const state = { tier: 0, ao: true, redraw: 1, warm: 1, frozen: false, size: 0 }
+  const state = { tier: 0, ao: true, grade: true, halo: true, redraw: 1, warm: 1, frozen: false, size: 0 }
   const touch = () => { try { return !!isTouch() } catch { return false } }
   const setShadowSize = (n) => {
     if (!light || state.size === n || light.shadow.mapSize.x === n) { state.size = n; return }
@@ -6937,7 +7034,7 @@ function createQuality({ renderer: rIn, light: lIn, bloom, isTouch, tune, getPs,
   }
   const apply = (tier) => {
     const s = settingsFor(tier, touch())
-    state.tier = s.tier; state.ao = s.ao; state.redraw = s.redraw; state.warm = s.warm; state.frozen = s.shadow === 'frozen'
+    state.tier = s.tier; state.ao = s.ao; state.grade = s.grade; state.halo = s.halo; state.redraw = s.redraw; state.warm = s.warm; state.frozen = s.shadow === 'frozen'
     setShadowSize(s.shadowSize)
     const b = bloom(); if (b) b.enabled = s.bloom
   }
@@ -6964,13 +7061,17 @@ function createQuality({ renderer: rIn, light: lIn, bloom, isTouch, tune, getPs,
 
 
 
-function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloom, warmMul = () => 1, enabled = true }) {
-  let tex = null, pool = null, lastKit = {}, kitCount = {}
+
+
+function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloom, warmMul = () => 1, three = null, composer = null, quality = () => null, enabled = true }) {
+  let tex = null, pool = null, halo = null, grade = null, T = null, lastKit = {}, kitCount = {}
   const warm = [], cam = { x: 0, y: 0, z: 0 }
   let warmN = 0
   let scanT = 0, planT = 0
   // 材質は本体の初期化の途中（isTouch の定数がまだ無い時点）で作られるので、その間は画面の判定で代用する
   const coarse = (() => { try { return !!doc.defaultView.matchMedia('(pointer: coarse)').matches } catch { return false } })()
+  const q = () => quality() || { grade: true, halo: true }
+  const T3 = () => (T ??= three && three())
   const touch = () => { try { return !!isTouch() } catch { return coarse } }
   const ensureTex = () => (tex ??= createTextures({ makeTexture: (c) => new Canvas(c), doc, size: touch() ? 128 : 256 }))
   return {
@@ -6985,27 +7086,38 @@ function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloom, warm
       if (!enabled) return
       const scene = X.scene(); if (!scene) return
       pool ??= createLightPool({ PointLight, scene, max: touch() ? 2 : 3 })
-      const k = nightK(day()) * Math.max(0, tune.lampGlow) * warmMul()
+      const nk = nightK(day()), k = nk * Math.max(0, tune.lampGlow) * warmMul()
       scanT -= dt; planT -= dt
-      if (k > 0.03 && scanT <= 0) { scanT = 1.5; warmN = collectWarm(scene, warm) }
-      if (planT <= 0) {
+      if (nk > 0.03 && scanT <= 0) { scanT = 1.5; warmN = collectWarm(scene, warm) }
+      const replan = planT <= 0
+      if (replan) {
         planT = 0.3
         const P = X.player().p; cam.x = P.x; cam.y = P.y + 1.6; cam.z = P.z
         pool.retarget(cam, warm, k > 0.03 ? warmN : 0)
       }
       pool.update(dt, k)
+      const t3 = T3(); if (t3) { halo ??= createHalo({ ...t3, scene, max: touch() ? 10 : 16 }); if (replan) halo.retarget(cam, warm, nk > 0.03 ? warmN : 0); halo.update(q().halo ? nk * Math.max(0, tune.halo) : 0, X.renderer().getPixelRatio()) }
     },
     post() {
       if (!enabled) return
       const b = bloom(); if (b) b.strength *= bloomMul(nightK(day()), tune.bloom, touch())
+      const night = nightK(day()), t3 = T3()
+      ;(doc.defaultView.__nrWetU ??= { value: 0 }).value = wetValue(night, tune.wet)
+      const sc = X.scene(); if (sc && sc.fog) fogTint(sc.fog.color, night, tune.nightLift)
+      const comp = composer && composer()
+      if (t3 && comp) {
+        if (!grade) { grade = createGradePass(t3); comp.addPass(grade.pass) }
+        grade.pass.enabled = q().grade && tune.grade > 0
+        grade.set(gradeParams({ night, touch: touch(), grade: tune.grade, lift: tune.nightLift }), performance.now() / 1000)
+      }
     },
     kitRef: (which = 'vehicle') => lastKit[which] || null,
-    stats: () => ({ enabled, kit: { ...kitCount }, tex: tex ? tex.stats() : null, lights: pool ? pool.active() : 0, warm: warmN }),
-    dispose() { if (pool) pool.dispose(); if (tex) tex.dispose(); pool = null; tex = null },
+    stats: () => ({ enabled, kit: { ...kitCount }, tex: tex ? tex.stats() : null, lights: pool ? pool.active() : 0, warm: warmN, halo: halo ? halo.count() : 0, grade: !!(grade && grade.pass.enabled) }),
+    dispose() { if (halo) halo.dispose(); halo = null; if (pool) pool.dispose(); if (tex) tex.dispose(); pool = null; tex = null },
   }
 }
 
-return{createGfx,createQuality,rustSet,grimeSet}})()),NRGFX=window.__nrGfx=NRGFXM.createGfx({Canvas:fr,PointLight:Lh,doc:document,X:NRX,tune:NRT,isTouch:()=>an,day:()=>ls(),bloom:()=>jo,warmMul:()=>window.__nrQ?window.__nrQ.state.warm:1,enabled:!/nogfx/.test(location.search)}),NRQ=window.__nrQ=NRGFXM.createQuality({renderer:()=>hn,light:()=>xn,bloom:()=>jo,isTouch:()=>an,tune:NRT,getPs:()=>Ps,scalerActive:()=>NRT.dyn&&(NRT.dynAll||an),enabled:!/nogfx/.test(location.search)}),NRXY=/nrdebug/.test(location.search)&&(window.__nrXy=n=>Xy(n,1)),NRST=(()=>{// メインクエスト（全 5 幕）のデータ。台詞を足すだけで増やせる。giver/reporter は集落 id（リーダーに話しかけて受注/報告）
+return{createGfx,createQuality,rustSet,grimeSet}})()),NRGFX=window.__nrGfx=NRGFXM.createGfx({Canvas:fr,PointLight:Lh,doc:document,X:NRX,tune:NRT,isTouch:()=>an,day:()=>ls(),bloom:()=>jo,warmMul:()=>window.__nrQ?window.__nrQ.state.warm:1,quality:()=>window.__nrQ?window.__nrQ.state:null,composer:()=>Cl,three:()=>({ShaderPass:Oh,Points:x0,Geometry:ze,Attribute:ge,Material:cn,Additive:qn,vertexShader:qf.vertexShader}),enabled:!/nogfx/.test(location.search)}),NRQ=window.__nrQ=NRGFXM.createQuality({renderer:()=>hn,light:()=>xn,bloom:()=>jo,isTouch:()=>an,tune:NRT,getPs:()=>Ps,scalerActive:()=>NRT.dyn&&(NRT.dynAll||an),enabled:!/nogfx/.test(location.search)}),NRXY=/nrdebug/.test(location.search)&&(window.__nrXy=n=>Xy(n,1)),NRST=(()=>{// メインクエスト（全 5 幕）のデータ。台詞を足すだけで増やせる。giver/reporter は集落 id（リーダーに話しかけて受注/報告）
 // 目標: talk = 報告先で話すだけ / deliver = 食材を n 個渡す / kill = 指定の敵（types 省略で何でも）を n 体
 const ACTS = [
   { id: 1, title: '伝言', giver: 'camp', reporter: 'hamlet', goal: { type: 'talk' },

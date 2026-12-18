@@ -19,6 +19,8 @@ export function settingsFor(tier, touch) {
     shadowSize: touch || n >= 2 ? 1024 : 2048,
     redraw: n >= 2 ? 1.8 : 1, // 影を描き直す距離のしきい値の倍率（大きいほど間引く）
     bloom: n < 3,
+    grade: n < 3, // 画面全体の色づくり（全画面パス 1 つ）。ハロ（光のにじみ）も同じ段で止める
+    halo: n < 3,
     ao: n < 3,
     warm: n >= 3 ? 0 : n >= 2 ? 0.6 : 1, // 暖色ライトの強さの倍率（数は変えない＝シェーダーを作り直さない）
   }

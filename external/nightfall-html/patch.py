@@ -108,7 +108,7 @@ def main(src, dst):
     anim = wrap_many(['anim-data.js', 'anim-pick.js', 'anim-play.js'], ['createAnimPlayer', 'ANIMS', 'CATEGORIES', 'COUNT'])
     dis = wrap_many(['dismember-logic.js', 'dismember-main.js', 'rope-logic.js', 'rope-main.js'], ['createDismember', 'createRope', 'MODES', 'MODE_LABEL', 'INFECTED'])
     live = wrap('live-config.js', ['createLive'])
-    gfx = wrap_many(['gfx-noise.js', 'gfx-textures.js', 'gfx-materials.js', 'gfx-lights.js', 'gfx-glow.js', 'gfx-tier.js', 'gfx-quality.js', 'gfx-main.js'], ['createGfx', 'createQuality', 'rustSet', 'grimeSet'])
+    gfx = wrap_many(['gfx-noise.js', 'gfx-textures.js', 'gfx-materials.js', 'gfx-lights.js', 'gfx-glow.js', 'gfx-grade.js', 'gfx-halo.js', 'gfx-tier.js', 'gfx-quality.js', 'gfx-main.js'], ['createGfx', 'createQuality', 'rustSet', 'grimeSet'])
     onl = wrap_many(['dev-ui.js', 'online-core.js', 'online-gift.js', 'online-ban.js', 'online-ui.js', 'online-main.js'], ['startOnline', 'createOnlineClient'])
 
     # 1) 集落一覧 ro: 新しい範囲・人口（x0..z1 の計算は元の .map をそのまま使う）
@@ -127,7 +127,7 @@ def main(src, dst):
         'tiers(t){return Object.keys(gi).filter(k=>gi[k].tier===t&&k!=="pipe")},dur(t,g){return Fo(t,g)},wname(t){return gi[t]?.name||t},tierName(n){return Cs[n-1]?.name||""},'
         'post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;'
         'if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}NRGFX.post();window.__nrQ&&window.__nrQ.post()}}' +
-        ',NRGFXM=(' + gfx + '),NRGFX=window.__nrGfx=NRGFXM.createGfx({Canvas:fr,PointLight:Lh,doc:document,X:NRX,tune:NRT,isTouch:()=>an,day:()=>ls(),bloom:()=>jo,warmMul:()=>window.__nrQ?window.__nrQ.state.warm:1,enabled:!/nogfx/.test(location.search)})' +
+        ',NRGFXM=(' + gfx + '),NRGFX=window.__nrGfx=NRGFXM.createGfx({Canvas:fr,PointLight:Lh,doc:document,X:NRX,tune:NRT,isTouch:()=>an,day:()=>ls(),bloom:()=>jo,warmMul:()=>window.__nrQ?window.__nrQ.state.warm:1,quality:()=>window.__nrQ?window.__nrQ.state:null,composer:()=>Cl,three:()=>({ShaderPass:Oh,Points:x0,Geometry:ze,Attribute:ge,Material:cn,Additive:qn,vertexShader:qf.vertexShader}),enabled:!/nogfx/.test(location.search)})' +
         ',NRQ=window.__nrQ=NRGFXM.createQuality({renderer:()=>hn,light:()=>xn,bloom:()=>jo,isTouch:()=>an,tune:NRT,getPs:()=>Ps,scalerActive:()=>NRT.dyn&&(NRT.dynAll||an),enabled:!/nogfx/.test(location.search)})' +
         ',NRXY=/nrdebug/.test(location.search)&&(window.__nrXy=n=>Xy(n,1)),NRST=' + story + ',NRGUIDE=' + guide + ',NRHUD=' + hud + ',NRS=' + store + ',NRSHOPL=' + shop + ',NRSHOP=globalThis.NRSHOP=' + shop_ui +
         ',ro=NRL.SITES.map(s=>({id:s.id,name:s.name,kind:s.kind,pop:s.pop,i0:s.i0,i1:s.i1,j0:s.j0,j1:s.j1}))',
@@ -304,6 +304,10 @@ def main(src, dst):
     html = sub_once(html, 'Math.abs(xn.target.position.z-ne.position.z+9)>3||Math.abs(xn.target.position.x-ne.position.x)>4||Math.abs(xn.target.position.y-Math.min(0,ne.position.y-2))>3',
                     'Math.abs(xn.target.position.z-ne.position.z+9)>3*(window.__nrQ?window.__nrQ.state.redraw:1)||Math.abs(xn.target.position.x-ne.position.x)>4*(window.__nrQ?window.__nrQ.state.redraw:1)||Math.abs(xn.target.position.y-Math.min(0,ne.position.y-2))>3*(window.__nrQ?window.__nrQ.state.redraw:1)', 'shadow redraw scale')
     html = sub_once(html, 's.enabled=c>.7,n.render()', 's.enabled=c>.7&&(!window.__nrQ||window.__nrQ.state.ao),n.render()', 'ao tier')
+    # 15c) 濡れた路面: 水たまりのしきい値に uniform nrWet（gfx-grade の wetValue。?nogfx では 0 のまま）を足す
+    html = sub_once(html, 'i&&(r.uniforms.fissures={value:$i.cracks}),', 'i&&(r.uniforms.fissures={value:$i.cracks},r.uniforms.nrWet=window.__nrWetU??={value:0}),', 'wet uniform')
+    html = sub_once(html, '(i?"uniform sampler2D fissures; ":"")', '(i?"uniform sampler2D fissures; uniform float nrWet; ":"")', 'wet decl')
+    html = sub_once(html, 'float water=1.-smoothstep(.052,.069,basin);', 'float water=1.-smoothstep(.052+nrWet,.069+nrWet,basin);', 'wet water')
     # 16) AudioContext の初期化（START 押下＝初回ユーザー操作の中）と、カスタム UV ゾーンの安全判定
     html = sub_once(html, 'n&&(qs??=new n,qs.resume())', 'n&&(qs??=new n,qs.resume(),window.__nrAudioInit&&window.__nrAudioInit(qs))', 'audio init')
     html = sub_once(html, '||es.safe(t)||pn.safe(t)', '||es.safe(t)||pn.safe(t)||(window.__nrCustom&&window.__nrCustom.safe(t))', 'custom uv safe')

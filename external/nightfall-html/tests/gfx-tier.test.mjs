@@ -17,6 +17,8 @@ test('段の一覧は 0〜4 の 5 段で、重い機能から順に切れる', (
   assert.deepEqual([0, 1, 2, 3, 4].map((n) => s(n).shadow), ['full', 'full', 'light', 'light', 'frozen'])
   assert.deepEqual([0, 1, 2, 3, 4].map((n) => s(n).bloom), [true, true, true, false, false])
   assert.deepEqual([0, 1, 2, 3, 4].map((n) => s(n).ao), [true, true, true, false, false])
+  assert.deepEqual([0, 1, 2, 3, 4].map((n) => s(n).grade), [true, true, true, false, false])
+  assert.deepEqual([0, 1, 2, 3, 4].map((n) => s(n).halo), [true, true, true, false, false])
   assert.ok(s(2).redraw > s(0).redraw, '影の描き直しは落とすほど間引く')
   assert.ok(s(3).warm < s(0).warm, '暖色ライトは落とすほど弱い')
 })

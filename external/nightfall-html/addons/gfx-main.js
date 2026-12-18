@@ -7,14 +7,18 @@ import { createTextures } from './gfx-textures.js'
 import { applyKit, PLAN, PLAN_WEAPON } from './gfx-materials.js'
 import { createLightPool } from './gfx-lights.js'
 import { collectWarm, bloomMul, nightK } from './gfx-glow.js'
+import { gradeParams, createGradePass, wetValue, fogTint } from './gfx-grade.js'
+import { createHalo } from './gfx-halo.js'
 
-export function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloom, warmMul = () => 1, enabled = true }) {
-  let tex = null, pool = null, lastKit = {}, kitCount = {}
+export function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloom, warmMul = () => 1, three = null, composer = null, quality = () => null, enabled = true }) {
+  let tex = null, pool = null, halo = null, grade = null, T = null, lastKit = {}, kitCount = {}
   const warm = [], cam = { x: 0, y: 0, z: 0 }
   let warmN = 0
   let scanT = 0, planT = 0
   // 材質は本体の初期化の途中（isTouch の定数がまだ無い時点）で作られるので、その間は画面の判定で代用する
   const coarse = (() => { try { return !!doc.defaultView.matchMedia('(pointer: coarse)').matches } catch { return false } })()
+  const q = () => quality() || { grade: true, halo: true }
+  const T3 = () => (T ??= three && three())
   const touch = () => { try { return !!isTouch() } catch { return coarse } }
   const ensureTex = () => (tex ??= createTextures({ makeTexture: (c) => new Canvas(c), doc, size: touch() ? 128 : 256 }))
   return {
@@ -29,22 +33,33 @@ export function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloo
       if (!enabled) return
       const scene = X.scene(); if (!scene) return
       pool ??= createLightPool({ PointLight, scene, max: touch() ? 2 : 3 })
-      const k = nightK(day()) * Math.max(0, tune.lampGlow) * warmMul()
+      const nk = nightK(day()), k = nk * Math.max(0, tune.lampGlow) * warmMul()
       scanT -= dt; planT -= dt
-      if (k > 0.03 && scanT <= 0) { scanT = 1.5; warmN = collectWarm(scene, warm) }
-      if (planT <= 0) {
+      if (nk > 0.03 && scanT <= 0) { scanT = 1.5; warmN = collectWarm(scene, warm) }
+      const replan = planT <= 0
+      if (replan) {
         planT = 0.3
         const P = X.player().p; cam.x = P.x; cam.y = P.y + 1.6; cam.z = P.z
         pool.retarget(cam, warm, k > 0.03 ? warmN : 0)
       }
       pool.update(dt, k)
+      const t3 = T3(); if (t3) { halo ??= createHalo({ ...t3, scene, max: touch() ? 10 : 16 }); if (replan) halo.retarget(cam, warm, nk > 0.03 ? warmN : 0); halo.update(q().halo ? nk * Math.max(0, tune.halo) : 0, X.renderer().getPixelRatio()) }
     },
     post() {
       if (!enabled) return
       const b = bloom(); if (b) b.strength *= bloomMul(nightK(day()), tune.bloom, touch())
+      const night = nightK(day()), t3 = T3()
+      ;(doc.defaultView.__nrWetU ??= { value: 0 }).value = wetValue(night, tune.wet)
+      const sc = X.scene(); if (sc && sc.fog) fogTint(sc.fog.color, night, tune.nightLift)
+      const comp = composer && composer()
+      if (t3 && comp) {
+        if (!grade) { grade = createGradePass(t3); comp.addPass(grade.pass) }
+        grade.pass.enabled = q().grade && tune.grade > 0
+        grade.set(gradeParams({ night, touch: touch(), grade: tune.grade, lift: tune.nightLift }), performance.now() / 1000)
+      }
     },
     kitRef: (which = 'vehicle') => lastKit[which] || null,
-    stats: () => ({ enabled, kit: { ...kitCount }, tex: tex ? tex.stats() : null, lights: pool ? pool.active() : 0, warm: warmN }),
-    dispose() { if (pool) pool.dispose(); if (tex) tex.dispose(); pool = null; tex = null },
+    stats: () => ({ enabled, kit: { ...kitCount }, tex: tex ? tex.stats() : null, lights: pool ? pool.active() : 0, warm: warmN, halo: halo ? halo.count() : 0, grade: !!(grade && grade.pass.enabled) }),
+    dispose() { if (halo) halo.dispose(); halo = null; if (pool) pool.dispose(); if (tex) tex.dispose(); pool = null; tex = null },
   }
 }

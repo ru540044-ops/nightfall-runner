@@ -14,7 +14,7 @@ export function createQuality({ renderer: rIn, light: lIn, bloom, isTouch, tune,
     return ready
   }
   let enabledNow = enabled
-  const state = { tier: 0, ao: true, redraw: 1, warm: 1, frozen: false, size: 0 }
+  const state = { tier: 0, ao: true, grade: true, halo: true, redraw: 1, warm: 1, frozen: false, size: 0 }
   const touch = () => { try { return !!isTouch() } catch { return false } }
   const setShadowSize = (n) => {
     if (!light || state.size === n || light.shadow.mapSize.x === n) { state.size = n; return }
@@ -24,7 +24,7 @@ export function createQuality({ renderer: rIn, light: lIn, bloom, isTouch, tune,
   }
   const apply = (tier) => {
     const s = settingsFor(tier, touch())
-    state.tier = s.tier; state.ao = s.ao; state.redraw = s.redraw; state.warm = s.warm; state.frozen = s.shadow === 'frozen'
+    state.tier = s.tier; state.ao = s.ao; state.grade = s.grade; state.halo = s.halo; state.redraw = s.redraw; state.warm = s.warm; state.frozen = s.shadow === 'frozen'
     setShadowSize(s.shadowSize)
     const b = bloom(); if (b) b.enabled = s.bloom
   }

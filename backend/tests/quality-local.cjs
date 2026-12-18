@@ -24,6 +24,8 @@ const errs = []; const R = {};
     await p.evaluate(() => { document.querySelector('button').click(); }); await until(() => window.__nrX && window.__nrX.agents());
     await p.evaluate(() => { window.__f = 0; window.__nrG.onUpdate(() => { window.__f++; }); }); await until(() => window.__f > 6);
     await p.evaluate(() => { for (const b of document.querySelectorAll('button')) if (/スキップ/.test(b.textContent)) b.click(); }); await frames(8);
+    // ソフトウェア描画は常に重く、起動直後に自動で段が落ちることがあるので、段 0 に固定してから初期値を見る
+    await p.evaluate(() => { globalThis.NRT.tierAuto = false; globalThis.NRT.tierFix = 0; }); await frames(3);
     R.start = await p.evaluate(() => window.__nrQ.stats()); assert.equal(R.start.tier, 0); assert.equal(R.start.size, 1024, 'スマホは影マップ 1024 から');
     // ---- 段を固定して、昼と夜の描画の重さを測る（ソフトウェア描画なので ms は前後の比較用）
     await p.evaluate(() => { globalThis.NRT.tierAuto = false; globalThis.NRT.dyn = false; });
