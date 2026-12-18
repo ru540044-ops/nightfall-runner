@@ -22,7 +22,17 @@ export function createShop({ G, kitchen, ITEMS, TIERS, KINDS, L, now = () => Dat
   function root(siteId, note) {
     const s = state(), all = list(siteId, s), cnt = kindCount(all);
     const buttons = Object.keys(KINDS).filter((k) => cnt[k]).map((k) => [`sg:k:${k}`, `${KINDS[k].name}の食材 (${cnt[k]})`]);
-    return { text: `${note ? note + '　' : ''}${head()}　食べるとしばらく効果が出る。鍋で料理もできる。種類を選んでくれ。`, buttons: [...buttons, ...back] };
+    const rope = globalThis.__nrRope;
+    const ropeBtn = rope ? [['sg:rope', `🪢 縄 ${rope.price}ネジ（持 ${rope.count()}）`]] : [];
+    return { text: `${note ? note + '　' : ''}${head()}　食べるとしばらく効果が出る。鍋で料理もできる。縄は感染者を縛るのに使う。種類を選んでくれ。`, buttons: [...buttons, ...ropeBtn, ...back] };
+  }
+  function buyRope(siteId) {
+    const rope = globalThis.__nrRope;
+    if (!rope) return root(siteId);
+    if (rope.count() >= rope.cap) return root(siteId, `縄は ${rope.cap} 本まで持てる。`);
+    if (!G.gear.spend(rope.price)) return root(siteId, 'ネジが足りないね。');
+    rope.add(1);
+    return root(siteId, '縄を渡したよ。感染者に近づいて「縛る」（K キー）で使いな。');
   }
   function kindPage(siteId, kind, note) {
     const s = state(), all = list(siteId, s).filter((e) => e.kind === kind);
@@ -50,6 +60,7 @@ export function createShop({ G, kitchen, ITEMS, TIERS, KINDS, L, now = () => Dat
     step(cmd, siteId) {
       if (!SIZE[siteId]) return null;
       if (cmd === 'groceries' || cmd === 'sg:root') return root(siteId);
+      if (cmd === 'sg:rope') return buyRope(siteId);
       const p = cmd.split(':');
       if (p[1] === 'k' && KINDS[p[2]]) return kindPage(siteId, p[2]);
       if (p[1] === 'b' && KINDS[p[2]]) return buy(siteId, p[2], p.slice(3).join(':'));

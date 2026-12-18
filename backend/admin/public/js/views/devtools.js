@@ -6,6 +6,7 @@ import { playerPanel } from '../dev/panel-player.js';
 import { worldPanel } from '../dev/panel-world.js';
 import { tunePanel } from '../dev/panel-tune.js';
 import { monitorPanel } from '../dev/panel-monitor.js';
+import { animPanel } from '../dev/panel-anim.js';
 
 const GAME_KEY = 'nr-admin-game';
 export const SHORTCUT_HELP = 'P 一時停止 / N 1 フレーム / H 全回復 / V 無敵 / K 敵を消す / 1〜4 速度（×0.5 / 1 / 2 / 3）';
@@ -17,7 +18,7 @@ export async function devtools(view, _arg, alive) {
   const frameBox = el('div', { class: 'dv-frame' });
   const ctx = { actions: {}, paused: false, helloCbs: [], stateCbs: [], logCbs: [], onHello: (f) => ctx.helloCbs.push(f), onState: (f) => ctx.stateCbs.push(f), onLog: (f) => ctx.logCbs.push(f), say: (t, err = false) => { msg.textContent = t; msg.className = 'sub dv-msg' + (err ? ' err' : ''); }, send: async () => ({ ok: false, msg: 'ゲームにつながっていません' }) };
   let bridge = null, lastHello = null, watch = null;
-  const mon = monitorPanel(ctx), world = worldPanel(ctx), player = playerPanel(ctx), tune = tunePanel(ctx);
+  const mon = monitorPanel(ctx), world = worldPanel(ctx), player = playerPanel(ctx), tune = tunePanel(ctx), anim = animPanel(ctx);
   const setStatus = (t, cls = '') => { status.textContent = t; status.className = `tag ${cls}`; };
 
   function connect() {
@@ -56,6 +57,8 @@ export async function devtools(view, _arg, alive) {
       section('敵', false, ...world.enemies),
       section('ワープ', false, ...world.warp),
       section('時間（速度・一時停止・1 フレーム送り）', false, ...world.time),
+      section('攻撃アニメ図鑑（120 種）', false, ...anim.book),
+      section('欠損表現・縄', false, ...anim.rope),
       section('計測（FPS・描画負荷・メモリ）', true, ...mon.perf),
       section('ログ（出来事・エラー）', false, ...mon.log),
       section('調整値・プリセット', false, ...tune),

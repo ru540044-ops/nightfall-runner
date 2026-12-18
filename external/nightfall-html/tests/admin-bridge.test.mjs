@@ -59,3 +59,21 @@ test('deep: 地下へ / 地上へ', () => {
   assert.deepEqual(validate(m({ cmd: 'deep', on: true }), SPEC).cmd, { type: 'deep', on: true });
   assert.deepEqual(validate(m({ cmd: 'deep' }), SPEC).cmd, { type: 'deep', on: false });
 });
+
+test('攻撃アニメ: 番号 0〜119 の整数だけ。範囲外は丸める、数字でなければ拒否', () => {
+  assert.deepEqual(validate(m({ cmd: 'anim', index: 7 }), SPEC).cmd, { type: 'anim', index: 7 });
+  assert.equal(validate(m({ cmd: 'anim', index: 999 }), SPEC).cmd.index, 119);
+  assert.equal(validate(m({ cmd: 'anim', index: -5 }), SPEC).cmd.index, 0);
+  assert.equal(validate(m({ cmd: 'anim', index: 3.6 }), SPEC).cmd.index, 4);
+  for (const index of ['x', null, undefined, NaN]) assert.equal(validate(m({ cmd: 'anim', index }), SPEC).ok, false);
+});
+test('欠損表現: normal / soft / off だけ', () => {
+  for (const mode of ['normal', 'soft', 'off']) assert.deepEqual(validate(m({ cmd: 'gore', mode }), SPEC).cmd, { type: 'gore', mode });
+  for (const mode of ['x', 5, null, undefined]) assert.equal(validate(m({ cmd: 'gore', mode }), SPEC).ok, false);
+});
+test('縄: チートで縄を増やせる（1〜20 本）。近くの敵を縛る命令もある', () => {
+  assert.deepEqual(validate(m({ cmd: 'cheat', what: 'rope', value: 5 }), SPEC).cmd, { type: 'cheat', what: 'rope', value: 5 });
+  assert.equal(validate(m({ cmd: 'cheat', what: 'rope', value: 99 }), SPEC).cmd.value, 20);
+  assert.equal(validate(m({ cmd: 'cheat', what: 'rope', value: 'x' }), SPEC).ok, false);
+  assert.deepEqual(validate(m({ cmd: 'bind' }), SPEC).cmd, { type: 'bind' });
+});

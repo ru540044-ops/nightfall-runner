@@ -105,13 +105,15 @@ def main(src, dst):
     lynel = wrap_many(['level-scale.js', 'lynel-data.js', 'lynel-brain.js', 'lynel-model.js', 'lynel-arrows.js', 'lynel-spawn.js', 'lynel-main.js'], ['createLynel', 'define', 'createScaler', 'hpMul', 'dmgMul', 'LYNEL'])
     adm = wrap_many(['admin-bridge-core.js', 'admin-bridge-stats.js', 'admin-bridge-hitbox.js', 'admin-bridge.js'], ['createAdminBridge', 'validate', 'originAllowed'])
     deep = wrap_many(['deep-sync.js', 'deep-gate.js'], ['createDeepSync', 'createGates', 'gatePlan', 'packRoots', 'unpackRoots', 'pickFollowers', 'ring', 'nearGate'])
+    anim = wrap_many(['anim-data.js', 'anim-pick.js', 'anim-play.js'], ['createAnimPlayer', 'ANIMS', 'CATEGORIES', 'COUNT'])
+    dis = wrap_many(['dismember-logic.js', 'dismember-main.js', 'rope-logic.js', 'rope-main.js'], ['createDismember', 'createRope', 'MODES', 'MODE_LABEL', 'INFECTED'])
     onl = wrap_many(['dev-ui.js', 'online-core.js', 'online-gift.js', 'online-ban.js', 'online-ui.js', 'online-main.js'], ['startOnline', 'createOnlineClient'])
 
     # 1) 集落一覧 ro: 新しい範囲・人口（x0..z1 の計算は元の .map をそのまま使う）
     html = slice_replace(
         html, 'const ro=[{id:"camp"', '.map(n=>{const t=n.i0*24-12',
         'const NRL=' + layout + ',NRRD=' + rank + ',NRDF=' + diff + ',NRTR=' + travel + ',NRTRASH=' + trash +
-         ',NRLYN=' + lynel + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep +
+         ',NRLYN=' + lynel + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRANIM=' + anim + ',NRDIS=' + dis +
         ',NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT})' +
         ',NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,'
         'agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},'
@@ -159,11 +161,50 @@ def main(src, dst):
             'window.__nrAdmin=NRADM.createAdminBridge({G,X:window.__nrX,tune:NRT,TU:NRTUNE,audio:window.__nrAudio,win:window,lynel:()=>window.__nrLynel});G.onUpdate(dt=>window.__nrAdmin.tick(dt));'
             'window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:window.__nrSync,plan:NRDEEP.gatePlan(G.sites)})};'
             'G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt)});'
+            'window.__nrAnim=NRANIM.createAnimPlayer({G});'
+            'window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});'
+            'window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});'
+            'G.onUpdate(dt=>{window.__nrAnim.tick(dt);window.__nrDis.tick(dt);window.__nrRope.tick(dt)});'
+            '(function m(n){const h=document.getElementById("options");if(h)window.__nrDis.mountSettings(h,document);else if(n<20)setTimeout(()=>m(n+1),500)})(0);'
             '/nrdebug/.test(location.search)&&(window.__nrG=G)')
     html = sub_once(html, 'const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}})',
                     'const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}});' + init, 'kitchen')
 
     html = sub_once(html, 'const s=Gt.active?0:ls();', 'const s=ls();', 'deep infection follows day/night')
+
+    # 攻撃アニメ 120 種・部位欠損・縄（addons/anim-*.js, dismember-*.js, rope-*.js）
+    html = sub_once(html, 'return{hold:h,pose(c,u,f,A="melee",p=!1){if(t.visible=u,!u)return;',
+                    'const __pose=function(c,u,f,A="melee",p=!1){if(t.visible=u,!u)return;', 'anim: pose wrap start')
+    html = sub_once(html, 'e.rotation.set(-.63-.29*B*L,0,-.37+.22*g-.7*S+2.73*B*(A==="sweep"?1.15:1))}}}function Qv(n){',
+                    'e.rotation.set(-.63-.29*B*L,0,-.37+.22*g-.7*S+2.73*B*(A==="sweep"?1.15:1))};'
+                    'return{hold:h,pose(c,u,f,A,p){__pose(c,u,f,A,p),u&&window.__nrAnim&&window.__nrAnim.apply(t,e,c)}}}function Qv(n){', 'anim: pose wrap end')
+    html = sub_once(html, 't.rotation.z+=u*.26,t.rotation.x-=u*.16}function $(){',
+                    't.rotation.z+=u*.26,t.rotation.x-=u*.16,window.__nrAnim&&window.__nrAnim.cam(t)}function $(){', 'anim: camera kick')
+    html = sub_once(html, 'hit:(...n)=>Je.hit(...n),busy:',
+                    'hit:(...n)=>{const w=window;w.__nrAnim&&w.__nrAnim.onHit(...n),w.__nrDis&&w.__nrDis.onHit(...n),w.__nrRope&&w.__nrRope.onHit(...n);return Je.hit(...n)},busy:', 'hit hook')
+    html = sub_once(html, 'const l=(Ne[r.type]?.dmg??25)*Se.armor*Je.guard;',
+                    'const l=(Ne[r.type]?.dmg??25)*(window.__nrDis?window.__nrDis.dmgMul(r):1)*Se.armor*Je.guard;', 'one-armed enemy hits weaker')
+    # 敵の描画: 取れた腕・頭を描かない / 取れた部位を別の部品として飛ばす / 倒れるとき取れた部位を二重にしない / 復活で元に戻す
+    html = sub_once(html, 'const F=new yi,H=new me,P=new W;function z(it){',
+        'function __lop(it,gr,St,ht=6){if(it.gone||it.dead)return!1;rt(it,$,Math.atan2(G.x-it.p.x,G.z-it.p.z),.6);'
+        'const ct=St.clone().setY(0).normalize(),list=[];i.forEach((vt,It)=>{if(!pt(vt)||r[It]!==gr)return;list.push({world:vt.matrixWorld.clone(),color:j(vt,it).clone()})});'
+        'if(!list.length)return!1;const jt=new W,ue=new W;for(const ve of list)jt.add(ue.setFromMatrixPosition(ve.world));jt.divideScalar(list.length);'
+        'const qe=new me().makeTranslation(-jt.x,-jt.y,-jt.z);for(const ve of list)ve.rel=qe.clone().multiply(ve.world);'
+        'const nn={list,p:jt.clone(),q:new yi,topple:!1,angle:0,spin:0,axis:new W(ct.z,0,-ct.x).normalize(),v:new W,w:new W,rest:!1};'
+        'nn.v.copy(ct).multiplyScalar(2+ht*.3).add(new W((Math.random()-.5)*5,2.5+Math.random()*2.5,(Math.random()-.5)*5));nn.w.set(Math.random()-.5,Math.random()-.5,Math.random()-.5).multiplyScalar(14);'
+        'At.push({pieces:[nn],floor:it.p.y,age:0,at:it.p.clone(),type:it.type}),At.length>x&&At.shift();Q.add({x:jt.x,y:it.p.y,z:jt.z},.5+Math.random()*.4,it.type==="bloater"||it.type==="spitter"?4147720:3998982);return!0}'
+        'window.__nrLop=__lop;const F=new yi,H=new me,P=new W;function z(it){', 'dismember: lop')
+    html = sub_once(html, 'i.forEach((vt,It)=>{if(!pt(vt))return;let jt=r[It];',
+                    'i.forEach((vt,It)=>{if(!pt(vt)||it.lost&&it.lost[r[It]])return;let jt=r[It];', 'dismember: corpse skips lost')
+    html = sub_once(html, 'for(const qe of i)pt(qe)&&(d.setMatrixAt(ct,qe.matrixWorld),d.setColorAt(ct,j(qe,It)),ct++);for(const qe of s)pt(qe)&&vt(qe,qe.matrixWorld,It)}',
+        'for(let qi=0;qi<i.length;qi++){const qe=i[qi];pt(qe)&&!(It.lost&&It.lost[r[qi]])&&(d.setMatrixAt(ct,qe.matrixWorld),d.setColorAt(ct,j(qe,It)),ct++)}'
+        'if(!(It.lost&&It.lost[1]))for(const qe of s)pt(qe)&&vt(qe,qe.matrixWorld,It)}', 'dismember: draw near')
+    html = sub_once(html, 'for(const[ve,ei]of nn.solid)C.setMatrixAt(Bt,R.multiplyMatrices(D,ei)),C.setColorAt(Bt,j(ve,It)),Bt++;for(const[ve,ei]of nn.lit)vt(ve,R.multiplyMatrices(D,ei),It)}',
+        'for(const[ve,ei]of nn.solid){if(It.lost&&It.lost[r[i.indexOf(ve)]])continue;C.setMatrixAt(Bt,R.multiplyMatrices(D,ei)),C.setColorAt(Bt,j(ve,It)),Bt++}'
+        'if(!(It.lost&&It.lost[1]))for(const[ve,ei]of nn.lit)vt(ve,R.multiplyMatrices(D,ei),It)}', 'dismember: draw mid')
+    html = sub_once(html, 'vt.p.copy(vt.home),vt.dead=vt.gone=!1,vt.hp=vt.full,', 'vt.p.copy(vt.home),vt.dead=vt.gone=!1,vt.lost=null,vt.hp=vt.full,', 'dismember: roam respawn')
+    html = sub_once(html, 'it.hunt=!1,it.p.copy(it.home),it.dead=it.gone=!1,it.hp=it.full??2,', 'it.hunt=!1,it.p.copy(it.home),it.dead=it.gone=!1,it.lost=null,it.hp=it.full??2,', 'dismember: reset')
+    html = sub_once(html, 'Mt=it=>{it.hp=it.full,it.hunt=!0,it.dead=it.gone=!1,', 'Mt=it=>{it.hp=it.full,it.hunt=!0,it.dead=it.gone=!1,it.lost=null,', 'dismember: hunter respawn')
     html = sub_once(html, 'const e=Math.max(0,Math.min(.1,t/1e3));Tl=n,',
                     'const e=Math.max(0,Math.min(.1,t/1e3))*(window.__nrTime?window.__nrTime.k:1);Tl=n,', 'time scale')
 

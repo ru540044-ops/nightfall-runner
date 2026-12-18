@@ -16,7 +16,7 @@ export function createAdminBridge({ G, X, tune, TU, audio, win, lynel = () => nu
 
   const types = () => Object.keys(X.ne() || {});
   const hello = () => ({ nr: 'admin-hello', spec: TU.SPEC, tune: { ...tune }, types: types(), version: 1,
-    sites: G.sites.map((s) => ({ id: s.id, name: s.name, x: s.x, z: s.z })), tiers: [1, 2, 3, 4, 5, 6, 7, 8].map((t) => ({ t, name: X.tierName(t), list: X.tiers(t) })) });
+    sites: G.sites.map((s) => ({ id: s.id, name: s.name, x: s.x, z: s.z })), anims: win.__nrAnim ? win.__nrAnim.catalog : [], gore: win.__nrDis ? win.__nrDis.mode : 'normal', ropes: win.__nrRope ? win.__nrRope.count() : 0, tiers: [1, 2, 3, 4, 5, 6, 7, 8].map((t) => ({ t, name: X.tierName(t), list: X.tiers(t) })) });
 
   const addWeapon = (type) => {
     if (![1, 2, 3, 4, 5, 6, 7, 8].some((t) => X.tiers(t).includes(type))) return '知らない武器です';
@@ -26,6 +26,7 @@ export function createAdminBridge({ G, X, tune, TU, audio, win, lynel = () => nu
   const cheat = (c) => {
     switch (c.what) {
       case 'level': { const need = expFor(c.value), cur = G.level.total; G.level.earn(need - cur); G.hp = Math.min(G.hp, G.maxHp); return `Lv ${G.level.lv}（経験値 ${need}）`; }
+      case 'rope': { const r = win.__nrRope; if (!r) throw new Error('縄の機能がありません'); r.add(c.value); return `縄 +${c.value}（持 ${r.count()}）`; }
       case 'screws': G.gear.gain(c.value); return `ネジ ${c.value > 0 ? '+' : ''}${c.value}`;
       case 'heal': G.hp = G.maxHp; G.refillImmune(); X.player().energy = 1; X.player().tired = false; return '全回復';
       case 'weaponAll': {
@@ -71,6 +72,9 @@ export function createAdminBridge({ G, X, tune, TU, audio, win, lynel = () => nu
       case 'cheat': return cheat(c);
       case 'spawn': return spawn(c);
       case 'clear': { let n = 0; for (const a of X.agents() || []) if (!a.dead && !a.gone) { a.dead = a.gone = true; a.hp = 0; n++; } return `敵を ${n} 体消した`; }
+      case 'anim': { const a = win.__nrAnim; if (!a) throw new Error('攻撃アニメの機能がありません'); const id = a.play(c.index); return `攻撃アニメ ${c.index + 1}/120: ${id}`; }
+      case 'gore': { const d = win.__nrDis; if (!d) throw new Error('欠損の機能がありません'); d.setMode(c.mode); const b = win.document.getElementById('nr-gore-btn'); if (b) b.textContent = d.label(); return d.label(); }
+      case 'bind': { const r = win.__nrRope; if (!r) throw new Error('縄の機能がありません'); const P = X.player(); const a = r.nearest ? r.nearest(P) : null; if (!a || !r.bindAgent(a)) throw new Error('近くに縛れる敵がいません'); return `縛った（${a.type}）`; }
       case 'ai': frozen = c.frozen; return `敵の動き ${frozen ? '停止' : '再開'}`;
       case 'hitbox': hitbox.set(c.on); return `当たり判定 ${c.on ? '表示' : '非表示'}`;
       case 'deep': { if (c.on) { if (X.deepOn()) return '今も地下にいます'; const P = G.player; P.p.set(0, 1.2, 20.6); P.v.set(0, -1, 0); X.deepEnter(); return '地下へ降りた'; } if (!X.deepOn()) return '今も地上にいます'; X.deepExit(); return '地上へ戻った'; }

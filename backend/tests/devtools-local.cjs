@@ -41,6 +41,14 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const errs = []; co
     await tap('ログ', 'summary'); await p.waitForFunction(() => document.querySelectorAll('.dv-l').length >= 3); R.logLines = await p.locator('.dv-l').count();
     await G().evaluate(() => { setTimeout(() => { throw new Error('テスト用のエラー'); }, 0); }); await p.waitForSelector('.dv-l.err', { timeout: 8000 }); R.errLine = true;
     // 調整値・プリセット
+    // 攻撃アニメ図鑑: 120 個のボタンが並び、押すとゲームで再生される。欠損表現・縄の操作も届く
+    await tap('攻撃アニメ図鑑', 'summary'); await p.waitForFunction(() => document.querySelectorAll('.dv-anim').length === 120, null, { timeout: 20000 }); R.animButtons = 120;
+    await tap('7. 稲妻落とし', '.dv-anim'); await p.waitForFunction(() => /攻撃アニメ 7\/120/.test(document.querySelector('.dv-msg').textContent), null, { timeout: 8000 }); R.animPlay = true;
+    assert.ok(await G().evaluate(() => window.__nrAnim.playing || window.__nrAnim.current.id === 'overhead-7'), 'ゲームで再生された');
+    await tap('欠損表現・縄', 'summary'); await p.selectOption('select[aria-label=欠損表現]', 'soft'); await p.waitForFunction(() => /控えめ/.test(document.querySelector('.dv-msg').textContent), null, { timeout: 8000 });
+    assert.equal(await G().evaluate(() => window.__nrDis.mode), 'soft'); R.goreSet = 'soft';
+    await p.fill('input[aria-label=縄の数]', '4'); await tap('縄を足す'); await p.waitForFunction(() => /縄 \+4/.test(document.querySelector('.dv-msg').textContent), null, { timeout: 8000 });
+    assert.equal(await G().evaluate(() => window.__nrRope.count()), 4); R.ropeCheat = 4;
     await tap('調整値', 'summary'); const run = p.locator('.dv-slider input[data-key=run]'); await run.evaluate((n) => { n.value = '12'; n.dispatchEvent(new Event('input')); n.dispatchEvent(new Event('change')); }); await sleep(500);
     assert.equal(await G().evaluate(() => window.__nrAdmin.tune().run), 12); assert.match(await p.textContent('.dv-diff'), /既定との差 1 件/);
     await p.fill('input[aria-label=プリセット名]', 'はやい'); await tap('今の値を保存'); await sleep(300); await tap('既定に戻す'); await p.waitForFunction(() => /既定と同じ/.test(document.querySelector('.dv-diff').textContent), null, { timeout: 20000 });

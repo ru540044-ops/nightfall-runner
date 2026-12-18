@@ -97,3 +97,21 @@ test('キャンプ(店なし)では null', () => {
   const env = fakeEnv(10);
   assert.equal(createShop({ ...env, ITEMS, L }).step('groceries', 'camp'), null);
 });
+
+test('縄: 店のトップに縄の項目が出て、買うとネジが減って縄が増える（上限・ネジ不足は断る）', () => {
+  const env = fakeEnv(100); let n = 0;
+  globalThis.__nrRope = { price: 30, cap: 2, count: () => n, add: (k = 1) => { n += k; } };
+  try {
+    const shop = createShop({ ...env, ITEMS, L, now: () => 5 * L.BUCKET_MS });
+    const root = shop.step('groceries', 'village');
+    const btn = root.buttons.find((b) => b[0] === 'sg:rope'); assert.ok(btn, '縄の項目がある'); assert.ok(btn[1].includes('30ネジ'));
+    const r = shop.step('sg:rope', 'village'); assert.equal(env.G._s, 70); assert.equal(n, 1); assert.ok(r.text.includes('縄を渡した'));
+    shop.step('sg:rope', 'village'); assert.equal(n, 2);
+    const full = shop.step('sg:rope', 'village'); assert.equal(n, 2); assert.equal(env.G._s, 40); assert.ok(full.text.includes('まで持てる'), '上限');
+    n = 0; env.G._s = 10; const poor = shop.step('sg:rope', 'village'); assert.equal(n, 0); assert.ok(poor.text.includes('ネジが足りない'));
+  } finally { delete globalThis.__nrRope; }
+});
+test('縄: 縄の機能がない（試験環境など）なら、店のトップに項目を出さない', () => {
+  const shop = createShop({ ...fakeEnv(100), ITEMS, L, now: () => 5 * L.BUCKET_MS });
+  assert.ok(!shop.step('groceries', 'village').buttons.some((b) => b[0] === 'sg:rope'));
+});

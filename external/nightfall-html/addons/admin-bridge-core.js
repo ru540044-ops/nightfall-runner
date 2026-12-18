@@ -2,7 +2,7 @@
 // 受け付けるのは、決めた種類と値の範囲だけ。任意のコードは実行しない。
 export const ADMIN_ORIGINS = ['https://nightfall-admin.ru540044.workers.dev'];
 const LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
-export const CHEATS = ['level', 'screws', 'heal', 'weaponAll', 'weapon', 'hour', 'god'];
+export const CHEATS = ['level', 'screws', 'heal', 'weaponAll', 'weapon', 'hour', 'god', 'rope'];
 export const WARPS = ['start', 'lynel'];
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null);
 const int = (v, lo, hi) => { const n = num(v, lo, hi); return n === null ? null : Math.round(n); };
@@ -20,7 +20,9 @@ export function validate(msg, spec = []) {
   const no = (why) => ({ ok: false, why, id });
   const yes = (cmd) => ({ ok: true, cmd, id });
   switch (msg.cmd) {
-    case 'ping': case 'snapshot': case 'clear': return yes({ type: msg.cmd });
+    case 'ping': case 'snapshot': case 'clear': case 'bind': return yes({ type: msg.cmd });
+    case 'anim': { const v = int(msg.index, 0, 119); return v === null ? no('番号は 0〜119') : yes({ type: 'anim', index: v }); }
+    case 'gore': return ['normal', 'soft', 'off'].includes(msg.mode) ? yes({ type: 'gore', mode: msg.mode }) : no('欠損表現は normal / soft / off');
     case 'set': {
       const row = spec.find((s) => s[0] === msg.key); if (!row) return no('その調整値はありません');
       const v = num(msg.value, row[2], row[3]); return v === null ? no('値が数字ではありません') : yes({ type: 'set', key: row[0], value: v });
@@ -29,6 +31,7 @@ export function validate(msg, spec = []) {
       if (!CHEATS.includes(msg.what)) return no('そのチートはありません');
       if (msg.what === 'level') { const v = int(msg.value, 1, 50); return v === null ? no('Lv は 1〜50') : yes({ type: 'cheat', what: 'level', value: v }); }
       if (msg.what === 'screws') { const v = int(msg.value, -100000, 1000000); return v === null ? no('ネジの数が不正です') : yes({ type: 'cheat', what: 'screws', value: v }); }
+      if (msg.what === 'rope') { const v = int(msg.value, 1, 20); return v === null ? no('縄の数が不正です') : yes({ type: 'cheat', what: 'rope', value: v }); }
       if (msg.what === 'hour') { const v = num(msg.value, -1, 24); return v === null ? no('時刻は 0〜24（-1 で自動）') : yes({ type: 'cheat', what: 'hour', value: v }); }
       if (msg.what === 'weapon') { const t = name(msg.value); return t ? yes({ type: 'cheat', what: 'weapon', value: t }) : no('武器の名前が不正です'); }
       if (msg.what === 'god') return yes({ type: 'cheat', what: 'god', value: !!msg.value });
