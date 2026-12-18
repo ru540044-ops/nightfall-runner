@@ -100,7 +100,7 @@ def main(src, dst):
     audm = wrap_many(['dyn-audio-mix.js', 'dyn-audio.js', 'audio-bridge.js'], ['createAudio', 'createBridge'])
     mapm = wrap_many(['map-schema.js', 'map-custom.js'], ['createCustomMap', 'SAMPLE'])
     extra = json.loads((ADD / 'weapons-extra.json').read_text(encoding='utf-8'))
-    arms = wrap_many(['arms-logic.js', 'arms-fx.js', 'arms-heavy.js', 'admin-arms.js'], ['createArms', 'ARMS', 'passives'])
+    arms = wrap_many(['arms-logic.js', 'arms-extra.js', 'arms-fx.js', 'arms-heavy.js', 'admin-arms2.js', 'admin-arms.js'], ['createArms', 'ARMS', 'passives'])
     wmodel = wrap('weapons-model.js', ['createModelFor'])
     lynel = wrap_many(['level-scale.js', 'lynel-data.js', 'lynel-brain.js', 'lynel-model.js', 'lynel-arrows.js', 'lynel-spawn.js', 'lynel-main.js'], ['createLynel', 'define', 'createScaler', 'hpMul', 'dmgMul', 'LYNEL'])
     adm = wrap_many(['admin-bridge-core.js', 'admin-bridge-stats.js', 'admin-bridge-hitbox.js', 'admin-bridge.js'], ['createAdminBridge', 'validate', 'originAllowed'])

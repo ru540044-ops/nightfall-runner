@@ -546,5 +546,41 @@ export const WEAPONS = {
   "tier": 8,
   "kind": "spray",
   "dur": -1
+ },
+ "healrod": {
+  "name": "全体回復の杖",
+  "tier": 8,
+  "kind": "spray",
+  "dur": -1
+ },
+ "decoy": {
+  "name": "分身の護符",
+  "tier": 8,
+  "kind": "spray",
+  "dur": -1
+ },
+ "gravorb": {
+  "name": "重力球",
+  "tier": 8,
+  "kind": "spray",
+  "dur": -1
+ },
+ "whistle": {
+  "name": "天候操作の笛",
+  "tier": 8,
+  "kind": "spray",
+  "dur": -1
+ },
+ "ropes": {
+  "name": "縄の無限束",
+  "tier": 8,
+  "kind": "spray",
+  "dur": -1
+ },
+ "lens": {
+  "name": "全知の眼鏡",
+  "tier": 8,
+  "kind": "spray",
+  "dur": -1
  }
 };

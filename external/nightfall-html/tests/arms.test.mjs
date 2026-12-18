@@ -12,7 +12,7 @@ test('追加武器の表: 重複なし・階級・種類・数値の範囲', () 
   const kinds = new Set(['melee', 'sweep', 'gun', 'throw', 'bow', 'spray', 'rocket']);
   const normal = extra.filter((w) => w.tier <= 7), admin = extra.filter((w) => w.tier === 8);
   assert.ok(normal.length >= 30 && normal.length <= 36, `通常武器 ${normal.length}`);
-  assert.equal(admin.length, 9);
+  assert.equal(admin.length, 15);
   for (const w of extra) {
     assert.ok(/^[a-z][a-z0-9]*$/.test(w.key), w.key); assert.ok(kinds.has(w.kind), w.key + ' kind'); assert.ok(w.name.length >= 2);
     assert.ok(w.cool > 0 && w.reach > 0 && w.price >= 1, w.key); assert.ok(typeNames().includes(w.look.a), w.key + ' look');
@@ -20,7 +20,7 @@ test('追加武器の表: 重複なし・階級・種類・数値の範囲', () 
   for (let t = 1; t <= 7; t++) assert.ok(normal.some((w) => w.tier === t), `階級 ${t} に追加武器がある`);
   for (const w of normal) { assert.ok(!w.opts || !w.opts.admin, w.key); assert.ok(w.dur > 0, w.key); }
   for (const w of admin) { assert.equal(w.opts.admin, true, w.key); assert.ok(w.dur === 0 || w.key === 'nuke'); }
-  assert.deepEqual(admin.map((w) => w.key).sort(), ['amulet', 'boots', 'gatling', 'jet', 'nuke', 'rod', 'tank', 'wallet', 'watch']);
+  assert.deepEqual(admin.map((w) => w.key).sort(), ['amulet', 'boots', 'decoy', 'gatling', 'gravorb', 'healrod', 'jet', 'lens', 'nuke', 'rod', 'ropes', 'tank', 'wallet', 'watch', 'whistle']);
 });
 test('通常武器は同じ階級の既存武器と釣り合う（威力が階級の上限を超えない）', () => {
   const cap = { 1: 1.1, 2: 1.8, 3: 2.5, 4: 3.4, 5: 6.5, 6: 15, 7: 30 };

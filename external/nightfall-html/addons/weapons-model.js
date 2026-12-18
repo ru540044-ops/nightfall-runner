@@ -28,6 +28,12 @@ const TYPES = {
   boots: (t, S) => { for (const x of [-.06, .06]) { t(S.box, 'wood', x, .06, 0, .07, .12, .14); t(S.box, 'rust', x, .13, -.03, .07, .1, .08); t(S.box, 'zap', x, .0, 0, .075, .02, .15); t(S.box, 'bone', x - Math.sign(x) * .05, .1, 0, .02, .07, .05); } return 0; },
   watch: (t, S) => { t(S.cyl, 'gold', 0, .1, 0, .12, .03, .12, A); t(S.cyl, 'ivory', 0, .1, .016, .1, .01, .1, A); t(S.box, 'grip', 0, .12, .024, .008, .04, .004); t(S.box, 'grip', .015, .1, .024, .03, .008, .004);
     t(S.ring, 'gold', 0, .19, 0, .05, .05, .05); t(S.ball, 'glow', 0, .1, .026, .012, .012, .012); return 0; },
+  healrod: (t, S) => { t(S.cyl, 'ivory', 0, .4, 0, .022, .9, .022); t(S.ball, 'green', 0, .92, 0, .09, .09, .09); t(S.ring, 'gold', 0, .92, 0, .12, .12, .12, A); t(S.ball, 'glow', 0, .92, 0, .045, .045, .045); return .95; },
+  decoy: (t, S) => { t(S.ring, 'gold', 0, .1, 0, .13, .13, .13, A); t(S.box, 'ice', 0, .1, 0, .07, .1, .014); t(S.ball, 'glow', 0, .1, .01, .03, .03, .03); return 0; },
+  gravorb: (t, S) => { t(S.ball, 'steel', 0, .1, 0, .12, .12, .12); t(S.ring, 'uv', 0, .1, 0, .2, .2, .2, A); t(S.ring, 'uv', 0, .1, 0, .2, .2, .2); t(S.ball, 'glow', 0, .1, 0, .05, .05, .05); return 0; },
+  whistle: (t, S) => { t(S.cyl, 'gold', 0, .08, 0, .03, .16, .03, A); t(S.ball, 'gold', .09, .08, 0, .05, .05, .05); t(S.ring, 'gold', -.09, .08, 0, .05, .05, .05); return 0; },
+  ropes: (t, S) => { for (let k = 0; k < 4; k++) t(S.ring, 'rust', 0, .04 + k * .03, 0, .1, .1, .1, A); t(S.ball, 'glow', 0, .17, 0, .02, .02, .02); return 0; },
+  lens: (t, S) => { for (const x of [-.06, .06]) t(S.ring, 'gold', x, .1, 0, .06, .06, .06); t(S.box, 'gold', 0, .1, 0, .04, .01, .01); t(S.ball, 'glow', -.06, .1, 0, .02, .02, .02); t(S.ball, 'glow', .06, .1, 0, .02, .02, .02); return 0; },
   wallet: (t, S) => { t(S.box, 'gold', 0, .08, 0, .14, .1, .04); t(S.box, 'yellow', 0, .1, .022, .12, .03, .004); t(S.ball, 'gem', 0, .1, .03, .03, .03, .02); return 0; },
 };
 

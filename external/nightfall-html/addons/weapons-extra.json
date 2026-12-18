@@ -859,5 +859,125 @@
 "admin": true,
 "arms": "wallet"
 }
+},
+{
+"key": "healrod",
+"name": "全体回復の杖",
+"tier": 8,
+"kind": "spray",
+"dmg": 0,
+"reach": 2,
+"cool": 1,
+"cost": 0,
+"knock": 0,
+"dur": 0,
+"price": 1,
+"look": {
+"a": "healrod"
+},
+"opts": {
+"admin": true,
+"arms": "healrod"
+}
+},
+{
+"key": "decoy",
+"name": "分身の護符",
+"tier": 8,
+"kind": "spray",
+"dmg": 0,
+"reach": 2,
+"cool": 1,
+"cost": 0,
+"knock": 0,
+"dur": 0,
+"price": 1,
+"look": {
+"a": "decoy"
+},
+"opts": {
+"admin": true,
+"arms": "decoy"
+}
+},
+{
+"key": "gravorb",
+"name": "重力球",
+"tier": 8,
+"kind": "spray",
+"dmg": 0,
+"reach": 2,
+"cool": 1,
+"cost": 0,
+"knock": 0,
+"dur": 0,
+"price": 1,
+"look": {
+"a": "gravorb"
+},
+"opts": {
+"admin": true,
+"arms": "gravorb"
+}
+},
+{
+"key": "whistle",
+"name": "天候操作の笛",
+"tier": 8,
+"kind": "spray",
+"dmg": 0,
+"reach": 2,
+"cool": 1,
+"cost": 0,
+"knock": 0,
+"dur": 0,
+"price": 1,
+"look": {
+"a": "whistle"
+},
+"opts": {
+"admin": true,
+"arms": "whistle"
+}
+},
+{
+"key": "ropes",
+"name": "縄の無限束",
+"tier": 8,
+"kind": "spray",
+"dmg": 0,
+"reach": 2,
+"cool": 1,
+"cost": 0,
+"knock": 0,
+"dur": 0,
+"price": 1,
+"look": {
+"a": "ropes"
+},
+"opts": {
+"admin": true,
+"arms": "ropes"
+}
+},
+{
+"key": "lens",
+"name": "全知の眼鏡",
+"tier": 8,
+"kind": "spray",
+"dmg": 0,
+"reach": 2,
+"cool": 1,
+"cost": 0,
+"knock": 0,
+"dur": 0,
+"price": 1,
+"look": {
+"a": "lens"
+},
+"opts": {
+"admin": true,
+"arms": "lens"
+}
 }
 ]

@@ -3,11 +3,12 @@
 import { ARMS, rodPlan, passives, createCooldowns } from './arms-logic.js';
 import { createFx } from './arms-fx.js';
 import { createHeavy } from './arms-heavy.js';
+import { createArms2 } from './admin-arms2.js';
 
 export function createArms({ X, G }) {
-  const cd = createCooldowns(); let fx = null, heavy = null, frozenLeft = 0, pass = passives([]), clock = 0, ready = false;
+  const cd = createCooldowns(); let fx = null, heavy = null, extra = null, frozenLeft = 0, pass = passives([]), clock = 0, ready = false;
   const types = () => { try { return G.gear.data().weapons.map((w) => w.type); } catch { return []; } };
-  function setup() { const sc = X.scene(); if (!sc) return false; fx = createFx({ kit: X.kit(), scene: sc }); heavy = createHeavy({ X, G, fx }); return true; }
+  function setup() { const sc = X.scene(); if (!sc) return false; fx = createFx({ kit: X.kit(), scene: sc }); heavy = createHeavy({ X, G, fx }); extra = createArms2({ X, G, fx, cd }); return true; }
 
   function rod() {
     const p = X.player().p, plan = rodPlan(X.agents() || [], p); let n = 0;
@@ -32,7 +33,7 @@ export function createArms({ X, G }) {
       case 'wallet': return wallet();
       case 'amulet': G.toast('不死の護符: 持っている間、ダメージを受けず、スタミナも減らない'); return false;
       case 'boots': G.toast('疾風の靴: 持っている間、足が速く、高く跳べ、落下ダメージも無い'); return false;
-      default: return false;
+      default: return extra ? extra.use(type) : false;
     }
   }
   let lastPass = 0;
@@ -43,11 +44,11 @@ export function createArms({ X, G }) {
     const nowMs = Date.now(); if (nowMs - lastPass >= 250) { lastPass = nowMs; pass = passives(types()); }
     if (pass.stamina) { const p = X.player(); if (p.energy < 1) p.energy = 1; }
     if (frozenLeft > 0) { frozenLeft = Math.max(0, frozenLeft - dt); for (const a of X.agents() || []) if (a.stun < 0.4) a.stun = 0.4; }
-    heavy.tick(dt); fx.update(dt);
+    heavy.tick(dt); extra.tick(dt); fx.update(dt);
   }
   return {
-    tick, use, dispose() { heavy && heavy.dispose(); fx && fx.dispose(); },
+    tick, use, dispose() { heavy && heavy.dispose(); extra && extra.dispose(); fx && fx.dispose(); },
     god: () => pass.god, speedMul: () => pass.speed, jumpMul: () => pass.jump, noFall: () => pass.noFall, noStamina: () => pass.stamina, frozen: () => frozenLeft > 0,
-    state: () => ({ ready, frozenLeft, pass, heavy: heavy ? heavy.state() : null, fx: fx ? fx.count() : 0, cd: { watch: cd.left('watch'), jet: cd.left('jet') } }),
+    state: () => ({ ready, frozenLeft, pass, heavy: heavy ? heavy.state() : null, extra: extra ? extra.state() : null, fx: fx ? fx.count() : 0, cd: { watch: cd.left('watch'), jet: cd.left('jet') } }),
   };
 }
