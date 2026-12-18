@@ -1,6 +1,7 @@
 // 記録パネル（左端の「記録」ボタン → 全画面）と、実績解放の知らせ。タッチ優先: ボタンは 44px 以上、動きは opacity/transform だけ。
 const CSS = `
-#nrPgBtn{position:fixed;left:calc(env(safe-area-inset-left,0px) + 10px);top:46%;min-width:44px;min-height:44px;padding:0 10px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118cc;color:#cfefff;font:700 12px/1 system-ui,sans-serif;letter-spacing:.08em;z-index:60;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+#nrPgBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 4px);min-width:44px;min-height:44px;padding:0 10px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118cc;color:#cfefff;font:700 12px/1 system-ui,sans-serif;letter-spacing:.08em;z-index:60;touch-action:manipulation;-webkit-user-select:none;user-select:none}
+body.driving #nrPgBtn,body.building #nrPgBtn{display:none}
 #nrPg{position:fixed;inset:0;background:#05080cee;color:#e6f3ff;font:14px/1.45 system-ui,sans-serif;z-index:90;display:none;overflow:auto;-webkit-overflow-scrolling:touch;padding:calc(env(safe-area-inset-top,0px) + 12px) calc(env(safe-area-inset-right,0px) + 14px) 24px calc(env(safe-area-inset-left,0px) + 14px)}
 #nrPg.on{display:block}#nrPg h2{margin:14px 0 6px;font-size:13px;letter-spacing:.14em;color:#8bd8ff}#nrPg .row{display:flex;gap:8px;align-items:center;min-height:44px;border-bottom:1px solid #ffffff14}
 #nrPg .row b{flex:1;font-weight:600;color:#e6f3ff}#nrPg .row i{font-style:normal;color:#9fb4c4;font-variant-numeric:tabular-nums}#nrPg .on2,#nrPg .row b.on2{color:#ffd24a}#nrPg .bar{height:4px;background:#ffffff1f;border-radius:2px;flex:0 0 70px}#nrPg .bar>div{height:100%;background:#5fe8ff;border-radius:2px;transform-origin:left}
