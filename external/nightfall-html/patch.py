@@ -325,6 +325,32 @@ def main(src, dst):
     # 15f) ゾンビの傷・血の跡: 皮膚の模様のノイズから、暗い血の染みとあざを重ねる（強さ nrWound。?nogfx では 0）
     html = sub_once(html, 'diffuseColor.rgb*=vec3(.97,.88,.83)*(.55+spots*.76);', 'diffuseColor.rgb*=vec3(.97,.88,.83)*(.55+spots*.76); float nrWa=smoothstep(.60,.80,texture2D(map,vMapUv*.9+vec2(.31,.67)).g)*nrWound; float nrWb=smoothstep(.55,.75,texture2D(map,vMapUv*1.7+vec2(.12,.41)).g)*nrWound*.5; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.20,.30),nrWb*(1.-nrWa)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.012,.008),clamp(nrWa,0.,1.)*.85);', 'zombie wound col')
     html = sub_once(html, 'float roughnessFactor=mix(.71,.31,blood)+.16*(spots-.5);', 'float roughnessFactor=mix(.71,.31,blood)+.16*(spots-.5); roughnessFactor=mix(roughnessFactor,.22,clamp(nrWa,0.,1.)*.8);', 'zombie wound rough')
+    # 15h) 地下（DEEP ZONE）を広げる: 境界 ±76 → ±DEEP_R。地面・天井の板、プレイヤーと敵の移動範囲、根・溶岩・丘・敵・柱を足す
+    #     （置き場所は固定の値。既存の配置と乱数の順は変えず、柱の追加分だけ別の乱数を使う）
+    DEEP_R = 112; DEEP_S = 2 * DEEP_R + 16
+    deep_roots = [[-98, -24], [96, 22], [-92, 70], [30, 100], [-34, -98]]
+    deep_lava = [[-84, -8, 9, 6], [80, -20, 10, 7], [-96, 40, 8, 6], [70, 76, 9, 6], [-60, 88, 10, 7], [100, 56, 8, 5], [20, -96, 9, 6], [-12, 100, 8, 6]]
+    deep_hills = [[-84, 20, 10, 6], [82, -6, 9, 6], [-100, -60, 10, 7], [98, -70, 9, 6], [60, 96, 10, 7], [-70, 100, 9, 6], [-20, -84, 8, 6], [40, -92, 10, 7], [-96, 86, 9, 6], [100, 90, 8, 5]]
+    seed = 424242; deep_mutants = []
+    while len(deep_mutants) < 34:
+        seed = seed * 16807 % 2147483647; x = seed / 2147483647 * (2 * DEEP_R - 16) - (DEEP_R - 8)
+        seed = seed * 16807 % 2147483647; z = seed / 2147483647 * (2 * DEEP_R - 16) - (DEEP_R - 8)
+        if max(abs(x), abs(z)) > 70: deep_mutants.append([round(x), round(z)])
+    lst = lambda a: ','.join('[' + ','.join(str(v) for v in r) + ']' for r in a)
+    html = sub_once(html, 'Math.max(0,Math.max(Math.abs(n),Math.abs(t))-76)*1.95', 'Math.max(0,Math.max(Math.abs(n),Math.abs(t))-%d)*1.95' % DEEP_R, 'deep rn edge')
+    html = sub_once(html, 'Qf(184,184,256,rn)', 'Qf(%d,%d,%d,rn)' % (DEEP_S, DEEP_S, 320), 'deep ground')
+    html = sub_once(html, 'r.map.repeat.set(37,37)', 'r.map.repeat.set(%d,%d)' % (round(37 * DEEP_S / 184), round(37 * DEEP_S / 184)), 'deep ground tex')
+    html = sub_once(html, 'Qf(184,184,96,(S,L)=>24+', 'Qf(%d,%d,%d,(S,L)=>24+' % (DEEP_S, DEEP_S, round(96 * DEEP_S / 184)), 'deep roof')
+    html = sub_once(html, 'Math.abs(ot.x)<75&&ot.z>-25&&ot.z<125', 'Math.abs(ot.x)<%d&&ot.z>%d&&ot.z<%d' % (DEEP_R - 1, 51 - DEEP_R, 49 + DEEP_R), 'deep hunt clamp')
+    html = sub_once(html, 'U.x=Js(U.x,-76,76),U.z=Js(U.z,-26,126)', 'U.x=Js(U.x,-%d,%d),U.z=Js(U.z,%d,%d)' % (DEEP_R, DEEP_R, 50 - DEEP_R, 50 + DEEP_R), 'deep player clamp')
+    html = sub_once(html, '[58,44]],du=[[6,13,4.9,6.9]', '[58,44],' + lst(deep_roots) + '],du=[[6,13,4.9,6.9]', 'deep roots')
+    html = sub_once(html, '[14,-62,7,6]],lv=[[-16,6,6,5]', '[14,-62,7,6],' + lst(deep_lava) + '],lv=[[-16,6,6,5]', 'deep lava')
+    html = sub_once(html, '[-8,-52,6,7]];function', '[-8,-52,6,7],' + lst(deep_hills) + '];function', 'deep hills')
+    html = sub_once(html, '[-20,52],[30,44],[-44,-20]]){const w=ko(Z,rn(Z,D),D);', '[-20,52],[30,44],[-44,-20],' + lst(deep_mutants) + ']){const w=ko(Z,rn(Z,D),D);', 'deep mutants')
+    trunks = '{let q=2024;const rq=()=>(q=q*16807%2147483647)/2147483647;for(let S=0;S<150;S++){const L=rq()*@W@-@H@,E=rq()*@W@-@H@;Math.max(Math.abs(L),Math.abs(E))>74&&wc.every(([b,N])=>Qr(L-b,E-N)>9)&&m(L,E,6+rq()*14)}}for(let S=0;S<2600;S++){const L=ee()'
+    trunks = trunks.replace('@W@', str(2 * DEEP_R - 8)).replace('@H@', str(DEEP_R - 4))
+    html = sub_once(html, 'for(let S=0;S<2600;S++){const L=ee()', trunks, 'deep trunks')
+    html = sub_once(html, '<span>UV ROOTS</span>' + '<i></i>' * 7 + '</div>', '<span>UV ROOTS</span>' + '<i></i>' * (7 + len(deep_roots)) + '</div>', 'deep roots hud')
     # 16) AudioContext の初期化（START 押下＝初回ユーザー操作の中）と、カスタム UV ゾーンの安全判定
     html = sub_once(html, 'n&&(qs??=new n,qs.resume())', 'n&&(qs??=new n,qs.resume(),window.__nrAudioInit&&window.__nrAudioInit(qs))', 'audio init')
     html = sub_once(html, '||es.safe(t)||pn.safe(t)', '||es.safe(t)||pn.safe(t)||(window.__nrCustom&&window.__nrCustom.safe(t))', 'custom uv safe')
