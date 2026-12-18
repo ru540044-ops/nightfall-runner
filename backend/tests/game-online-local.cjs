@@ -80,6 +80,17 @@ const T0 = Date.now(); const log = (m) => console.log(`[${((Date.now() - T0) / 1
     await p.click('#nr-on button:has-text("引き換える")'); await p.waitForSelector('#nr-on .msg.ok', { timeout: 20000 });
     assert.equal(await p.evaluate(() => window.__nrG.gear.data().weapons.some((w) => w.type === 'railgun')), true, 'コードの武器が入る'); log('コード引換');
     await p.evaluate(() => window.__nrOnline.ui.close());
+    // 3b) ゲームが知らない武器（古い版のゲームで新しいアイテムのコードを引き換えた場合）: 案内が出て、使用済みの分は端末に残り、版が合えば入る
+    await p.evaluate(() => { const orig = window.__nrG.gear.load; window.__realLoad = orig; });
+    const code2 = (await adm('POST', '/gifts', { code: true, item: { type: 'railgun' } })).body.code;
+    await p.evaluate(() => { const g = window.__nrG.gear, real = g.load, n0 = g.data().weapons.length; g.load = (d) => real({ ...d, weapons: d.weapons.filter((w, i) => i < n0 || w.type !== 'railgun') }); window.__restoreLoad = () => { g.load = real; }; });   // 「railgun を知らない古い版」を真似る
+    await p.click('#nr-code-btn'); await p.fill('#nr-on input[aria-label=引換コード]', code2); await p.click('#nr-on button:has-text("引き換える")'); await p.waitForSelector('#nr-on .msg.err', { timeout: 20000 });
+    assert.match(await p.textContent('#nr-on .msg.err'), /古い版のため.*再読み込み/, '古い版の案内が出る');
+    assert.equal(await p.evaluate(() => window.__nrOnline.pending.list().length), 1, '使用済みの分は端末に残る');
+    await p.evaluate(() => { window.__restoreLoad(); }); await p.evaluate(() => window.__nrOnline.poll()); await sleep(1500);
+    assert.equal(await p.evaluate(() => window.__nrOnline.pending.list().length), 0, '版が合えば自動で持ち物に入る');
+    assert.equal(await p.evaluate(() => window.__nrG.gear.data().weapons.filter((w) => w.type === 'railgun').length), 2, '2 本目の railgun が入る'); log('古い版の案内と、あとから入ること');
+    await p.evaluate(() => window.__nrOnline.ui.close());
     // 4) BAN: ゲームが止まる（理由と期限が出る）
     const ban = await adm('POST', `/players/${creds.id}/ban`, { reason: 'exploit' }); assert.equal(ban.status, 200); assert.ok(ban.body.days >= 1);
     await p.evaluate(() => window.__nrOnline.poll()); await p.waitForSelector('#nr-ban:not([hidden])', { timeout: 20000 });

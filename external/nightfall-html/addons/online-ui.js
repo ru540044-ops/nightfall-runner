@@ -95,7 +95,7 @@ export function createOnlineUi({ doc, online, claimGift, diagnostics, history })
           b.disabled = true; out.className = 'msg'; out.textContent = '';
           const r = await claimGift(g);
           if (r.ok) { out.className = 'msg ok'; out.textContent = `${r.name || it.name || '武器'} を持ち物に入れました。`; state = { ...state, gifts: state.gifts.filter((x) => x.id !== g.id) }; updateBadge(); show('gifts', out.textContent); }
-          else { b.disabled = false; out.className = 'msg err'; out.textContent = r.error === 'bag_full' ? '持ち物がいっぱいです。武器を捨ててからもう一度押してください。' : errorText(r.error); }
+          else { b.disabled = false; out.className = 'msg err'; out.textContent = r.error === 'bag_full' ? '持ち物がいっぱいです。武器を捨ててからもう一度押してください。' : (r.error === 'unknown_weapon' ? '受け取りました。ただし、いま開いているゲームは古い版のため、このアイテムをまだ入れられません。ページを再読み込み（更新）すると、持ち物に入ります。' : errorText(r.error)); if (r.error === 'unknown_weapon') { state = { ...state, gifts: state.gifts.filter((x) => x.id !== g.id) }; updateBadge(); } }
         });
         box.append(el(doc, 'div', { class: 'card' }, el(doc, 'h4', { text: `${it.name || '武器'}（${it.tierName || ''}）` }), el(doc, 'p', { text: g.reason || '' }), b));
       }
@@ -120,7 +120,7 @@ export function createOnlineUi({ doc, online, claimGift, diagnostics, history })
         const g = await claimGift({ id: null, item: r.item, local: true });   // コードは受け取り済みになるので、そのまま持ち物へ（入れられなければ後でやり直す）
         b.disabled = false;
         out.className = g.ok ? 'msg ok' : 'msg err';
-        out.textContent = g.ok ? `${r.item.name} を持ち物に入れました。` : (g.error === 'bag_full' ? '持ち物がいっぱいでした。空きを作ると、次にゲームを開いたとき自動で受け取れます。' : errorText(g.error));
+        out.textContent = g.ok ? `${r.item.name} を持ち物に入れました。` : (g.error === 'bag_full' ? '持ち物がいっぱいでした。空きを作ると、次にゲームを開いたとき自動で受け取れます。' : (g.error === 'unknown_weapon' ? '受け取りました。ただし、いま開いているゲームは古い版のため、このアイテムをまだ入れられません。ページを再読み込み（更新）すると、持ち物に入ります。' : errorText(g.error)));
         if (g.ok) input.value = '';
       });
       return el(doc, 'div', {}, el(doc, 'div', { class: 'card' }, el(doc, 'p', { text: '運営から受け取った引換コードを入力してください。' })), el(doc, 'label', { text: 'コード' }), input, el(doc, 'div', { style: 'display:flex;gap:8px;margin-top:8px' }, paste, b), out);

@@ -5562,7 +5562,7 @@ async function copyText(doc, text, fallbackBox) {
 
 // オンライン機能の中核（DOM 非依存）。通信・保存・サーバー時計・BAN 判定。失敗してもゲームは止めない
 const KEY = { creds: 'nr-online', ban: 'nr-ban', pending: 'nr-online-pending' };
-const ERR = { rate_limited: '送信が多すぎます。しばらくしてからもう一度', banned: 'この端末はオンライン機能が停止中です', unauthorized: '通信の認証に失敗しました。ゲームを開き直してください', subject_required: '件名を 2 文字以上で書いてください', body_required: '本文を 5 文字以上で書いてください', bad_kind: '種類を選んでください', diag_too_large: '診断情報が大きすぎます', code_invalid: 'このコードは使えません（間違いか、使用済みです）', bad_code: 'コードの形式が違います', already_claimed: 'すでに受け取り済みです', not_found: '見つかりません', too_large: '内容が長すぎます', offline: '通信できません。電波の良いところでもう一度', server_error: 'サーバーでエラーが起きました。後でもう一度' };
+const ERR = { later: '受け取りました。次にゲームを開いたとき、持ち物に入ります。', rate_limited: '送信が多すぎます。しばらくしてからもう一度', banned: 'この端末はオンライン機能が停止中です', unauthorized: '通信の認証に失敗しました。ゲームを開き直してください', subject_required: '件名を 2 文字以上で書いてください', body_required: '本文を 5 文字以上で書いてください', bad_kind: '種類を選んでください', diag_too_large: '診断情報が大きすぎます', code_invalid: 'このコードは使えません（間違いか、使用済みです）', bad_code: 'コードの形式が違います', already_claimed: 'すでに受け取り済みです', not_found: '見つかりません', too_large: '内容が長すぎます', offline: '通信できません。電波の良いところでもう一度', server_error: 'サーバーでエラーが起きました。後でもう一度' };
 const errorText = (code) => ERR[code] || `エラー（${code || '不明'}）`;
 
 // 接続先の確認: https か、ローカル開発用の http（localhost / 127.0.0.1）だけ許可。空なら機能オフ
@@ -5793,7 +5793,7 @@ function createOnlineUi({ doc, online, claimGift, diagnostics, history }) {
           b.disabled = true; out.className = 'msg'; out.textContent = '';
           const r = await claimGift(g);
           if (r.ok) { out.className = 'msg ok'; out.textContent = `${r.name || it.name || '武器'} を持ち物に入れました。`; state = { ...state, gifts: state.gifts.filter((x) => x.id !== g.id) }; updateBadge(); show('gifts', out.textContent); }
-          else { b.disabled = false; out.className = 'msg err'; out.textContent = r.error === 'bag_full' ? '持ち物がいっぱいです。武器を捨ててからもう一度押してください。' : errorText(r.error); }
+          else { b.disabled = false; out.className = 'msg err'; out.textContent = r.error === 'bag_full' ? '持ち物がいっぱいです。武器を捨ててからもう一度押してください。' : (r.error === 'unknown_weapon' ? '受け取りました。ただし、いま開いているゲームは古い版のため、このアイテムをまだ入れられません。ページを再読み込み（更新）すると、持ち物に入ります。' : errorText(r.error)); if (r.error === 'unknown_weapon') { state = { ...state, gifts: state.gifts.filter((x) => x.id !== g.id) }; updateBadge(); } }
         });
         box.append(el(doc, 'div', { class: 'card' }, el(doc, 'h4', { text: `${it.name || '武器'}（${it.tierName || ''}）` }), el(doc, 'p', { text: g.reason || '' }), b));
       }
@@ -5818,7 +5818,7 @@ function createOnlineUi({ doc, online, claimGift, diagnostics, history }) {
         const g = await claimGift({ id: null, item: r.item, local: true });   // コードは受け取り済みになるので、そのまま持ち物へ（入れられなければ後でやり直す）
         b.disabled = false;
         out.className = g.ok ? 'msg ok' : 'msg err';
-        out.textContent = g.ok ? `${r.item.name} を持ち物に入れました。` : (g.error === 'bag_full' ? '持ち物がいっぱいでした。空きを作ると、次にゲームを開いたとき自動で受け取れます。' : errorText(g.error));
+        out.textContent = g.ok ? `${r.item.name} を持ち物に入れました。` : (g.error === 'bag_full' ? '持ち物がいっぱいでした。空きを作ると、次にゲームを開いたとき自動で受け取れます。' : (g.error === 'unknown_weapon' ? '受け取りました。ただし、いま開いているゲームは古い版のため、このアイテムをまだ入れられません。ページを再読み込み（更新）すると、持ち物に入ります。' : errorText(g.error)));
         if (g.ok) input.value = '';
       });
       return el(doc, 'div', {}, el(doc, 'div', { class: 'card' }, el(doc, 'p', { text: '運営から受け取った引換コードを入力してください。' })), el(doc, 'label', { text: 'コード' }), input, el(doc, 'div', { style: 'display:flex;gap:8px;margin-top:8px' }, paste, b), out);
@@ -5894,7 +5894,7 @@ function createOnlineClient({ G, win, doc, storage, fetchFn, config, version = '
     if (!s.ok) return { ok: false, error: s.error };
     const r = grantWeapon(G, s.item);
     if (!r.ok) pending.add(s.item);   // サーバー側は受け取り済み。端末の待ち行列から後で入れる
-    return { ok: true, name: s.item.name };
+    return r.ok ? { ok: true, name: s.item.name } : { ok: false, error: r.error === 'unknown_weapon' ? 'unknown_weapon' : 'later', name: s.item.name };
   }
   const ui = createOnlineUi({ doc, online, claimGift, diagnostics, history });
 

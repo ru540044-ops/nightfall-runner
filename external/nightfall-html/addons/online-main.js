@@ -34,7 +34,7 @@ export function createOnlineClient({ G, win, doc, storage, fetchFn, config, vers
     if (!s.ok) return { ok: false, error: s.error };
     const r = grantWeapon(G, s.item);
     if (!r.ok) pending.add(s.item);   // サーバー側は受け取り済み。端末の待ち行列から後で入れる
-    return { ok: true, name: s.item.name };
+    return r.ok ? { ok: true, name: s.item.name } : { ok: false, error: r.error === 'unknown_weapon' ? 'unknown_weapon' : 'later', name: s.item.name };
   }
   const ui = createOnlineUi({ doc, online, claimGift, diagnostics, history });
 

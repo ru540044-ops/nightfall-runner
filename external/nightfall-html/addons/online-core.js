@@ -1,6 +1,6 @@
 // オンライン機能の中核（DOM 非依存）。通信・保存・サーバー時計・BAN 判定。失敗してもゲームは止めない
 export const KEY = { creds: 'nr-online', ban: 'nr-ban', pending: 'nr-online-pending' };
-const ERR = { rate_limited: '送信が多すぎます。しばらくしてからもう一度', banned: 'この端末はオンライン機能が停止中です', unauthorized: '通信の認証に失敗しました。ゲームを開き直してください', subject_required: '件名を 2 文字以上で書いてください', body_required: '本文を 5 文字以上で書いてください', bad_kind: '種類を選んでください', diag_too_large: '診断情報が大きすぎます', code_invalid: 'このコードは使えません（間違いか、使用済みです）', bad_code: 'コードの形式が違います', already_claimed: 'すでに受け取り済みです', not_found: '見つかりません', too_large: '内容が長すぎます', offline: '通信できません。電波の良いところでもう一度', server_error: 'サーバーでエラーが起きました。後でもう一度' };
+const ERR = { later: '受け取りました。次にゲームを開いたとき、持ち物に入ります。', rate_limited: '送信が多すぎます。しばらくしてからもう一度', banned: 'この端末はオンライン機能が停止中です', unauthorized: '通信の認証に失敗しました。ゲームを開き直してください', subject_required: '件名を 2 文字以上で書いてください', body_required: '本文を 5 文字以上で書いてください', bad_kind: '種類を選んでください', diag_too_large: '診断情報が大きすぎます', code_invalid: 'このコードは使えません（間違いか、使用済みです）', bad_code: 'コードの形式が違います', already_claimed: 'すでに受け取り済みです', not_found: '見つかりません', too_large: '内容が長すぎます', offline: '通信できません。電波の良いところでもう一度', server_error: 'サーバーでエラーが起きました。後でもう一度' };
 export const errorText = (code) => ERR[code] || `エラー（${code || '不明'}）`;
 
 // 接続先の確認: https か、ローカル開発用の http（localhost / 127.0.0.1）だけ許可。空なら機能オフ

@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { normalizeApi, apiFromEnv, createClock, banActive, createOnline, errorText, normalizeCode, KEY } from '../addons/online-core.js';
@@ -88,4 +89,10 @@ test('貼り付けたコードの整形: 説明文・小文字・ハイフン/�
   assert.equal(normalizeCode('ABCD-EFGH-JKL0'), '', '使われない文字（0）が入っていたら拒否');
   assert.equal(normalizeCode('ABCD-EFGH-JKLI'), '', 'I は使われない文字');
   assert.equal(normalizeCode(''), ''); assert.equal(normalizeCode(null), '');
+});
+test('受け取り済みなのに入れられなかったときの案内（古い版・あとで入る）', async () => {
+  const { errorText } = await import('../addons/online-core.js');
+  assert.match(errorText('later'), /次にゲームを開いたとき/);
+  const ui = readFileSync(new URL('../addons/online-ui.js', import.meta.url), 'utf8');
+  assert.equal((ui.match(/古い版のため/g) || []).length, 2);   // コード引き換えとプレゼント受け取りの両方で案内する
 });
