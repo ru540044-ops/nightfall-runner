@@ -108,6 +108,7 @@ def main(src, dst):
     anim = wrap_many(['anim-data.js', 'anim-pick.js', 'anim-play.js'], ['createAnimPlayer', 'ANIMS', 'CATEGORIES', 'COUNT'])
     dis = wrap_many(['dismember-logic.js', 'dismember-main.js', 'rope-logic.js', 'rope-main.js'], ['createDismember', 'createRope', 'MODES', 'MODE_LABEL', 'INFECTED'])
     live = wrap('live-config.js', ['createLive'])
+    gfx = wrap_many(['gfx-noise.js', 'gfx-textures.js', 'gfx-materials.js', 'gfx-lights.js', 'gfx-glow.js', 'gfx-main.js'], ['createGfx', 'rustSet', 'grimeSet'])
     onl = wrap_many(['dev-ui.js', 'online-core.js', 'online-gift.js', 'online-ban.js', 'online-ui.js', 'online-main.js'], ['startOnline', 'createOnlineClient'])
 
     # 1) 集落一覧 ro: 新しい範囲・人口（x0..z1 の計算は元の .map をそのまま使う）
@@ -125,7 +126,8 @@ def main(src, dst):
         'solid(x,y,z){return pe.some(h=>!h.soft&&x>h.x-.3&&x<h.X+.3&&z>h.z-.3&&z<h.Z+.3&&h.Y>y+.5&&h.y<y+1.6)},sites(){return ro},'
         'tiers(t){return Object.keys(gi).filter(k=>gi[k].tier===t&&k!=="pipe")},dur(t,g){return Fo(t,g)},wname(t){return gi[t]?.name||t},tierName(n){return Cs[n-1]?.name||""},'
         'post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;'
-        'if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}}}' +
+        'if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}NRGFX.post()}}' +
+        ',NRGFX=window.__nrGfx=(' + gfx + ').createGfx({Canvas:fr,PointLight:Lh,doc:document,X:NRX,tune:NRT,isTouch:()=>an,day:()=>ls(),bloom:()=>jo,enabled:!/nogfx/.test(location.search)})' +
         ',NRXY=/nrdebug/.test(location.search)&&(window.__nrXy=n=>Xy(n,1)),NRST=' + story + ',NRGUIDE=' + guide + ',NRHUD=' + hud + ',NRS=' + store + ',NRSHOPL=' + shop + ',NRSHOP=globalThis.NRSHOP=' + shop_ui +
         ',ro=NRL.SITES.map(s=>({id:s.id,name:s.name,kind:s.kind,pop:s.pop,i0:s.i0,i1:s.i1,j0:s.j0,j1:s.j1}))',
         'ro')
@@ -167,6 +169,7 @@ def main(src, dst):
             'window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});'
             'window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});'
             'G.onUpdate(dt=>{window.__nrAnim.tick(dt);window.__nrDis.tick(dt);window.__nrRope.tick(dt)});'
+            'G.onUpdate(dt=>window.__nrGfx.tick(dt));'
             '(function m(n){const h=document.getElementById("options");if(h)window.__nrDis.mountSettings(h,document);else if(n<20)setTimeout(()=>m(n+1),500)})(0);'
             '/nrdebug/.test(location.search)&&(window.__nrG=G)')
     html = sub_once(html, 'const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}})',
@@ -209,6 +212,11 @@ def main(src, dst):
     html = sub_once(html, 'Mt=it=>{it.hp=it.full,it.hunt=!0,it.dead=it.gone=!1,', 'Mt=it=>{it.hp=it.full,it.hunt=!0,it.dead=it.gone=!1,it.lost=null,', 'dismember: hunter respawn')
     html = sub_once(html, 'const e=Math.max(0,Math.min(.1,t/1e3));Tl=n,',
                     'const e=Math.max(0,Math.min(.1,t/1e3))*(window.__nrTime?window.__nrTime.k:1);Tl=n,', 'time scale')
+
+    # 5b) 見た目の強化: 武器・乗り物の共有材質に錆・傷・汚れの質感を足す（addons/gfx-*.js）。材質は使い回す
+    html = sub_once(html, 'return gu??={rust:n(9062948,', 'return gu??=NRGFX.kit({rust:n(9062948,', 'gfx kit start')
+    html = sub_once(html, ',vl={};for(const n in Fh)vl[n]=Fh[n].clone(),', ',vl={};NRGFX.kit(Fh,"weapon");for(const n in Fh)vl[n]=Fh[n].clone(),', 'gfx weapon kit')
+    html = sub_once(html, 'coat:n(2503487)}}const bl=', 'coat:n(2503487)})}const bl=', 'gfx kit end')
 
     # 6) ランク制ドロップ・ドロップ率の引き下げ
     html = sub_once(html, 'if(M>1||Math.random()<G.chance){', 'if(M>1||Math.random()<(window.__nrLive?window.__nrLive.drop(NRRD.chance($,G.chance)):NRRD.chance($,G.chance))){', 'drop chance')
