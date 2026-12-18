@@ -9,9 +9,11 @@ import { createLightPool } from './gfx-lights.js'
 import { collectWarm, bloomMul, nightK } from './gfx-glow.js'
 import { gradeParams, createGradePass, wetValue, fogTint, rimValue } from './gfx-grade.js'
 import { createHalo } from './gfx-halo.js'
+import { winValue, woundValue, createPools } from './gfx-city.js'
+import { createProps, scatter, collectBuildings } from './gfx-props.js'
 
-export function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloom, warmMul = () => 1, three = null, composer = null, quality = () => null, enabled = true }) {
-  let tex = null, pool = null, halo = null, grade = null, T = null, lastKit = {}, kitCount = {}
+export function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloom, warmMul = () => 1, three = null, composer = null, quality = () => null, propsData = null, enabled = true }) {
+  let tex = null, pool = null, halo = null, pools = null, props = null, placed = null, propsTry = 0, propsScan = 0, bAll = [], bKnown = new Set(), grade = null, T = null, lastKit = {}, kitCount = {}
   const warm = [], cam = { x: 0, y: 0, z: 0 }
   let warmN = 0
   let scanT = 0, planT = 0
@@ -43,7 +45,20 @@ export function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloo
         pool.retarget(cam, warm, k > 0.03 ? warmN : 0)
       }
       pool.update(dt, k)
-      const t3 = T3(); if (t3) { halo ??= createHalo({ ...t3, scene, max: touch() ? 10 : 16 }); if (replan) halo.retarget(cam, warm, nk > 0.03 ? warmN : 0); halo.update(q().halo ? nk * Math.max(0, tune.halo) : 0, X.renderer().getPixelRatio()) }
+      const t3 = T3(); if (t3) { halo ??= createHalo({ ...t3, scene, max: touch() ? 10 : 16 }); if (replan) halo.retarget(cam, warm, nk > 0.03 ? warmN : 0); halo.update(q().halo ? nk * Math.max(0, tune.halo) : 0, X.renderer().getPixelRatio())
+        pools ??= createPools({ Mesh: t3.PoolMesh, Plane: t3.PoolPlane, Material: t3.PoolMaterial, Texture: t3.Texture, Additive: t3.Additive, doc, scene, max: touch() ? 5 : 8 })
+        if (replan) pools.retarget(cam, warm, nk > 0.03 ? warmN : 0, X.player().p.y)
+        pools.update(q().halo ? nk * Math.max(0, tune.halo) : 0)
+        if (propsData && !props && propsTry >= 0) {
+          try { props = createProps({ Mesh: t3.PoolMesh, Geometry: t3.Geometry, Attr: t3.Attr, Material: t3.StdMaterial, Plane: t3.PoolPlane, Texture: t3.Texture, doc, scene, data: propsData, atobFn: (s) => doc.defaultView.atob(s), touch: touch() }) } catch (e) { propsTry = -1; console.warn('[gfx] 街の小物を作れませんでした', e) }
+        }
+        // 建物の InstancedMesh は、近い分だけ count に入ることがあるので、3 秒ごとに見直して、増えた分だけ置き直す（置き場所は同じ入力なら同じ結果）
+        if (props && replan && (propsScan -= 0.3) <= 0) {
+          propsScan = 3; let add = 0
+          for (const b of collectBuildings(scene)) { const key = b.x + ',' + b.y + ',' + b.z; if (!bKnown.has(key)) { bKnown.add(key); bAll.push(b); add++ } }
+          if (add) placed = scatter(bAll, X.solids ? X.solids() : [])
+        }
+        if (props && replan) props.retarget(cam, placed || [], q().halo ? Math.max(0, tune.props) : 0) }
     },
     post() {
       if (!enabled) return
@@ -51,6 +66,9 @@ export function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloo
       const night = nightK(day()), t3 = T3()
       ;(doc.defaultView.__nrWetU ??= { value: 0 }).value = wetValue(night, tune.wet)
       ;(doc.defaultView.__nrRimU ??= { value: 0 }).value = rimValue(night, tune.rim)
+      ;(doc.defaultView.__nrWinU ??= { value: 0 }).value = winValue(night, tune.win, q().halo)
+      ;(doc.defaultView.__nrWinG ??= { value: 0 }).value = Math.min(1, Math.max(0, tune.win))
+      ;(doc.defaultView.__nrWoundU ??= { value: 0 }).value = woundValue(tune.wound)
       const sc = X.scene(); if (sc && sc.fog) fogTint(sc.fog.color, night, tune.nightLift)
       const comp = composer && composer()
       if (t3 && comp) {
@@ -59,8 +77,9 @@ export function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloo
         grade.set(gradeParams({ night, touch: touch(), grade: tune.grade, lift: tune.nightLift }), performance.now() / 1000)
       }
     },
+    propsInfo: () => ({ placed: placed || [], buildings: bAll }),
     kitRef: (which = 'vehicle') => lastKit[which] || null,
-    stats: () => ({ enabled, kit: { ...kitCount }, tex: tex ? tex.stats() : null, lights: pool ? pool.active() : 0, warm: warmN, halo: halo ? halo.count() : 0, grade: !!(grade && grade.pass.enabled) }),
-    dispose() { if (halo) halo.dispose(); halo = null; if (pool) pool.dispose(); if (tex) tex.dispose(); pool = null; tex = null },
+    stats: () => ({ enabled, kit: { ...kitCount }, tex: tex ? tex.stats() : null, lights: pool ? pool.active() : 0, warm: warmN, halo: halo ? halo.count() : 0, grade: !!(grade && grade.pass.enabled), pools: pools ? pools.count() : 0, props: props ? props.count() : 0, placed: placed ? placed.length : 0 }),
+    dispose() { if (props) props.dispose(); props = null; if (halo) halo.dispose(); halo = null; if (pools) pools.dispose(); pools = null; if (pool) pool.dispose(); if (tex) tex.dispose(); pool = null; tex = null },
   }
 }

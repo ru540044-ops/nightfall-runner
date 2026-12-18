@@ -1,0 +1,7 @@
+バリア（barrier） : Poly Haven "Concrete Road Barrier 02"（Amal Kumar）
+消火栓（hydrant） : Poly Haven "Fire Hydrant"（Gonçalo Felício）
+フェンス（fence） : Poly Haven "Modular Chainlink Fence"（James Ray Cock、金網の材質 Amal Kumar）
+ライセンス: CC0 1.0（パブリックドメイン相当。商用利用・改変・再配布自由、表記不要）https://polyhaven.com/license
+加工: tools/make_props.py で、頂点を位置で溶接 → 三角形を 520〜950 に減らし、元の 1k 画像の色を頂点に焼いた（UV と画像は持たない）。
+      高さをバリア 1.1m・消火栓 0.8m・フェンス 2.4m に合わせ、底を y=0 にして Int16 に量子化。props.json は 31KB。
+      フェンスの金網は、実行時に Canvas で描く菱形の網目（alphaTest の板）で表す。
