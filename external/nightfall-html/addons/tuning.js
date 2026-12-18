@@ -4,7 +4,7 @@ export const DEFAULTS = {
   walk: 5.8, run: 9.8, jump: 7.7, gravity: 21, stamina: 0.073, regen: 0.141,
   accelGround: 14, accelAir: 3.4, fovGain: 2.1, fovMax: 14, bob: 0.047, land: 0.024,
   climbTime: 0.43, mantleReach: 1.65, slideTime: 0.78, coyote: 0.2,
-  hour: -1, tierAuto: true, tierFix: 0, fogMul: 1, exposure: 1, hemi: 1, uvRange: 1, bloom: 1, lampGlow: 1, grade: 1, nightLift: 1, halo: 1, wet: 1,
+  hour: -1, tierAuto: true, tierFix: 0, fogMul: 1, exposure: 1, hemi: 1, uvRange: 1, bloom: 1, lampGlow: 1, grade: 1, nightLift: 1, halo: 1, wet: 1, photo: 1, rim: 1,
   god: false, dyn: true, dynAll: false, slowMs: 43, psMin: 0.68, vol: 0.8, mute: false,
 };
 
@@ -22,7 +22,7 @@ export const SPEC = [
   ['hemi', '環境光(GI) ×', 0, 3, 0.05, 'env'], ['uvRange', 'UV 照射範囲 ×', 0.3, 3, 0.05, 'env'],
   ['bloom', 'ブルームの強さ ×', 0, 3, 0.05, 'env'], ['lampGlow', '暖色ライト(街灯・炎) ×', 0, 3, 0.05, 'env'],
   ['grade', '色づくり(コントラスト・ビネット) ×', 0, 2, 0.05, 'env'], ['nightLift', '夜の黒の持ち上げ・霧の青み ×', 0, 3, 0.05, 'env'],
-  ['halo', '光のにじみ(窓・街灯) ×', 0, 3, 0.05, 'env'], ['wet', '濡れた路面(水たまり) ×', 0, 3, 0.05, 'env'],
+  ['halo', '光のにじみ(窓・街灯) ×', 0, 3, 0.05, 'env'], ['wet', '濡れた路面(水たまり) ×', 0, 3, 0.05, 'env'], ['photo', '実写の細部(路面・壁) ×', 0, 2, 0.05, 'env'], ['rim', 'ゾンビの輪郭の光 ×', 0, 3, 0.05, 'env'],
 ];
 
 export const createTuning = (over = {}) => ({ ...DEFAULTS, ...over });

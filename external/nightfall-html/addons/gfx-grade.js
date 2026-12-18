@@ -11,6 +11,9 @@ export function gradeParams({ night, touch, grade, lift }) {
 /** 濡れた路面の水たまりの広がり（元のシェーダーのしきい値に足す値）。夜ほど広い。上限あり */
 export function wetValue(night, wet) { return clamp(wet, 0, 3) * 0.012 * (0.35 + 0.65 * clamp(night, 0, 1)) }
 
+/** ゾンビの輪郭の光（フレネル）の強さ。夜ほど強い（月明かり・街の光が回り込む想定）。昼は弱く */
+export function rimValue(night, rim) { return clamp(rim, 0, 3) * (0.3 + 0.7 * clamp(night, 0, 1)) }
+
 /** 夜の霧の色を青紫に寄せる（c は {r,g,b}。元の色に毎フレーム上書きされるので、足し込みにならない） */
 export function fogTint(c, night, amt) {
   const w = clamp(night, 0, 1) * clamp(amt, 0, 3) * 0.2

@@ -7,7 +7,7 @@ import { createTextures } from './gfx-textures.js'
 import { applyKit, PLAN, PLAN_WEAPON } from './gfx-materials.js'
 import { createLightPool } from './gfx-lights.js'
 import { collectWarm, bloomMul, nightK } from './gfx-glow.js'
-import { gradeParams, createGradePass, wetValue, fogTint } from './gfx-grade.js'
+import { gradeParams, createGradePass, wetValue, fogTint, rimValue } from './gfx-grade.js'
 import { createHalo } from './gfx-halo.js'
 
 export function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloom, warmMul = () => 1, three = null, composer = null, quality = () => null, enabled = true }) {
@@ -50,6 +50,7 @@ export function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloo
       const b = bloom(); if (b) b.strength *= bloomMul(nightK(day()), tune.bloom, touch())
       const night = nightK(day()), t3 = T3()
       ;(doc.defaultView.__nrWetU ??= { value: 0 }).value = wetValue(night, tune.wet)
+      ;(doc.defaultView.__nrRimU ??= { value: 0 }).value = rimValue(night, tune.rim)
       const sc = X.scene(); if (sc && sc.fog) fogTint(sc.fog.color, night, tune.nightLift)
       const comp = composer && composer()
       if (t3 && comp) {

@@ -1,0 +1,4 @@
+路面（road.jpg）: Poly Haven "Asphalt 04"（Jenelle van Heerden, Sergej Majboroda）
+壁（wall.jpg）  : Poly Haven "Concrete Wall 008"（Dario Barresi, Charlotte Baglioni）
+ライセンス: CC0 1.0（パブリックドメイン相当。商用利用・改変・再配布自由、表記不要）https://polyhaven.com/license
+加工: 512px に縮小し、平均の明るさで割って「平均 1.12・振れ幅 55% の掛け算マップ」にした（値 100 = 1.0。8bit で最大 2.55 まで）。

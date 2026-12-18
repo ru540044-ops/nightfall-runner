@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { gradeParams, GRADE_FRAG, wetValue, fogTint } from '../addons/gfx-grade.js'
+import { gradeParams, GRADE_FRAG, wetValue, fogTint, rimValue } from '../addons/gfx-grade.js'
 import { pickNearest } from '../addons/gfx-halo.js'
 
 test('色づくり: 既定は強さ 1。スマホはグレインなし・ビネット控えめ。夜だけ黒を持ち上げる', () => {
@@ -37,4 +37,8 @@ test('ハロ: 近い順に最大 max 個、範囲内だけ。out を使い回す
   assert.deepEqual([...out.pos.slice(0, 9)], [3, 1, -2, 0, 0, -5, 0, 0, -30])
   assert.equal(pickNearest(src, 0, { x: 0, y: 0, z: 0 }, 3, 50, out), 0)
   assert.equal(pickNearest(src, 5, { x: 0, y: 0, z: 0 }, 3, 1, out), 0)
+})
+
+test('ゾンビの輪郭の光: 夜ほど強い。倍率 0 で 0。上限あり', () => {
+  assert.equal(rimValue(1, 0), 0); assert.ok(rimValue(1, 1) > rimValue(0, 1) && rimValue(0, 1) > 0); assert.equal(rimValue(1, 99), rimValue(1, 3))
 })

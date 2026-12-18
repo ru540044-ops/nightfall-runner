@@ -108,6 +108,9 @@ def main(src, dst):
     anim = wrap_many(['anim-data.js', 'anim-pick.js', 'anim-play.js'], ['createAnimPlayer', 'ANIMS', 'CATEGORIES', 'COUNT'])
     dis = wrap_many(['dismember-logic.js', 'dismember-main.js', 'rope-logic.js', 'rope-main.js'], ['createDismember', 'createRope', 'MODES', 'MODE_LABEL', 'INFECTED'])
     live = wrap('live-config.js', ['createLive'])
+    import base64
+    photo = wrap('gfx-photo.js', ['createPhoto'])
+    photo_data = {k: 'data:image/jpeg;base64,' + base64.b64encode((HERE / 'assets' / 'photo' / (k + '.jpg')).read_bytes()).decode() for k in ('road', 'wall')}
     gfx = wrap_many(['gfx-noise.js', 'gfx-textures.js', 'gfx-materials.js', 'gfx-lights.js', 'gfx-glow.js', 'gfx-grade.js', 'gfx-halo.js', 'gfx-tier.js', 'gfx-quality.js', 'gfx-main.js'], ['createGfx', 'createQuality', 'rustSet', 'grimeSet'])
     onl = wrap_many(['dev-ui.js', 'online-core.js', 'online-gift.js', 'online-ban.js', 'online-ui.js', 'online-main.js'], ['startOnline', 'createOnlineClient'])
 
@@ -126,9 +129,10 @@ def main(src, dst):
         'solid(x,y,z){return pe.some(h=>!h.soft&&x>h.x-.3&&x<h.X+.3&&z>h.z-.3&&z<h.Z+.3&&h.Y>y+.5&&h.y<y+1.6)},sites(){return ro},'
         'tiers(t){return Object.keys(gi).filter(k=>gi[k].tier===t&&k!=="pipe")},dur(t,g){return Fo(t,g)},wname(t){return gi[t]?.name||t},tierName(n){return Cs[n-1]?.name||""},'
         'post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;'
-        'if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}NRGFX.post();window.__nrQ&&window.__nrQ.post()}}' +
+        'if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}NRGFX.post();window.__nrQ&&window.__nrQ.post();NRPHOTO.update(NRT)}}' +
         ',NRGFXM=(' + gfx + '),NRGFX=window.__nrGfx=NRGFXM.createGfx({Canvas:fr,PointLight:Lh,doc:document,X:NRX,tune:NRT,isTouch:()=>an,day:()=>ls(),bloom:()=>jo,warmMul:()=>window.__nrQ?window.__nrQ.state.warm:1,quality:()=>window.__nrQ?window.__nrQ.state:null,composer:()=>Cl,three:()=>({ShaderPass:Oh,Points:x0,Geometry:ze,Attribute:ge,Material:cn,Additive:qn,vertexShader:qf.vertexShader}),enabled:!/nogfx/.test(location.search)})' +
         ',NRQ=window.__nrQ=NRGFXM.createQuality({renderer:()=>hn,light:()=>xn,bloom:()=>jo,isTouch:()=>an,tune:NRT,getPs:()=>Ps,scalerActive:()=>NRT.dyn&&(NRT.dynAll||an),enabled:!/nogfx/.test(location.search)})' +
+        ',NRPHOTO=window.__nrPhoto=(' + photo + ').createPhoto({Texture:fr,doc:document,data:' + json.dumps(photo_data) + ',targets:{road:(window.__nrPhR??={value:null}),wall:(window.__nrPhW??={value:null})},amountU:(window.__nrPhA??={value:0}),enabled:!/nogfx/.test(location.search)})' +
         ',NRXY=/nrdebug/.test(location.search)&&(window.__nrXy=n=>Xy(n,1)),NRST=' + story + ',NRGUIDE=' + guide + ',NRHUD=' + hud + ',NRS=' + store + ',NRSHOPL=' + shop + ',NRSHOP=globalThis.NRSHOP=' + shop_ui +
         ',ro=NRL.SITES.map(s=>({id:s.id,name:s.name,kind:s.kind,pop:s.pop,i0:s.i0,i1:s.i1,j0:s.j0,j1:s.j1}))',
         'ro')
@@ -308,6 +312,13 @@ def main(src, dst):
     html = sub_once(html, 'i&&(r.uniforms.fissures={value:$i.cracks}),', 'i&&(r.uniforms.fissures={value:$i.cracks},r.uniforms.nrWet=window.__nrWetU??={value:0}),', 'wet uniform')
     html = sub_once(html, '(i?"uniform sampler2D fissures; ":"")', '(i?"uniform sampler2D fissures; uniform float nrWet; ":"")', 'wet decl')
     html = sub_once(html, 'float water=1.-smoothstep(.052,.069,basin);', 'float water=1.-smoothstep(.052+nrWet,.069+nrWet,basin);', 'wet water')
+    # 15d) 実写の細部: 路面・壁の材質に、掛け算マップ（nrPh）と強さ（nrPhA）を足す。読み込めるまで強さ 0
+    html = sub_once(html, 'r.fragmentShader=(e?"uniform vec2 feet[8]; ":"")+', 't||(r.uniforms.nrPh=n==="wall"?(window.__nrPhW??={value:null}):(window.__nrPhR??={value:null}),r.uniforms.nrPhA=window.__nrPhA??={value:0}),r.fragmentShader=(t?"":"uniform sampler2D nrPh; uniform float nrPhA; ")+(e?"uniform vec2 feet[8]; ":"")+', 'photo decl')
+    html = sub_once(html, 'clamp(micro*5.3+.32,.23,1.32)*(1.-.54*damp);', 'clamp(micro*5.3+.32,.23,1.32)*(1.-.54*damp); diffuseColor.rgb*=mix(vec3(1.),texture2D(nrPh,coords*1.3).rgb*2.55,nrPhA);', 'photo road')
+    html = sub_once(html, 'clamp(.55+wash*1.8,.55,1.35);', 'clamp(.55+wash*1.8,.55,1.35); diffuseColor.rgb*=mix(vec3(1.),texture2D(nrPh,coords*1.3).rgb*2.55,nrPhA);', 'photo wall')
+    html = sub_once(html, '`)},o}function hv(){', '`).replace("#include <lights_physical_fragment>",t?"#include <lights_physical_fragment>":"roughnessFactor=clamp(roughnessFactor*mix(1.,.55+.9*dot(texture2D(nrPh,coords*1.3).rgb*2.55,vec3(.333)),nrPhA*.25),.04,1.);\\n#include <lights_physical_fragment>")},o}function hv(){', 'photo rough')
+    # 15e) ゾンビの輪郭の光（フレネル）: 共有の皮膚材質に、視線に対して斜めの面を青白く光らせる emissive を足す。?nogfx では強さ 0
+    html = sub_once(html, 'it.fragmentShader=it.fragmentShader.replace("#include <roughnessmap_fragment>",', 'it.uniforms.nrRim=window.__nrRimU??={value:0},it.fragmentShader="uniform float nrRim;\\n"+it.fragmentShader.replace("#include <emissivemap_fragment>","#include <emissivemap_fragment>\\ntotalEmissiveRadiance+=vec3(.30,.46,.95)*nrRim*pow(1.-clamp(dot(normalize(vViewPosition),normal),0.,1.),2.6);").replace("#include <roughnessmap_fragment>",', 'zombie rim')
     # 16) AudioContext の初期化（START 押下＝初回ユーザー操作の中）と、カスタム UV ゾーンの安全判定
     html = sub_once(html, 'n&&(qs??=new n,qs.resume())', 'n&&(qs??=new n,qs.resume(),window.__nrAudioInit&&window.__nrAudioInit(qs))', 'audio init')
     html = sub_once(html, '||es.safe(t)||pn.safe(t)', '||es.safe(t)||pn.safe(t)||(window.__nrCustom&&window.__nrCustom.safe(t))', 'custom uv safe')
