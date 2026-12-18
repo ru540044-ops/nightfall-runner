@@ -28,7 +28,13 @@ export function validateMessage(b) {
   if (!body) return bad('body_required');
   const days = b.expiresInDays === undefined || b.expiresInDays === null || b.expiresInDays === '' ? null : asInt(b.expiresInDays, 1, 365);
   if (b.expiresInDays !== undefined && b.expiresInDays !== null && b.expiresInDays !== '' && days === null) return bad('bad_expiry');
-  return ok({ title, body, expiresInDays: days });
+  const opt = (v) => v === undefined || v === null || v === '';
+  // 開始までの時間（0〜720 時間）と、登録から N 日以内の人だけ（1〜365 日）
+  const start = opt(b.startsInHours) ? null : asInt(b.startsInHours, 0, 720);
+  if (!opt(b.startsInHours) && start === null) return bad('bad_start');
+  const within = opt(b.newWithinDays) ? null : asInt(b.newWithinDays, 1, 365);
+  if (!opt(b.newWithinDays) && within === null) return bad('bad_new_within');
+  return ok({ title, body, expiresInDays: days, startsInHours: start, newWithinDays: within });
 }
 export function validateBan(b) {
   if (!REASONS[b.reason]) return bad('bad_reason');

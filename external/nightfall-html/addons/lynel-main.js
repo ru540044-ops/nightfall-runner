@@ -66,13 +66,13 @@ export function createLynel({ X, G, storage, rnd = Math.random }) {
     if (!X.active() || failed || G.deep) return;   // 地下にいる間は、地上のライネルは止める
     const Ne = X.ne(), agents = X.agents();
     if (!Ne || !agents) return;
-    scaler.sync(Ne, agents, X.lv());
+    scaler.sync(Ne, agents, X.lv(), globalThis.__nrLive ? globalThis.__nrLive.mul('enemy') : 1);
     if (!ready) { try { ready = setup(); } catch (e) { failed = true; console.error('[lynel]', e); } if (!ready) return; }
     clock += dt; const a = agent;
     if (a.dead) {
       model.update({ visible: false }); arrows.update(dt); arrows.hideLines();
       if (deadAt == null) { deadAt = clock; Ne.lynel.speed = C.speed; brain.reset(); }
-      else if (clock - deadAt >= C.respawnSec) relocate();
+      else if (clock - deadAt >= (globalThis.__nrLive ? globalThis.__nrLive.lynelRespawn(C.respawnSec) : C.respawnSec)) relocate();
       return;
     }
     const p = pos(), d = flat(a.p, p), yaw = Math.atan2(p.x - a.p.x, p.z - a.p.z);

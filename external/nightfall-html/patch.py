@@ -107,13 +107,14 @@ def main(src, dst):
     deep = wrap_many(['deep-sync.js', 'deep-gate.js'], ['createDeepSync', 'createGates', 'gatePlan', 'packRoots', 'unpackRoots', 'pickFollowers', 'ring', 'nearGate'])
     anim = wrap_many(['anim-data.js', 'anim-pick.js', 'anim-play.js'], ['createAnimPlayer', 'ANIMS', 'CATEGORIES', 'COUNT'])
     dis = wrap_many(['dismember-logic.js', 'dismember-main.js', 'rope-logic.js', 'rope-main.js'], ['createDismember', 'createRope', 'MODES', 'MODE_LABEL', 'INFECTED'])
+    live = wrap('live-config.js', ['createLive'])
     onl = wrap_many(['dev-ui.js', 'online-core.js', 'online-gift.js', 'online-ban.js', 'online-ui.js', 'online-main.js'], ['startOnline', 'createOnlineClient'])
 
     # 1) 集落一覧 ro: 新しい範囲・人口（x0..z1 の計算は元の .map をそのまま使う）
     html = slice_replace(
         html, 'const ro=[{id:"camp"', '.map(n=>{const t=n.i0*24-12',
         'const NRL=' + layout + ',NRRD=' + rank + ',NRDF=' + diff + ',NRTR=' + travel + ',NRTRASH=' + trash +
-         ',NRLYN=' + lynel + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRANIM=' + anim + ',NRDIS=' + dis +
+         ',NRLYN=' + lynel + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRLIVE=' + live + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRANIM=' + anim + ',NRDIS=' + dis +
         ',NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT})' +
         ',NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,'
         'agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},'
@@ -155,6 +156,7 @@ def main(src, dst):
             'window.__nrAudio=NRAUM.createAudio({tune:NRT});window.__nrAudioInit=c=>window.__nrAudio.init(c);'
             'NRAUM.createBridge({G,X:window.__nrX,audio:window.__nrAudio});'
             'window.__nrDev=NRDEVM.createDevPanel({tune:NRT,TU:NRTUNE,G,X:window.__nrX,audio:window.__nrAudio,scaler:NRSCALER,fps:NRDEVM.createFps(),custom:window.__nrCustom,schemaSample:NRMAPM.SAMPLE});'
+            'window.__nrLive=NRLIVE.createLive({G,storage:localStorage});'
             'window.__nrOnline=null;NRONL.startOnline({G,win:window,doc:document,storage:localStorage,fetchFn:(u,o)=>fetch(u,o),version:"html-1"}).then(o=>{window.__nrOnline=o}).catch(()=>{});'
             'window.__nrArms=NRARMS.createArms({X:window.__nrX,G});G.onUpdate(dt=>window.__nrArms.tick(dt));'
             'window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));'
@@ -209,7 +211,7 @@ def main(src, dst):
                     'const e=Math.max(0,Math.min(.1,t/1e3))*(window.__nrTime?window.__nrTime.k:1);Tl=n,', 'time scale')
 
     # 6) ランク制ドロップ・ドロップ率の引き下げ
-    html = sub_once(html, 'if(M>1||Math.random()<G.chance){', 'if(M>1||Math.random()<NRRD.chance($,G.chance)){', 'drop chance')
+    html = sub_once(html, 'if(M>1||Math.random()<G.chance){', 'if(M>1||Math.random()<(window.__nrLive?window.__nrLive.drop(NRRD.chance($,G.chance)):NRRD.chance($,G.chance))){', 'drop chance')
     html = sub_once(html, 'Ur(Tc(Ja(G.tiers)).filter(', 'Ur(Tc(NRRD.pick(G.tiers,NRRD.rank())).filter(', 'weapon tier')
     html = sub_once(html, 'Ur(Qa(Ja(G.tiers)))', 'Ur(Qa(NRRD.pick(G.tiers,NRRD.rank())))', 'mat tier')
     html = sub_once(html, 'Math.random()<.65&&b({kind:"mat"', 'Math.random()<NRRD.MAT&&b({kind:"mat"', 'mat rate')
@@ -233,7 +235,9 @@ def main(src, dst):
     html = sub_once(html, 'Bt.full=40+St*30,', 'Bt.full=Math.round((40+St*30)*(window.__nrLynel?window.__nrLynel.scaler.hpMul():1)),', 'raid boss hp')
 
     # 9) メインクエスト: 撃破の通知・リーダーの会話
-    html = sub_once(html, 'function Xy(n,t){$t.loot(n)', 'function Xy(n,t){window.__nrStory&&window.__nrStory.kill(n),window.__nrLynel&&window.__nrLynel.onKill(n),$t.loot(n)', 'kill hook')
+    html = sub_once(html, 'function Xy(n,t){$t.loot(n)', 'function Xy(n,t){window.__nrStory&&window.__nrStory.kill(n),window.__nrLynel&&window.__nrLynel.onKill(n),window.__nrLive?window.__nrLive.loot(()=>$t.loot(n)):$t.loot(n)', 'kill hook')
+    html = sub_once(html, 'as.kill(),Le.kill(n.type)&&ea(),', 'as.kill(),(window.__nrLive?Le.earn(window.__nrLive.exp((Ne[n.type]||Ne.walker).exp)):Le.kill(n.type))&&ea(),', 'live exp base')
+    html = sub_once(html, 'Le.earn(Ne[n.type]?.exp||12)&&ea(),t||Je.kill', 'Le.earn(window.__nrLive?window.__nrLive.exp(Ne[n.type]?.exp||12):Ne[n.type]?.exp||12)&&ea(),t||Je.kill', 'live exp')
     html = sub_once(html, '["leader","guard","farmer"].includes(B)&&C.push(r?.giver===i.id',
                     'B==="leader"&&C.push(["story","メインクエスト"]),["leader","guard","farmer"].includes(B)&&C.push(r?.giver===i.id', 'story menu')
     html = sub_once(html, 'if(C==="groceries"||C.startsWith("sg:")){',

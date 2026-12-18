@@ -75,6 +75,20 @@ const until = async (u) => { for (let i = 0; i < 360; i++) { try { await fetch(u
     R.small = await p.evaluate(() => [...document.querySelectorAll('#view button, #nav a, #view select, .rowitem .chk')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 40 || r.width < 40); }).map((e) => (e.textContent || e.tagName).trim().slice(0, 14)).slice(0, 8));
     R.longTasks = await p.evaluate(() => window.__long.slice()); R.maxLong = Math.max(0, ...R.longTasks); assert.ok(R.maxLong < 200, '長いタスク ' + R.maxLong + 'ms');
     await p.screenshot({ path: process.env.SHOT || '/tmp/admin-pro.png' });
+    // 8b) ライブ設定: スライダーで倍率を決めて保存 → イベントを開始して止める
+    await p.click('nav a:has-text("ライブ設定")'); await p.waitForSelector('input[type=range]');
+    R.sliders = await p.evaluate(() => document.querySelectorAll('#view input[type=range]').length); assert.equal(R.sliders, 4);
+    await p.evaluate(() => { const r = document.querySelector('input[type=range][aria-label="経験値"]'); r.value = '2'; r.dispatchEvent(new Event('input', { bubbles: true })); });
+    await p.click('button:has-text("保存してゲームに反映")'); await p.waitForTimeout(500);
+    const live = () => p.evaluate(async () => (await (await fetch('/admin/api/live', { credentials: 'same-origin' })).json()));
+    R.savedExp = (await live()).config.exp; assert.equal(R.savedExp, 2);
+    await p.selectOption('select[aria-label="イベントの種類"]', 'screws2'); await p.click('button:has-text("イベントを開始")'); await p.waitForSelector('#view .item:has-text("開催中")');
+    R.evStarted = (await live()).events.filter((e) => e.active).length; assert.equal(R.evStarted, 1);
+    await p.click('#view .item:has-text("開催中") button:has-text("止める")'); await p.click('#view .item button:has-text("もう一度タップで実行")'); await p.waitForTimeout(600);
+    R.evStopped = (await live()).events.filter((e) => e.active).length; assert.equal(R.evStopped, 0);
+    R.overflowLive = await p.evaluate(() => document.documentElement.scrollWidth - innerWidth); assert.ok(R.overflowLive <= 1, 'ライブ設定で横スクロール');
+    R.smallLive = await p.evaluate(() => [...document.querySelectorAll('#view button, #view select, #view input')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && r.height < 40; }).map((e) => e.outerHTML.slice(0, 60)));
+    assert.deepEqual(R.smallLive, [], '小さい操作部品');
     // 9) 動きを減らす設定 → すべての animation が止まる
     const c2 = await b.newContext({ ...devices['iPhone 13'], reducedMotion: 'reduce' }); const p2 = await c2.newPage();
     await p2.goto(ADM + '/'); await p2.fill('#pw', PASS); await p2.click('#loginForm button'); await p2.waitForSelector('#app:visible');

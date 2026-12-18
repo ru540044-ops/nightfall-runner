@@ -46,7 +46,7 @@ export function createOnlineClient({ G, win, doc, storage, fetchFn, config, vers
   async function poll() {
     const r = await online.refresh();
     guard.set(r.ban);
-    if (r.ok) { ui.setState(r); flushPending(); }
+    if (r.ok) { ui.setState(r); flushPending(); if (win.__nrLive) win.__nrLive.set(r.live); }
   }
   // BAN の表示はキャッシュから即時に出す（オフラインで起動しても止まる）
   guard.set(online.cachedBan());

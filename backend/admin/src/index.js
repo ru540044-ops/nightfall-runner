@@ -9,6 +9,7 @@ import { stats, auditList, weapons } from './routes/overview.js';
 import { timeseries, activity } from './routes/analytics.js';
 import { bulkReports, bulkRestore } from './routes/bulk.js';
 import { exportData } from './routes/export.js';
+import { getLive, putConfig, addEvent, stopEvent } from './routes/live.js';
 import { isId } from '../../shared/text.js';
 
 const ID = '([0-9A-Za-z-]{1,40})';
@@ -43,6 +44,10 @@ async function api(request, env, now) {
   if (p === '/messages' && m === 'GET') return listMessages(env);
   if (p === '/messages' && m === 'POST') return sendMessage(env, body, now);
   if ((x = p.match(/^\/messages\/([0-9a-f-]{36})$/)) && m === 'DELETE') return deleteMessage(env, x[1], now);
+  if (p === '/live' && m === 'GET') return getLive(env, now);
+  if (p === '/live/config' && m === 'PUT') return putConfig(env, body, now);
+  if (p === '/live/events' && m === 'POST') return addEvent(env, body, now);
+  if ((x = p.match(/^\/live\/events\/([0-9a-f-]{36})\/stop$/)) && m === 'POST') return stopEvent(env, x[1], now);
   if (p === '/gifts' && m === 'GET') return listGifts(url, env);
   if (p === '/gifts' && m === 'POST') return grant(env, body, now);
   if ((x = p.match(/^\/gifts\/([0-9a-f-]{36})\/revoke$/)) && m === 'POST') return revoke(env, x[1], now);
