@@ -1,6 +1,7 @@
 // ダッシュボード用: 日別の推移と、直近の出来事
 import { json } from '../../../shared/http.js';
 import { fillDays, normDays, clampTz } from '../../../shared/timeseries.js';
+import { summarize } from '../../../shared/summary.js';
 
 const SERIES = {
   reports: ['reports', 'created_at'],
@@ -32,4 +33,19 @@ export async function activity(env) {
     ...gifts.map((r) => { let n = ''; try { n = JSON.parse(r.text).name || ''; } catch { /* 壊れた値は無視 */ } return { type: 'gift', id: r.id, text: n, kind: r.kind, at: r.at }; }),
   ].sort((a, b) => b.at - a.at).slice(0, 15);
   return json({ ok: true, items });
+}
+// 種類別・状態別の報告、プレゼントの受け取り率、BAN 数、遊んだ人数
+export async function summary(env, now) {
+  const one = (sql, ...a) => env.DB.prepare(sql).bind(...a).first();
+  const all = (sql) => env.DB.prepare(sql).all().then((r) => r.results);
+  const wk = now - 7 * 86400000;
+  const [kinds, statuses, gifts, bansActive, bansTotal, players, active7, new7] = await Promise.all([
+    all('SELECT kind, COUNT(*) AS n FROM reports GROUP BY kind'), all('SELECT status, COUNT(*) AS n FROM reports GROUP BY status'),
+    one("SELECT COUNT(*) AS total, SUM(status='claimed') AS claimed, SUM(status='pending') AS pending, SUM(status='revoked') AS revoked FROM gifts"),
+    one('SELECT COUNT(*) AS n FROM players WHERE banned=1 AND (banned_until IS NULL OR banned_until>?)', now),
+    one("SELECT COUNT(*) AS n FROM ban_log WHERE action='ban'"), one('SELECT COUNT(*) AS n FROM players'),
+    one('SELECT COUNT(*) AS n FROM players WHERE last_seen>?', wk), one('SELECT COUNT(*) AS n FROM players WHERE first_seen>?', wk),
+  ]);
+  const g = { total: gifts.total || 0, claimed: gifts.claimed || 0, pending: gifts.pending || 0, revoked: gifts.revoked || 0 };
+  return json({ ok: true, ...summarize({ kinds, statuses, gifts: g, bansActive: bansActive.n, bansTotal: bansTotal.n, players: players.n, active7: active7.n, new7: new7.n }) });
 }

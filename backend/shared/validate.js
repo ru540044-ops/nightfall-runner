@@ -60,3 +60,7 @@ export function validateRedeem(b) {
   const code = typeof b.code === 'string' ? b.code.toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, LIMITS.code) : '';
   return /^[A-Z2-9]{4}-[A-Z2-9]{4}-[A-Z2-9]{4}$/.test(code) ? ok({ code }) : bad('bad_code');
 }
+export function validateNote(b) {
+  if (!b || typeof b.note !== 'string') return bad('bad_note');
+  return ok({ note: clean(b.note, LIMITS.note) });
+}

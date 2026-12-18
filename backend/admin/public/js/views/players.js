@@ -1,5 +1,6 @@
 import { api, errText } from '../api.js';
 import { el, clear, fmt, toast, confirmButton, tag, TIERS, KIND, STATUS } from '../ui.js';
+import { TIMELINE_LABEL } from '../timeline-labels.js';
 
 const REASONS = { spam: 'スパム・連続投稿', abuse: '暴言・嫌がらせ', exploit: '不具合の悪用・チート', severe: '悪質な違反' };
 const banText = (b) => (b.banned ? (b.until === null ? '無期限' : `〜 ${fmt(b.until)}`) : '');
@@ -30,10 +31,15 @@ async function detail(view, id) {
     const x = await api('POST', `/players/${id}/ban`, { reason: reason.value, duration: dur.value === 'auto' || dur.value === 'permanent' ? dur.value : Number(dur.value), note: note.value });
     if (x.ok) { toast(`BAN しました（${x.label}${x.auto ? '・自動' : ''}）`); reload(); } else toast(errText(x), true);
   });
+  const noteBox = el('textarea', { maxlength: 1000, placeholder: '運営だけが見るメモ（ゲームには出ません。個人情報は書かない）', 'aria-label': '運営メモ', style: 'min-height:90px' });
+  noteBox.value = r.note || '';
+  const noteSave = el('button', { type: 'button', class: 'primary', text: 'メモを保存', onclick: async () => { const x = await api('PUT', `/players/${id}/note`, { note: noteBox.value }); if (x.ok) toast('保存しました'); else toast(errText(x), true); } });
+  const timeline = el('div', { class: 'card' }, el('h2', { text: `出来事の時系列（${r.timeline.length} 件）` }), ...(r.timeline.length ? r.timeline.slice(0, 40).map((t) => el(t.href ? 'a' : 'div', { class: 'feed', href: t.href, style: 'text-decoration:none;color:inherit' }, tag(TIMELINE_LABEL[t.type] || t.type, t.type.startsWith('ban') ? 'ban' : ''), el('span', { text: ' ' + t.text }), el('span', { class: 'muted', text: '  ' + fmt(t.at) }))) : [el('p', { class: 'muted', text: 'まだ出来事はありません' })]));
   view.append(el('p', {}, el('a', { href: '#/players', text: '← 一覧へ' })),
     el('div', { class: 'card' }, el('h1', { text: p.name || '名無し' }), el('p', { class: 'muted', text: `ID ${p.id}` }), el('p', { text: `初回 ${fmt(p.first_seen)} ・ 最終アクセス ${fmt(p.last_seen)}` }),
       p.ban.banned ? el('p', {}, tag(`BAN中 ${banText(p.ban)}`, 'ban'), p.ban.reason) : el('p', { class: 'ok', text: '現在 BAN されていません' }),
       p.ban.banned ? confirmButton('BAN を解除する', async () => { const x = await api('POST', `/players/${id}/unban`); if (x.ok) { toast('解除しました'); reload(); } else toast(errText(x), true); }, 'primary') : null),
+    el('div', { class: 'card' }, el('h2', { text: '運営メモ' }), noteBox, el('div', { class: 'row', style: 'margin-top:8px' }, noteSave)), timeline,
     el('div', { class: 'card' }, el('h2', { text: 'BAN する' }), el('p', { class: 'muted', text: 'BAN 中は、ゲームの起動と、問い合わせ・メッセージ・プレゼントがすべて止まります。期間は自動で決められます（1→3→7→30 日→無期限）。' }),
       el('label', { text: '理由' }), reason, el('label', { text: '期間' }), dur, preview, el('label', { text: '補足' }), note, el('div', { class: 'row', style: 'margin-top:10px' }, banBtn)),
     el('div', { class: 'card' }, el('h2', { text: '処分の履歴' }), ...(r.bans.length ? r.bans.map((b) => el('p', {}, el('span', { class: 'muted', text: fmt(b.created_at) + '  ' }), b.action === 'ban' ? `BAN ・ ${REASONS[b.reason] || b.reason} ・ ${b.days === null ? '無期限' : b.days + '日'}${b.auto ? '（自動）' : ''}${b.note ? ' ・ ' + b.note : ''}` : '解除')) : [el('p', { class: 'muted', text: 'なし' })])),

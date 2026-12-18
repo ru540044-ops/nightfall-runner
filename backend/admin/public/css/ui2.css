@@ -20,3 +20,4 @@
 .stage{width:100%;height:64px;display:flex;align-items:center;justify-content:center;overflow:hidden;background:#0b1016;border-radius:8px}
 .demo{width:34px;height:34px;border-radius:8px;background:linear-gradient(135deg,var(--bl),#7a6bff)}
 @media (min-width:820px){.hbtns{justify-self:end}}
+.sumrow{display:grid;grid-template-columns:minmax(0,9em) 1fr auto;gap:8px;align-items:center;margin:6px 0;font-size:13px}.sumbar{display:block;height:8px;background:var(--ln);border-radius:4px;overflow:hidden}.sumbar i{display:block;height:100%;border-radius:4px}

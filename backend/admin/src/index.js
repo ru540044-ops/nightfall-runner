@@ -2,11 +2,11 @@
 import { json, fail, readJson } from '../../shared/http.js';
 import { login, logout, requireAdmin } from './auth.js';
 import { listReports, getReport, patchReport, reply, deleteReport } from './routes/reports.js';
-import { listPlayers, getPlayer, banPreview, ban, unban } from './routes/players.js';
+import { listPlayers, getPlayer, banPreview, ban, unban, putNote } from './routes/players.js';
 import { listMessages, sendMessage, deleteMessage } from './routes/messages.js';
 import { listGifts, grant, revoke } from './routes/gifts.js';
 import { stats, auditList, weapons } from './routes/overview.js';
-import { timeseries, activity } from './routes/analytics.js';
+import { timeseries, activity, summary } from './routes/analytics.js';
 import { bulkReports, bulkRestore } from './routes/bulk.js';
 import { exportData } from './routes/export.js';
 import { getLive, putConfig, addEvent, stopEvent } from './routes/live.js';
@@ -24,10 +24,11 @@ async function api(request, env, now) {
   if (m !== 'GET') { const r = await readJson(request, 8000); if (r.error) return fail(400, r.error); body = r.value; }
   let x;
   if (p === '/stats') return stats(env, now);
-  if (p === '/audit') return auditList(env);
+  if (p === '/audit') return auditList(url, env, now);
   if (p === '/weapons') return weapons();
   if (p === '/timeseries' && m === 'GET') return timeseries(url, env, now);
   if (p === '/activity' && m === 'GET') return activity(env);
+  if (p === '/summary' && m === 'GET') return summary(env, now);
   if (p === '/export' && m === 'GET') return exportData(url, env, now);
   if (p === '/reports/bulk' && m === 'POST') return bulkReports(env, body, now);
   if (p === '/reports/bulk-restore' && m === 'POST') return bulkRestore(env, body, now);
@@ -35,11 +36,12 @@ async function api(request, env, now) {
   if ((x = p.match(new RegExp(`^/reports/${ID}$`)))) { if (m === 'GET') return getReport(env, x[1]); if (m === 'PATCH') return patchReport(env, x[1], body, now); if (m === 'DELETE') return deleteReport(env, x[1], now); }
   if ((x = p.match(new RegExp(`^/reports/${ID}/reply$`))) && m === 'POST') return reply(env, x[1], body, now);
   if (p === '/players' && m === 'GET') return listPlayers(url, env);
-  if ((x = p.match(/^\/players\/([0-9a-f-]{36})(\/ban-preview|\/ban|\/unban)?$/)) && isId(x[1])) {
+  if ((x = p.match(/^\/players\/([0-9a-f-]{36})(\/ban-preview|\/ban|\/unban|\/note)?$/)) && isId(x[1])) {
     if (!x[2] && m === 'GET') return getPlayer(env, x[1], now);
     if (x[2] === '/ban-preview' && m === 'GET') return banPreview(env, x[1], url.searchParams.get('reason'), now);
     if (x[2] === '/ban' && m === 'POST') return ban(env, x[1], body, now);
     if (x[2] === '/unban' && m === 'POST') return unban(env, x[1], now);
+    if (x[2] === '/note' && m === 'PUT') return putNote(env, x[1], body, now);
   }
   if (p === '/messages' && m === 'GET') return listMessages(env);
   if (p === '/messages' && m === 'POST') return sendMessage(env, body, now);

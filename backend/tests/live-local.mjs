@@ -86,6 +86,43 @@ t('変更は監査ログに残る', async () => {
   for (const a of ['live_config', 'live_event_add', 'live_event_stop']) assert.ok(acts.includes(a), a);
 });
 
+t('プレイヤー詳細: 時系列・運営メモ（保存・消去・監査）', async () => {
+  await adm('POST', '/messages', { title: '個別', body: 'こんにちは', playerId: A.id });
+  assert.equal((await adm('POST', '/gifts', { playerId: A.id, item: { type: 'spear' } })).status, 201);
+  const d = (await adm('GET', `/players/${A.id}`)).body;
+  assert.equal(d.note, ''); assert.equal(d.noteAt, null);
+  assert.deepEqual(d.timeline.map((x) => x.type).sort(), ['gift', 'message']);
+  assert.equal((await adm('PUT', `/players/${A.id}/note`, { note: '  常連さん  ' })).status, 200);
+  assert.equal((await adm('GET', `/players/${A.id}`)).body.note, '常連さん');
+  assert.equal((await adm('PUT', `/players/${A.id}/note`, {})).status, 400);
+  assert.equal((await adm('PUT', '/players/11111111-2222-3333-4444-555555555555/note', { note: 'x' })).status, 404);
+  assert.equal((await adm('PUT', `/players/${A.id}/note`, { note: '' })).status, 200);
+  assert.equal((await adm('GET', `/players/${A.id}`)).body.note, '');
+  assert.equal((await adm('PUT', `/players/${A.id}/note`, { note: 'x' }, { csrf: false })).status, 403);
+  assert.ok((await adm('GET', '/audit?action=player_note')).body.items.length >= 2);
+});
+t('監査ログ: 種類・対象・期間で絞れる。変な値でも壊れない', async () => {
+  const all = (await adm('GET', '/audit')).body;
+  assert.ok(all.actions.includes('live_config') && all.actions.includes('player_note'));
+  const only = (await adm('GET', '/audit?action=live_config')).body.items;
+  assert.ok(only.length >= 1 && only.every((x) => x.action === 'live_config'));
+  const byTarget = (await adm('GET', `/audit?target=${A.id.slice(0, 8)}`)).body.items;
+  assert.ok(byTarget.length >= 1 && byTarget.every((x) => x.target.includes(A.id.slice(0, 8))));
+  assert.equal((await adm('GET', '/audit?days=1')).body.items.length, all.items.length);
+  for (const q of ["action=x'%20OR%201=1--", 'target=%25', 'days=abc', 'days=99999']) assert.equal((await adm('GET', '/audit?' + q)).status, 200, q);
+  assert.equal((await adm('GET', "/audit?action=zzz_none")).body.items.length, 0);
+});
+t('集計: 種類別・受け取り率・BAN・遊んだ人数', async () => {
+  await pub(A, 'POST', '/api/reports', { kind: 'bug', subject: '落ちる', body: '起動すると落ちます' });
+  const s = (await adm('GET', '/summary')).body;
+  assert.equal(s.ok, true);
+  assert.equal(s.kinds.bug.n, 1); assert.equal(s.kinds.bug.pct, 100);
+  assert.equal(s.gifts.total, 1); assert.equal(s.gifts.pending, 1); assert.equal(s.gifts.rate, 0);
+  assert.equal(s.bansActive, 1); assert.equal(s.bansTotal, 1);
+  assert.equal(s.players, 3); assert.equal(s.active7, 3); assert.equal(s.active7Pct, 100);
+  assert.equal((await adm('GET', '/summary', undefined, { csrf: false })).status, 200);
+});
+
 try {
   await Promise.all([until(API + '/api/health'), until(ADM + '/admin/api/session')]);
   let fail = 0;

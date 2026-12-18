@@ -1,4 +1,5 @@
 import { json } from '../../../shared/http.js';
+import { auditQuery } from '../../../shared/audit-filter.js';
 import { LIMITS } from '../../../shared/limits.js';
 import { WEAPONS } from '../../../shared/weapon-catalog.js';
 import { TIERS } from '../../../shared/gift-state.js';
@@ -13,9 +14,10 @@ export async function stats(env, now) {
   ]);
   return json({ ok: true, newReports, openReports, players, banned, pendingGifts: pending, claimedGifts: claimed, active24h: recent });
 }
-export async function auditList(env) {
-  const rows = await env.DB.prepare('SELECT action, target, detail, created_at FROM audit_log ORDER BY created_at DESC LIMIT ?').bind(LIMITS.listLimit * 2).all();
-  return json({ ok: true, items: rows.results });
+export async function auditList(url, env, now) {
+  const q = auditQuery(url.searchParams, now);
+  const [rows, kinds] = await Promise.all([env.DB.prepare(q.sql).bind(...q.args).all(), env.DB.prepare('SELECT DISTINCT action FROM audit_log ORDER BY action LIMIT 60').all()]);
+  return json({ ok: true, items: rows.results, actions: kinds.results.map((r) => r.action) });
 }
 
 export const weapons = () => json({ ok: true, weapons: WEAPONS, tiers: TIERS });

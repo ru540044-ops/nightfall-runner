@@ -4,6 +4,8 @@ import { LIMITS } from '../../../shared/limits.js';
 import { audit, expireBan, playerBanStrikes } from '../../../shared/db.js';
 import { autoDuration, countStrikes, banUntil, banState, describeDuration, REASONS } from '../../../shared/ban-policy.js';
 import { clean } from '../../../shared/text.js';
+import { validateNote } from '../../../shared/validate.js';
+import { buildTimeline } from '../../../shared/timeline.js';
 
 export async function listPlayers(url, env) {
   const text = clean(url.searchParams.get('q') || '', 40), onlyBanned = url.searchParams.get('banned') === '1';
@@ -21,12 +23,17 @@ export async function getPlayer(env, id, now) {
   let p = await env.DB.prepare('SELECT id, name, first_seen, last_seen, banned, banned_until, ban_reason FROM players WHERE id=?').bind(id).first();
   if (!p) return fail(404, 'not_found');
   p = await expireBan(env.DB, { ...p }, now);
-  const [reports, bans, gifts] = await Promise.all([
+  const [reports, bans, gifts, msgs, noteRow] = await Promise.all([
     env.DB.prepare('SELECT id, kind, subject, status, created_at FROM reports WHERE player_id=? ORDER BY created_at DESC LIMIT 30').bind(id).all(),
     env.DB.prepare('SELECT action, reason, note, days, auto, created_at FROM ban_log WHERE player_id=? ORDER BY created_at DESC LIMIT 30').bind(id).all(),
     env.DB.prepare('SELECT id, item_json, status, reason, created_at, claimed_at FROM gifts WHERE player_id=? ORDER BY created_at DESC LIMIT 30').bind(id).all(),
+    env.DB.prepare('SELECT id, title, created_at FROM messages WHERE player_id=? ORDER BY created_at DESC LIMIT 30').bind(id).all(),
+    env.DB.prepare('SELECT note, updated_at FROM player_notes WHERE player_id=?').bind(id).first(),
   ]);
-  return json({ ok: true, player: { ...p, ban: banState(p, now) }, reports: reports.results, bans: bans.results, gifts: gifts.results.map((g) => ({ ...g, item: JSON.parse(g.item_json), item_json: undefined })) });
+  const giftItems = gifts.results.map((g) => ({ ...g, item: JSON.parse(g.item_json), item_json: undefined }));
+  return json({ ok: true, player: { ...p, ban: banState(p, now) }, reports: reports.results, bans: bans.results, gifts: giftItems,
+    messages: msgs.results, note: noteRow ? noteRow.note : '', noteAt: noteRow ? noteRow.updated_at : null,
+    timeline: buildTimeline({ reports: reports.results, bans: bans.results, gifts: giftItems, messages: msgs.results }) });
 }
 // 自動で決まる期間のプレビュー（確定前に管理者に見せる）
 export async function banPreview(env, id, reason, now) {
@@ -56,5 +63,15 @@ export async function unban(env, id, now) {
   if (!r.meta.changes) return fail(404, 'not_banned');
   await env.DB.prepare('INSERT INTO ban_log(id,player_id,action,created_at) VALUES(?,?,?,?)').bind(crypto.randomUUID(), id, 'unban', now).run();
   await audit(env.DB, 'unban', id, '', now);
+  return json({ ok: true });
+}
+// 運営だけが見るメモ（ゲームには出ない。空にすると消える）
+export async function putNote(env, id, body, now) {
+  const v = validateNote(body);
+  if (!v.ok) return fail(400, v.error);
+  if (!(await env.DB.prepare('SELECT 1 FROM players WHERE id=?').bind(id).first())) return fail(404, 'not_found');
+  if (!v.value.note) await env.DB.prepare('DELETE FROM player_notes WHERE player_id=?').bind(id).run();
+  else await env.DB.prepare('INSERT INTO player_notes(player_id,note,updated_at) VALUES(?,?,?) ON CONFLICT(player_id) DO UPDATE SET note=excluded.note, updated_at=excluded.updated_at').bind(id, v.value.note, now).run();
+  await audit(env.DB, 'player_note', id, v.value.note ? '更新' : '削除', now);
   return json({ ok: true });
 }

@@ -75,6 +75,21 @@ const until = async (u) => { for (let i = 0; i < 360; i++) { try { await fetch(u
     R.small = await p.evaluate(() => [...document.querySelectorAll('#view button, #nav a, #view select, .rowitem .chk')].filter((e) => { const r = e.getBoundingClientRect(); return r.width && (r.height < 40 || r.width < 40); }).map((e) => (e.textContent || e.tagName).trim().slice(0, 14)).slice(0, 8));
     R.longTasks = await p.evaluate(() => window.__long.slice()); R.maxLong = Math.max(0, ...R.longTasks); assert.ok(R.maxLong < 200, '長いタスク ' + R.maxLong + 'ms');
     await p.screenshot({ path: process.env.SHOT || '/tmp/admin-pro.png' });
+    // 8a) 管理者の強化 A: 集計カード・監査ログの絞り込み・プレイヤー詳細（メモと時系列）・お知らせの予約欄
+    await p.click('nav a:has-text("ダッシュボード")'); await p.waitForSelector('.sumrow');
+    R.sumRows = await p.evaluate(() => document.querySelectorAll('.sumrow').length); assert.equal(R.sumRows, 4);
+    const reg = await (await fetch(API + '/api/register', { method: 'POST', headers: { 'content-type': 'application/json' }, body: '{"name":"テスト太郎"}' })).json();
+    await p.click('nav a:has-text("監査ログ")'); await p.waitForSelector('#view select'); await p.waitForTimeout(400);
+    R.auditOpts = await p.evaluate(() => document.querySelector('#view select[aria-label="操作の種類"]').options.length); assert.ok(R.auditOpts >= 1);
+    await p.click('nav a:has-text("プレイヤー")'); await p.fill('input[type=search]', 'テスト太郎'); await p.waitForSelector('#view a.item:has-text("テスト太郎")');
+    await p.click('#view a.item:has-text("テスト太郎")'); await p.waitForSelector('textarea[aria-label="運営メモ"]');
+    await p.fill('textarea[aria-label="運営メモ"]', '常連さん'); await p.click('button:has-text("メモを保存")'); await p.waitForTimeout(500);
+    R.noteSaved = await p.evaluate(async (id) => (await (await fetch(`/admin/api/players/${id}`, { credentials: 'same-origin' })).json()).note, reg.id); assert.equal(R.noteSaved, '常連さん');
+    R.timelineCard = await p.evaluate(() => [...document.querySelectorAll('#view h2')].some((h) => h.textContent.includes('出来事の時系列'))); assert.ok(R.timelineCard);
+    await p.click('nav a:has-text("メッセージ")'); await p.waitForSelector('input[aria-label="開始までの時間"]');
+    await p.fill('input[aria-label="開始までの時間"]', '2'); await p.fill('input[aria-label="登録からの日数"]', '7');
+    await p.fill('#view input[placeholder="件名"]', '予約のお知らせ'); await p.fill('#view textarea', '2 時間後に開始'); await p.click('button:has-text("送信")'); await p.waitForSelector('#view .item:has-text("登録から 7 日以内")');
+    R.reserved = true;
     // 8b) ライブ設定: スライダーで倍率を決めて保存 → イベントを開始して止める
     await p.click('nav a:has-text("ライブ設定")'); await p.waitForSelector('input[type=range]');
     R.sliders = await p.evaluate(() => document.querySelectorAll('#view input[type=range]').length); assert.equal(R.sliders, 4);
