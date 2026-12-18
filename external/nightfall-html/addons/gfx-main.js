@@ -8,7 +8,7 @@ import { applyKit, PLAN, PLAN_WEAPON } from './gfx-materials.js'
 import { createLightPool } from './gfx-lights.js'
 import { collectWarm, bloomMul, nightK } from './gfx-glow.js'
 
-export function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloom, enabled = true }) {
+export function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloom, warmMul = () => 1, enabled = true }) {
   let tex = null, pool = null, lastKit = {}, kitCount = {}
   const warm = [], cam = { x: 0, y: 0, z: 0 }
   let warmN = 0
@@ -29,7 +29,7 @@ export function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloo
       if (!enabled) return
       const scene = X.scene(); if (!scene) return
       pool ??= createLightPool({ PointLight, scene, max: touch() ? 2 : 3 })
-      const k = nightK(day()) * Math.max(0, tune.lampGlow)
+      const k = nightK(day()) * Math.max(0, tune.lampGlow) * warmMul()
       scanT -= dt; planT -= dt
       if (k > 0.03 && scanT <= 0) { scanT = 1.5; warmN = collectWarm(scene, warm) }
       if (planT <= 0) {

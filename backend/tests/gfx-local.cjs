@@ -22,6 +22,8 @@ const errs = []; const R = {};
   try {
     await p.goto('http://127.0.0.1:4394/NIGHTFALL-RUNNER.html?nrdebug&dev=0' + (process.argv[4] || '')); await until(() => window.__nrG);
     await p.evaluate(() => { document.querySelector('button').click(); }); await until(() => window.__nrX && window.__nrX.agents());
+    // ソフトウェア描画は常に重く、品質の段が自動で落ちてしまう（暖色ライトも 0 になる）ので、段 0 に固定して強化そのものを測る
+    await p.evaluate(() => { globalThis.NRT.tierAuto = false; globalThis.NRT.tierFix = 0; });
     await p.evaluate(() => { window.__f = 0; window.__nrG.onUpdate(() => { window.__f++; }); }); await until(() => window.__f > 6);
     await p.evaluate(() => { for (const b of document.querySelectorAll('button')) if (/スキップ/.test(b.textContent)) b.click(); }); await frames(8);
     // 武器の見た目を作らせる（共有材質 kit は、最初の武器・乗り物のモデルを作るときに出来る）

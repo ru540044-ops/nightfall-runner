@@ -63,6 +63,10 @@ export function createDevPanel({ doc = document, tune, TU, G, X, audio, scaler, 
   const dyn = (k) => (v) => { tune[k] = v; if (k === 'dyn' && !v) scaler.reset(); };
   gfx.append(tg(gfx, '動的解像度', () => tune.dyn, dyn('dyn')), tg(gfx, 'PC でも動的解像度', () => tune.dynAll, dyn('dynAll')));
   for (const s of [['slowMs', '遅いと判断(ms)', 20, 100, 1], ['psMin', '解像度の下限', 0.4, 1, 0.02]]) { const r = slider(doc, tune, s); refreshers.push(r.refresh); gfx.append(r); }
+  // 品質の段（0 全部 / 1 解像度 / 2 影を軽く / 3 ブルーム・AO 切 / 4 影を止める）。自動のときは重いと落ち、軽いと戻る
+  gfx.append(tg(gfx, '品質を自動で落とす', () => tune.tierAuto, (v) => { tune.tierAuto = v; }));
+  { const r = slider(doc, tune, ['tierFix', '品質の段（自動オフのとき固定）', 0, 4, 1]); refreshers.push(r.refresh); gfx.append(r); }
+  const qStat = el(doc, 'div', { class: 'stat' }); gfx.append(qStat);
   const aStat = el(doc, 'div', { class: 'stat' });
   const mute = tg(gfx, 'ミュート', () => tune.mute, (v) => { tune.mute = v; try { localStorage.setItem('nr-mute', v ? '1' : '0'); } catch { /* 無視 */ } audio.applyMaster(); });
   const vol = slider(doc, tune, ['vol', '音量', 0, 1, 0.05], () => audio.applyMaster()); refreshers.push(vol.refresh);
@@ -106,6 +110,7 @@ export function createDevPanel({ doc = document, tune, TU, G, X, audio, scaler, 
     const l = fmtLoad(load);
     stat.textContent = `${s.fps.toFixed(0)} FPS  ${s.ms.toFixed(1)} ms  (最悪 ${s.worst.toFixed(0)} ms)\n${l}\n解像度 ×${X.ps().toFixed(2)}  pixelRatio ${r.getPixelRatio().toFixed(2)}\n座標 ${pos()}`;
     const m = audio.last();
+    { const q = window.__nrQ && window.__nrQ.stats(); qStat.textContent = q && q.enabled ? `品質 段${q.tier}  影 ${q.frozen ? '停止' : q.size}  AO ${q.ao ? 'あり' : 'なし'}  暖色 ×${q.warm}` : '品質 自動調整なし（?nogfx）'; }
     aStat.textContent = `音 ${audio.state}${m ? `  夜 ${m.night.toFixed(2)}  緊張 ${m.tension.toFixed(2)}  心拍 ${m.heart ? m.heartBpm.toFixed(0) : '-'}` : ''}`;
   });
   return { setOpen, el: panel, button: btn, say };

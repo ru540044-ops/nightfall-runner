@@ -108,7 +108,7 @@ def main(src, dst):
     anim = wrap_many(['anim-data.js', 'anim-pick.js', 'anim-play.js'], ['createAnimPlayer', 'ANIMS', 'CATEGORIES', 'COUNT'])
     dis = wrap_many(['dismember-logic.js', 'dismember-main.js', 'rope-logic.js', 'rope-main.js'], ['createDismember', 'createRope', 'MODES', 'MODE_LABEL', 'INFECTED'])
     live = wrap('live-config.js', ['createLive'])
-    gfx = wrap_many(['gfx-noise.js', 'gfx-textures.js', 'gfx-materials.js', 'gfx-lights.js', 'gfx-glow.js', 'gfx-main.js'], ['createGfx', 'rustSet', 'grimeSet'])
+    gfx = wrap_many(['gfx-noise.js', 'gfx-textures.js', 'gfx-materials.js', 'gfx-lights.js', 'gfx-glow.js', 'gfx-tier.js', 'gfx-quality.js', 'gfx-main.js'], ['createGfx', 'createQuality', 'rustSet', 'grimeSet'])
     onl = wrap_many(['dev-ui.js', 'online-core.js', 'online-gift.js', 'online-ban.js', 'online-ui.js', 'online-main.js'], ['startOnline', 'createOnlineClient'])
 
     # 1) 集落一覧 ro: 新しい範囲・人口（x0..z1 の計算は元の .map をそのまま使う）
@@ -116,7 +116,7 @@ def main(src, dst):
         html, 'const ro=[{id:"camp"', '.map(n=>{const t=n.i0*24-12',
         'const NRL=' + layout + ',NRRD=' + rank + ',NRDF=' + diff + ',NRTR=' + travel + ',NRTRASH=' + trash +
          ',NRLYN=' + lynel + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRLIVE=' + live + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRANIM=' + anim + ',NRDIS=' + dis +
-        ',NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT})' +
+        ',NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT,canRaise:()=>window.__nrQ?window.__nrQ.canRaise():true})' +
         ',NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,'
         'agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},'
         'player(){return Ut},lv(){return Le.lv},active(){return we},kit(){return{Group:he,Mesh:ie,Box:Cn,Basic:We,Std:Pe,Cyl:Hn,Cone:uo,Sphere:_n}},'
@@ -126,8 +126,9 @@ def main(src, dst):
         'solid(x,y,z){return pe.some(h=>!h.soft&&x>h.x-.3&&x<h.X+.3&&z>h.z-.3&&z<h.Z+.3&&h.Y>y+.5&&h.y<y+1.6)},sites(){return ro},'
         'tiers(t){return Object.keys(gi).filter(k=>gi[k].tier===t&&k!=="pipe")},dur(t,g){return Fo(t,g)},wname(t){return gi[t]?.name||t},tierName(n){return Cs[n-1]?.name||""},'
         'post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;'
-        'if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}NRGFX.post()}}' +
-        ',NRGFX=window.__nrGfx=(' + gfx + ').createGfx({Canvas:fr,PointLight:Lh,doc:document,X:NRX,tune:NRT,isTouch:()=>an,day:()=>ls(),bloom:()=>jo,enabled:!/nogfx/.test(location.search)})' +
+        'if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}NRGFX.post();window.__nrQ&&window.__nrQ.post()}}' +
+        ',NRGFXM=(' + gfx + '),NRGFX=window.__nrGfx=NRGFXM.createGfx({Canvas:fr,PointLight:Lh,doc:document,X:NRX,tune:NRT,isTouch:()=>an,day:()=>ls(),bloom:()=>jo,warmMul:()=>window.__nrQ?window.__nrQ.state.warm:1,enabled:!/nogfx/.test(location.search)})' +
+        ',NRQ=window.__nrQ=NRGFXM.createQuality({renderer:()=>hn,light:()=>xn,bloom:()=>jo,isTouch:()=>an,tune:NRT,getPs:()=>Ps,scalerActive:()=>NRT.dyn&&(NRT.dynAll||an),enabled:!/nogfx/.test(location.search)})' +
         ',NRXY=/nrdebug/.test(location.search)&&(window.__nrXy=n=>Xy(n,1)),NRST=' + story + ',NRGUIDE=' + guide + ',NRHUD=' + hud + ',NRS=' + store + ',NRSHOPL=' + shop + ',NRSHOP=globalThis.NRSHOP=' + shop_ui +
         ',ro=NRL.SITES.map(s=>({id:s.id,name:s.name,kind:s.kind,pop:s.pop,i0:s.i0,i1:s.i1,j0:s.j0,j1:s.j1}))',
         'ro')
@@ -298,7 +299,11 @@ def main(src, dst):
     html = apply_extra_weapons(html, extra)
     # 15) 光・霧・露出・Hemisphere・UV 距離の倍率（na() の直後）と動的解像度
     html = sub_once(html, 'na(ls()),qo(n,we&&!Gt.active),we&&requestAnimationFrame(_0)', 'na(ls()),NRX.post(),qo(n,we&&!Gt.active),we&&requestAnimationFrame(_0)', 'post hook')
-    html = sub_once(html, 'an&&Ps>.68&&(zr=t>43?zr+1:Math.max(0,zr-2),zr>=10&&(Ps=Math.max(.68,Ps-.16),xu(),zr=0));', 'NRSCALER.step(t);', 'dyn scale')
+    html = sub_once(html, 'an&&Ps>.68&&(zr=t>43?zr+1:Math.max(0,zr-2),zr>=10&&(Ps=Math.max(.68,Ps-.16),xu(),zr=0));', 'NRSCALER.step(t);window.__nrQ.step(t);', 'dyn scale')
+    # 15b) 品質の段（gfx-quality）: 影の描き直しの間引きと、AO パスの切り替え
+    html = sub_once(html, 'Math.abs(xn.target.position.z-ne.position.z+9)>3||Math.abs(xn.target.position.x-ne.position.x)>4||Math.abs(xn.target.position.y-Math.min(0,ne.position.y-2))>3',
+                    'Math.abs(xn.target.position.z-ne.position.z+9)>3*(window.__nrQ?window.__nrQ.state.redraw:1)||Math.abs(xn.target.position.x-ne.position.x)>4*(window.__nrQ?window.__nrQ.state.redraw:1)||Math.abs(xn.target.position.y-Math.min(0,ne.position.y-2))>3*(window.__nrQ?window.__nrQ.state.redraw:1)', 'shadow redraw scale')
+    html = sub_once(html, 's.enabled=c>.7,n.render()', 's.enabled=c>.7&&(!window.__nrQ||window.__nrQ.state.ao),n.render()', 'ao tier')
     # 16) AudioContext の初期化（START 押下＝初回ユーザー操作の中）と、カスタム UV ゾーンの安全判定
     html = sub_once(html, 'n&&(qs??=new n,qs.resume())', 'n&&(qs??=new n,qs.resume(),window.__nrAudioInit&&window.__nrAudioInit(qs))', 'audio init')
     html = sub_once(html, '||es.safe(t)||pn.safe(t)', '||es.safe(t)||pn.safe(t)||(window.__nrCustom&&window.__nrCustom.safe(t))', 'custom uv safe')
