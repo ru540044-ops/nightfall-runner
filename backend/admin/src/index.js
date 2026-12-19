@@ -2,7 +2,7 @@
 import { json, fail, readJson } from '../../shared/http.js';
 import { login, logout, requireAdmin } from './auth.js';
 import { listReports, getReport, patchReport, reply, deleteReport } from './routes/reports.js';
-import { listPlayers, getPlayer, banPreview, ban, unban, putNote, putTier } from './routes/players.js';
+import { listPlayers, getPlayer, banPreview, ban, unban, putNote, putTier, putDuel } from './routes/players.js';
 import { listMessages, sendMessage, deleteMessage } from './routes/messages.js';
 import { listGifts, grant, revoke } from './routes/gifts.js';
 import { stats, auditList, weapons } from './routes/overview.js';
@@ -36,13 +36,14 @@ async function api(request, env, now) {
   if ((x = p.match(new RegExp(`^/reports/${ID}$`)))) { if (m === 'GET') return getReport(env, x[1]); if (m === 'PATCH') return patchReport(env, x[1], body, now); if (m === 'DELETE') return deleteReport(env, x[1], now); }
   if ((x = p.match(new RegExp(`^/reports/${ID}/reply$`))) && m === 'POST') return reply(env, x[1], body, now);
   if (p === '/players' && m === 'GET') return listPlayers(url, env);
-  if ((x = p.match(/^\/players\/([0-9a-f-]{36})(\/ban-preview|\/ban|\/unban|\/note|\/tier)?$/)) && isId(x[1])) {
+  if ((x = p.match(/^\/players\/([0-9a-f-]{36})(\/ban-preview|\/ban|\/unban|\/note|\/tier|\/duel)?$/)) && isId(x[1])) {
     if (!x[2] && m === 'GET') return getPlayer(env, x[1], now);
     if (x[2] === '/ban-preview' && m === 'GET') return banPreview(env, x[1], url.searchParams.get('reason'), now);
     if (x[2] === '/ban' && m === 'POST') return ban(env, x[1], body, now);
     if (x[2] === '/unban' && m === 'POST') return unban(env, x[1], now);
     if (x[2] === '/note' && m === 'PUT') return putNote(env, x[1], body, now);
     if (x[2] === '/tier' && m === 'PUT') return putTier(env, x[1], body, now);
+    if (x[2] === '/duel' && m === 'PUT') return putDuel(env, x[1], body, now);
   }
   if (p === '/messages' && m === 'GET') return listMessages(env);
   if (p === '/messages' && m === 'POST') return sendMessage(env, body, now);

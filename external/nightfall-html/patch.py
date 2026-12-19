@@ -101,6 +101,7 @@ def main(src, dst):
     mapm = wrap_many(['map-schema.js', 'map-custom.js'], ['createCustomMap', 'SAMPLE'])
     extra = json.loads((ADD / 'weapons-extra.json').read_text(encoding='utf-8'))
     extra = extra + json.loads((ADD / 'admin-boss-weapon.json').read_text(encoding='utf-8'))   # 管理者ボスの固有武器（ヘッドadmin の報酬）
+    duelm = wrap_many(['duel-core.js', 'duel-main.js'], ['createDuel'])
     abm = wrap_many(['lynel-spawn.js', 'admin-boss-data.js', 'admin-boss-ui.js', 'admin-boss-view.js', 'admin-boss-main.js'], ['createAdminBoss', 'defineTiers', 'TIERS'])
     arms = wrap_many(['arms-logic.js', 'arms-extra.js', 'arms-fx.js', 'arms-heavy.js', 'admin-arms2.js', 'admin-arms.js'], ['createArms', 'ARMS', 'passives'])
     wmodel = wrap('weapons-model.js', ['createModelFor'])
@@ -123,7 +124,7 @@ def main(src, dst):
     html = slice_replace(
         html, 'const ro=[{id:"camp"', '.map(n=>{const t=n.i0*24-12',
         'const NRL=' + layout + ',NRRD=' + rank + ',NRDF=' + diff + ',NRTR=' + travel + ',NRTRASH=' + trash +
-         ',NRLYN=' + lynel + ',NRAB=' + abm + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRLIVE=' + live + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRPROG=' + progress + ',NRPRES=' + presence + ',NRANIM=' + anim + ',NRDIS=' + dis +
+         ',NRLYN=' + lynel + ',NRAB=' + abm + ',NRDUEL=' + duelm + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRLIVE=' + live + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRPROG=' + progress + ',NRPRES=' + presence + ',NRANIM=' + anim + ',NRDIS=' + dis +
         ',NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT,canRaise:()=>window.__nrQ?window.__nrQ.canRaise():true})' +
         ',NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,'
         'agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},'
@@ -132,6 +133,7 @@ def main(src, dst):
         'harm(n,s){J0(n,s.isVector3?s:new W(s.x,s.y,s.z))},safeAt(t){t=t.isVector3?t:new W(t.x,t.y,t.z);return!!(pn.safe(t)||oe.safe(t)||es.safe(t))},'
         'hurt(a,d){return dn.hurt(a,d,new W(0,0,1),{knock:0,stun:0})},'
         'solids(){return pe},solid(x,y,z){return pe.some(h=>!h.soft&&x>h.x-.3&&x<h.X+.3&&z>h.z-.3&&z<h.Z+.3&&h.Y>y+.5&&h.y<y+1.6)},sites(){return ro},'
+        'swinging(){return dn.swinging},weaponNow(){try{const w=$t.current(),s=$t.stats();return{type:w&&w.type,kind:s&&s.kind}}catch{return null}},'
         'tiers(t){return Object.keys(gi).filter(k=>gi[k].tier===t&&k!=="pipe")},dur(t,g){return Fo(t,g)},wname(t){return gi[t]?.name||t},tierName(n){return Cs[n-1]?.name||""},'
         'post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;'
         'if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}NRGFX.post();window.__nrQ&&window.__nrQ.post();NRPHOTO.update(NRT)}}' +
@@ -174,10 +176,10 @@ def main(src, dst):
             'window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));'
             'window.__nrAdminBoss=NRAB.createAdminBoss({X:window.__nrX,G,storage:localStorage,doc:document,scaler:()=>window.__nrLynel&&window.__nrLynel.scaler,enabled:()=>!/noadminboss/.test(location.search)});G.onUpdate(dt=>window.__nrAdminBoss.tick(dt));'
             'window.__nrAdmin=NRADM.createAdminBridge({G,X:window.__nrX,tune:NRT,TU:NRTUNE,audio:window.__nrAudio,win:window,lynel:()=>window.__nrLynel});G.onUpdate(dt=>window.__nrAdmin.tick(dt));'
-            'window.__nrPresBoot=()=>{window.__nrPres=NRPRES.createPresence({G,X:window.__nrX,getOnline:()=>window.__nrOnline,doc:document,win:window,enabled:()=>window.__nrX.active()})};'
+            'window.__nrPresBoot=()=>{window.__nrPres=NRPRES.createPresence({G,X:window.__nrX,getOnline:()=>window.__nrOnline,doc:document,win:window,enabled:()=>window.__nrX.active(),onResult:r=>window.__nrDuel&&window.__nrDuel.onPresence(r)});window.__nrDuel=NRDUEL.createDuel({G,X:window.__nrX,getOnline:()=>window.__nrOnline,getOthers:()=>window.__nrPres.list,doc:document,win:window,storage:localStorage,congrats:o=>window.__nrAdminBoss&&window.__nrAdminBoss.congrats(o),enabled:()=>window.__nrX.active()&&!/noduel/.test(location.search)})};'
             'window.__nrPgBoot=()=>{window.__nrPg=NRPROG.createProgress({G,X:window.__nrX,day:()=>ls(),doc:document,storage:localStorage,mats:()=>window.__nrWMats?Object.values(window.__nrWMats()[0]).concat(Object.values(window.__nrWMats()[1])):[],enabled:()=>window.__nrX.active()})};'
             'window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:window.__nrSync,plan:NRDEEP.gatePlan(G.sites)});window.__nrLook=NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:()=>!/nogfx/.test(location.search)&&(!window.__nrQ||window.__nrQ.state.tier<4)})};'
-            'G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt)});'
+            'G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt);window.__nrDuel&&window.__nrDuel.tick(dt)});'
             'window.__nrAnim=NRANIM.createAnimPlayer({G});'
             'window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});'
             'window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});'

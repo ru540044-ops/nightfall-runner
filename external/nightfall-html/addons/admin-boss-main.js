@@ -80,7 +80,7 @@ export function createAdminBoss({ X, G, storage, doc, scaler = () => null, rnd =
   const titlesHtml = () => `<h2>称号（管理者ボス）</h2>` + TIERS.map((t) => { const n = save.killed[t.id], got = save.titles.includes(t.id);
     return `<div class="row"><b class="${got ? 'on2' : ''}">${got ? '★ ' : ''}${t.title}</b><i>${got ? `${n} 回` : '未討伐'}</i></div>`; }).join('');
   function dispose() { view && view.dispose(); cong && cong.dispose(); }
-  return { tick, onKill, dispose, titlesHtml, titles: () => save.titles.slice(), killed: () => ({ ...save.killed }),
+  return { tick, onKill, dispose, titlesHtml, congrats: (o) => { if (cong) cong.show(o); }, titles: () => save.titles.slice(), killed: () => ({ ...save.killed }),
     state: () => ({ active: !!cur, tier: cur ? cur.tier.id : null, agent: cur ? cur.agent : null, failed, nightSec, clock, killed: { ...save.killed }, viewVisible: !!view && view.group.visible, congShown: !!cong && cong.shown }),
     // テスト・DEV 用: 指定の階級（0〜3）を今すぐ出す（夜でなくてもよい）
     summon(i = 0) { if (cur || !view) return false; return trySpawn(i); },

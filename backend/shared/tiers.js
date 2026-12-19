@@ -1,8 +1,8 @@
-// 管理者の階級（肩書き）とオンライン表示の規則（純ロジック）。見えるだけの機能: 勝敗・報酬・ランキングには使わない
+// 管理者の階級（肩書き）とオンライン表示の規則（純ロジック）。表示は見えるだけ。対戦の判定と報酬は duel.js（サーバーだけが決める）
 import { clean, ok, bad, asInt } from './text.js';
 
-export const TIERS = ['petit', 'normal', 'full', 'head'];
-export const TIER_NAMES = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin' };
+export const TIERS = ['petit', 'normal', 'full', 'head', 'admin', 'creator'];   // 弱い順。倒した相手の階級が称号になる
+export const TIER_NAMES = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin', admin: 'admin', creator: 'Creator' };
 // 定型文（自由入力は付けない）
 export const PHRASES = ['こんにちは！', '助けて！', 'ありがとう！', 'こっちに来て', '気をつけて', 'おつかれさま'];
 export const PRESENCE = { maxOthers: 20, freshMs: 8000, range: 300, pollMs: 2000, sayMs: 6000, coordMax: 3000, yMax: 400 };
@@ -34,5 +34,6 @@ export function pickNearby(rows, me, now, opt = PRESENCE) {
     id: r.player_id.slice(0, 8), name: clean(r.name, 24) || '名無し', tier: TIERS.includes(r.tier) ? r.tier : null,
     x: r.x, y: r.y, z: r.z, yaw: r.yaw, ride: r.ride ? 1 : 0,
     say: r.say !== null && r.say !== undefined && now - (r.say_at || 0) <= opt.sayMs && PHRASES[r.say] ? PHRASES[r.say] : null,
+    duel: r.duel && TIERS.includes(r.tier) && !(r.down_until > now) ? 1 : 0,   // 殴れる相手か（階級あり・対戦オン・倒れていない）
   }));
 }

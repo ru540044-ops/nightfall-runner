@@ -169,11 +169,49 @@ t('階級とオンライン表示: 肩書きを付ける・位置を送ると近
   r = await pr(B, { x: 20, y: 0, z: 5, yaw: 1, say: 1 }); assert.equal(r.status, 200);
   const seen = r.body.others.find((o) => o.id === A.id.slice(0, 8)); assert.ok(seen, 'B から A が見える'); assert.equal(seen.tier, 'petit'); assert.equal(seen.name, 'たろう');
   r = await pr(A, { x: 0, y: 0, z: 0, yaw: 0 }); const b = r.body.others.find((o) => o.id === B.id.slice(0, 8)); assert.ok(b, 'A から B が見える'); assert.equal(b.say, 'ありがとう！'.length ? b.say : '', '定型文'); assert.ok(b.say);
-  assert.equal(Object.keys(b).sort().join(), 'id,name,ride,say,tier,x,y,yaw,z', '公開する項目は限られる');
+  assert.equal(Object.keys(b).sort().join(), 'duel,id,name,ride,say,tier,x,y,yaw,z', '公開する項目は限られる');
   r = await pr(B, { x: 2000, y: 0, z: 0, yaw: 0 }); assert.equal(r.body.others.some((o) => o.id === A.id.slice(0, 8)), false, '遠い人は見えない');
   r = await pr(B, { x: 20, y: 0, z: 5, yaw: 0, deep: true }); assert.equal(r.body.others.some((o) => o.id === A.id.slice(0, 8)), false, '地下の人は地上の人が見えない');
   assert.equal((await adm('PUT', `/players/${A.id}/tier`, { tier: null })).status, 200); assert.equal((await pub(A, 'GET', '/api/me')).body.tier, null);
   const det = await adm('GET', `/players/${A.id}`); assert.equal(det.body.player.tier, null);
+});
+
+t('対戦: 階級つきの人を倒すと称号・Creator は武器。オフなら何も起きない・遠い/速すぎる/無敵は当たらない・報酬はサーバーが決める', async () => {
+  const { WEAPONS } = await import('../shared/weapon-catalog.js');
+  const K = (await pub(null, 'POST', '/api/register', { name: 'けんし' })).body, C = (await pub(null, 'POST', '/api/register', { name: 'つくるひと' })).body, P = (await pub(null, 'POST', '/api/register', { name: 'ぷち' })).body;
+  const pr = (who, x = 0) => pub(who, 'POST', '/api/presence', { x, y: 0, z: 0, yaw: 0 });
+  const hit = (who, target, weapon) => pub(who, 'POST', '/api/duel/hit', { target: target.id.slice(0, 8), weapon });
+  const strong = Object.keys(WEAPONS).find((k) => WEAPONS[k].tier === 7 && WEAPONS[k].kind === 'melee') || Object.keys(WEAPONS).find((k) => WEAPONS[k].tier === 7);
+  assert.equal((await adm('PUT', `/players/${C.id}/tier`, { tier: 'creator' })).status, 200); assert.equal((await adm('PUT', `/players/${P.id}/tier`, { tier: 'petit' })).status, 200);
+  assert.equal((await adm('PUT', `/players/${C.id}/duel`, { on: 'yes' })).status, 400); assert.equal((await adm('PUT', `/players/${C.id}/duel`, { on: true })).status, 200);
+  assert.equal((await adm('PUT', `/players/00000000-0000-4000-8000-000000000000/duel`, { on: true })).status, 404);
+  await pr(C); await pr(P); const r0 = await pr(K, 2);
+  const seenC = r0.body.others.find((o) => o.id === C.id.slice(0, 8)), seenP = r0.body.others.find((o) => o.id === P.id.slice(0, 8));
+  assert.equal(seenC.duel, 1, 'Creator は対戦オンなので殴れる'); assert.equal(seenP.duel, 0, 'ぷちは対戦オフ'); assert.equal(seenC.tier, 'creator');
+  assert.equal((await hit(K, C, 'nope')).status, 400); assert.equal((await pub(K, 'POST', '/api/duel/hit', { target: 'zz', weapon: 'pipe' })).status, 400); assert.equal((await pub(null, 'POST', '/api/duel/hit', { target: C.id.slice(0, 8), weapon: 'pipe' })).status, 401);
+  assert.equal((await hit(K, P, 'pipe')).body.reason, 'not_open', '対戦オフなら何も起きない');
+  assert.equal((await hit(K, K, 'pipe')).body.reason, 'target_gone', '自分には当たらない');
+  let r = await hit(K, C, 'pipe'); assert.equal(r.body.hit, true); assert.equal(r.body.dmg, 5); assert.ok(r.body.hpPct < 100 && r.body.hpPct > 90); assert.equal(r.body.killed, false);
+  assert.equal((await hit(K, C, 'pipe')).body.reason, 'too_fast', '速すぎる連打は当たらない');
+  await pr(K, 200); await new Promise((ok) => setTimeout(ok, 400)); assert.equal((await hit(K, C, 'pipe')).body.reason, 'too_far', '遠いと当たらない'); await pr(K, 2);
+  // Creator を倒す（強い武器で。サーバーの間隔制限に合わせて待つ）
+  let kill = null; for (let i = 0; i < 40 && !kill; i++) { await new Promise((ok) => setTimeout(ok, 380)); if (i % 6 === 0) { await pr(K, 2); await pr(C); } const h = await hit(K, C, strong); assert.equal(h.status, 200); if (h.body.killed) kill = h.body; }
+  assert.ok(kill, 'Creator を倒せた'); assert.equal(kill.title.tier, 'creator'); assert.equal(kill.title.first, true); assert.match(kill.title.name, /Creator/);
+  assert.ok(kill.prize && kill.prize.name && kill.prize.giftId && kill.prize.type, '武器が出る'); assert.ok(kill.hpPct === 0);
+  const me = (await pub(K, 'GET', '/api/me')).body; assert.deepEqual(me.titles.map((x) => x.tier), ['creator']); assert.ok(me.gifts.some((g) => g.id === kill.prize.giftId && g.item.name === kill.prize.name && /Creator/.test(g.reason)), '報酬が受け取り待ちに入る');
+  assert.equal((await pub(K, 'POST', `/api/gifts/${kill.prize.giftId}/claim`)).body.ok, true, '受け取れる');
+  await new Promise((ok) => setTimeout(ok, 400)); assert.equal((await hit(K, C, strong)).body.reason, 'shielded', '倒した直後は当たらない');
+  const note = (await pr(C)).body.me; assert.match(note.notify, /けんしに倒された/); assert.ok(note.downUntil > Date.now() - 1000); assert.equal((await pr(C)).body.me.notify, null, '知らせは 1 回だけ');
+  assert.equal((await pr(K, 2)).body.others.find((o) => o.id === C.id.slice(0, 8)).duel, 0, '倒れている間は殴れる印が消える');
+  // 称号だけ（階級が低い人）: 報酬の武器は出ない
+  assert.equal((await adm('PUT', `/players/${P.id}/duel`, { on: true })).status, 200); await pr(P);
+  let pk = null; for (let i = 0; i < 12 && !pk; i++) { await new Promise((ok) => setTimeout(ok, 380)); await pr(P); const h = await hit(K, P, strong); if (h.body.killed) pk = h.body; }
+  assert.ok(pk && pk.title.tier === 'petit' && pk.title.first && !pk.prize, 'プチは称号だけ');
+  assert.deepEqual((await pub(K, 'GET', '/api/me')).body.titles.map((x) => x.tier).sort(), ['creator', 'petit']);
+  const det = await adm('GET', `/players/${K.id}`); assert.deepEqual(det.body.titles.map((x) => x.tier).sort(), ['creator', 'petit']); assert.equal((await adm('GET', `/players/${C.id}`)).body.player.duel_on, 1);
+  assert.ok((await adm('GET', '/audit')).body.items.some((a) => a.action === 'player_duel'));
+  assert.equal((await adm('PUT', `/players/${C.id}/duel`, { on: false })).status, 200); await pr(C); await new Promise((ok) => setTimeout(ok, 6000)); await pr(K, 2); await pr(C);
+  assert.equal((await hit(K, C, 'pipe')).body.reason, 'not_open', 'オフに戻すと何も起きない');
 });
 
 t('公開 API に管理の経路は無い / CORS / ログアウト', async () => {

@@ -8,5 +8,7 @@ export async function cleanup(db, now) {
     db.prepare('DELETE FROM messages WHERE expires_at IS NOT NULL AND expires_at<?').bind(now),
     db.prepare('DELETE FROM rate_limits WHERE expires_at<?').bind(now),
     db.prepare('DELETE FROM presence WHERE updated_at<?').bind(now - 3600000),
+    db.prepare('DELETE FROM duel_attacker WHERE last_at<?').bind(now - 3600000),
+    db.prepare('DELETE FROM duel_kills WHERE at<?').bind(now - 90 * 86400000),
   ]);
 }

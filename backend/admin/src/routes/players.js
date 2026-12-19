@@ -21,7 +21,7 @@ export async function listPlayers(url, env) {
   return json({ ok: true, items: rows.results.map((p) => ({ ...p, ban: banState(p, now) })), nextOffset: rows.results.length === LIMITS.listLimit ? offset + LIMITS.listLimit : null });
 }
 export async function getPlayer(env, id, now) {
-  let p = await env.DB.prepare('SELECT id, name, tier, first_seen, last_seen, banned, banned_until, ban_reason FROM players WHERE id=?').bind(id).first();
+  let p = await env.DB.prepare('SELECT id, name, tier, duel_on, first_seen, last_seen, banned, banned_until, ban_reason FROM players WHERE id=?').bind(id).first();
   if (!p) return fail(404, 'not_found');
   p = await expireBan(env.DB, { ...p }, now);
   const [reports, bans, gifts, msgs, noteRow] = await Promise.all([
@@ -31,9 +31,10 @@ export async function getPlayer(env, id, now) {
     env.DB.prepare('SELECT id, title, created_at FROM messages WHERE player_id=? ORDER BY created_at DESC LIMIT 30').bind(id).all(),
     env.DB.prepare('SELECT note, updated_at FROM player_notes WHERE player_id=?').bind(id).first(),
   ]);
+  const titles = (await env.DB.prepare('SELECT tier, at FROM player_titles WHERE player_id=? ORDER BY at').bind(id).all()).results;
   const giftItems = gifts.results.map((g) => ({ ...g, item: JSON.parse(g.item_json), item_json: undefined }));
   return json({ ok: true, player: { ...p, ban: banState(p, now) }, reports: reports.results, bans: bans.results, gifts: giftItems,
-    messages: msgs.results, note: noteRow ? noteRow.note : '', noteAt: noteRow ? noteRow.updated_at : null,
+    messages: msgs.results, titles, note: noteRow ? noteRow.note : '', noteAt: noteRow ? noteRow.updated_at : null,
     timeline: buildTimeline({ reports: reports.results, bans: bans.results, gifts: giftItems, messages: msgs.results }) });
 }
 // 自動で決まる期間のプレビュー（確定前に管理者に見せる）
@@ -84,4 +85,12 @@ export async function putTier(env, id, body, now) {
   await env.DB.prepare('UPDATE players SET tier=? WHERE id=?').bind(v.value.tier, id).run();
   await audit(env.DB, 'player_tier', id, v.value.tier ? TIER_NAMES[v.value.tier] : '解除', now);
   return json({ ok: true, tier: v.value.tier });
+}
+// 対戦を受けるか（既定はオフ。オフの間は、階級があっても倒しても何も起きない）
+export async function putDuel(env, id, body, now) {
+  if (!body || typeof body.on !== 'boolean') return fail(400, 'bad_body');
+  if (!(await env.DB.prepare('SELECT 1 FROM players WHERE id=?').bind(id).first())) return fail(404, 'not_found');
+  await env.DB.prepare('UPDATE players SET duel_on=? WHERE id=?').bind(body.on ? 1 : 0, id).run();
+  await audit(env.DB, 'player_duel', id, body.on ? '対戦を受ける: オン' : '対戦を受ける: オフ', now);
+  return json({ ok: true, on: body.on });
 }

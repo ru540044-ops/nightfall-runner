@@ -1,7 +1,7 @@
 // オンライン表示の計算（描画・通信に依存しない）。見えるだけの機能: 勝敗・報酬・ランキングには使わない
 export const PHRASES = ['こんにちは！', '助けて！', 'ありがとう！', 'こっちに来て', '気をつけて', 'おつかれさま'];
-export const TIER_LABEL = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin' };
-export const TIER_COLOR = { petit: 0x7be0ff, normal: 0x7dff9a, full: 0xffb347, head: 0xff4d6d };
+export const TIER_LABEL = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin', admin: 'admin', creator: 'Creator' };
+export const TIER_COLOR = { petit: 0x7be0ff, normal: 0x7dff9a, full: 0xffb347, head: 0xff4d6d, admin: 0xc07bff, creator: 0xffe45e };
 export const DEFAULT_COLOR = 0xcfd8e3;
 
 const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -17,7 +17,7 @@ export function visibleOthers(list, me, max = 20, range = 220) {
   return (Array.isArray(list) ? list : []).filter((o) => o && typeof o.id === 'string' && Number.isFinite(o.x) && Number.isFinite(o.z) && Math.hypot(o.x - me.x, o.z - me.z) <= range)
     .sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)).slice(0, max);
 }
-export const labelText = (o) => (o.tier && TIER_LABEL[o.tier] ? `【${TIER_LABEL[o.tier]}】${o.name}` : o.name);
+export const labelText = (o) => (o.tier && TIER_LABEL[o.tier] ? `【${TIER_LABEL[o.tier]}】${o.name}${o.duel ? ' ⚔' : ''}` : o.name);   // ⚔ は殴れる印
 export const colorOf = (o) => TIER_COLOR[o.tier] || DEFAULT_COLOR;
 // 送る間隔: 通常 2 秒。失敗が続いたら 10 秒まで延ばす。タブが隠れている間は送らない
 export function nextDelay(fails, hidden, base = 2000) { if (hidden) return 10000; return Math.min(10000, base * (1 + Math.max(0, fails) * 2)); }

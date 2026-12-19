@@ -6,6 +6,7 @@ import { me, markRead } from './routes/me.js';
 import { postReport } from './routes/reports.js';
 import { claimGift, redeem } from './routes/gifts.js';
 import { postPresence } from './routes/presence.js';
+import { postDuelHit } from './routes/duel.js';
 import { cleanup } from './cleanup.js';
 
 async function route(request, env, now) {
@@ -26,6 +27,7 @@ async function route(request, env, now) {
   if (pathname === '/api/messages/read') return markRead(auth, request, env, now, body.value);
   if (pathname === '/api/redeem') return redeem(auth, env, now, body.value);
   if (pathname === '/api/presence') return postPresence(auth, env, now, body.value);
+  if (pathname === '/api/duel/hit') return postDuelHit(auth, env, now, body.value);
   return fail(404, 'not_found');
 }
 

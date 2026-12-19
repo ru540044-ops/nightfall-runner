@@ -1,8 +1,8 @@
 // オンライン表示: 2 秒ごとに自分の位置を送り、近くの人を人型＋名札で出す。定型文のあいさつだけ送れる。見えるだけ（勝敗・報酬には使わない）
 import { PHRASES, smooth, visibleOthers, labelText, colorOf, nextDelay } from './presence-core.js';
 
-export function createPresence({ G, X, getOnline, doc, win, enabled = () => true }) {
-  const others = new Map(); let busy = false, nextAt = 0, fails = 0, pendingSay = null, k = null, scene = null;
+export function createPresence({ G, X, getOnline, doc, win, enabled = () => true, onResult = () => {} }) {
+  const others = new Map(); let lastList = []; let busy = false, nextAt = 0, fails = 0, pendingSay = null, k = null, scene = null;
   const css = doc.createElement('style');
   css.textContent = `#nrSayBtn{position:fixed;left:calc(50% + 46px);bottom:calc(env(safe-area-inset-bottom,0px) + 4px);min-width:44px;min-height:44px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118cc;color:#cfefff;font:700 16px system-ui,sans-serif;z-index:60;touch-action:manipulation}
 #nrSay{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 54px);display:none;gap:6px;flex-wrap:wrap;justify-content:center;max-width:92vw;z-index:61}#nrSay.on{display:flex}
@@ -31,7 +31,7 @@ export function createPresence({ G, X, getOnline, doc, win, enabled = () => true
     const l = label(o); l.position.y = 2.25; grp.add(body, head, l); scene.add(grp); return { grp, body, head, l, mat, cur: null };
   }
   function apply(list, me) {
-    const seen = new Set();
+    const seen = new Set(); lastList = Array.isArray(list) ? list : [];
     for (const o of visibleOthers(list, me)) {
       seen.add(o.id); let e = others.get(o.id); if (!e) { e = make(o); others.set(o.id, e); }
       e.target = { x: o.x, y: o.y, z: o.z, yaw: o.yaw }; e.mat.color.setHex(colorOf(o)); e.ride = o.ride; paint(e.l, labelText(o), o.say);
@@ -42,7 +42,7 @@ export function createPresence({ G, X, getOnline, doc, win, enabled = () => true
     const online = getOnline && getOnline(); if (!online || !online.enabled || !online.online.hasCreds()) return;
     const P = G.player.p, body = { x: P.x, y: P.y, z: P.z, yaw: G.player.yaw || 0, ride: !!G.driving, deep: !!X.deepOn() }; if (pendingSay !== null) { body.say = pendingSay; pendingSay = null; }
     const r = await online.online.call('POST', '/api/presence', body);
-    if (r && r.ok) { fails = 0; apply(r.others, P); } else { fails++; if (r && r.status === 403) { apply([], P); } }
+    if (r && r.ok) { fails = 0; apply(r.others, P); try { onResult(r); } catch { /* 対戦側の不具合で表示を止めない */ } } else { fails++; if (r && r.status === 403) { apply([], P); } }
   }
   return {
     tick(dt) {
@@ -55,7 +55,7 @@ export function createPresence({ G, X, getOnline, doc, win, enabled = () => true
         if (cam) e.l.lookAt(cam.position);
       }
     },
-    get count() { return others.size; }, get others() { return others; }, say: (i) => { pendingSay = i; },
+    get count() { return others.size; }, get list() { return lastList; }, get others() { return others; }, say: (i) => { pendingSay = i; },
     dispose() { for (const e of others.values()) e.grp.removeFromParent(); others.clear(); btn.remove(); menu.remove(); css.remove(); },
   };
 }

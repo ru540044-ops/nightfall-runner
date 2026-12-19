@@ -2,6 +2,7 @@
 import { json } from '../../../shared/http.js';
 import { LIMITS } from '../../../shared/limits.js';
 import { liveFor } from '../../../shared/live-db.js';
+import { titlesOf } from './duel.js';
 
 export async function me(auth, env, now) {
   const { player, ban } = auth;
@@ -17,7 +18,8 @@ export async function me(auth, env, now) {
      ORDER BY m.created_at DESC LIMIT ?3`).bind(player.id, now, LIMITS.inboxLimit, player.first_seen).all();
   const gifts = await env.DB.prepare("SELECT id, item_json, reason, created_at FROM gifts WHERE player_id=? AND status='pending' ORDER BY created_at LIMIT 20").bind(player.id).all();
   const live = await liveFor(env.DB, player.id, now);
-  return json({ ...base, live, messages: msgs.results, gifts: gifts.results.map((g) => ({ id: g.id, item: JSON.parse(g.item_json), reason: g.reason, created_at: g.created_at })) });
+  const titles = await titlesOf(env.DB, player.id);
+  return json({ ...base, live, titles, messages: msgs.results, gifts: gifts.results.map((g) => ({ id: g.id, item: JSON.parse(g.item_json), reason: g.reason, created_at: g.created_at })) });
 }
 export async function markRead(auth, request, env, now, body) {
   const ids = Array.isArray(body.ids) ? body.ids.filter((x) => typeof x === 'string' && x.length <= 40).slice(0, 50) : [];

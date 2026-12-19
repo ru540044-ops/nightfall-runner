@@ -4831,7 +4831,7 @@ function createAdminBoss({ X, G, storage, doc, scaler = () => null, rnd = Math.r
   const titlesHtml = () => `<h2>称号（管理者ボス）</h2>` + TIERS.map((t) => { const n = save.killed[t.id], got = save.titles.includes(t.id);
     return `<div class="row"><b class="${got ? 'on2' : ''}">${got ? '★ ' : ''}${t.title}</b><i>${got ? `${n} 回` : '未討伐'}</i></div>`; }).join('');
   function dispose() { view && view.dispose(); cong && cong.dispose(); }
-  return { tick, onKill, dispose, titlesHtml, titles: () => save.titles.slice(), killed: () => ({ ...save.killed }),
+  return { tick, onKill, dispose, titlesHtml, congrats: (o) => { if (cong) cong.show(o); }, titles: () => save.titles.slice(), killed: () => ({ ...save.killed }),
     state: () => ({ active: !!cur, tier: cur ? cur.tier.id : null, agent: cur ? cur.agent : null, failed, nightSec, clock, killed: { ...save.killed }, viewVisible: !!view && view.group.visible, congShown: !!cong && cong.shown }),
     // テスト・DEV 用: 指定の階級（0〜3）を今すぐ出す（夜でなくてもよい）
     summon(i = 0) { if (cur || !view) return false; return trySpawn(i); },
@@ -4839,7 +4839,88 @@ function createAdminBoss({ X, G, storage, doc, scaler = () => null, rnd = Math.r
   };
 }
 
-return{createAdminBoss,defineTiers,TIERS}})(),NRARMS=(()=>{// 管理者限定アイテムの純ロジック（描画・DOM に触れない。Node で単体テストできる）
+return{createAdminBoss,defineTiers,TIERS}})(),NRDUEL=(()=>{// 階級つきプレイヤーとの対戦（端末側の純ロジック）。当たりの判定・称号・報酬はサーバーが決める。ここは「誰を狙うか」と表示用の文だけ
+// 届く距離は backend/shared/duel.js の REACH と同じ値（テストで一致を確かめる）
+const REACH = Object.freeze({ melee: 4.5, sweep: 5.5, saw: 4.5, gun: 60, bow: 50, throw: 20, rocket: 40, spray: 10 });
+const SLACK = 3, MAX_DY = 3, GAP_MS = 350;
+const CLOSE_KINDS = new Set(['melee', 'sweep', 'saw']);
+const TIER_ORDER = ['petit', 'normal', 'full', 'head', 'admin', 'creator'];
+const TITLE_NAME = Object.freeze({ petit: 'プチ管理者を倒した者', normal: '普通管理者を倒した者', full: '完全管理者を倒した者', head: 'ヘッドadminを倒した者', admin: 'adminを倒した者', creator: 'Creator を倒した者' });
+const reachOf = (kind) => REACH[kind] || REACH.melee;
+
+// 狙う相手: 殴れる印（duel=1）がついた人のうち、届く距離と向きに入る最も近い人。近接は前方の扇形、遠距離は細い正面
+function pickTarget(others, me, yaw, kind) {
+  const fx = -Math.sin(yaw), fz = -Math.cos(yaw), reach = reachOf(kind) + SLACK, minDot = CLOSE_KINDS.has(kind) ? 0.43 : 0.9;
+  let best = null, bd = Infinity;
+  for (const o of Array.isArray(others) ? others : []) {
+    if (!o || !o.duel || typeof o.id !== 'string' || !Number.isFinite(o.x) || !Number.isFinite(o.z)) continue;
+    const dx = o.x - me.x, dz = o.z - me.z, d = Math.hypot(dx, dz);
+    if (d > reach || Math.abs((o.y || 0) - (me.y || 0)) > MAX_DY) continue;
+    if (d > 0.01 && (dx * fx + dz * fz) / d < minDot) continue;
+    if (d < bd) { bd = d; best = o; }
+  }
+  return best;
+}
+// 攻撃の始まり（偽→真に変わった瞬間）だけを数える
+const risingEdge = (prev, cur) => !prev && !!cur;
+const canFire = (now, last) => now - last >= GAP_MS;
+// 保存した称号の読み込み（壊れた値でも落ちない）
+function loadTitles(raw) {
+  let a = null; try { a = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { a = null; }
+  return Array.isArray(a) ? TIER_ORDER.filter((t) => a.includes(t)) : [];
+}
+const hitText = (r) => `「${r.target}」にヒット！ 残り ${Math.max(0, Math.round(r.hpPct))}%`;
+function killLines(r) {
+  const out = []; if (r.prize) out.push(`報酬: 【${r.prize.tierName}】${r.prize.name}`); else if (r.title && r.title.first) out.push('称号を獲得');
+  if (r.repeat) out.push('（同じ相手を続けて倒したので、称号・報酬はありません）'); return out;
+}
+
+// 対戦の配線: 攻撃の始まりを見つけて、近くの「殴れる印」の人を狙い、サーバーに当たりを送る。結果（称号・報酬）はサーバーの返事のまま表示する
+// 自分が倒されたときは、位置送信の返事の知らせを出すだけ（遊びは止めない）
+
+
+const KEY = 'nr-duel-titles';
+function createDuel({ G, X, getOnline, getOthers, doc, win, storage, congrats = () => {}, enabled = () => true }) {
+  let prev = false, last = -1e9, busy = false, titles = loadTitles(storage.getItem(KEY)), lastHitToast = 0, synced = false;
+  const save = () => { try { storage.setItem(KEY, JSON.stringify(titles)); } catch { /* 容量いっぱいでも遊びは止めない */ } };
+  const client = () => { const o = getOnline && getOnline(); return o && o.enabled && o.online.hasCreds() ? o : null; };
+  const addTitle = (t) => { if (!titles.includes(t)) { titles = TIER_ORDER.filter((x) => x === t || titles.includes(x)); save(); } };
+  async function syncTitles() {   // 端末を変えても称号が戻るよう、サーバーの記録で上書きする（増えるだけ）
+    const o = client(); if (!o) return; const r = await o.online.call('GET', '/api/me'); if (r && r.ok && Array.isArray(r.titles)) { for (const t of r.titles) addTitle(t.tier); synced = true; }
+  }
+  async function fire() {
+    const o = client(); if (!o || busy) return;
+    let w = null; try { w = X.weaponNow(); } catch { w = null; } if (!w || !w.type) return;
+    const P = G.player.p, t = pickTarget(getOthers(), { x: P.x, y: P.y, z: P.z }, G.player.yaw || 0, w.kind); if (!t) return;
+    busy = true; last = win.performance.now();
+    try {
+      const r = await o.online.call('POST', '/api/duel/hit', { target: t.id, weapon: w.type });
+      if (!r || !r.ok || !r.hit) return;
+      if (!r.killed) { const now = win.performance.now(); if (now - lastHitToast > 1200) { lastHitToast = now; G.toast(hitText(r)); } return; }
+      if (r.title) addTitle(r.title.tier);
+      congrats({ title: r.title && r.title.first ? r.title.name : '', name: r.target, lines: killLines(r) });
+      if (r.prize && r.prize.giftId && o.claimGift) {   // 報酬の武器は、その場で持ち物へ
+        const c = await o.claimGift({ id: r.prize.giftId, item: { type: r.prize.type } });
+        G.toast(c && c.ok ? `${r.prize.name} を手に入れた！` : c && c.error === 'bag_full' ? '持ち物がいっぱいです。空けてから、オンラインのプレゼントで受け取れます' : `${r.prize.name} はあとで受け取れます（オンラインのプレゼント）`);
+        if (o.poll) o.poll();
+      }
+    } finally { busy = false; }
+  }
+  return {
+    tick() {
+      if (!enabled()) { prev = false; return; }
+      let sw = false; try { sw = !!X.swinging(); } catch { sw = false; }
+      if (risingEdge(prev, sw) && canFire(win.performance.now(), last)) fire().catch(() => { busy = false; });
+      prev = sw; if (!synced && client() && win.performance.now() > 4000) { synced = true; syncTitles().catch(() => { synced = false; }); }
+    },
+    onPresence(r) { if (r && r.me && r.me.notify) G.toast(`${r.me.notify}…数秒で戻ります`); },
+    titles: () => titles.slice(),
+    titlesHtml: () => `<h2>称号（階級つきの人を倒す）</h2>` + TIER_ORDER.map((t) => `<div class="row"><b class="${titles.includes(t) ? 'on2' : ''}">${titles.includes(t) ? '★ ' : ''}${TITLE_NAME[t]}</b><i>${titles.includes(t) ? '獲得' : '未獲得'}</i></div>`).join(''),
+    fire, syncTitles,
+  };
+}
+
+return{createDuel}})(),NRARMS=(()=>{// 管理者限定アイテムの純ロジック（描画・DOM に触れない。Node で単体テストできる）
 const ARMS = Object.freeze({
   rod: { range: 70, bossFrac: 0.5, kill: 1e7 },
   nuke: { radius: 60, delay: 3, aim: 48, kill: 1e7 },
@@ -5905,7 +5986,7 @@ function createOnline({ api, fetchFn, storage, clock = createClock(), timeoutMs 
     if (r.status === 401 && creds) { creds = null; write(storage, KEY.creds, null); if (await ensure()) r = await call('GET', '/api/me'); }   // サーバーに無い ID なら作り直す
     if (!r.ok) return { ok: false, offline: !!r.offline, ban: read(storage, KEY.ban), messages: [], gifts: [] };
     clock.sync(r.now); write(storage, KEY.ban, r.ban || null);
-    return { ok: true, ban: r.ban || null, messages: r.messages || [], gifts: r.gifts || [], live: r.live || null };
+    return { ok: true, ban: r.ban || null, messages: r.messages || [], gifts: r.gifts || [], live: r.live || null, titles: r.titles || [] };
   }
   return {
     ensure, refresh, clock, call,
@@ -6763,7 +6844,7 @@ function createProgress({ G, X, day, doc, storage, mats = () => [], enabled = ()
   const save = () => { try { storage.setItem(KEY, JSON.stringify(progress)); } catch { /* 容量いっぱいでも遊びは止めない */ } dirty = false; };
   const ui = createProgressUi({
     doc, core: { dailyGoals, dailyProgress, ACHIEVEMENTS }, getProgress: () => progress,
-    extra: () => (typeof window !== 'undefined' && window.__nrAdminBoss ? window.__nrAdminBoss.titlesHtml() : '') + `<h2>見た目の交換（強さは変わりません）</h2>` + CATALOG.map((c) => { const own = progress.cos.owned.includes(c.id), eq = progress.cos.eq[c.slot] === c.id;
+    extra: () => (typeof window !== 'undefined' && window.__nrAdminBoss ? window.__nrAdminBoss.titlesHtml() : '') + (typeof window !== 'undefined' && window.__nrDuel ? window.__nrDuel.titlesHtml() : '') + `<h2>見た目の交換（強さは変わりません）</h2>` + CATALOG.map((c) => { const own = progress.cos.owned.includes(c.id), eq = progress.cos.eq[c.slot] === c.id;
       const act = c.premium ? '<i>準備中</i>' : eq ? '<i class="on2">装備中</i>' : own ? `<button data-act="equip" data-id="${c.id}">装備</button>` : progress.points >= c.price ? `<button data-act="buy" data-id="${c.id}">${c.price} で交換</button>` : `<i>${c.price} 必要</i>`;
       return `<div class="row"><b>${c.name}</b>${act}</div>`; }).join(''),
     onAct(act, id) { if (act === 'buy') { const r = buy(progress.cos, progress.points, id); if (r.ok) { progress.points = r.points; equip(progress.cos, id); tint(); save(); ui.say('交換しました'); } } else if (act === 'equip' && equip(progress.cos, id)) { tint(); save(); } },
@@ -6789,8 +6870,8 @@ function createProgress({ G, X, day, doc, storage, mats = () => [], enabled = ()
 
 return{createProgress}})(),NRPRES=(()=>{// オンライン表示の計算（描画・通信に依存しない）。見えるだけの機能: 勝敗・報酬・ランキングには使わない
 const PHRASES = ['こんにちは！', '助けて！', 'ありがとう！', 'こっちに来て', '気をつけて', 'おつかれさま'];
-const TIER_LABEL = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin' };
-const TIER_COLOR = { petit: 0x7be0ff, normal: 0x7dff9a, full: 0xffb347, head: 0xff4d6d };
+const TIER_LABEL = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin', admin: 'admin', creator: 'Creator' };
+const TIER_COLOR = { petit: 0x7be0ff, normal: 0x7dff9a, full: 0xffb347, head: 0xff4d6d, admin: 0xc07bff, creator: 0xffe45e };
 const DEFAULT_COLOR = 0xcfd8e3;
 
 const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
@@ -6806,7 +6887,7 @@ function visibleOthers(list, me, max = 20, range = 220) {
   return (Array.isArray(list) ? list : []).filter((o) => o && typeof o.id === 'string' && Number.isFinite(o.x) && Number.isFinite(o.z) && Math.hypot(o.x - me.x, o.z - me.z) <= range)
     .sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)).slice(0, max);
 }
-const labelText = (o) => (o.tier && TIER_LABEL[o.tier] ? `【${TIER_LABEL[o.tier]}】${o.name}` : o.name);
+const labelText = (o) => (o.tier && TIER_LABEL[o.tier] ? `【${TIER_LABEL[o.tier]}】${o.name}${o.duel ? ' ⚔' : ''}` : o.name);   // ⚔ は殴れる印
 const colorOf = (o) => TIER_COLOR[o.tier] || DEFAULT_COLOR;
 // 送る間隔: 通常 2 秒。失敗が続いたら 10 秒まで延ばす。タブが隠れている間は送らない
 function nextDelay(fails, hidden, base = 2000) { if (hidden) return 10000; return Math.min(10000, base * (1 + Math.max(0, fails) * 2)); }
@@ -6814,8 +6895,8 @@ function nextDelay(fails, hidden, base = 2000) { if (hidden) return 10000; retur
 // オンライン表示: 2 秒ごとに自分の位置を送り、近くの人を人型＋名札で出す。定型文のあいさつだけ送れる。見えるだけ（勝敗・報酬には使わない）
 
 
-function createPresence({ G, X, getOnline, doc, win, enabled = () => true }) {
-  const others = new Map(); let busy = false, nextAt = 0, fails = 0, pendingSay = null, k = null, scene = null;
+function createPresence({ G, X, getOnline, doc, win, enabled = () => true, onResult = () => {} }) {
+  const others = new Map(); let lastList = []; let busy = false, nextAt = 0, fails = 0, pendingSay = null, k = null, scene = null;
   const css = doc.createElement('style');
   css.textContent = `#nrSayBtn{position:fixed;left:calc(50% + 46px);bottom:calc(env(safe-area-inset-bottom,0px) + 4px);min-width:44px;min-height:44px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118cc;color:#cfefff;font:700 16px system-ui,sans-serif;z-index:60;touch-action:manipulation}
 #nrSay{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 54px);display:none;gap:6px;flex-wrap:wrap;justify-content:center;max-width:92vw;z-index:61}#nrSay.on{display:flex}
@@ -6844,7 +6925,7 @@ function createPresence({ G, X, getOnline, doc, win, enabled = () => true }) {
     const l = label(o); l.position.y = 2.25; grp.add(body, head, l); scene.add(grp); return { grp, body, head, l, mat, cur: null };
   }
   function apply(list, me) {
-    const seen = new Set();
+    const seen = new Set(); lastList = Array.isArray(list) ? list : [];
     for (const o of visibleOthers(list, me)) {
       seen.add(o.id); let e = others.get(o.id); if (!e) { e = make(o); others.set(o.id, e); }
       e.target = { x: o.x, y: o.y, z: o.z, yaw: o.yaw }; e.mat.color.setHex(colorOf(o)); e.ride = o.ride; paint(e.l, labelText(o), o.say);
@@ -6855,7 +6936,7 @@ function createPresence({ G, X, getOnline, doc, win, enabled = () => true }) {
     const online = getOnline && getOnline(); if (!online || !online.enabled || !online.online.hasCreds()) return;
     const P = G.player.p, body = { x: P.x, y: P.y, z: P.z, yaw: G.player.yaw || 0, ride: !!G.driving, deep: !!X.deepOn() }; if (pendingSay !== null) { body.say = pendingSay; pendingSay = null; }
     const r = await online.online.call('POST', '/api/presence', body);
-    if (r && r.ok) { fails = 0; apply(r.others, P); } else { fails++; if (r && r.status === 403) { apply([], P); } }
+    if (r && r.ok) { fails = 0; apply(r.others, P); try { onResult(r); } catch { /* 対戦側の不具合で表示を止めない */ } } else { fails++; if (r && r.status === 403) { apply([], P); } }
   }
   return {
     tick(dt) {
@@ -6868,7 +6949,7 @@ function createPresence({ G, X, getOnline, doc, win, enabled = () => true }) {
         if (cam) e.l.lookAt(cam.position);
       }
     },
-    get count() { return others.size; }, get others() { return others; }, say: (i) => { pendingSay = i; },
+    get count() { return others.size; }, get list() { return lastList; }, get others() { return others; }, say: (i) => { pendingSay = i; },
     dispose() { for (const e of others.values()) e.grp.removeFromParent(); others.clear(); btn.remove(); menu.remove(); css.remove(); },
   };
 }
@@ -7199,7 +7280,7 @@ function createRope({ G, X, storage, doc, win, rng = Math.random }) {
   return api;
 }
 
-return{createDismember,createRope,MODES,MODE_LABEL,INFECTED}})(),NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT,canRaise:()=>window.__nrQ?window.__nrQ.canRaise():true}),NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},player(){return Ut},lv(){return Le.lv},active(){return we},kit(){return{Group:he,Mesh:ie,Box:Cn,Basic:We,Std:Pe,Cyl:Hn,Cone:uo,Sphere:_n,Inst:Pi,Vec3:de,Texture:fr}},deepGround(x,z){return si(x,z)},rides(){return Se},rideTypes(){return Bi},camera(){return ne},deepOn(){return Gt.active},deepEnter(){Gt.enter()},deepExit(){wu()},deepApi(){return Gt},harm(n,s){J0(n,s.isVector3?s:new W(s.x,s.y,s.z))},safeAt(t){t=t.isVector3?t:new W(t.x,t.y,t.z);return!!(pn.safe(t)||oe.safe(t)||es.safe(t))},hurt(a,d){return dn.hurt(a,d,new W(0,0,1),{knock:0,stun:0})},solids(){return pe},solid(x,y,z){return pe.some(h=>!h.soft&&x>h.x-.3&&x<h.X+.3&&z>h.z-.3&&z<h.Z+.3&&h.Y>y+.5&&h.y<y+1.6)},sites(){return ro},tiers(t){return Object.keys(gi).filter(k=>gi[k].tier===t&&k!=="pipe")},dur(t,g){return Fo(t,g)},wname(t){return gi[t]?.name||t},tierName(n){return Cs[n-1]?.name||""},post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}NRGFX.post();window.__nrQ&&window.__nrQ.post();NRPHOTO.update(NRT)}},NRGFXM=((()=>{// 手続き生成テクスチャの元になる、Canvas に依存しない配列計算（Node で単体テストできる）。
+return{createDismember,createRope,MODES,MODE_LABEL,INFECTED}})(),NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT,canRaise:()=>window.__nrQ?window.__nrQ.canRaise():true}),NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},player(){return Ut},lv(){return Le.lv},active(){return we},kit(){return{Group:he,Mesh:ie,Box:Cn,Basic:We,Std:Pe,Cyl:Hn,Cone:uo,Sphere:_n,Inst:Pi,Vec3:de,Texture:fr}},deepGround(x,z){return si(x,z)},rides(){return Se},rideTypes(){return Bi},camera(){return ne},deepOn(){return Gt.active},deepEnter(){Gt.enter()},deepExit(){wu()},deepApi(){return Gt},harm(n,s){J0(n,s.isVector3?s:new W(s.x,s.y,s.z))},safeAt(t){t=t.isVector3?t:new W(t.x,t.y,t.z);return!!(pn.safe(t)||oe.safe(t)||es.safe(t))},hurt(a,d){return dn.hurt(a,d,new W(0,0,1),{knock:0,stun:0})},solids(){return pe},solid(x,y,z){return pe.some(h=>!h.soft&&x>h.x-.3&&x<h.X+.3&&z>h.z-.3&&z<h.Z+.3&&h.Y>y+.5&&h.y<y+1.6)},sites(){return ro},swinging(){return dn.swinging},weaponNow(){try{const w=$t.current(),s=$t.stats();return{type:w&&w.type,kind:s&&s.kind}}catch{return null}},tiers(t){return Object.keys(gi).filter(k=>gi[k].tier===t&&k!=="pipe")},dur(t,g){return Fo(t,g)},wname(t){return gi[t]?.name||t},tierName(n){return Cs[n-1]?.name||""},post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}NRGFX.post();window.__nrQ&&window.__nrQ.post();NRPHOTO.update(NRT)}},NRGFXM=((()=>{// 手続き生成テクスチャの元になる、Canvas に依存しない配列計算（Node で単体テストできる）。
 // 返すのは RGBA の Uint8ClampedArray（ImageData にそのまま入る）。同じ種からは必ず同じ結果になる。
 
 /** 種つきの乱数（0 以上 1 未満） */
@@ -9117,7 +9198,7 @@ function makeKitchen(G,{changed,touched}){
 const V=G.V,STREET=G.STREET,player=G.player
 const SAVE='nr-tears'
 let found=new Set(),opened=new Set(),launched=false,flown=false
-const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}});window.__nrShop=NRSHOP.createShop({G,kitchen,ITEMS,TIERS,KINDS,L:NRSHOPL});window.__nrKitchen=kitchen;NRRD.setRank(()=>G.level.lv);window.__nrTrash=NRTRASH.createTrash({TIERS,COLORS:TIER_COLOR});window.__nrStory=NRST.createStory({G,kitchen,siteName:id=>(G.sites.find(x=>x.id===id)||{}).name||id});window.__nrGuide=NRGUIDE.createGuide({G,stores:NRL.storePositions()});const nrHud=NRHUD.createHud({story:window.__nrStory});G.onUpdate(dt=>{nrHud.tick();window.__nrGuide.tick(dt,player.p.x,player.p.z)});window.__nrCustom=NRMAPM.createCustomMap({G,tune:NRT});window.loadCustomMap=j=>window.__nrCustom.load(j);window.__nrAudio=NRAUM.createAudio({tune:NRT});window.__nrAudioInit=c=>window.__nrAudio.init(c);NRAUM.createBridge({G,X:window.__nrX,audio:window.__nrAudio});window.__nrDev=NRDEVM.createDevPanel({tune:NRT,TU:NRTUNE,G,X:window.__nrX,audio:window.__nrAudio,scaler:NRSCALER,fps:NRDEVM.createFps(),custom:window.__nrCustom,schemaSample:NRMAPM.SAMPLE});window.__nrLive=NRLIVE.createLive({G,storage:localStorage});window.__nrOnline=null;NRONL.startOnline({G,win:window,doc:document,storage:localStorage,fetchFn:(u,o)=>fetch(u,o),version:"html-1"}).then(o=>{window.__nrOnline=o}).catch(()=>{});window.__nrArms=NRARMS.createArms({X:window.__nrX,G});G.onUpdate(dt=>window.__nrArms.tick(dt));window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));window.__nrAdminBoss=NRAB.createAdminBoss({X:window.__nrX,G,storage:localStorage,doc:document,scaler:()=>window.__nrLynel&&window.__nrLynel.scaler,enabled:()=>!/noadminboss/.test(location.search)});G.onUpdate(dt=>window.__nrAdminBoss.tick(dt));window.__nrAdmin=NRADM.createAdminBridge({G,X:window.__nrX,tune:NRT,TU:NRTUNE,audio:window.__nrAudio,win:window,lynel:()=>window.__nrLynel});G.onUpdate(dt=>window.__nrAdmin.tick(dt));window.__nrPresBoot=()=>{window.__nrPres=NRPRES.createPresence({G,X:window.__nrX,getOnline:()=>window.__nrOnline,doc:document,win:window,enabled:()=>window.__nrX.active()})};window.__nrPgBoot=()=>{window.__nrPg=NRPROG.createProgress({G,X:window.__nrX,day:()=>ls(),doc:document,storage:localStorage,mats:()=>window.__nrWMats?Object.values(window.__nrWMats()[0]).concat(Object.values(window.__nrWMats()[1])):[],enabled:()=>window.__nrX.active()})};window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:window.__nrSync,plan:NRDEEP.gatePlan(G.sites)});window.__nrLook=NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:()=>!/nogfx/.test(location.search)&&(!window.__nrQ||window.__nrQ.state.tier<4)})};G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt)});window.__nrAnim=NRANIM.createAnimPlayer({G});window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});G.onUpdate(dt=>{window.__nrAnim.tick(dt);window.__nrDis.tick(dt);window.__nrRope.tick(dt)});G.onUpdate(dt=>window.__nrGfx.tick(dt));(function m(n){const h=document.getElementById("options");if(h)window.__nrDis.mountSettings(h,document);else if(n<20)setTimeout(()=>m(n+1),500)})(0);/nrdebug/.test(location.search)&&(window.__nrG=G)
+const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}});window.__nrShop=NRSHOP.createShop({G,kitchen,ITEMS,TIERS,KINDS,L:NRSHOPL});window.__nrKitchen=kitchen;NRRD.setRank(()=>G.level.lv);window.__nrTrash=NRTRASH.createTrash({TIERS,COLORS:TIER_COLOR});window.__nrStory=NRST.createStory({G,kitchen,siteName:id=>(G.sites.find(x=>x.id===id)||{}).name||id});window.__nrGuide=NRGUIDE.createGuide({G,stores:NRL.storePositions()});const nrHud=NRHUD.createHud({story:window.__nrStory});G.onUpdate(dt=>{nrHud.tick();window.__nrGuide.tick(dt,player.p.x,player.p.z)});window.__nrCustom=NRMAPM.createCustomMap({G,tune:NRT});window.loadCustomMap=j=>window.__nrCustom.load(j);window.__nrAudio=NRAUM.createAudio({tune:NRT});window.__nrAudioInit=c=>window.__nrAudio.init(c);NRAUM.createBridge({G,X:window.__nrX,audio:window.__nrAudio});window.__nrDev=NRDEVM.createDevPanel({tune:NRT,TU:NRTUNE,G,X:window.__nrX,audio:window.__nrAudio,scaler:NRSCALER,fps:NRDEVM.createFps(),custom:window.__nrCustom,schemaSample:NRMAPM.SAMPLE});window.__nrLive=NRLIVE.createLive({G,storage:localStorage});window.__nrOnline=null;NRONL.startOnline({G,win:window,doc:document,storage:localStorage,fetchFn:(u,o)=>fetch(u,o),version:"html-1"}).then(o=>{window.__nrOnline=o}).catch(()=>{});window.__nrArms=NRARMS.createArms({X:window.__nrX,G});G.onUpdate(dt=>window.__nrArms.tick(dt));window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));window.__nrAdminBoss=NRAB.createAdminBoss({X:window.__nrX,G,storage:localStorage,doc:document,scaler:()=>window.__nrLynel&&window.__nrLynel.scaler,enabled:()=>!/noadminboss/.test(location.search)});G.onUpdate(dt=>window.__nrAdminBoss.tick(dt));window.__nrAdmin=NRADM.createAdminBridge({G,X:window.__nrX,tune:NRT,TU:NRTUNE,audio:window.__nrAudio,win:window,lynel:()=>window.__nrLynel});G.onUpdate(dt=>window.__nrAdmin.tick(dt));window.__nrPresBoot=()=>{window.__nrPres=NRPRES.createPresence({G,X:window.__nrX,getOnline:()=>window.__nrOnline,doc:document,win:window,enabled:()=>window.__nrX.active(),onResult:r=>window.__nrDuel&&window.__nrDuel.onPresence(r)});window.__nrDuel=NRDUEL.createDuel({G,X:window.__nrX,getOnline:()=>window.__nrOnline,getOthers:()=>window.__nrPres.list,doc:document,win:window,storage:localStorage,congrats:o=>window.__nrAdminBoss&&window.__nrAdminBoss.congrats(o),enabled:()=>window.__nrX.active()&&!/noduel/.test(location.search)})};window.__nrPgBoot=()=>{window.__nrPg=NRPROG.createProgress({G,X:window.__nrX,day:()=>ls(),doc:document,storage:localStorage,mats:()=>window.__nrWMats?Object.values(window.__nrWMats()[0]).concat(Object.values(window.__nrWMats()[1])):[],enabled:()=>window.__nrX.active()})};window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:window.__nrSync,plan:NRDEEP.gatePlan(G.sites)});window.__nrLook=NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:()=>!/nogfx/.test(location.search)&&(!window.__nrQ||window.__nrQ.state.tier<4)})};G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt);window.__nrDuel&&window.__nrDuel.tick(dt)});window.__nrAnim=NRANIM.createAnimPlayer({G});window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});G.onUpdate(dt=>{window.__nrAnim.tick(dt);window.__nrDis.tick(dt);window.__nrRope.tick(dt)});G.onUpdate(dt=>window.__nrGfx.tick(dt));(function m(n){const h=document.getElementById("options");if(h)window.__nrDis.mountSettings(h,document);else if(n<20)setTimeout(()=>m(n+1),500)})(0);/nrdebug/.test(location.search)&&(window.__nrG=G)
 
 const root=new G.Group();G.scene.add(root)
 const solid=(color,extra={})=>new G.Std({color,roughness:.92,...extra})

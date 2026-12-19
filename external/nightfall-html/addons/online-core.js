@@ -61,7 +61,7 @@ export function createOnline({ api, fetchFn, storage, clock = createClock(), tim
     if (r.status === 401 && creds) { creds = null; write(storage, KEY.creds, null); if (await ensure()) r = await call('GET', '/api/me'); }   // サーバーに無い ID なら作り直す
     if (!r.ok) return { ok: false, offline: !!r.offline, ban: read(storage, KEY.ban), messages: [], gifts: [] };
     clock.sync(r.now); write(storage, KEY.ban, r.ban || null);
-    return { ok: true, ban: r.ban || null, messages: r.messages || [], gifts: r.gifts || [], live: r.live || null };
+    return { ok: true, ban: r.ban || null, messages: r.messages || [], gifts: r.gifts || [], live: r.live || null, titles: r.titles || [] };
   }
   return {
     ensure, refresh, clock, call,

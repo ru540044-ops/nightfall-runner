@@ -264,3 +264,10 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - 敵の強さの倍率は、ライネルのスケーラ（`level-scale.js`）を共有する（二重にかけない）。保存は localStorage `nr-adminboss`。`?noadminboss` で止める。地下には出ない。
 - ファイル: `admin-boss-data.js`（数値・出現・報酬・保存。純ロジック）、`admin-boss-view.js`（足元の輪と名札）、`admin-boss-ui.js`（おめでとう）、`admin-boss-main.js`（配線）、`admin-boss-weapon.json`（固有武器）。テスト: `tests/admin-boss.test.mjs`、結合 `backend/tests/adminboss-local.cjs`。
 
+## 階級つきプレイヤーとの対戦（オンライン）
+- 階級: プチ < 普通 < 完全 < ヘッド < admin < Creator。管理サイトの「プレイヤー」で付け、「対戦を受ける」をオンにした人だけが、他のプレイヤーに倒せる（既定オフ）。オンの人は、札に ⚔ が付く。
+- 攻撃の始まり（`X.swinging()` の立ち上がり）で、正面の近い ⚔ の人を狙い、`POST /api/duel/hit`（`{target, weapon}`）を送る。**当たり・体力・称号・報酬はサーバーが決める**（`backend/shared/duel.js`）。
+- 倒すと「おめでとう！」と、階級ごとの称号（1 階級 1 回。左下の「記録」パネルにも出る）。Creator を倒すとランダムな武器（管理者限定を含む）が 1 日 1 回、持ち物へ自動で入る（満杯のときはオンラインのプレゼントで受け取る）。
+- 倒された側には、位置送信の返事で知らせが 1 回出る。実際には弱らない。
+- ファイル: `duel-core.js`（狙う相手の選び方・文言。純ロジック）、`duel-main.js`（配線）。`?noduel` で止まる。
+- 試験: `tests/duel-core.test.mjs`（単体）、`backend/tests/duel.test.mjs`・`e2e-local.mjs`（サーバー）、`backend/tests/duel-local.cjs`（2 台のブラウザ）。
