@@ -6514,7 +6514,93 @@ function createProgress({ G, X, day, doc, storage, mats = () => [], enabled = ()
   };
 }
 
-return{createProgress}})(),NRANIM=(()=>{// 攻撃アニメ 120 種のデータ（8 区分 × 15 種）。動きは「構え(wind)」と「当たり(hit)」の 2 つのキーフレームで決まる。
+return{createProgress}})(),NRPRES=(()=>{// オンライン表示の計算（描画・通信に依存しない）。見えるだけの機能: 勝敗・報酬・ランキングには使わない
+const PHRASES = ['こんにちは！', '助けて！', 'ありがとう！', 'こっちに来て', '気をつけて', 'おつかれさま'];
+const TIER_LABEL = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin' };
+const TIER_COLOR = { petit: 0x7be0ff, normal: 0x7dff9a, full: 0xffb347, head: 0xff4d6d };
+const DEFAULT_COLOR = 0xcfd8e3;
+
+const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+// 目標に向かってなめらかに近づく。大きく離れたら（ワープ・出入口）その場で合わせる
+function smooth(cur, target, dt, k = 8, snap = 40) {
+  if (!cur) return { x: target.x, y: target.y, z: target.z, yaw: target.yaw };
+  if (Math.hypot(target.x - cur.x, target.z - cur.z) > snap || Math.abs(target.y - cur.y) > snap) return { x: target.x, y: target.y, z: target.z, yaw: target.yaw };
+  const f = 1 - Math.exp(-k * Math.max(0, dt));
+  return { x: cur.x + (target.x - cur.x) * f, y: cur.y + (target.y - cur.y) * f, z: cur.z + (target.z - cur.z) * f, yaw: cur.yaw + wrap(target.yaw - cur.yaw) * f };
+}
+// 表示する人: 近い順に上限まで。いなくなった人は消す
+function visibleOthers(list, me, max = 20, range = 220) {
+  return (Array.isArray(list) ? list : []).filter((o) => o && typeof o.id === 'string' && Number.isFinite(o.x) && Number.isFinite(o.z) && Math.hypot(o.x - me.x, o.z - me.z) <= range)
+    .sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)).slice(0, max);
+}
+const labelText = (o) => (o.tier && TIER_LABEL[o.tier] ? `【${TIER_LABEL[o.tier]}】${o.name}` : o.name);
+const colorOf = (o) => TIER_COLOR[o.tier] || DEFAULT_COLOR;
+// 送る間隔: 通常 2 秒。失敗が続いたら 10 秒まで延ばす。タブが隠れている間は送らない
+function nextDelay(fails, hidden, base = 2000) { if (hidden) return 10000; return Math.min(10000, base * (1 + Math.max(0, fails) * 2)); }
+
+// オンライン表示: 2 秒ごとに自分の位置を送り、近くの人を人型＋名札で出す。定型文のあいさつだけ送れる。見えるだけ（勝敗・報酬には使わない）
+
+
+function createPresence({ G, X, getOnline, doc, win, enabled = () => true }) {
+  const others = new Map(); let busy = false, nextAt = 0, fails = 0, pendingSay = null, k = null, scene = null;
+  const css = doc.createElement('style');
+  css.textContent = `#nrSayBtn{position:fixed;left:calc(50% + 46px);bottom:calc(env(safe-area-inset-bottom,0px) + 4px);min-width:44px;min-height:44px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118cc;color:#cfefff;font:700 16px system-ui,sans-serif;z-index:60;touch-action:manipulation}
+#nrSay{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 54px);display:none;gap:6px;flex-wrap:wrap;justify-content:center;max-width:92vw;z-index:61}#nrSay.on{display:flex}
+#nrSay button{min-height:44px;padding:0 12px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118ee;color:#e6f3ff;font:600 13px system-ui,sans-serif;touch-action:manipulation}body.driving #nrSayBtn,body.building #nrSayBtn{display:none}`;
+  const btn = doc.createElement('button'); btn.id = 'nrSayBtn'; btn.type = 'button'; btn.textContent = '💬'; btn.setAttribute('aria-label', '定型文であいさつ'); btn.hidden = true;
+  const menu = doc.createElement('div'); menu.id = 'nrSay';
+  menu.innerHTML = PHRASES.map((p, i) => `<button type="button" data-i="${i}">${p}</button>`).join('');
+  doc.head.append(css); doc.body.append(btn, menu);
+  const stop = (e) => e.stopPropagation(); for (const el of [btn, menu]) for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown']) el.addEventListener(ev, stop);
+  btn.addEventListener('click', (e) => { e.stopPropagation(); menu.classList.toggle('on'); });
+  menu.addEventListener('click', (e) => { e.stopPropagation(); const b = e.target.closest && e.target.closest('button[data-i]'); if (b) { pendingSay = Number(b.dataset.i); menu.classList.remove('on'); } });
+
+  function label(o) {
+    const c = doc.createElement('canvas'); c.width = 256; c.height = 64; const t = new k.Texture(c); t.colorSpace = 'srgb';
+    const m = new k.Mesh(new k.Box(2.6, 0.65, 0.02), new k.Basic({ map: t, transparent: true, depthWrite: false })); m.userData = { c, t, text: '' }; return m;
+  }
+  function paint(m, text, say) {
+    const key = text + '|' + (say || ''); if (m.userData.text === key) return; m.userData.text = key;
+    const g = m.userData.c.getContext('2d'); g.clearRect(0, 0, 256, 64); g.fillStyle = '#05080cd0'; g.fillRect(0, 0, 256, say ? 64 : 34); g.textAlign = 'center'; g.textBaseline = 'middle';
+    g.font = '700 20px system-ui,sans-serif'; g.fillStyle = '#ffffff'; g.fillText(text, 128, 17, 244);
+    if (say) { g.font = '700 22px system-ui,sans-serif'; g.fillStyle = '#ffe9a8'; g.fillText(say, 128, 47, 244); } m.userData.t.needsUpdate = true;
+  }
+  function make(o) {
+    const grp = new k.Group(), mat = new k.Basic({ color: colorOf(o) });
+    const body = new k.Mesh(new k.Cyl(0.3, 0.34, 1.1, 10), mat); body.position.y = 0.75; const head = new k.Mesh(new k.Sphere(0.24, 10, 8), mat); head.position.y = 1.55;
+    const l = label(o); l.position.y = 2.25; grp.add(body, head, l); scene.add(grp); return { grp, body, head, l, mat, cur: null };
+  }
+  function apply(list, me) {
+    const seen = new Set();
+    for (const o of visibleOthers(list, me)) {
+      seen.add(o.id); let e = others.get(o.id); if (!e) { e = make(o); others.set(o.id, e); }
+      e.target = { x: o.x, y: o.y, z: o.z, yaw: o.yaw }; e.mat.color.setHex(colorOf(o)); e.ride = o.ride; paint(e.l, labelText(o), o.say);
+    }
+    for (const [id, e] of others) if (!seen.has(id)) { e.grp.removeFromParent(); others.delete(id); }
+  }
+  async function send() {
+    const online = getOnline && getOnline(); if (!online || !online.enabled || !online.online.hasCreds()) return;
+    const P = G.player.p, body = { x: P.x, y: P.y, z: P.z, yaw: G.player.yaw || 0, ride: !!G.driving, deep: !!X.deepOn() }; if (pendingSay !== null) { body.say = pendingSay; pendingSay = null; }
+    const r = await online.online.call('POST', '/api/presence', body);
+    if (r && r.ok) { fails = 0; apply(r.others, P); } else { fails++; if (r && r.status === 403) { apply([], P); } }
+  }
+  return {
+    tick(dt) {
+      const on = enabled() && getOnline && getOnline() && getOnline().enabled; btn.hidden = !on; if (!on) { if (others.size) apply([], { x: 0, z: 0 }); return; }
+      if (!k) { k = X.kit(); scene = X.scene(); if (!k || !scene) { k = null; return; } }
+      const now = win.performance.now(); if (now >= nextAt && !busy) { busy = true; nextAt = now + nextDelay(fails, doc.hidden); send().catch(() => { fails++; }).finally(() => { busy = false; }); }
+      const cam = X.camera && X.camera();
+      for (const e of others.values()) {
+        if (!e.target) continue; e.cur = smooth(e.cur, e.target, dt); e.grp.position.set(e.cur.x, e.cur.y, e.cur.z); e.grp.rotation.y = e.cur.yaw; e.grp.visible = true; e.body.scale.y = e.ride ? 0.6 : 1;
+        if (cam) e.l.lookAt(cam.position);
+      }
+    },
+    get count() { return others.size; }, get others() { return others; }, say: (i) => { pendingSay = i; },
+    dispose() { for (const e of others.values()) e.grp.removeFromParent(); others.clear(); btn.remove(); menu.remove(); css.remove(); },
+  };
+}
+
+return{createPresence}})(),NRANIM=(()=>{// 攻撃アニメ 120 種のデータ（8 区分 × 15 種）。動きは「構え(wind)」と「当たり(hit)」の 2 つのキーフレームで決まる。
 // 各キーフレーム = [x, y, z, 回転x, 回転y, 回転z]。元の武器の動きに足す差分で、transform と角度だけを動かす（ドローコールは増えない）。
 // cam = 画面の揺れ [縦, ひねり]、react = 敵の反応（stun 秒 / knock 倍率）。
 const KF = (wind, hit, cam, stun, knock) => ({ wind, hit, cam, react: { stun, knock } });
@@ -6840,7 +6926,7 @@ function createRope({ G, X, storage, doc, win, rng = Math.random }) {
   return api;
 }
 
-return{createDismember,createRope,MODES,MODE_LABEL,INFECTED}})(),NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT,canRaise:()=>window.__nrQ?window.__nrQ.canRaise():true}),NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},player(){return Ut},lv(){return Le.lv},active(){return we},kit(){return{Group:he,Mesh:ie,Box:Cn,Basic:We,Std:Pe,Cyl:Hn,Cone:uo,Sphere:_n,Inst:Pi,Vec3:de}},deepGround(x,z){return si(x,z)},rides(){return Se},rideTypes(){return Bi},deepOn(){return Gt.active},deepEnter(){Gt.enter()},deepExit(){wu()},deepApi(){return Gt},harm(n,s){J0(n,s.isVector3?s:new W(s.x,s.y,s.z))},safeAt(t){t=t.isVector3?t:new W(t.x,t.y,t.z);return!!(pn.safe(t)||oe.safe(t)||es.safe(t))},hurt(a,d){return dn.hurt(a,d,new W(0,0,1),{knock:0,stun:0})},solids(){return pe},solid(x,y,z){return pe.some(h=>!h.soft&&x>h.x-.3&&x<h.X+.3&&z>h.z-.3&&z<h.Z+.3&&h.Y>y+.5&&h.y<y+1.6)},sites(){return ro},tiers(t){return Object.keys(gi).filter(k=>gi[k].tier===t&&k!=="pipe")},dur(t,g){return Fo(t,g)},wname(t){return gi[t]?.name||t},tierName(n){return Cs[n-1]?.name||""},post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}NRGFX.post();window.__nrQ&&window.__nrQ.post();NRPHOTO.update(NRT)}},NRGFXM=((()=>{// 手続き生成テクスチャの元になる、Canvas に依存しない配列計算（Node で単体テストできる）。
+return{createDismember,createRope,MODES,MODE_LABEL,INFECTED}})(),NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT,canRaise:()=>window.__nrQ?window.__nrQ.canRaise():true}),NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},player(){return Ut},lv(){return Le.lv},active(){return we},kit(){return{Group:he,Mesh:ie,Box:Cn,Basic:We,Std:Pe,Cyl:Hn,Cone:uo,Sphere:_n,Inst:Pi,Vec3:de,Texture:fr}},deepGround(x,z){return si(x,z)},rides(){return Se},rideTypes(){return Bi},camera(){return ne},deepOn(){return Gt.active},deepEnter(){Gt.enter()},deepExit(){wu()},deepApi(){return Gt},harm(n,s){J0(n,s.isVector3?s:new W(s.x,s.y,s.z))},safeAt(t){t=t.isVector3?t:new W(t.x,t.y,t.z);return!!(pn.safe(t)||oe.safe(t)||es.safe(t))},hurt(a,d){return dn.hurt(a,d,new W(0,0,1),{knock:0,stun:0})},solids(){return pe},solid(x,y,z){return pe.some(h=>!h.soft&&x>h.x-.3&&x<h.X+.3&&z>h.z-.3&&z<h.Z+.3&&h.Y>y+.5&&h.y<y+1.6)},sites(){return ro},tiers(t){return Object.keys(gi).filter(k=>gi[k].tier===t&&k!=="pipe")},dur(t,g){return Fo(t,g)},wname(t){return gi[t]?.name||t},tierName(n){return Cs[n-1]?.name||""},post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}NRGFX.post();window.__nrQ&&window.__nrQ.post();NRPHOTO.update(NRT)}},NRGFXM=((()=>{// 手続き生成テクスチャの元になる、Canvas に依存しない配列計算（Node で単体テストできる）。
 // 返すのは RGBA の Uint8ClampedArray（ImageData にそのまま入る）。同じ種からは必ず同じ結果になる。
 
 /** 種つきの乱数（0 以上 1 未満） */
@@ -8758,7 +8844,7 @@ function makeKitchen(G,{changed,touched}){
 const V=G.V,STREET=G.STREET,player=G.player
 const SAVE='nr-tears'
 let found=new Set(),opened=new Set(),launched=false,flown=false
-const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}});window.__nrShop=NRSHOP.createShop({G,kitchen,ITEMS,TIERS,KINDS,L:NRSHOPL});window.__nrKitchen=kitchen;NRRD.setRank(()=>G.level.lv);window.__nrTrash=NRTRASH.createTrash({TIERS,COLORS:TIER_COLOR});window.__nrStory=NRST.createStory({G,kitchen,siteName:id=>(G.sites.find(x=>x.id===id)||{}).name||id});window.__nrGuide=NRGUIDE.createGuide({G,stores:NRL.storePositions()});const nrHud=NRHUD.createHud({story:window.__nrStory});G.onUpdate(dt=>{nrHud.tick();window.__nrGuide.tick(dt,player.p.x,player.p.z)});window.__nrCustom=NRMAPM.createCustomMap({G,tune:NRT});window.loadCustomMap=j=>window.__nrCustom.load(j);window.__nrAudio=NRAUM.createAudio({tune:NRT});window.__nrAudioInit=c=>window.__nrAudio.init(c);NRAUM.createBridge({G,X:window.__nrX,audio:window.__nrAudio});window.__nrDev=NRDEVM.createDevPanel({tune:NRT,TU:NRTUNE,G,X:window.__nrX,audio:window.__nrAudio,scaler:NRSCALER,fps:NRDEVM.createFps(),custom:window.__nrCustom,schemaSample:NRMAPM.SAMPLE});window.__nrLive=NRLIVE.createLive({G,storage:localStorage});window.__nrOnline=null;NRONL.startOnline({G,win:window,doc:document,storage:localStorage,fetchFn:(u,o)=>fetch(u,o),version:"html-1"}).then(o=>{window.__nrOnline=o}).catch(()=>{});window.__nrArms=NRARMS.createArms({X:window.__nrX,G});G.onUpdate(dt=>window.__nrArms.tick(dt));window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));window.__nrAdmin=NRADM.createAdminBridge({G,X:window.__nrX,tune:NRT,TU:NRTUNE,audio:window.__nrAudio,win:window,lynel:()=>window.__nrLynel});G.onUpdate(dt=>window.__nrAdmin.tick(dt));window.__nrPgBoot=()=>{window.__nrPg=NRPROG.createProgress({G,X:window.__nrX,day:()=>ls(),doc:document,storage:localStorage,mats:()=>window.__nrWMats?Object.values(window.__nrWMats()[0]).concat(Object.values(window.__nrWMats()[1])):[],enabled:()=>window.__nrX.active()})};window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:window.__nrSync,plan:NRDEEP.gatePlan(G.sites)});window.__nrLook=NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:()=>!/nogfx/.test(location.search)&&(!window.__nrQ||window.__nrQ.state.tier<4)})};G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt)});window.__nrAnim=NRANIM.createAnimPlayer({G});window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});G.onUpdate(dt=>{window.__nrAnim.tick(dt);window.__nrDis.tick(dt);window.__nrRope.tick(dt)});G.onUpdate(dt=>window.__nrGfx.tick(dt));(function m(n){const h=document.getElementById("options");if(h)window.__nrDis.mountSettings(h,document);else if(n<20)setTimeout(()=>m(n+1),500)})(0);/nrdebug/.test(location.search)&&(window.__nrG=G)
+const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}});window.__nrShop=NRSHOP.createShop({G,kitchen,ITEMS,TIERS,KINDS,L:NRSHOPL});window.__nrKitchen=kitchen;NRRD.setRank(()=>G.level.lv);window.__nrTrash=NRTRASH.createTrash({TIERS,COLORS:TIER_COLOR});window.__nrStory=NRST.createStory({G,kitchen,siteName:id=>(G.sites.find(x=>x.id===id)||{}).name||id});window.__nrGuide=NRGUIDE.createGuide({G,stores:NRL.storePositions()});const nrHud=NRHUD.createHud({story:window.__nrStory});G.onUpdate(dt=>{nrHud.tick();window.__nrGuide.tick(dt,player.p.x,player.p.z)});window.__nrCustom=NRMAPM.createCustomMap({G,tune:NRT});window.loadCustomMap=j=>window.__nrCustom.load(j);window.__nrAudio=NRAUM.createAudio({tune:NRT});window.__nrAudioInit=c=>window.__nrAudio.init(c);NRAUM.createBridge({G,X:window.__nrX,audio:window.__nrAudio});window.__nrDev=NRDEVM.createDevPanel({tune:NRT,TU:NRTUNE,G,X:window.__nrX,audio:window.__nrAudio,scaler:NRSCALER,fps:NRDEVM.createFps(),custom:window.__nrCustom,schemaSample:NRMAPM.SAMPLE});window.__nrLive=NRLIVE.createLive({G,storage:localStorage});window.__nrOnline=null;NRONL.startOnline({G,win:window,doc:document,storage:localStorage,fetchFn:(u,o)=>fetch(u,o),version:"html-1"}).then(o=>{window.__nrOnline=o}).catch(()=>{});window.__nrArms=NRARMS.createArms({X:window.__nrX,G});G.onUpdate(dt=>window.__nrArms.tick(dt));window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));window.__nrAdmin=NRADM.createAdminBridge({G,X:window.__nrX,tune:NRT,TU:NRTUNE,audio:window.__nrAudio,win:window,lynel:()=>window.__nrLynel});G.onUpdate(dt=>window.__nrAdmin.tick(dt));window.__nrPresBoot=()=>{window.__nrPres=NRPRES.createPresence({G,X:window.__nrX,getOnline:()=>window.__nrOnline,doc:document,win:window,enabled:()=>window.__nrX.active()})};window.__nrPgBoot=()=>{window.__nrPg=NRPROG.createProgress({G,X:window.__nrX,day:()=>ls(),doc:document,storage:localStorage,mats:()=>window.__nrWMats?Object.values(window.__nrWMats()[0]).concat(Object.values(window.__nrWMats()[1])):[],enabled:()=>window.__nrX.active()})};window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:window.__nrSync,plan:NRDEEP.gatePlan(G.sites)});window.__nrLook=NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:()=>!/nogfx/.test(location.search)&&(!window.__nrQ||window.__nrQ.state.tier<4)})};G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt)});window.__nrAnim=NRANIM.createAnimPlayer({G});window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});G.onUpdate(dt=>{window.__nrAnim.tick(dt);window.__nrDis.tick(dt);window.__nrRope.tick(dt)});G.onUpdate(dt=>window.__nrGfx.tick(dt));(function m(n){const h=document.getElementById("options");if(h)window.__nrDis.mountSettings(h,document);else if(n<20)setTimeout(()=>m(n+1),500)})(0);/nrdebug/.test(location.search)&&(window.__nrG=G)
 
 const root=new G.Group();G.scene.add(root)
 const solid=(color,extra={})=>new G.Std({color,roughness:.92,...extra})

@@ -1,0 +1,23 @@
+// オンライン表示の計算（描画・通信に依存しない）。見えるだけの機能: 勝敗・報酬・ランキングには使わない
+export const PHRASES = ['こんにちは！', '助けて！', 'ありがとう！', 'こっちに来て', '気をつけて', 'おつかれさま'];
+export const TIER_LABEL = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin' };
+export const TIER_COLOR = { petit: 0x7be0ff, normal: 0x7dff9a, full: 0xffb347, head: 0xff4d6d };
+export const DEFAULT_COLOR = 0xcfd8e3;
+
+const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };
+// 目標に向かってなめらかに近づく。大きく離れたら（ワープ・出入口）その場で合わせる
+export function smooth(cur, target, dt, k = 8, snap = 40) {
+  if (!cur) return { x: target.x, y: target.y, z: target.z, yaw: target.yaw };
+  if (Math.hypot(target.x - cur.x, target.z - cur.z) > snap || Math.abs(target.y - cur.y) > snap) return { x: target.x, y: target.y, z: target.z, yaw: target.yaw };
+  const f = 1 - Math.exp(-k * Math.max(0, dt));
+  return { x: cur.x + (target.x - cur.x) * f, y: cur.y + (target.y - cur.y) * f, z: cur.z + (target.z - cur.z) * f, yaw: cur.yaw + wrap(target.yaw - cur.yaw) * f };
+}
+// 表示する人: 近い順に上限まで。いなくなった人は消す
+export function visibleOthers(list, me, max = 20, range = 220) {
+  return (Array.isArray(list) ? list : []).filter((o) => o && typeof o.id === 'string' && Number.isFinite(o.x) && Number.isFinite(o.z) && Math.hypot(o.x - me.x, o.z - me.z) <= range)
+    .sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)).slice(0, max);
+}
+export const labelText = (o) => (o.tier && TIER_LABEL[o.tier] ? `【${TIER_LABEL[o.tier]}】${o.name}` : o.name);
+export const colorOf = (o) => TIER_COLOR[o.tier] || DEFAULT_COLOR;
+// 送る間隔: 通常 2 秒。失敗が続いたら 10 秒まで延ばす。タブが隠れている間は送らない
+export function nextDelay(fails, hidden, base = 2000) { if (hidden) return 10000; return Math.min(10000, base * (1 + Math.max(0, fails) * 2)); }
