@@ -50,6 +50,7 @@ test('山場まで待たせる: 上がる直前（あと 1）で止め、残り�
   r = holdPlan({ ...base, c: 1000, peak: true }); assert.deepEqual(r, { add: 1000, held: 0 });
   r = holdPlan({ t: CAP, e: 0, held: 0, c: 1000, peak: false }); assert.deepEqual(r, { add: 1000, held: 0 });
   r = holdPlan({ ...base, c: 1000, classic: true }); assert.deepEqual(r, { add: 1000, held: 0 });
+  r = holdPlan({ ...base, c: -50 }); assert.deepEqual(r, { add: -50, held: 0 }, '減らすときはそのまま通す');
 });
 
 test('ひらめきの確率・あと少し・山場の判定', () => {

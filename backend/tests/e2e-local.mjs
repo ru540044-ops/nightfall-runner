@@ -191,17 +191,17 @@ t('対戦: 階級つきの人を倒すと称号・Creator は武器。オフな�
   assert.equal((await hit(K, C, 'nope')).status, 400); assert.equal((await pub(K, 'POST', '/api/duel/hit', { target: 'zz', weapon: 'pipe' })).status, 400); assert.equal((await pub(null, 'POST', '/api/duel/hit', { target: C.id.slice(0, 8), weapon: 'pipe' })).status, 401);
   assert.equal((await hit(K, P, 'pipe')).body.reason, 'not_open', '対戦オフなら何も起きない');
   assert.equal((await hit(K, K, 'pipe')).body.reason, 'target_gone', '自分には当たらない');
-  let r = await hit(K, C, 'pipe'); assert.equal(r.body.hit, true); assert.equal(r.body.dmg, 5); assert.ok(r.body.hpPct < 100 && r.body.hpPct > 90); assert.equal(r.body.killed, false);
+  let r = await hit(K, C, 'pipe'); assert.equal(r.body.hit, true); assert.equal(r.body.dmg, 5); assert.ok(r.body.hpPct <= 100 && r.body.hpPct > 90); assert.equal(r.body.killed, false);
   assert.equal((await hit(K, C, 'pipe')).body.reason, 'too_fast', '速すぎる連打は当たらない');
   await pr(K, 200); await new Promise((ok) => setTimeout(ok, 400)); assert.equal((await hit(K, C, 'pipe')).body.reason, 'too_far', '遠いと当たらない'); await pr(K, 2);
   // Creator を倒す（強い武器で。サーバーの間隔制限に合わせて待つ）
-  let kill = null; for (let i = 0; i < 40 && !kill; i++) { await new Promise((ok) => setTimeout(ok, 380)); if (i % 6 === 0) { await pr(K, 2); await pr(C); } const h = await hit(K, C, strong); assert.equal(h.status, 200); if (h.body.killed) kill = h.body; }
-  assert.ok(kill, 'Creator を倒せた'); assert.equal(kill.title.tier, 'creator'); assert.equal(kill.title.first, true); assert.match(kill.title.name, /Creator/);
+  let kill = null; for (let i = 0; i < 60 && !kill; i++) { await new Promise((ok) => setTimeout(ok, 380)); if (i % 6 === 0) { await pr(K, 2); await pr(C); } const h = await hit(K, C, strong); assert.equal(h.status, 200); if (h.body.killed) kill = h.body; }
+  assert.ok(kill, 'Creator を倒せた'); assert.equal(kill.title.tier, 'creator'); assert.equal(kill.title.first, true); assert.match(kill.title.name, /Creator/); assert.equal(kill.title.stage, 1); assert.equal(kill.title.kills, 1); assert.equal(kill.title.stageUp, true);
   assert.ok(kill.prize && kill.prize.name && kill.prize.giftId && kill.prize.type, '武器が出る'); assert.ok(kill.hpPct === 0);
   const me = (await pub(K, 'GET', '/api/me')).body; assert.deepEqual(me.titles.map((x) => x.tier), ['creator']); assert.ok(me.gifts.some((g) => g.id === kill.prize.giftId && g.item.name === kill.prize.name && /Creator/.test(g.reason)), '報酬が受け取り待ちに入る');
   assert.equal((await pub(K, 'POST', `/api/gifts/${kill.prize.giftId}/claim`)).body.ok, true, '受け取れる');
   await new Promise((ok) => setTimeout(ok, 400)); assert.equal((await hit(K, C, strong)).body.reason, 'shielded', '倒した直後は当たらない');
-  const note = (await pr(C)).body.me; assert.match(note.notify, /けんしに倒された/); assert.ok(note.downUntil > Date.now() - 1000); assert.equal((await pr(C)).body.me.notify, null, '知らせは 1 回だけ');
+  const note = (await pr(C)).body.me; assert.match(note.notify, /けんしに倒された/); assert.ok(note.downUntil > Date.now() - 1000); assert.equal((await pr(C)).body.me.notify, null, '知らせは 1 回だけ'); assert.equal(note.tier, 'creator'); assert.equal(note.powers.hp, 250, 'Creator は最大体力 +250（階級の能力）'); assert.ok(note.powers.speed > 0.2); const own = (await pub(K, 'GET', '/api/me')).body; assert.equal(own.tier, null); assert.equal(own.powers.hp, 0, '階級がなければ能力は 0');
   assert.equal((await pr(K, 2)).body.others.find((o) => o.id === C.id.slice(0, 8)).duel, 0, '倒れている間は殴れる印が消える');
   // 称号だけ（階級が低い人）: 報酬の武器は出ない
   assert.equal((await adm('PUT', `/players/${P.id}/duel`, { on: true })).status, 200); await pr(P);

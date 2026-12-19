@@ -8,8 +8,8 @@ const row = (id, x, o = {}) => ({ player_id: id, x, y: 0, z: 0, deep: 0, updated
 const tp = (o = {}) => ({ tier: 'creator', duel_on: 1, banned: 0, ...o });
 const base = { att: row('a', 0), tgt: row('t', 3), tgtPlayer: tp(), weapon: 'pipe', now: 2000 };
 
-test('階級は弱い順に 6 つ。admin と Creator がある。称号名・体力が全部そろう', () => {
-  assert.deepEqual(TIERS, ['petit', 'normal', 'full', 'head', 'admin', 'creator']);
+test('階級は弱い順に 9 つ。admin と Creator がある。称号名・体力が全部そろう', () => {
+  assert.deepEqual(TIERS, ['petit', 'normal', 'full', 'head', 'admin', 'super', 'grand', 'over', 'creator']);
   for (const t of TIERS) { assert.ok(TIER_NAMES[t]); assert.ok(TITLE_NAMES[t]); assert.ok(MAX_HP[t] > 0); }
   for (let i = 1; i < TIERS.length; i++) assert.ok(MAX_HP[TIERS[i]] > MAX_HP[TIERS[i - 1]], '上の階級ほど体力が多い');
   assert.equal(validateTier({ tier: 'creator' }).ok, true); assert.equal(validateTier({ tier: 'admin' }).ok, true); assert.equal(validateTier({ tier: 'boss' }).ok, false);

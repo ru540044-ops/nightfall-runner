@@ -1,6 +1,6 @@
 // 階級つきプレイヤーとの対戦。位置は presence の表（端末の自己申告）を使い、距離・間隔・体力・称号・報酬はここで決める
 import { json, fail } from '../../../shared/http.js';
-import { DUEL, judgeHit, applyHit, canPrize, pickPrize, TITLE_NAMES, weaponOf } from '../../../shared/duel.js';
+import { DUEL, judgeHit, applyHit, canPrize, pickPrize, titleName, titleStage, weaponOf } from '../../../shared/duel.js';
 import { validateItem } from '../../../shared/gift-state.js';
 import { TIER_NAMES } from '../../../shared/tiers.js';
 
@@ -30,10 +30,11 @@ export async function postDuelHit(auth, env, now, body, rnd = Math.random) {
   ];
   const out = { ok: true, hit: true, dmg: j.dmg, hpPct: r.hpPct, killed: r.killed, target: tp.name || '名無し' };
   if (r.killed) {
-    const [again, lastPrize, had] = await Promise.all([
+    const [again, lastPrize, had, prog] = await Promise.all([
       db.prepare('SELECT 1 AS x FROM duel_kills WHERE killer_id=? AND target_id=? AND at>?').bind(me.id, tp.id, now - DUEL.repeatKillMs).first(),
       db.prepare('SELECT MAX(at) AS at FROM duel_kills WHERE killer_id=? AND prize IS NOT NULL').bind(me.id).first(),
       db.prepare('SELECT 1 AS x FROM player_titles WHERE player_id=? AND tier=?').bind(me.id, tp.tier).first(),
+      db.prepare('SELECT kills FROM title_progress WHERE player_id=? AND tier=?').bind(me.id, tp.tier).first(),
     ]);
     stmts.push(db.prepare('UPDATE duel_state SET notify=?2 WHERE player_id=?1').bind(tp.id, `${me.name || '名無し'}に倒された`));
     if (!again) {
@@ -44,10 +45,13 @@ export async function postDuelHit(auth, env, now, body, rnd = Math.random) {
       }
       stmts.push(db.prepare('INSERT INTO duel_kills(id,killer_id,target_id,tier,prize,at) VALUES(?,?,?,?,?,?)').bind(crypto.randomUUID(), me.id, tp.id, tp.tier, prize ? prize.type : null, now));
       stmts.push(db.prepare('INSERT OR IGNORE INTO player_titles(player_id,tier,at) VALUES(?,?,?)').bind(me.id, tp.tier, now));
-      out.title = { tier: tp.tier, name: TITLE_NAMES[tp.tier], first: !had };
+      const kills = (prog ? prog.kills : had ? 1 : 0) + 1, stage = titleStage(kills), prevStage = titleStage(kills - 1);
+      stmts.push(db.prepare('INSERT INTO title_progress(player_id,tier,kills) VALUES(?1,?2,?3) ON CONFLICT(player_id,tier) DO UPDATE SET kills=?3').bind(me.id, tp.tier, kills));
+      out.title = { tier: tp.tier, name: titleName(tp.tier, stage), first: !had, stage, kills, stageUp: stage > prevStage };
     } else out.repeat = true;
   }
   await db.batch(stmts);
   return json(out);
 }
-export const titlesOf = async (db, id) => (await db.prepare('SELECT tier, at FROM player_titles WHERE player_id=? ORDER BY at').bind(id).all()).results.map((t) => ({ tier: t.tier, name: TITLE_NAMES[t.tier] || t.tier, at: t.at }));
+export const titlesOf = async (db, id) => (await db.prepare('SELECT t.tier AS tier, t.at AS at, COALESCE(p.kills, 1) AS kills FROM player_titles t LEFT JOIN title_progress p ON p.player_id=t.player_id AND p.tier=t.tier WHERE t.player_id=? ORDER BY t.at').bind(id).all())
+  .results.map((t) => { const stage = Math.max(1, titleStage(t.kills)); return { tier: t.tier, name: titleName(t.tier, stage), at: t.at, kills: t.kills, stage }; });

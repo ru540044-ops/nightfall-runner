@@ -1,8 +1,8 @@
 // 管理者の階級（肩書き）とオンライン表示の規則（純ロジック）。表示は見えるだけ。対戦の判定と報酬は duel.js（サーバーだけが決める）
 import { clean, ok, bad, asInt } from './text.js';
 
-export const TIERS = ['petit', 'normal', 'full', 'head', 'admin', 'creator'];   // 弱い順。倒した相手の階級が称号になる
-export const TIER_NAMES = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin', admin: 'admin', creator: 'Creator' };
+export const TIERS = ['petit', 'normal', 'full', 'head', 'admin', 'super', 'grand', 'over', 'creator'];   // 弱い順。倒した相手の階級が称号になる
+export const TIER_NAMES = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin', admin: 'admin', super: 'スーパー', grand: 'グランド', over: 'オーバー', creator: 'Creator' };
 // 定型文（自由入力は付けない）
 export const PHRASES = ['こんにちは！', '助けて！', 'ありがとう！', 'こっちに来て', '気をつけて', 'おつかれさま'];
 export const PRESENCE = { maxOthers: 20, freshMs: 8000, range: 300, pollMs: 2000, sayMs: 6000, coordMax: 3000, yMax: 400 };

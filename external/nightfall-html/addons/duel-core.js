@@ -3,8 +3,10 @@
 export const REACH = Object.freeze({ melee: 4.5, sweep: 5.5, saw: 4.5, gun: 60, bow: 50, throw: 20, rocket: 40, spray: 10 });
 export const SLACK = 3, MAX_DY = 3, GAP_MS = 350;
 export const CLOSE_KINDS = new Set(['melee', 'sweep', 'saw']);
-export const TIER_ORDER = ['petit', 'normal', 'full', 'head', 'admin', 'creator'];
-export const TITLE_NAME = Object.freeze({ petit: 'プチ管理者を倒した者', normal: '普通管理者を倒した者', full: '完全管理者を倒した者', head: 'ヘッドadminを倒した者', admin: 'adminを倒した者', creator: 'Creator を倒した者' });
+export const TIER_ORDER = ['petit', 'normal', 'full', 'head', 'admin', 'super', 'grand', 'over', 'creator'];
+const BASE = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin', admin: 'admin', super: 'スーパー', grand: 'グランド', over: 'オーバー', creator: 'Creator' };
+export const titleName = (tier, stage = 1) => (BASE[tier] ? `${BASE[tier]}を${stage >= 3 ? '50回' : stage === 2 ? '10回' : ''}倒した者` : '');
+export const TITLE_NAME = Object.freeze(Object.fromEntries(Object.keys(BASE).map((t) => [t, titleName(t, 1)])));
 export const reachOf = (kind) => REACH[kind] || REACH.melee;
 
 // 狙う相手: 殴れる印（duel=1）がついた人のうち、届く距離と向きに入る最も近い人。近接は前方の扇形、遠距離は細い正面
@@ -28,8 +30,16 @@ export function loadTitles(raw) {
   let a = null; try { a = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { a = null; }
   return Array.isArray(a) ? TIER_ORDER.filter((t) => a.includes(t)) : [];
 }
+export const TITLE_STAGES = [1, 10, 50];   // backend/shared/duel.js と同じ（テストで一致を確かめる）
+export const titleStage = (kills) => TITLE_STAGES.reduce((st, n, i) => (kills >= n ? i + 1 : st), 0);
+export function loadKills(raw) {
+  let o = null; try { o = typeof raw === 'string' ? JSON.parse(raw) : raw; } catch { o = null; }
+  const out = {}; if (o && typeof o === 'object') for (const t of TIER_ORDER) { const n = Number(o[t]); if (Number.isFinite(n) && n > 0) out[t] = Math.min(1e6, Math.floor(n)); }
+  return out;
+}
+export const nextStage = (kills) => { const st = titleStage(kills); return st >= TITLE_STAGES.length ? null : TITLE_STAGES[st] - kills; };   // 次の段階まで あと何回
 export const hitText = (r) => `「${r.target}」にヒット！ 残り ${Math.max(0, Math.round(r.hpPct))}%`;
 export function killLines(r) {
-  const out = []; if (r.prize) out.push(`報酬: 【${r.prize.tierName}】${r.prize.name}`); else if (r.title && r.title.first) out.push('称号を獲得');
+  const out = []; if (r.prize) out.push(`報酬: 【${r.prize.tierName}】${r.prize.name}`); else if (r.title && r.title.stageUp) out.push(r.title.first ? '称号を獲得' : '称号が上がった');
   if (r.repeat) out.push('（同じ相手を続けて倒したので、称号・報酬はありません）'); return out;
 }

@@ -41,6 +41,7 @@ export const perksOnLevel = (prev, lv, classic = false) => (classic ? 1 : Math.m
 
 // 山場まで待たせる: 上がるはずの経験値のうち、レベルが上がる直前（あと 1）までを今入れ、残りは held へ
 export function holdPlan({ c, t, e, held, peak, cap = CAP, classic = false }) {
+  if (c < 0) return { add: c, held };   // 減らす（管理者のレベル調整など）はそのまま通す
   const all = Math.max(0, c) + held;
   if (classic || t >= cap || peak) return { add: all, held: 0 };
   const room = Math.max(0, need(t, false) - e - 1);

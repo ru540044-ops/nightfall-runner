@@ -271,3 +271,9 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - 倒された側には、位置送信の返事で知らせが 1 回出る。実際には弱らない。
 - ファイル: `duel-core.js`（狙う相手の選び方・文言。純ロジック）、`duel-main.js`（配線）。`?noduel` で止まる。
 - 試験: `tests/duel-core.test.mjs`（単体）、`backend/tests/duel.test.mjs`・`e2e-local.mjs`（サーバー）、`backend/tests/duel-local.cjs`（2 台のブラウザ）。
+
+## 階級の能力・称号の段階（2026-12-19）
+- 階級は 9 段階: プチ < 普通 < 完全 < ヘッド < admin < スーパー < グランド < オーバー < Creator。管理サイトで付ける。
+- **能力**（自分のゲームだけに効く。上の階級は下の階級の能力も持つ）: 移動・ジャンプ・近接の強さ（+割合）、スタミナ消費・落下ダメージ・被ダメージの軽減、最大体力の追加、自然回復。表と上限は `backend/shared/powers.js`。サーバーが位置送信の返事（`me.powers`）で渡し、`power-core.js`（整える・倍率）と `power-main.js`（配線）が受ける。`?nopower` で止まる。対戦には影響しない。
+- **称号の段階:** 階級ごとに 1 回 / 10 回 / 50 回倒すと上がる（同じ相手の連続は数えない）。「記録」パネルに回数と次の段階までを表示。
+- 試験: `tests/power-core.test.mjs`、`backend/tests/powers.test.mjs`・`e2e-local.mjs`・`presence-local.cjs`。

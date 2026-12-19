@@ -1,6 +1,7 @@
 // オンライン表示: 自分の位置を送り、近くの人を受け取る（2 秒ごとのポーリング）。見えるだけ。勝敗・報酬には使わない
 import { json, fail } from '../../../shared/http.js';
 import { validatePresence, pickNearby, PRESENCE } from '../../../shared/tiers.js';
+import { powersOf } from '../../../shared/powers.js';
 
 export async function postPresence(auth, env, now, body) {
   const v = validatePresence(body); if (!v.ok) return fail(400, v.error);
@@ -12,5 +13,5 @@ export async function postPresence(auth, env, now, body) {
   const rows = await env.DB.prepare('SELECT p.*, d.down_until FROM presence p LEFT JOIN duel_state d ON d.player_id=p.player_id WHERE p.updated_at>? AND p.player_id<>? ORDER BY p.updated_at DESC LIMIT 200').bind(now - PRESENCE.freshMs, player.id).all();
   const st = await env.DB.prepare('SELECT down_until, notify FROM duel_state WHERE player_id=?').bind(player.id).first();
   if (st && st.notify) await env.DB.prepare('UPDATE duel_state SET notify=NULL WHERE player_id=?').bind(player.id).run();   // 知らせは 1 回だけ
-  return json({ ok: true, now, others: pickNearby(rows.results, { id: player.id, x: p.x, z: p.z, deep: p.deep }, now), me: st ? { downUntil: st.down_until > now ? st.down_until : 0, notify: st.notify || null } : null });
+  return json({ ok: true, now, others: pickNearby(rows.results, { id: player.id, x: p.x, z: p.z, deep: p.deep }, now), me: { tier: player.tier || null, powers: powersOf(player.tier), downUntil: st && st.down_until > now ? st.down_until : 0, notify: st ? st.notify || null : null } });
 }

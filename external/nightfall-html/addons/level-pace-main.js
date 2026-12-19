@@ -1,6 +1,6 @@
 // レベルの進み方の配線。経験値の入れ方（山場まで待たせる）・ひらめき・強化ボタン・あと少し・上がったときの演出。
 // 元のコード（`Le.earn` / `Je.levelled` / 強化画面の自動表示）からは `window.__nrPace` のこの窓口だけを呼ぶ。classic = true なら何もしない。
-import { holdPlan, flashRoll, FLASH, HOLD_MAX_S, LOW_HP, nearState, need, levelOf, peakOf, perksOnLevel, CAP } from './level-pace.js';
+import { totalFor, holdPlan, flashRoll, FLASH, HOLD_MAX_S, LOW_HP, nearState, need, levelOf, peakOf, perksOnLevel, CAP } from './level-pace.js';
 import { createPaceUi } from './level-pace-ui.js';
 
 const HELD_KEY = 'nr-exp-held';
@@ -43,6 +43,8 @@ export function createPace({ G, X, doc, storage, rnd = Math.random, classic = fa
       ui.setNear({ ...s, held: held > 0 });
       ui.setBadge(G.spree.choosing ? 0 : G.spree.pending | 0);
     },
+    // 管理者のレベル調整用: そのレベルの始まりの総経験値（今の式で）。待たせている分は出してしまう
+    expFor(lv) { return totalFor(Math.max(1, Math.min(CAP, lv | 0)), 0, classic); },
     release, get held() { return held; }, get classic() { return classic; }, ui,
     dispose() { if (ui) ui.dispose(); },
   };

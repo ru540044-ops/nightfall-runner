@@ -1,7 +1,7 @@
 // オンライン表示の計算（描画・通信に依存しない）。見えるだけの機能: 勝敗・報酬・ランキングには使わない
 export const PHRASES = ['こんにちは！', '助けて！', 'ありがとう！', 'こっちに来て', '気をつけて', 'おつかれさま'];
-export const TIER_LABEL = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin', admin: 'admin', creator: 'Creator' };
-export const TIER_COLOR = { petit: 0x7be0ff, normal: 0x7dff9a, full: 0xffb347, head: 0xff4d6d, admin: 0xc07bff, creator: 0xffe45e };
+export const TIER_LABEL = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin', admin: 'admin', super: 'スーパー', grand: 'グランド', over: 'オーバー', creator: 'Creator' };
+export const TIER_COLOR = { petit: 0x7be0ff, normal: 0x7dff9a, full: 0xffb347, head: 0xff4d6d, admin: 0xc07bff, super: 0x5fe8ff, grand: 0xff7bd5, over: 0xff8a3d, creator: 0xffe45e };
 export const DEFAULT_COLOR = 0xcfd8e3;
 
 const wrap = (a) => { while (a > Math.PI) a -= 2 * Math.PI; while (a < -Math.PI) a += 2 * Math.PI; return a; };

@@ -10,13 +10,13 @@ const OLD_270 = 270;   // 元の式で Lv5 の途中（30+50+70+90=240 に 30）
 (async () => {
   const L = await import('file://' + path.resolve('../external/nightfall-html/addons/level-pace.js'));
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--ignore-gpu-blocklist'] });
-  const open = async (query) => {
+  const open = async (query, autoPerk = false) => {
     const ctx = await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true }); const p = await ctx.newPage();
     await p.addInitScript((t) => { if (!sessionStorage.__seed) { sessionStorage.__seed = '1'; localStorage.setItem('nr-exp', String(t)); localStorage.removeItem('nr-exp-curve'); localStorage.removeItem('nr-exp-held'); } }, OLD_270);
     p.on('pageerror', (e) => errs.push(String(e).slice(0, 200))); p.on('console', (m) => { if (m.type() === 'error' && !/Failed to load resource|net::ERR/.test(m.text())) errs.push('console: ' + m.text().slice(0, 160)); });
     await p.goto('http://127.0.0.1:4395/NIGHTFALL-RUNNER.html?nrdebug' + query); await p.waitForFunction(() => window.__nrG, null, { timeout: 90000 });
     await p.evaluate(() => document.querySelector('button').click()); await p.waitForFunction(() => window.__nrPace && window.__nrX.agents(), null, { timeout: 120000 });
-    await p.evaluate(() => { window.__f = 0; window.__nrG.onUpdate(() => { window.__f++; }); globalThis.NRT.god = true; globalThis.NRT.hour = 12; }); await p.waitForFunction(() => window.__f > 4, null, { timeout: 60000 });
+    await p.evaluate(() => { window.__f = 0; window.__nrG.onUpdate(() => { window.__f++; }); globalThis.NRT.god = true; globalThis.NRT.hour = 12; }); if (!autoPerk) await p.waitForFunction(() => window.__f > 4, null, { timeout: 60000 });
     const frames = (n) => p.evaluate((n) => new Promise((ok, ng) => { const t0 = window.__f, s0 = Date.now(); const t = setInterval(() => { const m = document.querySelector('[data-ask],[data-ok]:not([hidden])'); if (m) m.click(); const sk = [...document.querySelectorAll('button')].find((x) => /^スキップ$/.test(x.textContent.trim()) && x.offsetParent); if (sk) sk.click(); const rs = [...document.querySelectorAll('button')].find((x) => /^RESUME/.test(x.textContent.trim()) && x.offsetParent); if (rs) rs.click(); if (window.__f - t0 >= n) { clearInterval(t); ok(); } else if (Date.now() - s0 > 80000) { clearInterval(t); ng(new Error('frames timeout')); } }, 100); }), n);
     return { p, frames };
   };
@@ -53,12 +53,15 @@ const OLD_270 = 270;   // 元の式で Lv5 の途中（30+50+70+90=240 に 30）
     assert.ok(gain === k.base || gain === k.base * 3, `倒したときの経験値は ${k.base} か ${k.base * 3}: ${gain}`);
     await p.screenshot({ path: process.env.NR_SHOT || '/tmp/claude-0/s/527590748943/scratchpad/levelpace.png' });
     // ---------- ?classiclevel: 元のゲームどおり（自動で出る・毎レベル・待たせない）
-    const c = await open('&classiclevel'); await c.frames(4);
-    s = await info(c.p); R.classicStart = s; assert.equal(s.lv, 5, 'classic は元の式のまま'); assert.equal(s.curve, null, 'classic は換算しない');
-    await c.p.evaluate(() => window.__nrG.reward(0, 400)); await c.frames(3);
-    s = await info(c.p); assert.ok(s.lv > 5, '待たせず、すぐ上がる'); assert.equal(s.held, 0);
-    await c.p.waitForFunction(() => { const e = document.querySelector('[data-perk]'); return e && e.offsetParent; }, null, { timeout: 40000 }); R.classicModal = true;
+    await p.context().close();   // 描画が遅いので、1 つ目を閉じてから 2 つ目を開く
+    const c = await open('&classiclevel', true);
+    await c.p.waitForFunction(() => { const e = document.querySelector('[data-perk]'); return e && e.offsetParent; }, null, { timeout: 60000 }); R.classicModal = true;   // classic は、始まってすぐ強化の画面が自動で出る（元のゲームどおり）
+    s = await info(c.p); R.classicStart = s; assert.equal(s.lv, 5, 'classic は元の式のまま'); assert.equal(s.curve, null, 'classic は換算しない'); assert.equal(s.pending, 3, 'classic は毎レベル 1 つ（元のゲームは読み込み時に最大 3 つまで）');
     assert.equal(await c.p.evaluate(() => document.getElementById('nrPerkBtn') ? getComputedStyle(document.getElementById('nrPerkBtn')).display : 'none'), 'none', 'classic は強化ボタンを出さない');
+    for (let i = 0; i < 6; i++) { await c.p.waitForTimeout(800); const vis = await c.p.evaluate(() => { const e = document.querySelector('[data-perk]'); if (e && e.offsetParent) { e.click(); return true; } return false; }); if (!vis) break; }   // 3 つ選ぶまで、次の画面が自動で出る（元のゲームどおり）
+    await c.p.waitForFunction(() => window.__f > 4, null, { timeout: 60000 });
+    await c.p.evaluate(() => window.__nrG.reward(0, 400)); await c.p.waitForTimeout(500);   // 上がると強化の画面がすぐ出てゲームが止まるので、フレームは待たない
+    s = await info(c.p); assert.ok(s.lv > 5, '待たせず、すぐ上がる'); assert.equal(s.held, 0);
     assert.deepEqual(errs, []); console.log('合格', JSON.stringify(R));
   } catch (e) { console.log('失敗', e.message.split('\n').slice(0, 5).join(' / '), JSON.stringify(R), errs.slice(0, 3)); process.exitCode = 1; }
   await b.close(); web.close();

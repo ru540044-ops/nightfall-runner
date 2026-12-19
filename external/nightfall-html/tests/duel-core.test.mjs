@@ -39,7 +39,7 @@ test('称号の読み込み: 壊れていても落ちない・順序は弱い順
 test('表示の文', () => {
   assert.equal(hitText({ target: 'つくる', hpPct: 82.4 }), '「つくる」にヒット！ 残り 82%'); assert.equal(hitText({ target: 'x', hpPct: -3 }), '「x」にヒット！ 残り 0%');
   assert.deepEqual(killLines({ prize: { tierName: '管理者', name: '核ミサイル' } }), ['報酬: 【管理者】核ミサイル']);
-  assert.deepEqual(killLines({ title: { first: true } }), ['称号を獲得']); assert.deepEqual(killLines({ title: { first: false } }), []);
+  assert.deepEqual(killLines({ title: { first: true, stageUp: true } }), ['称号を獲得']); assert.deepEqual(killLines({ title: { first: false, stageUp: true } }), ['称号が上がった']); assert.deepEqual(killLines({ title: { first: false, stageUp: false } }), []);
   assert.match(killLines({ repeat: true })[0], /続けて/);
 });
 test('名札: admin・Creator の札と色・殴れる印', () => {

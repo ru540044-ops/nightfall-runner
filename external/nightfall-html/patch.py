@@ -53,9 +53,9 @@ def apply_extra_weapons(html, extra):
     html = sub_once(html, 'H.kind==="melee"||H.kind==="sweep"?s(210,49,.21,.085):H.kind==="throw"||H.kind==="rocket"?',
                     'H.arms?(window.__nrArms&&window.__nrArms.use(o.weapon().type)&&o.wear()):H.kind==="melee"||H.kind==="sweep"?s(210,49,.21,.085):H.kind==="throw"||H.kind==="rocket"?', 'weapon use')
     html = sub_once(html, 'fx:t.fx,pierce:!!t.pierce,', 'fx:t.fx,arms:t.arms,pierce:!!t.pierce,', 'weapon stats')
-    html = sub_once(html, 'st.y<-12&&(t.fallDamage=32,', 'st.y<-12&&(t.fallDamage=window.__nrArms&&window.__nrArms.noFall()?0:32,', 'fall')
-    html = sub_once(html, 'h?NRT.run:NRT.walk)*(this.haste||1)', 'h?NRT.run:NRT.walk)*(this.haste||1)*(window.__nrArms?window.__nrArms.speedMul():1)', 'boots speed')
-    html = sub_once(html, 's.y=this.wall?6:NRT.jump', 's.y=this.wall?6:NRT.jump*(window.__nrArms?window.__nrArms.jumpMul():1)', 'boots jump')
+    html = sub_once(html, 'st.y<-12&&(t.fallDamage=32,', 'st.y<-12&&(t.fallDamage=window.__nrArms&&window.__nrArms.noFall()?0:32*(window.__nrPower?window.__nrPower.fall:1),', 'fall')
+    html = sub_once(html, 'h?NRT.run:NRT.walk)*(this.haste||1)', 'h?NRT.run:NRT.walk)*(this.haste||1)*(window.__nrArms?window.__nrArms.speedMul():1)*(window.__nrPower?window.__nrPower.speed:1)', 'boots speed')
+    html = sub_once(html, 's.y=this.wall?6:NRT.jump', 's.y=this.wall?6:NRT.jump*(window.__nrArms?window.__nrArms.jumpMul():1)*(window.__nrPower?window.__nrPower.jump:1)', 'boots jump')
     return html
 
 
@@ -102,6 +102,7 @@ def main(src, dst):
     extra = json.loads((ADD / 'weapons-extra.json').read_text(encoding='utf-8'))
     extra = extra + json.loads((ADD / 'admin-boss-weapon.json').read_text(encoding='utf-8'))   # 管理者ボスの固有武器（ヘッドadmin の報酬）
     duelm = wrap_many(['duel-core.js', 'duel-main.js'], ['createDuel'])
+    powerm = wrap_many(['power-core.js', 'power-main.js'], ['createPower'])
     lvpace = wrap_many(['level-pace.js', 'level-pace-ui.js', 'level-pace-main.js'], ['createPace', 'need', 'loadTotal', 'perkPoints'])
     abm = wrap_many(['lynel-spawn.js', 'admin-boss-data.js', 'admin-boss-ui.js', 'admin-boss-view.js', 'admin-boss-main.js'], ['createAdminBoss', 'defineTiers', 'TIERS'])
     arms = wrap_many(['arms-logic.js', 'arms-extra.js', 'arms-fx.js', 'arms-heavy.js', 'admin-arms2.js', 'admin-arms.js'], ['createArms', 'ARMS', 'passives'])
@@ -125,7 +126,7 @@ def main(src, dst):
     html = slice_replace(
         html, 'const ro=[{id:"camp"', '.map(n=>{const t=n.i0*24-12',
         'const NRL=' + layout + ',NRRD=' + rank + ',NRDF=' + diff + ',NRTR=' + travel + ',NRTRASH=' + trash +
-         ',NRLYN=' + lynel + ',NRAB=' + abm + ',NRDUEL=' + duelm + ',NRPACEC=/classiclevel/.test(location.search),NRPACE=' + lvpace + ',NRPX=(n,b)=>window.__nrPace?window.__nrPace.exp(n,b):b' + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRLIVE=' + live + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRPROG=' + progress + ',NRPRES=' + presence + ',NRANIM=' + anim + ',NRDIS=' + dis +
+         ',NRLYN=' + lynel + ',NRAB=' + abm + ',NRDUEL=' + duelm + ',NRPOWER=' + powerm + ',NRPACEC=/classiclevel/.test(location.search),NRPACE=' + lvpace + ',NRPX=(n,b)=>window.__nrPace?window.__nrPace.exp(n,b):b' + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRLIVE=' + live + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRPROG=' + progress + ',NRPRES=' + presence + ',NRANIM=' + anim + ',NRDIS=' + dis +
         ',NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT,canRaise:()=>window.__nrQ?window.__nrQ.canRaise():true})' +
         ',NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,'
         'agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},'
@@ -177,10 +178,10 @@ def main(src, dst):
             'window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));'
             'window.__nrAdminBoss=NRAB.createAdminBoss({X:window.__nrX,G,storage:localStorage,doc:document,scaler:()=>window.__nrLynel&&window.__nrLynel.scaler,enabled:()=>!/noadminboss/.test(location.search)});G.onUpdate(dt=>window.__nrAdminBoss.tick(dt));'
             'window.__nrAdmin=NRADM.createAdminBridge({G,X:window.__nrX,tune:NRT,TU:NRTUNE,audio:window.__nrAudio,win:window,lynel:()=>window.__nrLynel});G.onUpdate(dt=>window.__nrAdmin.tick(dt));'
-            'window.__nrPresBoot=()=>{window.__nrPres=NRPRES.createPresence({G,X:window.__nrX,getOnline:()=>window.__nrOnline,doc:document,win:window,enabled:()=>window.__nrX.active(),onResult:r=>window.__nrDuel&&window.__nrDuel.onPresence(r)});window.__nrDuel=NRDUEL.createDuel({G,X:window.__nrX,getOnline:()=>window.__nrOnline,getOthers:()=>window.__nrPres.list,doc:document,win:window,storage:localStorage,congrats:o=>window.__nrAdminBoss&&window.__nrAdminBoss.congrats(o),enabled:()=>window.__nrX.active()&&!/noduel/.test(location.search)})};'
+            'window.__nrPresBoot=()=>{window.__nrPres=NRPRES.createPresence({G,X:window.__nrX,getOnline:()=>window.__nrOnline,doc:document,win:window,enabled:()=>window.__nrX.active(),onResult:r=>{window.__nrDuel&&window.__nrDuel.onPresence(r);window.__nrPower&&window.__nrPower.onPresence(r)}});window.__nrDuel=NRDUEL.createDuel({G,X:window.__nrX,getOnline:()=>window.__nrOnline,getOthers:()=>window.__nrPres.list,doc:document,win:window,storage:localStorage,congrats:o=>window.__nrAdminBoss&&window.__nrAdminBoss.congrats(o),enabled:()=>window.__nrX.active()&&!/noduel/.test(location.search)})};'
             'window.__nrPgBoot=()=>{window.__nrPg=NRPROG.createProgress({G,X:window.__nrX,day:()=>ls(),doc:document,storage:localStorage,mats:()=>window.__nrWMats?Object.values(window.__nrWMats()[0]).concat(Object.values(window.__nrWMats()[1])):[],enabled:()=>window.__nrX.active()})};'
             'window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:window.__nrSync,plan:NRDEEP.gatePlan(G.sites)});window.__nrLook=NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:()=>!/nogfx/.test(location.search)&&(!window.__nrQ||window.__nrQ.state.tier<4)})};'
-            'G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt);window.__nrDuel&&window.__nrDuel.tick(dt);if(!window.__nrPace)window.__nrPace=NRPACE.createPace({G,X:window.__nrX,doc:document,storage:localStorage,classic:NRPACEC});window.__nrPace.tick(dt)});'
+            'G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt);window.__nrDuel&&window.__nrDuel.tick(dt);if(!window.__nrPace)window.__nrPace=NRPACE.createPace({G,X:window.__nrX,doc:document,storage:localStorage,classic:NRPACEC});window.__nrPace.tick(dt);if(!window.__nrPower)window.__nrPower=NRPOWER.createPower({G,X:window.__nrX,enabled:()=>!/nopower/.test(location.search)});window.__nrPower.tick(dt)});'
             'window.__nrAnim=NRANIM.createAnimPlayer({G});'
             'window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});'
             'window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});'
@@ -267,6 +268,10 @@ def main(src, dst):
     html = sub_once(html, 'p=null,N.hidden=!0,t.resume(),I.length?F():g>0&&V()}', 'p=null,N.hidden=!0,t.resume(),I.length?F():g>0&&NRPACEC&&V()}', 'perk auto 2')
     html = sub_once(html, 'g=Math.max(0,Math.min(3,w-1-O))', 'g=Math.max(0,Math.min(3,NRPACE.perkPoints(w,NRPACEC)-O))', 'perk load')
     html = sub_once(html, '体力 ${Le.maxHp}`),Je.levelled()}', '体力 ${Le.maxHp}`),Je.levelled(),window.__nrPace&&window.__nrPace.onLevel()}', 'level fx')
+
+    # 8d) 階級の能力: 近接の強さ・最大体力（速さ・ジャンプ・落下は上の接続に掛けてある）
+    html = sub_once(html, 'return{power:(1+y("power")*.2)*(D?2.5:1),crit:D}', 'return{power:(1+y("power")*.2)*(D?2.5:1)*(window.__nrPower?window.__nrPower.melee:1),crit:D}', 'power melee')
+    html = sub_once(html, 'get maxHp(){return 100+(t-1)*15+i.hp}', 'get maxHp(){return 100+(t-1)*15+i.hp+(window.__nrPower?window.__nrPower.hpAdd:0)}', 'power maxhp')
 
     # 9) メインクエスト: 撃破の通知・リーダーの会話
     html = sub_once(html, 'function Xy(n,t){$t.loot(n)', 'function Xy(n,t){window.__nrStory&&window.__nrStory.kill(n),window.__nrLynel&&window.__nrLynel.onKill(n),window.__nrAdminBoss&&window.__nrAdminBoss.onKill(n),window.__nrLive?window.__nrLive.loot(()=>$t.loot(n)):$t.loot(n)', 'kill hook')

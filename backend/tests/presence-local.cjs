@@ -49,6 +49,14 @@ const T0 = Date.now(); const log = (m) => console.log(`[${((Date.now() - T0) / 1
     // 2) 肩書き: 管理サイトで A に「プチ管理者」→ B の画面の札に出る
     assert.equal((await adm('PUT', `/players/${A.id}/tier`, { tier: 'petit' })).status, 200);
     await B.p.waitForFunction(() => [...window.__nrPres.others.values()].some((e) => /プチ管理者/.test(e.l.userData.text)), null, { timeout: 90000 }); log('肩書きの札が出た');
+    // 2b) 階級の能力: プチ管理者は 移動 +8%・スタミナ消費 -10%。階級を上げると増え、外すと 0 に戻る
+    await A.p.waitForFunction(() => window.__nrPower && Math.abs(window.__nrPower.speed - 1.08) < 1e-6, null, { timeout: 90000 }); log('能力が付いた（移動 ×1.08）');
+    assert.equal(await A.p.evaluate(() => window.__nrPower.hpAdd), 0);
+    assert.equal((await adm('PUT', `/players/${A.id}/tier`, { tier: 'creator' })).status, 200);
+    await A.p.waitForFunction(() => window.__nrPower.hpAdd === 250, null, { timeout: 90000 }); log('Creator: 最大体力 +250');
+    assert.equal(await A.p.evaluate(() => window.__nrG.maxHp - (100 + (window.__nrG.level.lv - 1) * 15)), 250, '最大体力に反映される');
+    assert.equal((await adm('PUT', `/players/${A.id}/tier`, { tier: 'petit' })).status, 200);
+    await A.p.waitForFunction(() => window.__nrPower.hpAdd === 0, null, { timeout: 90000 }); log('階級を戻すと能力も戻る');
     // 3) 定型文: A があいさつ → B に出る
     await A.p.evaluate(() => window.__nrPres.say(2));
     await B.p.waitForFunction(() => [...window.__nrPres.others.values()].some((e) => /ありがとう/.test(e.l.userData.text)), null, { timeout: 90000 }); log('定型文が届いた');

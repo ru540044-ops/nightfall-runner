@@ -25,7 +25,7 @@ export function createAdminBridge({ G, X, tune, TU, audio, win, lynel = () => nu
   };
   const cheat = (c) => {
     switch (c.what) {
-      case 'level': { const need = expFor(c.value), cur = G.level.total; G.level.earn(need - cur); G.hp = Math.min(G.hp, G.maxHp); return `Lv ${G.level.lv}（経験値 ${need}）`; }
+      case 'level': { const pace = window.__nrPace, need = pace ? pace.expFor(c.value) : expFor(c.value); if (pace) pace.release(); const cur = G.level.total; G.level.earn(need - cur); if (pace) pace.release(); G.hp = Math.min(G.hp, G.maxHp); return `Lv ${G.level.lv}（経験値 ${need}）`; }
       case 'rope': { const r = win.__nrRope; if (!r) throw new Error('縄の機能がありません'); r.add(c.value); return `縄 +${c.value}（持 ${r.count()}）`; }
       case 'screws': G.gear.gain(c.value); return `ネジ ${c.value > 0 ? '+' : ''}${c.value}`;
       case 'heal': G.hp = G.maxHp; G.refillImmune(); X.player().energy = 1; X.player().tired = false; return '全回復';

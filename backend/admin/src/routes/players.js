@@ -6,6 +6,8 @@ import { autoDuration, countStrikes, banUntil, banState, describeDuration, REASO
 import { clean } from '../../../shared/text.js';
 import { validateNote } from '../../../shared/validate.js';
 import { validateTier, TIER_NAMES } from '../../../shared/tiers.js';
+import { powersOf } from '../../../shared/powers.js';
+import { titleStage, titleName } from '../../../shared/duel.js';
 import { buildTimeline } from '../../../shared/timeline.js';
 
 export async function listPlayers(url, env) {
@@ -31,10 +33,11 @@ export async function getPlayer(env, id, now) {
     env.DB.prepare('SELECT id, title, created_at FROM messages WHERE player_id=? ORDER BY created_at DESC LIMIT 30').bind(id).all(),
     env.DB.prepare('SELECT note, updated_at FROM player_notes WHERE player_id=?').bind(id).first(),
   ]);
-  const titles = (await env.DB.prepare('SELECT tier, at FROM player_titles WHERE player_id=? ORDER BY at').bind(id).all()).results;
+  const titles = (await env.DB.prepare('SELECT t.tier AS tier, t.at AS at, COALESCE(p.kills, 1) AS kills FROM player_titles t LEFT JOIN title_progress p ON p.player_id=t.player_id AND p.tier=t.tier WHERE t.player_id=? ORDER BY t.at').bind(id).all())
+    .results.map((t) => ({ ...t, stage: Math.max(1, titleStage(t.kills)), name: titleName(t.tier, Math.max(1, titleStage(t.kills))) }));
   const giftItems = gifts.results.map((g) => ({ ...g, item: JSON.parse(g.item_json), item_json: undefined }));
   return json({ ok: true, player: { ...p, ban: banState(p, now) }, reports: reports.results, bans: bans.results, gifts: giftItems,
-    messages: msgs.results, titles, note: noteRow ? noteRow.note : '', noteAt: noteRow ? noteRow.updated_at : null,
+    messages: msgs.results, titles, powers: powersOf(p.tier), note: noteRow ? noteRow.note : '', noteAt: noteRow ? noteRow.updated_at : null,
     timeline: buildTimeline({ reports: reports.results, bans: bans.results, gifts: giftItems, messages: msgs.results }) });
 }
 // 自動で決まる期間のプレビュー（確定前に管理者に見せる）

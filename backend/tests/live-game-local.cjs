@@ -27,7 +27,7 @@ const errs = []; const R = {};
     // ---- 2. 経験値・ネジ: 敵を 1 体倒す（夜にして、ボーナスの経験値も出す）
     await p.evaluate(() => { globalThis.NRT.hour = 0; });
     const kill = () => p.evaluate(() => { const X = window.__nrX, P = X.player(); const a = X.agents().filter((q) => q.type === 'walker' && !q.dead && !q.gone)[0]; a.hp = 0.5; a.lost = null; a.p.set(P.p.x, P.p.y, P.p.z - 1.5); X.hurt(a, 999); return a.dead || a.hp <= 0; });
-    const snap = () => p.evaluate(() => ({ exp: window.__nrG.level.total, scrap: window.__nrG.gear.data().scrap }));
+    const snap = () => p.evaluate(() => ({ exp: window.__nrG.level.total + (window.__nrPace ? window.__nrPace.held : 0), scrap: window.__nrG.gear.data().scrap }));
     const gain = async () => { const s0 = await snap(); assert.ok(await kill()); await frames(2); const s1 = await snap(); return { exp: s1.exp - s0.exp, scrap: s1.scrap - s0.scrap }; };
     await p.evaluate(() => { window.__nrG.gear.gain(0); });
     const g1 = await gain(); R.gain1 = g1;

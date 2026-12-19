@@ -19,8 +19,13 @@ export const DUEL = Object.freeze({
 export const REACH = Object.freeze({ melee: 4.5, sweep: 5.5, saw: 4.5, gun: 60, bow: 50, throw: 20, rocket: 40, spray: 10 });
 // 1 回の威力は武器の階級で決める。階級 8（管理者限定）は 7 と同じ（偽の申告で最強を名乗っても上限）
 export const DMG_BY_TIER = Object.freeze([0, 5, 7, 10, 14, 20, 28, 38, 38]);
-export const MAX_HP = Object.freeze({ petit: 80, normal: 140, full: 220, head: 330, admin: 500, creator: 800 });
-export const TITLE_NAMES = Object.freeze({ petit: 'プチ管理者を倒した者', normal: '普通管理者を倒した者', full: '完全管理者を倒した者', head: 'ヘッドadminを倒した者', admin: 'adminを倒した者', creator: 'Creator を倒した者' });
+export const MAX_HP = Object.freeze({ petit: 80, normal: 140, full: 220, head: 330, admin: 500, super: 650, grand: 800, over: 1000, creator: 1400 });
+// 称号は階級ごとに 3 段階: 初めて倒した / 10 回 / 50 回
+export const TITLE_STAGES = Object.freeze([1, 10, 50]);
+export const titleStage = (kills) => TITLE_STAGES.reduce((st, n, i) => (kills >= n ? i + 1 : st), 0);
+const BASE = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin', admin: 'admin', super: 'スーパー', grand: 'グランド', over: 'オーバー', creator: 'Creator' };
+export const titleName = (tier, stage = 1) => (BASE[tier] ? `${BASE[tier]}を${stage >= 3 ? '50回' : stage === 2 ? '10回' : ''}倒した者` : '');
+export const TITLE_NAMES = Object.freeze(Object.fromEntries(Object.keys(BASE).map((t) => [t, titleName(t, 1)])));
 
 export const weaponOf = (type) => (typeof type === 'string' && Object.prototype.hasOwnProperty.call(WEAPONS, type) ? WEAPONS[type] : null);
 export const hitDamage = (w) => DMG_BY_TIER[Math.max(1, Math.min(8, w.tier | 0))] || 0;

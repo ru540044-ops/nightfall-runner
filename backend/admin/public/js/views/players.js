@@ -34,12 +34,14 @@ async function detail(view, id) {
   const noteBox = el('textarea', { maxlength: 1000, placeholder: '運営だけが見るメモ（ゲームには出ません。個人情報は書かない）', 'aria-label': '運営メモ', style: 'min-height:90px' });
   noteBox.value = r.note || '';
   const noteSave = el('button', { type: 'button', class: 'primary', text: 'メモを保存', onclick: async () => { const x = await api('PUT', `/players/${id}/note`, { note: noteBox.value }); if (x.ok) toast('保存しました'); else toast(errText(x), true); } });
-  const RANKS = [['', 'なし'], ['petit', 'プチ管理者'], ['normal', '普通管理者'], ['full', '完全管理者'], ['head', 'ヘッドadmin'], ['admin', 'admin'], ['creator', 'Creator']];
+  const PJ = { speed: '移動', jump: 'ジャンプ', melee: '近接', stamina: 'スタミナ消費 軽減', fall: '落下ダメージ 軽減', guard: '被ダメージ 軽減', hp: '最大体力', regen: '自然回復/秒' }, pct = (k, v) => (k === 'hp' || k === 'regen' ? `+${v}` : `${k === 'stamina' || k === 'fall' || k === 'guard' ? '-' : '+'}${Math.round(v * 100)}%`);
+  const powerText = r.powers ? Object.entries(r.powers).filter(([, v]) => v > 0).map(([k, v]) => `${PJ[k] || k} ${pct(k, v)}`).join('　') || 'なし' : 'なし';
+  const RANKS = [['', 'なし'], ['petit', 'プチ管理者'], ['normal', '普通管理者'], ['full', '完全管理者'], ['head', 'ヘッドadmin'], ['admin', 'admin'], ['super', 'スーパー'], ['grand', 'グランド'], ['over', 'オーバー'], ['creator', 'Creator']];
   const rankSel = el('select', { 'aria-label': '階級（肩書き）' }, ...RANKS.map(([v, t]) => el('option', { value: v, text: t }))); rankSel.value = p.tier || '';
   const rankSave = el('button', { type: 'button', class: 'primary', text: '階級を保存', onclick: async () => { const x = await api('PUT', `/players/${id}/tier`, { tier: rankSel.value || null }); if (x.ok) toast('保存しました'); else toast(errText(x), true); } });
   const duelBox = el('input', { type: 'checkbox', 'aria-label': '対戦を受ける' }); duelBox.checked = !!p.duel_on;
   const duelSave = el('button', { type: 'button', class: 'primary', text: '対戦の設定を保存', onclick: async () => { const x = await api('PUT', `/players/${id}/duel`, { on: duelBox.checked }); if (x.ok) toast('保存しました'); else toast(errText(x), true); } });
-  const TITLE_JA = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin', admin: 'admin', creator: 'Creator' };
+  const TITLE_JA = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin', admin: 'admin', super: 'スーパー', grand: 'グランド', over: 'オーバー', creator: 'Creator' };
   const timeline = el('div', { class: 'card' }, el('h2', { text: `出来事の時系列（${r.timeline.length} 件）` }), ...(r.timeline.length ? r.timeline.slice(0, 40).map((t) => el(t.href ? 'a' : 'div', { class: 'feed', href: t.href, style: 'text-decoration:none;color:inherit' }, tag(TIMELINE_LABEL[t.type] || t.type, t.type.startsWith('ban') ? 'ban' : ''), el('span', { text: ' ' + t.text }), el('span', { class: 'muted', text: '  ' + fmt(t.at) }))) : [el('p', { class: 'muted', text: 'まだ出来事はありません' })]));
   view.append(el('p', {}, el('a', { href: '#/players', text: '← 一覧へ' })),
     el('div', { class: 'card' }, el('h1', { text: p.name || '名無し' }), el('p', { class: 'muted', text: `ID ${p.id}` }), el('p', { text: `初回 ${fmt(p.first_seen)} ・ 最終アクセス ${fmt(p.last_seen)}` }),
@@ -48,7 +50,8 @@ async function detail(view, id) {
     el('div', { class: 'card' }, el('h2', { text: '階級（肩書き）' }), el('p', { class: 'muted', text: '名前の横の札になります。強さや権限は変わりません。付け外しは監査ログに残ります。' }), rankSel, el('div', { class: 'row', style: 'margin-top:8px' }, rankSave)),
     el('div', { class: 'card' }, el('h2', { text: '対戦（他のプレイヤーが倒せる）' }), el('p', { class: 'muted', text: '階級があり、ここをオンにしている間だけ、他のプレイヤーが倒せます（倒すと称号。Creator は武器も出ます）。オフなら何も起きません。' }),
       el('label', { class: 'row' }, duelBox, el('span', { text: ' 対戦を受ける' })), el('div', { class: 'row', style: 'margin-top:8px' }, duelSave),
-      el('p', { class: 'muted', text: '取った称号: ' + (r.titles && r.titles.length ? r.titles.map((t) => TITLE_JA[t.tier] || t.tier).join('、') : 'なし') })),
+      el('p', { class: 'muted', text: '階級の能力（自分のゲームで効く）: ' + powerText }),
+      el('p', { class: 'muted', text: '取った称号: ' + (r.titles && r.titles.length ? r.titles.map((t) => `${t.name || TITLE_JA[t.tier] || t.tier}（${t.kills || 1} 回）`).join('、') : 'なし') })),
     el('div', { class: 'card' }, el('h2', { text: '運営メモ' }), noteBox, el('div', { class: 'row', style: 'margin-top:8px' }, noteSave)), timeline,
     el('div', { class: 'card' }, el('h2', { text: 'BAN する' }), el('p', { class: 'muted', text: 'BAN 中は、ゲームの起動と、問い合わせ・メッセージ・プレゼントがすべて止まります。期間は自動で決められます（1→3→7→30 日→無期限）。' }),
       el('label', { text: '理由' }), reason, el('label', { text: '期間' }), dur, preview, el('label', { text: '補足' }), note, el('div', { class: 'row', style: 'margin-top:10px' }, banBtn)),
