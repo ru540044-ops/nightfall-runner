@@ -1,6 +1,7 @@
 import { api, errText } from '../api.js';
 import { el, clear, fmt, toast, confirmButton, tag, TIERS, KIND, STATUS } from '../ui.js';
 import { TIMELINE_LABEL } from '../timeline-labels.js';
+import { outfitBox } from '../outfit-preview.js';
 
 const REASONS = { spam: 'スパム・連続投稿', abuse: '暴言・嫌がらせ', exploit: '不具合の悪用・チート', severe: '悪質な違反' };
 const banText = (b) => (b.banned ? (b.until === null ? '無期限' : `〜 ${fmt(b.until)}`) : '');
@@ -39,6 +40,7 @@ async function detail(view, id) {
   const RANKS = [['', 'なし'], ['petit', 'プチ管理者'], ['normal', '普通管理者'], ['full', '完全管理者'], ['head', 'ヘッドadmin'], ['admin', 'admin'], ['super', 'スーパー'], ['grand', 'グランド'], ['over', 'オーバー'], ['creator', 'Creator']];
   const rankSel = el('select', { 'aria-label': '階級（肩書き）' }, ...RANKS.map(([v, t]) => el('option', { value: v, text: t }))); rankSel.value = p.tier || '';
   const rankSave = el('button', { type: 'button', class: 'primary', text: '階級を保存', onclick: async () => { const x = await api('PUT', `/players/${id}/tier`, { tier: rankSel.value || null }); if (x.ok) toast('保存しました'); else toast(errText(x), true); } });
+  const outfit = outfitBox(p.tier || ''); rankSel.addEventListener('change', () => outfit.setTier(rankSel.value || ''));
   const duelBox = el('input', { type: 'checkbox', 'aria-label': '対戦を受ける' }); duelBox.checked = !!p.duel_on;
   const duelSave = el('button', { type: 'button', class: 'primary', text: '対戦の設定を保存', onclick: async () => { const x = await api('PUT', `/players/${id}/duel`, { on: duelBox.checked }); if (x.ok) toast('保存しました'); else toast(errText(x), true); } });
   const TITLE_JA = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin', admin: 'admin', super: 'スーパー', grand: 'グランド', over: 'オーバー', creator: 'Creator' };
@@ -48,6 +50,7 @@ async function detail(view, id) {
       p.ban.banned ? el('p', {}, tag(`BAN中 ${banText(p.ban)}`, 'ban'), p.ban.reason) : el('p', { class: 'ok', text: '現在 BAN されていません' }),
       p.ban.banned ? confirmButton('BAN を解除する', async () => { const x = await api('POST', `/players/${id}/unban`); if (x.ok) { toast('解除しました'); reload(); } else toast(errText(x), true); }, 'primary') : null),
     el('div', { class: 'card' }, el('h2', { text: '階級（肩書き）' }), el('p', { class: 'muted', text: '名前の横の札になります。強さや権限は変わりません。付け外しは監査ログに残ります。' }), rankSel, el('div', { class: 'row', style: 'margin-top:8px' }, rankSave)),
+    el('div', { class: 'card' }, el('h2', { text: '服装（他のプレイヤーから見える人型）' }), el('p', { class: 'muted', text: '階級が上がるほど増えます。Creator だけ、金と黒の長いコート・光る目・背中の大きな光輪です。上の階級を選ぶと、見本が変わります（保存するまで反映されません）。' }), outfit),
     el('div', { class: 'card' }, el('h2', { text: '対戦（他のプレイヤーが倒せる）' }), el('p', { class: 'muted', text: '階級があり、ここをオンにしている間だけ、他のプレイヤーが倒せます（倒すと称号。Creator は武器も出ます）。オフなら何も起きません。' }),
       el('label', { class: 'row' }, duelBox, el('span', { text: ' 対戦を受ける' })), el('div', { class: 'row', style: 'margin-top:8px' }, duelSave),
       el('p', { class: 'muted', text: '階級の能力（自分のゲームで効く）: ' + powerText }),

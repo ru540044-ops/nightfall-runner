@@ -4984,7 +4984,122 @@ function createPower({ G, X, enabled = () => true }) {
   };
 }
 
-return{createPower}})(),NRPACEC=/classiclevel/.test(location.search),NRPACE=(()=>{// レベルの進み方（純ロジック）。必要経験値の式・既存セーブの換算・強化ポイント・ひらめき・山場まで待たせる判定。
+return{createPower}})(),NRCMD=(()=>{// ゲーム内コマンドセンターの機能表（描画・ゲームに依存しない）。階級が上がるほど使える機能が増える（上の階級は下の機能をすべて使える）。
+// 効くのは自分のゲームだけ。サーバーの判定（対戦・称号・報酬）には触れない。
+const TIER_ORDER = ['petit', 'normal', 'full', 'head', 'admin', 'super', 'grand', 'over', 'creator'];
+const TIER_JA = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin', admin: 'admin', super: 'スーパー', grand: 'グランド', over: 'オーバー', creator: 'Creator' };
+const rankOf = (tier) => TIER_ORDER.indexOf(tier) + 1;   // 0 = 階級なし
+const GROUPS = ['移動', '時刻', '体力', '敵', '持ち物', '特別'];
+const m = (cmd, extra = {}) => ({ cmd, ...extra });
+const cheat = (what, value) => (value === undefined ? m('cheat', { what }) : m('cheat', { what, value }));
+const FEATURES = [
+  { id: 'warp-start', min: 1, group: '移動', label: 'スタート地点へ', msg: m('warp', { to: 'start' }) },
+  { id: 'hour-9', min: 1, group: '時刻', label: '朝', msg: cheat('hour', 9) },
+  { id: 'hour-12', min: 1, group: '時刻', label: '昼', msg: cheat('hour', 12) },
+  { id: 'hour-17', min: 1, group: '時刻', label: '夕方', msg: cheat('hour', 17) },
+  { id: 'hour-23', min: 1, group: '時刻', label: '夜', msg: cheat('hour', 23) },
+  { id: 'hour-auto', min: 1, group: '時刻', label: '時刻を自動に戻す', msg: cheat('hour', -1) },
+  { id: 'deep-in', min: 2, group: '移動', label: '地下へ降りる', msg: m('deep', { on: true }) },
+  { id: 'deep-out', min: 2, group: '移動', label: '地上へ戻る', msg: m('deep', { on: false }) },
+  { id: 'heal', min: 3, group: '体力', label: '全回復（HP・スタミナ）', msg: cheat('heal') },
+  { id: 'clear', min: 3, group: '敵', label: '敵を全部消す', msg: m('clear') },
+  { id: 'freeze', min: 4, group: '敵', label: '敵の動きを止める', msg: m('ai', { frozen: true }) },
+  { id: 'thaw', min: 4, group: '敵', label: '敵の動きを戻す', msg: m('ai', { frozen: false }) },
+  { id: 'screws', min: 5, group: '持ち物', label: 'ネジ +1000', msg: cheat('screws', 1000) },
+  { id: 'god-on', min: 7, group: '体力', label: '無敵 ON', msg: cheat('god', true) },
+  { id: 'god-off', min: 7, group: '体力', label: '無敵 OFF', msg: cheat('god', false) },
+  { id: 'dev', min: 9, group: '特別', label: '開発ツールを開く', special: 'dev' },
+];
+const KIND_JA = { walker: 'バイター', biter: 'バイター', runner: 'ランナー', hunter: 'ハンター', night: 'ナイトハンター', howler: 'ハウラー', bomber: '自爆ゾンビ', brute: '大型', spitter: '吐く敵' };
+// 敵の出現（admin 以上）。種類はゲームから受け取る
+const spawnFeatures = (types) => (Array.isArray(types) ? types : []).filter((k) => /^[a-zA-Z0-9_-]{1,32}$/.test(k)).slice(0, 8)
+  .map((k) => ({ id: `spawn-${k}`, min: 5, group: '敵', label: `${KIND_JA[k] || k} を 3 体出す`, msg: m('spawn', { kind: k, n: 3 }) }));
+const unlocked = (tier, f) => rankOf(tier) >= f.min;
+const featuresFor = (tier, extra = []) => [...FEATURES, ...extra].filter((f) => unlocked(tier, f));
+const byGroup = (list) => GROUPS.map((g) => ({ group: g, items: list.filter((f) => f.group === g) })).filter((g) => g.items.length);
+// 次の階級で増える機能の数（パネルの案内用）
+const nextUnlock = (tier, extra = []) => { const r = rankOf(tier); if (r < 1 || r >= TIER_ORDER.length) return null; const n = [...FEATURES, ...extra].filter((f) => f.min === r + 1).length; return n ? { tier: TIER_ORDER[r], count: n } : null; };
+// 履歴: 新しい順に 20 件
+function pushHist(list, text, now = new Date()) {
+  const t = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}  ${text}`;
+  return [t, ...list].slice(0, 20);
+}
+
+// ゲーム内コマンドセンターの画面（ボタンと全画面パネル）。タッチはゲームに渡さない。44px 以上、safe-area 対応、動きは使わない
+
+
+const CSS = `#nrCmdBtn{position:fixed;left:calc(50% - 92px);bottom:calc(env(safe-area-inset-bottom,0px) + 4px);min-width:44px;min-height:44px;padding:0 10px;border:1px solid #ffe45ecc;border-radius:6px;background:#1a1606e6;color:#ffe45e;font:700 12px/1 system-ui,sans-serif;letter-spacing:.08em;z-index:60;touch-action:manipulation}
+body.driving #nrCmdBtn,body.building #nrCmdBtn{display:none}
+#nrCmd{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:90;display:none;flex-direction:column;background:#05080cf5;color:#e6f3ff;font:14px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#nrCmd.on{display:flex}#nrCmd header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #ffe45e55}#nrCmd h2{margin:0;font-size:16px;letter-spacing:.1em;flex:1}
+#nrCmd .body{flex:1;overflow:auto;padding:10px 14px;-webkit-overflow-scrolling:touch}#nrCmd h3{margin:14px 0 6px;font-size:12px;letter-spacing:.14em;color:#ffe45e}
+#nrCmd .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#nrCmd button{min-height:44px;padding:0 10px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118;color:#e6f3ff;font:600 13px system-ui,sans-serif;touch-action:manipulation}
+#nrCmd button.close{min-width:44px;border-color:#ffe45e88;color:#ffe45e}#nrCmd .note{color:#9db0c3;font-size:12px}#nrCmd ol{margin:4px 0 0;padding-left:1.3em;font-size:12px;color:#9db0c3}`;
+
+function createCmdUi({ doc, onRun, onClose }) {
+  const css = doc.createElement('style'); css.textContent = CSS;
+  const btn = doc.createElement('button'); btn.id = 'nrCmdBtn'; btn.type = 'button'; btn.textContent = 'CMD'; btn.hidden = true; btn.setAttribute('aria-label', 'コマンドセンターを開く');
+  const panel = doc.createElement('div'); panel.id = 'nrCmd'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'コマンドセンター');
+  const title = doc.createElement('h2'); const closeBtn = doc.createElement('button'); closeBtn.type = 'button'; closeBtn.className = 'close'; closeBtn.textContent = '閉じる';
+  const head = doc.createElement('header'); head.append(title, closeBtn);
+  const body = doc.createElement('div'); body.className = 'body'; panel.append(head, body);
+  doc.head.append(css); doc.body.append(btn, panel);
+  const stop = (e) => e.stopPropagation();
+  for (const el of [btn, panel]) for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click']) el.addEventListener(ev, stop);
+  const text = (tag, t, cls) => { const n = doc.createElement(tag); n.textContent = t; if (cls) n.className = cls; return n; };
+  function render({ tierLabel, features, next, hist }) {
+    title.textContent = `コマンドセンター　${tierLabel}`; body.replaceChildren(text('p', '使えるのは自分のゲームだけです（他の人・対戦・称号・報酬には影響しません）。', 'note'));
+    for (const g of byGroup(features)) {
+      body.append(text('h3', g.group)); const grid = doc.createElement('div'); grid.className = 'grid';
+      for (const f of g.items) { const b = text('button', f.label); b.type = 'button'; b.addEventListener('click', () => onRun(f)); grid.append(b); }
+      body.append(grid);
+    }
+    if (next) body.append(text('p', `次の階級（${next.tier}）で、あと ${next.count} 個の機能が使えるようになります。`, 'note'));
+    body.append(text('h3', '操作の履歴（直近 20 件）')); const ol = doc.createElement('ol'); for (const h of hist) ol.append(text('li', h)); body.append(ol);
+  }
+  btn.addEventListener('click', () => api.open()); closeBtn.addEventListener('click', () => { api.close(); onClose && onClose(); });
+  const api = {
+    render, open() { panel.classList.add('on'); }, close() { panel.classList.remove('on'); },
+    get isOpen() { return panel.classList.contains('on'); }, showButton(v) { btn.hidden = !v; },
+    dispose() { btn.remove(); panel.remove(); css.remove(); },
+  };
+  return api;
+}
+
+// ゲーム内コマンドセンターの配線。階級（サーバーが返した値）を持つ人にだけ「CMD」ボタンを出す。機能の実行は、管理サイトの窓口（admin.exec）をそのまま使う。
+// 開いている間はゲームを止める。`?nocmd` で止まる。
+
+
+
+function createCmd({ G, X, admin, power, doc, enabled = () => true }) {
+  let tier = null, hist = [], dirty = true, types = [];
+  const ui = createCmdUi({ doc, onRun: run, onClose: () => { dirty = true; } });
+  G.onPause(() => ui.isOpen);
+  function extra() { return spawnFeatures(types); }
+  function paint() {
+    ui.render({ tierLabel: TIER_JA[tier] || tier, features: featuresFor(tier, extra()), next: nextUnlock(tier, extra()), hist }); dirty = false;
+  }
+  function run(f) {
+    try {
+      if (f.special === 'dev') { const b = doc.getElementById('nrdev-btn'); if (b) b.click(); hist = pushHist(hist, '開発ツールを開く'); ui.close(); dirty = true; return; }
+      const msg = admin.exec(f.msg); hist = pushHist(hist, `${f.label} → ${msg}`);
+    } catch (e) { hist = pushHist(hist, `${f.label} → 失敗: ${(e && e.message) || '不明'}`); }
+    paint();
+  }
+  return {
+    tick() {
+      const t = enabled() && power && power.tier && rankOf(power.tier) > 0 ? power.tier : null;
+      if (t !== tier) { tier = t; dirty = true; if (!t) ui.close(); }
+      ui.showButton(!!tier);
+      if (tier && dirty) { try { types = Object.keys(X.ne() || {}); } catch { types = []; } paint(); }
+    },
+    get tier() { return tier; }, get open() { return ui.isOpen; }, get history() { return [...hist]; },
+    dispose() { ui.dispose(); },
+  };
+}
+
+return{createCmd}})(),NRPACEC=/classiclevel/.test(location.search),NRPACE=(()=>{// レベルの進み方（純ロジック）。必要経験値の式・既存セーブの換算・強化ポイント・ひらめき・山場まで待たせる判定。
 // `?classiclevel` のときは、元のゲームと同じ式・同じ出し方（classic = true）。
 const CAP = 50;                       // 元のゲームの最大レベル
 const HOLD_MAX_S = 20;                // 山場まで待たせる最長時間（秒）
@@ -6748,6 +6863,8 @@ function createAdminBridge({ G, X, tune, TU, audio, win, lynel = () => null }) {
       if (frozen) for (const a of X.agents() || []) if (a.stun < 0.4) a.stun = 0.4;
       hitbox.tick(); if (!win.document.hidden) stats.tick(dt);
     },
+    // ゲーム内コマンドセンターが、同じ命令を使うための入口（受け取るのは自分のゲームの中の呼び出しだけ。内容は同じ検証を通す）
+    exec(msg) { const v = validate({ nr: 'admin', ...msg }, TU.SPEC); if (!v.ok) throw new Error(v.why); return run(v.cmd); },
     state: () => ({ origin, paused, frozen, k: time.k, hitbox: hitbox.on }),
     tune: () => ({ ...tune }),
     dispose() { win.removeEventListener('message', onMessage); stats.dispose(); hitbox.dispose(); },
@@ -7125,11 +7242,69 @@ const colorOf = (o) => TIER_COLOR[o.tier] || DEFAULT_COLOR;
 // 送る間隔: 通常 2 秒。失敗が続いたら 10 秒まで延ばす。タブが隠れている間は送らない
 function nextDelay(fails, hidden, base = 2000) { if (hidden) return 10000; return Math.min(10000, base * (1 + Math.max(0, fails) * 2)); }
 
+// 管理者の服装の表（描画に依存しない）。階級が上がるほど部品が増える。Creator だけ、金と黒の長いコートと光る目・背中の大きな光輪。
+// 管理サイトの見本（backend/admin/public/js/outfit-preview.js）と同じ表を置き、単体テストで一致を確かめる。
+const OUTFIT_TIERS = ['petit', 'normal', 'full', 'head', 'admin', 'super', 'grand', 'over', 'creator'];
+const PART_LABEL = { ring: '足元の光の輪', shoulders: '肩当て', cape: 'マント', halo: '頭の光輪', wings: '光の羽根', ring2: '足元の大きな輪', crown: '冠', orbs: '周りを回る光の玉', coat: '金と黒の長いコート', eyes: '光る目', bigHalo: '背中の大きな光輪' };
+// 階級ごとに増える部品（上の階級は下の部品をすべて着る。coat を着る人は cape を外す）
+const STEP = { petit: ['ring'], normal: ['shoulders'], full: ['cape'], head: ['halo'], admin: ['wings'], super: ['ring2'], grand: ['crown'], over: ['orbs'], creator: ['coat', 'eyes', 'bigHalo'] };
+const TRIM = 0xffe45e, COAT = 0x0b0b10;
+function partsOf(tier) {
+  const n = OUTFIT_TIERS.indexOf(tier) + 1; if (n <= 0) return [];
+  const all = OUTFIT_TIERS.slice(0, n).flatMap((t) => STEP[t]);
+  return all.includes('coat') ? all.filter((p) => p !== 'cape') : all;
+}
+// 近くに人が多いときは、飾りを減らす（軽さのため）
+const LITE_PARTS = ['ring', 'shoulders', 'cape', 'coat', 'eyes'];
+const partsFor = (tier, crowded) => { const all = partsOf(tier); return crowded ? all.filter((p) => LITE_PARTS.includes(p)) : all; };
+const CROWD = 8;
+
+// 管理者の服装を、人型（グループ）に付ける。形・材質は使い回し（階級ごとに 1 つ）。毎フレームは周りを回る玉だけを動かす。
+
+
+function createOutfit({ k, colorOf }) {
+  const mats = new Map(), geos = {};
+  const mat = (key, color, o = {}) => { const id = `${key}:${color}`; let m = mats.get(id); if (!m) { m = new k.Basic({ color, ...o }); mats.set(id, m); } return m; };
+  const geo = (name, make) => geos[name] || (geos[name] = make());
+  const mesh = (g, m, x, y, z) => { const e = new k.Mesh(g, m); e.position.set(x, y, z); return e; };
+  const band = (r, h) => geo(`band${r}-${h}`, () => new k.Cyl(r, r, h, 24, 1, true));
+  const BACK = 0.3;   // 人型の背中側（正面は -z）
+  const build = {
+    ring: (c) => [mesh(band(0.55, 0.03), mat('glow', c, { transparent: true, opacity: 0.6, side: 2 }), 0, 0.04, 0)],
+    ring2: (c) => [mesh(band(0.85, 0.03), mat('glow2', c, { transparent: true, opacity: 0.4, side: 2 }), 0, 0.07, 0)],
+    shoulders: (c) => [-1, 1].map((s) => mesh(geo('sh', () => new k.Box(0.3, 0.12, 0.34)), mat('arm', c), s * 0.36, 1.28, 0)),
+    cape: (c) => [mesh(geo('cape', () => new k.Box(0.62, 1.0, 0.05)), mat('cape', c), 0, 0.8, BACK)],
+    halo: (c) => [mesh(band(0.3, 0.05), mat('halo', c, { side: 2 }), 0, 1.95, 0)],
+    wings: (c) => [-1, 1].map((s) => { const e = mesh(geo('wing', () => new k.Box(0.04, 0.75, 0.3)), mat('wing', c, { transparent: true, opacity: 0.7 }), s * 0.28, 1.05, BACK + 0.05); e.rotation.z = s * 0.55; return e; }),
+    crown: (c) => Array.from({ length: 5 }, (_, i) => { const a = (i / 5) * Math.PI * 2; return mesh(geo('spike', () => new k.Cone(0.06, 0.24, 5)), mat('crown', c), Math.cos(a) * 0.2, 1.88, Math.sin(a) * 0.2); }),
+    orbs: (c) => Array.from({ length: 3 }, (_, i) => { const e = mesh(geo('orb', () => new k.Sphere(0.08, 8, 6)), mat('orb', c), 0, 1.1, 0); e.userData = { a: (i / 3) * Math.PI * 2 }; e.userData.orb = true; return e; }),
+    coat: () => [mesh(geo('coat', () => new k.Cyl(0.35, 0.52, 1.35, 12)), mat('coat', COAT), 0, 0.68, 0), mesh(band(0.53, 0.06), mat('trim', TRIM, { side: 2 }), 0, 0.06, 0), mesh(band(0.37, 0.06), mat('trim', TRIM, { side: 2 }), 0, 1.3, 0)],
+    eyes: () => [-1, 1].map((s) => mesh(geo('eye', () => new k.Sphere(0.04, 6, 6)), mat('eye', TRIM), s * 0.09, 1.58, -0.2)),
+    bigHalo: () => { const e = mesh(band(0.55, 0.05), mat('bigHalo', TRIM, { side: 2 }), 0, 1.45, BACK + 0.08); e.rotation.x = Math.PI / 2; return [e]; },
+  };
+  function clear(h) { for (const m of h.items) m.removeFromParent(); h.items = []; }
+  // h: { tier, crowded, items }。階級や混み具合が変わったときだけ作り直す
+  function set(h, grp, tier, crowded) {
+    if (h.tier === tier && h.crowded === crowded) return h;
+    clear(h); h.tier = tier; h.crowded = crowded;
+    const c = colorOf({ tier });
+    for (const p of partsFor(tier, crowded)) for (const m of build[p](c)) { grp.add(m); h.items.push(m); }
+    return h;
+  }
+  return {
+    attach: (grp, tier, crowded) => set({ tier: null, crowded: null, items: [] }, grp, tier, crowded), set,
+    spin(h, t) { for (const m of h.items) if (m.userData && m.userData.orb) { const a = m.userData.a + t * 1.6; m.position.set(Math.cos(a) * 0.6, 1.1 + Math.sin(a * 2) * 0.1, Math.sin(a) * 0.6); } },
+    remove: clear, crowd: CROWD,
+  };
+}
+
 // オンライン表示: 2 秒ごとに自分の位置を送り、近くの人を人型＋名札で出す。定型文のあいさつだけ送れる。見えるだけ（勝敗・報酬には使わない）
 
 
+
+
 function createPresence({ G, X, getOnline, doc, win, enabled = () => true, onResult = () => {} }) {
-  const others = new Map(); let lastList = []; let busy = false, nextAt = 0, fails = 0, pendingSay = null, k = null, scene = null;
+  const others = new Map(); let lastList = []; let busy = false, nextAt = 0, fails = 0, pendingSay = null, k = null, scene = null, outfit = null, clock = 0;
   const css = doc.createElement('style');
   css.textContent = `#nrSayBtn{position:fixed;left:calc(50% + 46px);bottom:calc(env(safe-area-inset-bottom,0px) + 4px);min-width:44px;min-height:44px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118cc;color:#cfefff;font:700 16px system-ui,sans-serif;z-index:60;touch-action:manipulation}
 #nrSay{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 54px);display:none;gap:6px;flex-wrap:wrap;justify-content:center;max-width:92vw;z-index:61}#nrSay.on{display:flex}
@@ -7155,13 +7330,14 @@ function createPresence({ G, X, getOnline, doc, win, enabled = () => true, onRes
   function make(o) {
     const grp = new k.Group(), mat = new k.Basic({ color: colorOf(o) });
     const body = new k.Mesh(new k.Cyl(0.3, 0.34, 1.1, 10), mat); body.position.y = 0.75; const head = new k.Mesh(new k.Sphere(0.24, 10, 8), mat); head.position.y = 1.55;
-    const l = label(o); l.position.y = 2.25; grp.add(body, head, l); scene.add(grp); return { grp, body, head, l, mat, cur: null };
+    const l = label(o); l.position.y = 2.25; grp.add(body, head, l); scene.add(grp); const e = { grp, body, head, l, mat, cur: null, fit: { tier: null, crowded: null, items: [] } }; return e;
   }
   function apply(list, me) {
     const seen = new Set(); lastList = Array.isArray(list) ? list : [];
-    for (const o of visibleOthers(list, me)) {
+    const vis = visibleOthers(list, me), crowded = vis.length > CROWD;
+    for (const o of vis) {
       seen.add(o.id); let e = others.get(o.id); if (!e) { e = make(o); others.set(o.id, e); }
-      e.target = { x: o.x, y: o.y, z: o.z, yaw: o.yaw }; e.mat.color.setHex(colorOf(o)); e.ride = o.ride; paint(e.l, labelText(o), o.say);
+      e.target = { x: o.x, y: o.y, z: o.z, yaw: o.yaw }; e.mat.color.setHex(colorOf(o)); e.ride = o.ride; if (outfit) outfit.set(e.fit, e.grp, o.tier || null, crowded); paint(e.l, labelText(o), o.say);
     }
     for (const [id, e] of others) if (!seen.has(id)) { e.grp.removeFromParent(); others.delete(id); }
   }
@@ -7174,11 +7350,11 @@ function createPresence({ G, X, getOnline, doc, win, enabled = () => true, onRes
   return {
     tick(dt) {
       const on = enabled() && getOnline && getOnline() && getOnline().enabled; btn.hidden = !on; if (!on) { if (others.size) apply([], { x: 0, z: 0 }); return; }
-      if (!k) { k = X.kit(); scene = X.scene(); if (!k || !scene) { k = null; return; } }
+      if (!k) { k = X.kit(); scene = X.scene(); if (!k || !scene) { k = null; return; } outfit = createOutfit({ k, colorOf }); }
       const now = win.performance.now(); if (now >= nextAt && !busy) { busy = true; nextAt = now + nextDelay(fails, doc.hidden); send().catch(() => { fails++; }).finally(() => { busy = false; }); }
-      const cam = X.camera && X.camera();
+      const cam = X.camera && X.camera(); clock += dt;
       for (const e of others.values()) {
-        if (!e.target) continue; e.cur = smooth(e.cur, e.target, dt); e.grp.position.set(e.cur.x, e.cur.y, e.cur.z); e.grp.rotation.y = e.cur.yaw; e.grp.visible = true; e.body.scale.y = e.ride ? 0.6 : 1;
+        if (!e.target) continue; e.cur = smooth(e.cur, e.target, dt); e.grp.position.set(e.cur.x, e.cur.y, e.cur.z); e.grp.rotation.y = e.cur.yaw; e.grp.visible = true; e.body.scale.y = e.ride ? 0.6 : 1; if (outfit) outfit.spin(e.fit, clock);
         if (cam) e.l.lookAt(cam.position);
       }
     },
@@ -7187,7 +7363,7 @@ function createPresence({ G, X, getOnline, doc, win, enabled = () => true, onRes
   };
 }
 
-return{createPresence}})(),NRANIM=(()=>{// 攻撃アニメ 120 種のデータ（8 区分 × 15 種）。動きは「構え(wind)」と「当たり(hit)」の 2 つのキーフレームで決まる。
+return{createPresence,createOutfit,partsOf,partsFor}})(),NRANIM=(()=>{// 攻撃アニメ 120 種のデータ（8 区分 × 15 種）。動きは「構え(wind)」と「当たり(hit)」の 2 つのキーフレームで決まる。
 // 各キーフレーム = [x, y, z, 回転x, 回転y, 回転z]。元の武器の動きに足す差分で、transform と角度だけを動かす（ドローコールは増えない）。
 // cam = 画面の揺れ [縦, ひねり]、react = 敵の反応（stun 秒 / knock 倍率）。
 const KF = (wind, hit, cam, stun, knock) => ({ wind, hit, cam, react: { stun, knock } });
@@ -9431,7 +9607,7 @@ function makeKitchen(G,{changed,touched}){
 const V=G.V,STREET=G.STREET,player=G.player
 const SAVE='nr-tears'
 let found=new Set(),opened=new Set(),launched=false,flown=false
-const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}});window.__nrShop=NRSHOP.createShop({G,kitchen,ITEMS,TIERS,KINDS,L:NRSHOPL});window.__nrKitchen=kitchen;NRRD.setRank(()=>G.level.lv);window.__nrTrash=NRTRASH.createTrash({TIERS,COLORS:TIER_COLOR});window.__nrStory=NRST.createStory({G,kitchen,siteName:id=>(G.sites.find(x=>x.id===id)||{}).name||id});window.__nrGuide=NRGUIDE.createGuide({G,stores:NRL.storePositions()});const nrHud=NRHUD.createHud({story:window.__nrStory});G.onUpdate(dt=>{nrHud.tick();window.__nrGuide.tick(dt,player.p.x,player.p.z)});window.__nrCustom=NRMAPM.createCustomMap({G,tune:NRT});window.loadCustomMap=j=>window.__nrCustom.load(j);window.__nrAudio=NRAUM.createAudio({tune:NRT});window.__nrAudioInit=c=>window.__nrAudio.init(c);NRAUM.createBridge({G,X:window.__nrX,audio:window.__nrAudio});window.__nrDev=NRDEVM.createDevPanel({tune:NRT,TU:NRTUNE,G,X:window.__nrX,audio:window.__nrAudio,scaler:NRSCALER,fps:NRDEVM.createFps(),custom:window.__nrCustom,schemaSample:NRMAPM.SAMPLE});window.__nrLive=NRLIVE.createLive({G,storage:localStorage});window.__nrOnline=null;NRONL.startOnline({G,win:window,doc:document,storage:localStorage,fetchFn:(u,o)=>fetch(u,o),version:"html-1"}).then(o=>{window.__nrOnline=o}).catch(()=>{});window.__nrArms=NRARMS.createArms({X:window.__nrX,G});G.onUpdate(dt=>window.__nrArms.tick(dt));window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));window.__nrAdminBoss=NRAB.createAdminBoss({X:window.__nrX,G,storage:localStorage,doc:document,scaler:()=>window.__nrLynel&&window.__nrLynel.scaler,enabled:()=>!/noadminboss/.test(location.search)});G.onUpdate(dt=>window.__nrAdminBoss.tick(dt));window.__nrAdmin=NRADM.createAdminBridge({G,X:window.__nrX,tune:NRT,TU:NRTUNE,audio:window.__nrAudio,win:window,lynel:()=>window.__nrLynel});G.onUpdate(dt=>window.__nrAdmin.tick(dt));window.__nrPresBoot=()=>{window.__nrPres=NRPRES.createPresence({G,X:window.__nrX,getOnline:()=>window.__nrOnline,doc:document,win:window,enabled:()=>window.__nrX.active(),onResult:r=>{window.__nrDuel&&window.__nrDuel.onPresence(r);window.__nrPower&&window.__nrPower.onPresence(r)}});window.__nrDuel=NRDUEL.createDuel({G,X:window.__nrX,getOnline:()=>window.__nrOnline,getOthers:()=>window.__nrPres.list,doc:document,win:window,storage:localStorage,congrats:o=>window.__nrAdminBoss&&window.__nrAdminBoss.congrats(o),enabled:()=>window.__nrX.active()&&!/noduel/.test(location.search)})};window.__nrPgBoot=()=>{window.__nrPg=NRPROG.createProgress({G,X:window.__nrX,day:()=>ls(),doc:document,storage:localStorage,mats:()=>window.__nrWMats?Object.values(window.__nrWMats()[0]).concat(Object.values(window.__nrWMats()[1])):[],enabled:()=>window.__nrX.active()})};window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:window.__nrSync,plan:NRDEEP.gatePlan(G.sites)});window.__nrLook=NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:()=>!/nogfx/.test(location.search)&&(!window.__nrQ||window.__nrQ.state.tier<4)})};G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt);window.__nrDuel&&window.__nrDuel.tick(dt);if(!window.__nrPace)window.__nrPace=NRPACE.createPace({G,X:window.__nrX,doc:document,storage:localStorage,classic:NRPACEC});window.__nrPace.tick(dt);if(!window.__nrPower)window.__nrPower=NRPOWER.createPower({G,X:window.__nrX,enabled:()=>!/nopower/.test(location.search)});window.__nrPower.tick(dt)});window.__nrAnim=NRANIM.createAnimPlayer({G});window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});G.onUpdate(dt=>{window.__nrAnim.tick(dt);window.__nrDis.tick(dt);window.__nrRope.tick(dt)});G.onUpdate(dt=>window.__nrGfx.tick(dt));(function m(n){const h=document.getElementById("options");if(h)window.__nrDis.mountSettings(h,document);else if(n<20)setTimeout(()=>m(n+1),500)})(0);/nrdebug/.test(location.search)&&(window.__nrG=G)
+const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}});window.__nrShop=NRSHOP.createShop({G,kitchen,ITEMS,TIERS,KINDS,L:NRSHOPL});window.__nrKitchen=kitchen;NRRD.setRank(()=>G.level.lv);window.__nrTrash=NRTRASH.createTrash({TIERS,COLORS:TIER_COLOR});window.__nrStory=NRST.createStory({G,kitchen,siteName:id=>(G.sites.find(x=>x.id===id)||{}).name||id});window.__nrGuide=NRGUIDE.createGuide({G,stores:NRL.storePositions()});const nrHud=NRHUD.createHud({story:window.__nrStory});G.onUpdate(dt=>{nrHud.tick();window.__nrGuide.tick(dt,player.p.x,player.p.z)});window.__nrCustom=NRMAPM.createCustomMap({G,tune:NRT});window.loadCustomMap=j=>window.__nrCustom.load(j);window.__nrAudio=NRAUM.createAudio({tune:NRT});window.__nrAudioInit=c=>window.__nrAudio.init(c);NRAUM.createBridge({G,X:window.__nrX,audio:window.__nrAudio});window.__nrDev=NRDEVM.createDevPanel({tune:NRT,TU:NRTUNE,G,X:window.__nrX,audio:window.__nrAudio,scaler:NRSCALER,fps:NRDEVM.createFps(),custom:window.__nrCustom,schemaSample:NRMAPM.SAMPLE});window.__nrLive=NRLIVE.createLive({G,storage:localStorage});window.__nrOnline=null;NRONL.startOnline({G,win:window,doc:document,storage:localStorage,fetchFn:(u,o)=>fetch(u,o),version:"html-1"}).then(o=>{window.__nrOnline=o}).catch(()=>{});window.__nrArms=NRARMS.createArms({X:window.__nrX,G});G.onUpdate(dt=>window.__nrArms.tick(dt));window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));window.__nrAdminBoss=NRAB.createAdminBoss({X:window.__nrX,G,storage:localStorage,doc:document,scaler:()=>window.__nrLynel&&window.__nrLynel.scaler,enabled:()=>!/noadminboss/.test(location.search)});G.onUpdate(dt=>window.__nrAdminBoss.tick(dt));window.__nrAdmin=NRADM.createAdminBridge({G,X:window.__nrX,tune:NRT,TU:NRTUNE,audio:window.__nrAudio,win:window,lynel:()=>window.__nrLynel});G.onUpdate(dt=>window.__nrAdmin.tick(dt));window.__nrOutfitMk=NRPRES.createOutfit;window.__nrPresBoot=()=>{window.__nrPres=NRPRES.createPresence({G,X:window.__nrX,getOnline:()=>window.__nrOnline,doc:document,win:window,enabled:()=>window.__nrX.active(),onResult:r=>{window.__nrDuel&&window.__nrDuel.onPresence(r);window.__nrPower&&window.__nrPower.onPresence(r)}});window.__nrDuel=NRDUEL.createDuel({G,X:window.__nrX,getOnline:()=>window.__nrOnline,getOthers:()=>window.__nrPres.list,doc:document,win:window,storage:localStorage,congrats:o=>window.__nrAdminBoss&&window.__nrAdminBoss.congrats(o),enabled:()=>window.__nrX.active()&&!/noduel/.test(location.search)})};window.__nrPgBoot=()=>{window.__nrPg=NRPROG.createProgress({G,X:window.__nrX,day:()=>ls(),doc:document,storage:localStorage,mats:()=>window.__nrWMats?Object.values(window.__nrWMats()[0]).concat(Object.values(window.__nrWMats()[1])):[],enabled:()=>window.__nrX.active()})};window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:window.__nrSync,plan:NRDEEP.gatePlan(G.sites)});window.__nrLook=NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:()=>!/nogfx/.test(location.search)&&(!window.__nrQ||window.__nrQ.state.tier<4)})};G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt);window.__nrDuel&&window.__nrDuel.tick(dt);if(!window.__nrPace)window.__nrPace=NRPACE.createPace({G,X:window.__nrX,doc:document,storage:localStorage,classic:NRPACEC});window.__nrPace.tick(dt);if(!window.__nrPower)window.__nrPower=NRPOWER.createPower({G,X:window.__nrX,enabled:()=>!/nopower/.test(location.search)});window.__nrPower.tick(dt);if(!window.__nrCmd&&window.__nrAdmin)window.__nrCmd=NRCMD.createCmd({G,X:window.__nrX,admin:window.__nrAdmin,power:window.__nrPower,doc:document,enabled:()=>!/nocmd/.test(location.search)});window.__nrCmd&&window.__nrCmd.tick(dt)});window.__nrAnim=NRANIM.createAnimPlayer({G});window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});G.onUpdate(dt=>{window.__nrAnim.tick(dt);window.__nrDis.tick(dt);window.__nrRope.tick(dt)});G.onUpdate(dt=>window.__nrGfx.tick(dt));(function m(n){const h=document.getElementById("options");if(h)window.__nrDis.mountSettings(h,document);else if(n<20)setTimeout(()=>m(n+1),500)})(0);/nrdebug/.test(location.search)&&(window.__nrG=G)
 
 const root=new G.Group();G.scene.add(root)
 const solid=(color,extra={})=>new G.Std({color,roughness:.92,...extra})

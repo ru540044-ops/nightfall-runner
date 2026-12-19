@@ -107,6 +107,8 @@ export function createAdminBridge({ G, X, tune, TU, audio, win, lynel = () => nu
       if (frozen) for (const a of X.agents() || []) if (a.stun < 0.4) a.stun = 0.4;
       hitbox.tick(); if (!win.document.hidden) stats.tick(dt);
     },
+    // ゲーム内コマンドセンターが、同じ命令を使うための入口（受け取るのは自分のゲームの中の呼び出しだけ。内容は同じ検証を通す）
+    exec(msg) { const v = validate({ nr: 'admin', ...msg }, TU.SPEC); if (!v.ok) throw new Error(v.why); return run(v.cmd); },
     state: () => ({ origin, paused, frozen, k: time.k, hitbox: hitbox.on }),
     tune: () => ({ ...tune }),
     dispose() { win.removeEventListener('message', onMessage); stats.dispose(); hitbox.dispose(); },

@@ -55,8 +55,27 @@ const T0 = Date.now(); const log = (m) => console.log(`[${((Date.now() - T0) / 1
     assert.equal((await adm('PUT', `/players/${A.id}/tier`, { tier: 'creator' })).status, 200);
     await A.p.waitForFunction(() => window.__nrPower.hpAdd === 250, null, { timeout: 90000 }); log('Creator: 最大体力 +250');
     assert.equal(await A.p.evaluate(() => window.__nrG.maxHp - (100 + (window.__nrG.level.lv - 1) * 15)), 250, '最大体力に反映される');
+    // 2c) ゲーム内コマンドセンター（Creator）: CMD ボタン・全機能・自分のゲームにだけ効く・履歴。B からは A の豪華な服装が見える
+    await A.p.waitForFunction(() => window.__nrCmd && window.__nrCmd.tier === 'creator' && !document.getElementById('nrCmdBtn').hidden, null, { timeout: 90000 });
+    const cb = await A.p.evaluate(() => { const e = document.getElementById('nrCmdBtn'), r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { w: r.width, h: r.height, top: t === e }; });
+    assert.ok(cb.w >= 44 && cb.h >= 44 && cb.top, 'CMD ボタン: ' + JSON.stringify(cb));
+    const clickCmd = (who, text) => who.p.evaluate((text) => { const b = [...document.querySelectorAll('#nrCmd button')].find((x) => x.textContent.trim() === text); if (!b) throw new Error('ボタンがない: ' + text); b.click(); }, text);
+    await A.p.evaluate(() => document.getElementById('nrCmdBtn').click()); assert.equal(await A.p.evaluate(() => window.__nrCmd.open), true);
+    const labels = await A.p.evaluate(() => [...document.querySelectorAll('#nrCmd button')].map((x) => x.textContent.trim()));
+    for (const t of ['夜', '全回復（HP・スタミナ）', '無敵 ON', 'ネジ +1000', '開発ツールを開く', '閉じる']) assert.ok(labels.includes(t), `Creator の機能: ${t}`);
+    await clickCmd(A, '夜'); assert.equal(await A.p.evaluate(() => window.NRT.hour), 23); await clickCmd(A, 'ネジ +1000');
+    await A.p.evaluate(() => { window.__nrG.hp = 5; }); await clickCmd(A, '全回復（HP・スタミナ）'); assert.equal(Math.round(await A.p.evaluate(() => window.__nrG.hp)), await A.p.evaluate(() => window.__nrG.maxHp));
+    await clickCmd(A, 'スタート地点へ'); assert.equal(Math.round(await A.p.evaluate(() => window.__nrG.player.p.x)), 0);
+    const hist = await A.p.evaluate(() => window.__nrCmd.history); assert.ok(hist.length >= 4 && /夜/.test(hist[hist.length - 1]), hist.join(' | ')); log('コマンドセンターが動いた');
+    assert.equal(await B.p.evaluate(() => window.NRT.hour), -1, 'B の時刻は変わらない（自分のゲームだけに効く）');
+    await clickCmd(A, '閉じる'); assert.equal(await A.p.evaluate(() => window.__nrCmd.open), false); await A.p.evaluate(() => { window.NRT.hour = -1; });
+    await B.p.waitForFunction(() => [...window.__nrPres.others.values()].some((e) => e.fit && e.fit.tier === 'creator' && e.fit.items.length >= 9), null, { timeout: 90000 }); log('Creator の服装が見える');
     assert.equal((await adm('PUT', `/players/${A.id}/tier`, { tier: 'petit' })).status, 200);
     await A.p.waitForFunction(() => window.__nrPower.hpAdd === 0, null, { timeout: 90000 }); log('階級を戻すと能力も戻る');
+    await A.p.waitForFunction(() => window.__nrCmd.tier === 'petit', null, { timeout: 60000 });
+    const petitLabels = await A.p.evaluate(() => { document.getElementById('nrCmdBtn').click(); const l = [...document.querySelectorAll('#nrCmd button')].map((x) => x.textContent.trim()); document.querySelector('#nrCmd .close').click(); return l; });
+    assert.ok(petitLabels.includes('朝') && !petitLabels.includes('ネジ +1000') && !petitLabels.includes('開発ツールを開く') && !petitLabels.includes('無敵 ON'), 'プチは少ない機能: ' + petitLabels.join(','));
+    await B.p.waitForFunction(() => [...window.__nrPres.others.values()].some((e) => e.fit && e.fit.tier === 'petit' && e.fit.items.length === 1), null, { timeout: 90000 }); log('プチの服装は足元の輪だけ');
     // 3) 定型文: A があいさつ → B に出る
     await A.p.evaluate(() => window.__nrPres.say(2));
     await B.p.waitForFunction(() => [...window.__nrPres.others.values()].some((e) => /ありがとう/.test(e.l.userData.text)), null, { timeout: 90000 }); log('定型文が届いた');
@@ -65,6 +84,8 @@ const T0 = Date.now(); const log = (m) => console.log(`[${((Date.now() - T0) / 1
     // 5) 画面: 💬 ボタンが出ていて、44px 以上、他のボタンに隠れていない
     const btn = await A.p.evaluate(() => { const e = document.getElementById('nrSayBtn'), r = e.getBoundingClientRect(), t = document.elementFromPoint(r.left + r.width / 2, r.top + r.height / 2); return { w: r.width, h: r.height, ok: t === e, hidden: e.hidden }; });
     assert.ok(!btn.hidden && btn.w >= 44 && btn.h >= 44 && btn.ok, JSON.stringify(btn));
+    assert.equal((await adm('PUT', `/players/${A.id}/tier`, { tier: null })).status, 200);
+    await A.p.waitForFunction(() => document.getElementById('nrCmdBtn').hidden && window.__nrCmd.tier === null, null, { timeout: 90000 }); log('階級を外すと CMD ボタンも消える');
     assert.deepEqual(errs, [], 'ページのエラー'); console.log('\n全項目 合格');
   } catch (e) { console.log('失敗:', e.message.slice(0, 600), errs); process.exitCode = 1; }
   try { await b.close(); } catch { /* 終了済み */ } stop(); process.exit(process.exitCode || 0);

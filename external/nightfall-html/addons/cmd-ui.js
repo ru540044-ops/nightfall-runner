@@ -1,0 +1,41 @@
+// ゲーム内コマンドセンターの画面（ボタンと全画面パネル）。タッチはゲームに渡さない。44px 以上、safe-area 対応、動きは使わない
+import { byGroup } from './cmd-core.js';
+
+const CSS = `#nrCmdBtn{position:fixed;left:calc(50% - 92px);bottom:calc(env(safe-area-inset-bottom,0px) + 4px);min-width:44px;min-height:44px;padding:0 10px;border:1px solid #ffe45ecc;border-radius:6px;background:#1a1606e6;color:#ffe45e;font:700 12px/1 system-ui,sans-serif;letter-spacing:.08em;z-index:60;touch-action:manipulation}
+body.driving #nrCmdBtn,body.building #nrCmdBtn{display:none}
+#nrCmd{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:90;display:none;flex-direction:column;background:#05080cf5;color:#e6f3ff;font:14px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+#nrCmd.on{display:flex}#nrCmd header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #ffe45e55}#nrCmd h2{margin:0;font-size:16px;letter-spacing:.1em;flex:1}
+#nrCmd .body{flex:1;overflow:auto;padding:10px 14px;-webkit-overflow-scrolling:touch}#nrCmd h3{margin:14px 0 6px;font-size:12px;letter-spacing:.14em;color:#ffe45e}
+#nrCmd .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
+#nrCmd button{min-height:44px;padding:0 10px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118;color:#e6f3ff;font:600 13px system-ui,sans-serif;touch-action:manipulation}
+#nrCmd button.close{min-width:44px;border-color:#ffe45e88;color:#ffe45e}#nrCmd .note{color:#9db0c3;font-size:12px}#nrCmd ol{margin:4px 0 0;padding-left:1.3em;font-size:12px;color:#9db0c3}`;
+
+export function createCmdUi({ doc, onRun, onClose }) {
+  const css = doc.createElement('style'); css.textContent = CSS;
+  const btn = doc.createElement('button'); btn.id = 'nrCmdBtn'; btn.type = 'button'; btn.textContent = 'CMD'; btn.hidden = true; btn.setAttribute('aria-label', 'コマンドセンターを開く');
+  const panel = doc.createElement('div'); panel.id = 'nrCmd'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'コマンドセンター');
+  const title = doc.createElement('h2'); const closeBtn = doc.createElement('button'); closeBtn.type = 'button'; closeBtn.className = 'close'; closeBtn.textContent = '閉じる';
+  const head = doc.createElement('header'); head.append(title, closeBtn);
+  const body = doc.createElement('div'); body.className = 'body'; panel.append(head, body);
+  doc.head.append(css); doc.body.append(btn, panel);
+  const stop = (e) => e.stopPropagation();
+  for (const el of [btn, panel]) for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click']) el.addEventListener(ev, stop);
+  const text = (tag, t, cls) => { const n = doc.createElement(tag); n.textContent = t; if (cls) n.className = cls; return n; };
+  function render({ tierLabel, features, next, hist }) {
+    title.textContent = `コマンドセンター　${tierLabel}`; body.replaceChildren(text('p', '使えるのは自分のゲームだけです（他の人・対戦・称号・報酬には影響しません）。', 'note'));
+    for (const g of byGroup(features)) {
+      body.append(text('h3', g.group)); const grid = doc.createElement('div'); grid.className = 'grid';
+      for (const f of g.items) { const b = text('button', f.label); b.type = 'button'; b.addEventListener('click', () => onRun(f)); grid.append(b); }
+      body.append(grid);
+    }
+    if (next) body.append(text('p', `次の階級（${next.tier}）で、あと ${next.count} 個の機能が使えるようになります。`, 'note'));
+    body.append(text('h3', '操作の履歴（直近 20 件）')); const ol = doc.createElement('ol'); for (const h of hist) ol.append(text('li', h)); body.append(ol);
+  }
+  btn.addEventListener('click', () => api.open()); closeBtn.addEventListener('click', () => { api.close(); onClose && onClose(); });
+  const api = {
+    render, open() { panel.classList.add('on'); }, close() { panel.classList.remove('on'); },
+    get isOpen() { return panel.classList.contains('on'); }, showButton(v) { btn.hidden = !v; },
+    dispose() { btn.remove(); panel.remove(); css.remove(); },
+  };
+  return api;
+}

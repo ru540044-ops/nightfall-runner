@@ -1,8 +1,10 @@
 // オンライン表示: 2 秒ごとに自分の位置を送り、近くの人を人型＋名札で出す。定型文のあいさつだけ送れる。見えるだけ（勝敗・報酬には使わない）
 import { PHRASES, smooth, visibleOthers, labelText, colorOf, nextDelay } from './presence-core.js';
+import { createOutfit } from './outfit-view.js';
+import { CROWD } from './outfit-core.js';
 
 export function createPresence({ G, X, getOnline, doc, win, enabled = () => true, onResult = () => {} }) {
-  const others = new Map(); let lastList = []; let busy = false, nextAt = 0, fails = 0, pendingSay = null, k = null, scene = null;
+  const others = new Map(); let lastList = []; let busy = false, nextAt = 0, fails = 0, pendingSay = null, k = null, scene = null, outfit = null, clock = 0;
   const css = doc.createElement('style');
   css.textContent = `#nrSayBtn{position:fixed;left:calc(50% + 46px);bottom:calc(env(safe-area-inset-bottom,0px) + 4px);min-width:44px;min-height:44px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118cc;color:#cfefff;font:700 16px system-ui,sans-serif;z-index:60;touch-action:manipulation}
 #nrSay{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 54px);display:none;gap:6px;flex-wrap:wrap;justify-content:center;max-width:92vw;z-index:61}#nrSay.on{display:flex}
@@ -28,13 +30,14 @@ export function createPresence({ G, X, getOnline, doc, win, enabled = () => true
   function make(o) {
     const grp = new k.Group(), mat = new k.Basic({ color: colorOf(o) });
     const body = new k.Mesh(new k.Cyl(0.3, 0.34, 1.1, 10), mat); body.position.y = 0.75; const head = new k.Mesh(new k.Sphere(0.24, 10, 8), mat); head.position.y = 1.55;
-    const l = label(o); l.position.y = 2.25; grp.add(body, head, l); scene.add(grp); return { grp, body, head, l, mat, cur: null };
+    const l = label(o); l.position.y = 2.25; grp.add(body, head, l); scene.add(grp); const e = { grp, body, head, l, mat, cur: null, fit: { tier: null, crowded: null, items: [] } }; return e;
   }
   function apply(list, me) {
     const seen = new Set(); lastList = Array.isArray(list) ? list : [];
-    for (const o of visibleOthers(list, me)) {
+    const vis = visibleOthers(list, me), crowded = vis.length > CROWD;
+    for (const o of vis) {
       seen.add(o.id); let e = others.get(o.id); if (!e) { e = make(o); others.set(o.id, e); }
-      e.target = { x: o.x, y: o.y, z: o.z, yaw: o.yaw }; e.mat.color.setHex(colorOf(o)); e.ride = o.ride; paint(e.l, labelText(o), o.say);
+      e.target = { x: o.x, y: o.y, z: o.z, yaw: o.yaw }; e.mat.color.setHex(colorOf(o)); e.ride = o.ride; if (outfit) outfit.set(e.fit, e.grp, o.tier || null, crowded); paint(e.l, labelText(o), o.say);
     }
     for (const [id, e] of others) if (!seen.has(id)) { e.grp.removeFromParent(); others.delete(id); }
   }
@@ -47,11 +50,11 @@ export function createPresence({ G, X, getOnline, doc, win, enabled = () => true
   return {
     tick(dt) {
       const on = enabled() && getOnline && getOnline() && getOnline().enabled; btn.hidden = !on; if (!on) { if (others.size) apply([], { x: 0, z: 0 }); return; }
-      if (!k) { k = X.kit(); scene = X.scene(); if (!k || !scene) { k = null; return; } }
+      if (!k) { k = X.kit(); scene = X.scene(); if (!k || !scene) { k = null; return; } outfit = createOutfit({ k, colorOf }); }
       const now = win.performance.now(); if (now >= nextAt && !busy) { busy = true; nextAt = now + nextDelay(fails, doc.hidden); send().catch(() => { fails++; }).finally(() => { busy = false; }); }
-      const cam = X.camera && X.camera();
+      const cam = X.camera && X.camera(); clock += dt;
       for (const e of others.values()) {
-        if (!e.target) continue; e.cur = smooth(e.cur, e.target, dt); e.grp.position.set(e.cur.x, e.cur.y, e.cur.z); e.grp.rotation.y = e.cur.yaw; e.grp.visible = true; e.body.scale.y = e.ride ? 0.6 : 1;
+        if (!e.target) continue; e.cur = smooth(e.cur, e.target, dt); e.grp.position.set(e.cur.x, e.cur.y, e.cur.z); e.grp.rotation.y = e.cur.yaw; e.grp.visible = true; e.body.scale.y = e.ride ? 0.6 : 1; if (outfit) outfit.spin(e.fit, clock);
         if (cam) e.l.lookAt(cam.position);
       }
     },
