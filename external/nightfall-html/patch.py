@@ -5,6 +5,7 @@
 元ファイルは変更しない。各置換は「ちょうど1か所だけ一致」を検査し、外れたら中止する。
 追加コードは addons/*.js（ES module）の `export` を外し、IIFE で包んで埋め込む。
 """
+import math
 import json, re, sys, pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
@@ -109,7 +110,7 @@ def main(src, dst):
     wmodel = wrap('weapons-model.js', ['createModelFor'])
     lynel = wrap_many(['level-scale.js', 'lynel-data.js', 'lynel-brain.js', 'lynel-model.js', 'lynel-arrows.js', 'lynel-spawn.js', 'lynel-main.js'], ['createLynel', 'define', 'createScaler', 'hpMul', 'dmgMul', 'LYNEL'])
     adm = wrap_many(['admin-bridge-core.js', 'admin-bridge-stats.js', 'admin-bridge-hitbox.js', 'admin-bridge.js'], ['createAdminBridge', 'validate', 'originAllowed'])
-    deep = wrap_many(['deep-sync.js', 'deep-gate.js', 'deep-look.js'], ['createDeepSync', 'createGates', 'createDeepLook', 'floraPlan', 'gatePlan', 'packRoots', 'unpackRoots', 'pickFollowers', 'ring', 'nearGate'])
+    deep = wrap_many(['deep-sync.js', 'deep-gate.js', 'deep-look.js', 'deep-zones.js'], ['createDeepSync', 'createGates', 'createDeepLook', 'createZones', 'zoneAt', 'floraPlan', 'gatePlan', 'packRoots', 'unpackRoots', 'pickFollowers', 'ring', 'nearGate'])
     presence = wrap_many(['presence-core.js', 'outfit-core.js', 'outfit-view.js', 'presence-main.js'], ['createPresence', 'createOutfit', 'partsOf', 'partsFor'])
     cmdm = wrap_many(['cmd-core.js', 'cmd-ui.js', 'cmd-main.js'], ['createCmd'])
     progress = wrap_many(['cosmetics-core.js', 'progress-core.js', 'progress-track.js', 'progress-ui.js', 'progress-main.js'], ['createProgress'])
@@ -181,8 +182,8 @@ def main(src, dst):
             'window.__nrAdmin=NRADM.createAdminBridge({G,X:window.__nrX,tune:NRT,TU:NRTUNE,audio:window.__nrAudio,win:window,lynel:()=>window.__nrLynel});G.onUpdate(dt=>window.__nrAdmin.tick(dt));'
             'window.__nrOutfitMk=NRPRES.createOutfit;window.__nrPresBoot=()=>{window.__nrPres=NRPRES.createPresence({G,X:window.__nrX,getOnline:()=>window.__nrOnline,doc:document,win:window,enabled:()=>window.__nrX.active(),onResult:r=>{window.__nrDuel&&window.__nrDuel.onPresence(r);window.__nrPower&&window.__nrPower.onPresence(r)}});window.__nrDuel=NRDUEL.createDuel({G,X:window.__nrX,getOnline:()=>window.__nrOnline,getOthers:()=>window.__nrPres.list,doc:document,win:window,storage:localStorage,congrats:o=>window.__nrAdminBoss&&window.__nrAdminBoss.congrats(o),enabled:()=>window.__nrX.active()&&!/noduel/.test(location.search)})};'
             'window.__nrPgBoot=()=>{window.__nrPg=NRPROG.createProgress({G,X:window.__nrX,day:()=>ls(),doc:document,storage:localStorage,mats:()=>window.__nrWMats?Object.values(window.__nrWMats()[0]).concat(Object.values(window.__nrWMats()[1])):[],enabled:()=>window.__nrX.active()})};'
-            'window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:window.__nrSync,plan:NRDEEP.gatePlan(G.sites)});window.__nrLook=NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:()=>!/nogfx/.test(location.search)&&(!window.__nrQ||window.__nrQ.state.tier<4)})};'
-            'G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt);window.__nrDuel&&window.__nrDuel.tick(dt);if(!window.__nrPace)window.__nrPace=NRPACE.createPace({G,X:window.__nrX,doc:document,storage:localStorage,classic:NRPACEC});window.__nrPace.tick(dt);if(!window.__nrPower)window.__nrPower=NRPOWER.createPower({G,X:window.__nrX,enabled:()=>!/nopower/.test(location.search)});window.__nrPower.tick(dt);if(!window.__nrCmd&&window.__nrAdmin)window.__nrCmd=NRCMD.createCmd({G,X:window.__nrX,admin:window.__nrAdmin,power:window.__nrPower,doc:document,enabled:()=>!/nocmd/.test(location.search)});window.__nrCmd&&window.__nrCmd.tick(dt)});'
+            'window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:window.__nrSync,plan:NRDEEP.gatePlan(G.sites)});window.__nrLook=NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:()=>!/nogfx/.test(location.search)&&(!window.__nrQ||window.__nrQ.state.tier<4)});window.__nrZones=NRDEEP.createZones({G,X})};'
+            'G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);window.__nrZones.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt);window.__nrDuel&&window.__nrDuel.tick(dt);if(!window.__nrPace)window.__nrPace=NRPACE.createPace({G,X:window.__nrX,doc:document,storage:localStorage,classic:NRPACEC});window.__nrPace.tick(dt);if(!window.__nrPower)window.__nrPower=NRPOWER.createPower({G,X:window.__nrX,enabled:()=>!/nopower/.test(location.search)});window.__nrPower.tick(dt);if(!window.__nrCmd&&window.__nrAdmin)window.__nrCmd=NRCMD.createCmd({G,X:window.__nrX,admin:window.__nrAdmin,power:window.__nrPower,doc:document,enabled:()=>!/nocmd/.test(location.search)});window.__nrCmd&&window.__nrCmd.tick(dt)});'
             'window.__nrAnim=NRANIM.createAnimPlayer({G});'
             'window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});'
             'window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});'
@@ -352,19 +353,25 @@ def main(src, dst):
     html = sub_once(html, 'diffuseColor.rgb*=vec3(.97,.88,.83)*(.55+spots*.76);', 'diffuseColor.rgb*=vec3(.97,.88,.83)*(.55+spots*.76); float nrWa=smoothstep(.60,.80,texture2D(map,vMapUv*.9+vec2(.31,.67)).g)*nrWound; float nrWb=smoothstep(.55,.75,texture2D(map,vMapUv*1.7+vec2(.12,.41)).g)*nrWound*.5; diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.34,.20,.30),nrWb*(1.-nrWa)); diffuseColor.rgb=mix(diffuseColor.rgb,vec3(.20,.012,.008),clamp(nrWa,0.,1.)*.85);', 'zombie wound col')
     html = sub_once(html, 'float roughnessFactor=mix(.71,.31,blood)+.16*(spots-.5);', 'float roughnessFactor=mix(.71,.31,blood)+.16*(spots-.5); roughnessFactor=mix(roughnessFactor,.22,clamp(nrWa,0.,1.)*.8);', 'zombie wound rough')
     # 15h) 地下（DEEP ZONE）を広げる: 境界 ±76 → ±DEEP_R。地面・天井の板、プレイヤーと敵の移動範囲、根・溶岩・丘・敵・柱を足す
-    #     （置き場所は固定の値。既存の配置と乱数の順は変えず、柱の追加分だけ別の乱数を使う）
-    DEEP_R = 112; DEEP_S = 2 * DEEP_R + 16
-    deep_roots = [[-98, -24], [96, 22], [-92, 70], [30, 100], [-34, -98]]
-    deep_lava = [[-84, -8, 9, 6], [80, -20, 10, 7], [-96, 40, 8, 6], [70, 76, 9, 6], [-60, 88, 10, 7], [100, 56, 8, 5], [20, -96, 9, 6], [-12, 100, 8, 6]]
-    deep_hills = [[-84, 20, 10, 6], [82, -6, 9, 6], [-100, -60, 10, 7], [98, -70, 9, 6], [60, 96, 10, 7], [-70, 100, 9, 6], [-20, -84, 8, 6], [40, -92, 10, 7], [-96, 86, 9, 6], [100, 90, 8, 5]]
+    #     （置き場所は固定の値。既存の配置と乱数の順は変えず、追加分だけ別の乱数を使う）
+    #     座標は「地下の内側の座標」（原点が中心。ゲームの世界では x と z が反転し、z に +50 がつく）。外側の輪（|x|>112 または |z|>112）は 3 つの区画:
+    #     溶岩の湖（西。世界では東）/ 胞子の森（東。世界では西）/ 古い地下駅（北と南）。名前と範囲は addons/deep-zones.js
+    DEEP_R = 160; DEEP_S = 2 * DEEP_R + 16
+    deep_roots = [[-98, -24], [96, 22], [-92, 70], [30, 100], [-34, -98], [-146, -8], [140, 70], [0, 136], [0, -136]]
+    deep_lava = [[-84, -8, 9, 6], [80, -20, 10, 7], [-96, 40, 8, 6], [70, 76, 9, 6], [-60, 88, 10, 7], [100, 56, 8, 5], [20, -96, 9, 6], [-12, 100, 8, 6],
+                 [-150, 14, 9, 8], [-134, 44, 8, 7], [-148, 78, 9, 8], [-134, 108, 8, 7], [-148, 138, 9, 8], [-132, -34, 8, 7], [140, -40, 7, 5], [136, 120, 7, 5]]
+    deep_hills = [[-84, 20, 10, 6], [82, -6, 9, 6], [-100, -60, 10, 7], [98, -70, 9, 6], [60, 96, 10, 7], [-70, 100, 9, 6], [-20, -84, 8, 6], [40, -92, 10, 7], [-96, 86, 9, 6], [100, 90, 8, 5],
+                  [150, 10, 12, 6], [130, 50, 11, 5], [146, 100, 12, 6], [132, 140, 10, 5], [150, -60, 11, 6],
+                  [-60, 134, 10, 5], [60, 138, 12, 6], [-100, 146, 10, 5], [100, 132, 10, 5], [-40, -132, 10, 5], [70, -136, 11, 6], [-100, -140, 10, 5], [0, 150, 9, 4]]
     seed = 424242; deep_mutants = []
-    while len(deep_mutants) < 34:
+    while len(deep_mutants) < 52:
         seed = seed * 16807 % 2147483647; x = seed / 2147483647 * (2 * DEEP_R - 16) - (DEEP_R - 8)
         seed = seed * 16807 % 2147483647; z = seed / 2147483647 * (2 * DEEP_R - 16) - (DEEP_R - 8)
-        if max(abs(x), abs(z)) > 70: deep_mutants.append([round(x), round(z)])
+        if max(abs(x), abs(z)) > 70 and all(math.hypot(x - lx, z - lz) > max(la, lb) + 3 for lx, lz, la, lb in deep_lava): deep_mutants.append([round(x), round(z)])
+    for rx, rz in deep_roots[5:]: deep_mutants += [[rx + 8, rz + 6], [rx - 7, rz - 8]]   # 新しい根の見張り（2 体ずつ）
     lst = lambda a: ','.join('[' + ','.join(str(v) for v in r) + ']' for r in a)
     html = sub_once(html, 'Math.max(0,Math.max(Math.abs(n),Math.abs(t))-76)*1.95', 'Math.max(0,Math.max(Math.abs(n),Math.abs(t))-%d)*1.95' % DEEP_R, 'deep rn edge')
-    html = sub_once(html, 'Qf(184,184,256,rn)', 'Qf(%d,%d,%d,rn)' % (DEEP_S, DEEP_S, 320), 'deep ground')
+    html = sub_once(html, 'Qf(184,184,256,rn)', 'Qf(%d,%d,%d,rn)' % (DEEP_S, DEEP_S, 340), 'deep ground')
     html = sub_once(html, 'r.map.repeat.set(37,37)', 'r.map.repeat.set(%d,%d)' % (round(37 * DEEP_S / 184), round(37 * DEEP_S / 184)), 'deep ground tex')
     html = sub_once(html, 'Qf(184,184,96,(S,L)=>24+', 'Qf(%d,%d,%d,(S,L)=>24+' % (DEEP_S, DEEP_S, round(96 * DEEP_S / 184)), 'deep roof')
     html = sub_once(html, 'Math.abs(ot.x)<75&&ot.z>-25&&ot.z<125', 'Math.abs(ot.x)<%d&&ot.z>%d&&ot.z<%d' % (DEEP_R - 1, 51 - DEEP_R, 49 + DEEP_R), 'deep hunt clamp')
@@ -373,7 +380,7 @@ def main(src, dst):
     html = sub_once(html, '[14,-62,7,6]],lv=[[-16,6,6,5]', '[14,-62,7,6],' + lst(deep_lava) + '],lv=[[-16,6,6,5]', 'deep lava')
     html = sub_once(html, '[-8,-52,6,7]];function', '[-8,-52,6,7],' + lst(deep_hills) + '];function', 'deep hills')
     html = sub_once(html, '[-20,52],[30,44],[-44,-20]]){const w=ko(Z,rn(Z,D),D);', '[-20,52],[30,44],[-44,-20],' + lst(deep_mutants) + ']){const w=ko(Z,rn(Z,D),D);', 'deep mutants')
-    trunks = '{let q=2024;const rq=()=>(q=q*16807%2147483647)/2147483647;for(let S=0;S<150;S++){const L=rq()*@W@-@H@,E=rq()*@W@-@H@;Math.max(Math.abs(L),Math.abs(E))>74&&wc.every(([b,N])=>Qr(L-b,E-N)>9)&&m(L,E,6+rq()*14)}}for(let S=0;S<2600;S++){const L=ee()'
+    trunks = '{let q=2024;const rq=()=>(q=q*16807%2147483647)/2147483647;for(let S=0;S<200;S++){const L=rq()*@W@-@H@,E=rq()*@W@-@H@;Math.max(Math.abs(L),Math.abs(E))>74&&wc.every(([b,N])=>Qr(L-b,E-N)>9)&&m(L,E,6+rq()*14)}}for(let S=0;S<2600;S++){const L=ee()'
     trunks = trunks.replace('@W@', str(2 * DEEP_R - 8)).replace('@H@', str(DEEP_R - 4))
     html = sub_once(html, 'for(let S=0;S<2600;S++){const L=ee()', trunks, 'deep trunks')
     html = sub_once(html, '<span>UV ROOTS</span>' + '<i></i>' * 7 + '</div>', '<span>UV ROOTS</span>' + '<i></i>' * (7 + len(deep_roots)) + '</div>', 'deep roots hud')

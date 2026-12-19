@@ -26,7 +26,7 @@ export function createDeepLook({ X, tune, isTouch = () => false, enabled = () =>
   function build() {
     const k = K(), scene = X.scene(), deep = X.deepApi(); if (!k || !scene || !deep || !deep.roots || !X.deepGround) return;
     const avoid = deep.roots.map((r) => { const q = new k.Vec3(); r.group.getWorldPosition(q); return [q.x, q.z, 5]; });
-    const plan = floraPlan({ count: Math.round(220 * n()), avoid }), mk = (geo, col, c) => {
+    const plan = floraPlan({ R: 160, count: Math.round(300 * n()), avoid }), mk = (geo, col, c) => {
       const m = new k.Basic({ color: 0xffffff, transparent: true, opacity: 0.95, depthWrite: false }); m.color.setRGB(col[0], col[1], col[2]);
       const im = new k.Inst(geo, m, c); im.frustumCulled = false; im.visible = false; scene.add(im); return im;
     };
