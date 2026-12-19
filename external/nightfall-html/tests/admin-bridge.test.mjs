@@ -77,3 +77,12 @@ test('縄: チートで縄を増やせる（1〜20 本）。近くの敵を縛�
   assert.equal(validate(m({ cmd: 'cheat', what: 'rope', value: 'x' }), SPEC).ok, false);
   assert.deepEqual(validate(m({ cmd: 'bind' }), SPEC).cmd, { type: 'bind' });
 });
+test('HP: 数字・割合・最大 HP のボーナス。範囲の外は丸め、数字以外は拒否', () => {
+  assert.deepEqual(validate(m({ cmd: 'cheat', what: 'hp', value: 250 }), SPEC).cmd, { type: 'cheat', what: 'hp', value: 250 });
+  assert.equal(validate(m({ cmd: 'cheat', what: 'hp', value: 0 }), SPEC).cmd.value, 1);
+  assert.equal(validate(m({ cmd: 'cheat', what: 'hp', value: 9e9 }), SPEC).cmd.value, 100000);
+  assert.equal(validate(m({ cmd: 'cheat', what: 'hppct', value: 150 }), SPEC).cmd.value, 100);
+  assert.deepEqual(validate(m({ cmd: 'cheat', what: 'hpmax', value: 2000 }), SPEC).cmd, { type: 'cheat', what: 'hpmax', value: 2000 });
+  assert.equal(validate(m({ cmd: 'cheat', what: 'hpmax', value: -5 }), SPEC).cmd.value, 0);
+  for (const what of ['hp', 'hppct', 'hpmax']) for (const value of ['x', null, undefined, NaN]) assert.equal(validate(m({ cmd: 'cheat', what, value }), SPEC).ok, false);
+});

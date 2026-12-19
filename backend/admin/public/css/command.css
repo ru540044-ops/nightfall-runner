@@ -1,0 +1,10 @@
+/* コマンドセンター（レベル・HP）。色は app.css の変数を使い、動きは transform / opacity のみ */
+.cc .dv-side h3{margin:16px 0 8px;font-size:.95rem;letter-spacing:.04em}
+.cc-live{display:grid;gap:10px;padding:12px;border:1px solid var(--ln);border-radius:10px;background:rgba(255,255,255,.03)}
+.cc-big{display:block;font-size:1.8rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.cc-bar{height:10px;border-radius:5px;background:#26323f;overflow:hidden;margin-top:6px}
+.cc-bar i{display:block;height:100%;width:100%;transform-origin:left center;transform:scaleX(0);transition:transform .25s ease;background:#3ecf8e}
+.cc-bar[data-low="1"] i{background:#ff6b5e}
+.cc-hist{margin:0;padding-left:1.2em;max-height:180px;overflow:auto;font-size:.8rem;color:var(--mu)}
+.cc button,.cc input{min-height:44px}
+@media (prefers-reduced-motion:reduce){.cc-bar i{transition:none}}

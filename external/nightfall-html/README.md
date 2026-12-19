@@ -277,3 +277,10 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - **能力**（自分のゲームだけに効く。上の階級は下の階級の能力も持つ）: 移動・ジャンプ・近接の強さ（+割合）、スタミナ消費・落下ダメージ・被ダメージの軽減、最大体力の追加、自然回復。表と上限は `backend/shared/powers.js`。サーバーが位置送信の返事（`me.powers`）で渡し、`power-core.js`（整える・倍率）と `power-main.js`（配線）が受ける。`?nopower` で止まる。対戦には影響しない。
 - **称号の段階:** 階級ごとに 1 回 / 10 回 / 50 回倒すと上がる（同じ相手の連続は数えない）。「記録」パネルに回数と次の段階までを表示。
 - 試験: `tests/power-core.test.mjs`、`backend/tests/powers.test.mjs`・`e2e-local.mjs`・`presence-local.cjs`。
+
+## 管理サイトの「コマンドセンター」（レベルと HP）
+- 管理サイトの新しい画面。開発ツールと同じ窓口で、このゲームを iframe に入れて操作する（管理サイトからのメッセージだけを受ける）。
+- 命令（`cheat`）を 3 つ足した: `hp`（今の HP を数字で。最大を超えない・1〜100000）、`hppct`（最大 HP の割合 1〜100%）、`hpmax`（最大 HP のボーナス 0〜100000）。
+- 最大 HP のボーナスは `window.__nrHpBonus`（既定 0）。最大 HP の式に足されるだけで、保存されない（ゲームを開き直すと 0）。状態の知らせに `hpb` として含まれる。
+- 画面は `backend/admin/public/js/views/command.js`（配線）・`js/dev/session.js`（つなぎ方）・`js/dev/panel-lvhp.js`（Lv・HP の操作盤・プリセット・履歴）。
+

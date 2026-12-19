@@ -26,6 +26,9 @@ export function createAdminBridge({ G, X, tune, TU, audio, win, lynel = () => nu
   const cheat = (c) => {
     switch (c.what) {
       case 'level': { const pace = window.__nrPace, need = pace ? pace.expFor(c.value) : expFor(c.value); if (pace) pace.release(); const cur = G.level.total; G.level.earn(need - cur); if (pace) pace.release(); G.hp = Math.min(G.hp, G.maxHp); return `Lv ${G.level.lv}（経験値 ${need}）`; }
+      case 'hp': { const v = Math.min(c.value, G.maxHp); G.hp = v; return `HP ${v}（最大 ${G.maxHp}）`; }
+      case 'hppct': { const v = Math.max(1, Math.round(G.maxHp * c.value / 100)); G.hp = v; return `HP ${v}（${c.value}%）`; }
+      case 'hpmax': { win.__nrHpBonus = c.value; G.hp = Math.min(G.hp, G.maxHp); return `最大 HP ${G.maxHp}（ボーナス +${c.value}）`; }
       case 'rope': { const r = win.__nrRope; if (!r) throw new Error('縄の機能がありません'); r.add(c.value); return `縄 +${c.value}（持 ${r.count()}）`; }
       case 'screws': G.gear.gain(c.value); return `ネジ ${c.value > 0 ? '+' : ''}${c.value}`;
       case 'heal': G.hp = G.maxHp; G.refillImmune(); X.player().energy = 1; X.player().tired = false; return '全回復';

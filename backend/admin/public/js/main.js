@@ -12,8 +12,9 @@ import { audit } from './views/audit.js';
 import { animsView } from './views/anims.js';
 import { devtools } from './views/devtools.js';
 import { liveView } from './views/live.js';
+import { command } from './views/command.js';
 
-const VIEWS = { dashboard: ['ダッシュボード', dashboard], inbox: ['受信トレイ', inbox], players: ['プレイヤー', players], messages: ['メッセージ', messages], gifts: ['プレゼント', gifts], audit: ['監査ログ', audit], anims: ['アニメ図鑑', animsView], devtools: ['開発ツール', devtools], live: ['ライブ設定', liveView] };
+const VIEWS = { dashboard: ['ダッシュボード', dashboard], inbox: ['受信トレイ', inbox], players: ['プレイヤー', players], messages: ['メッセージ', messages], gifts: ['プレゼント', gifts], audit: ['監査ログ', audit], anims: ['アニメ図鑑', animsView], command: ['コマンドセンター', command], devtools: ['開発ツール', devtools], live: ['ライブ設定', liveView] };
 const $ = (id) => document.getElementById(id);
 let token = 0, newCount = 0;
 const undoBar = el('div', { id: 'undo', hidden: true, role: 'status' });

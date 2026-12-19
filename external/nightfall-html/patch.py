@@ -271,7 +271,7 @@ def main(src, dst):
 
     # 8d) 階級の能力: 近接の強さ・最大体力（速さ・ジャンプ・落下は上の接続に掛けてある）
     html = sub_once(html, 'return{power:(1+y("power")*.2)*(D?2.5:1),crit:D}', 'return{power:(1+y("power")*.2)*(D?2.5:1)*(window.__nrPower?window.__nrPower.melee:1),crit:D}', 'power melee')
-    html = sub_once(html, 'get maxHp(){return 100+(t-1)*15+i.hp}', 'get maxHp(){return 100+(t-1)*15+i.hp+(window.__nrPower?window.__nrPower.hpAdd:0)}', 'power maxhp')
+    html = sub_once(html, 'get maxHp(){return 100+(t-1)*15+i.hp}', 'get maxHp(){return 100+(t-1)*15+i.hp+(window.__nrPower?window.__nrPower.hpAdd:0)+(window.__nrHpBonus|0)}', 'power maxhp')
 
     # 9) メインクエスト: 撃破の通知・リーダーの会話
     html = sub_once(html, 'function Xy(n,t){$t.loot(n)', 'function Xy(n,t){window.__nrStory&&window.__nrStory.kill(n),window.__nrLynel&&window.__nrLynel.onKill(n),window.__nrAdminBoss&&window.__nrAdminBoss.onKill(n),window.__nrLive?window.__nrLive.loot(()=>$t.loot(n)):$t.loot(n)', 'kill hook')

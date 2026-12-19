@@ -2,7 +2,7 @@
 // 受け付けるのは、決めた種類と値の範囲だけ。任意のコードは実行しない。
 export const ADMIN_ORIGINS = ['https://nightfall-admin.ru540044.workers.dev'];
 const LOCAL = /^http:\/\/(127\.0\.0\.1|localhost)(:\d+)?$/;
-export const CHEATS = ['level', 'screws', 'heal', 'weaponAll', 'weapon', 'hour', 'god', 'rope'];
+export const CHEATS = ['level', 'screws', 'heal', 'weaponAll', 'weapon', 'hour', 'god', 'rope', 'hp', 'hppct', 'hpmax'];
 export const WARPS = ['start', 'lynel'];
 const num = (v, lo, hi) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : null);
 const int = (v, lo, hi) => { const n = num(v, lo, hi); return n === null ? null : Math.round(n); };
@@ -30,6 +30,9 @@ export function validate(msg, spec = []) {
     case 'cheat': {
       if (!CHEATS.includes(msg.what)) return no('そのチートはありません');
       if (msg.what === 'level') { const v = int(msg.value, 1, 50); return v === null ? no('Lv は 1〜50') : yes({ type: 'cheat', what: 'level', value: v }); }
+      if (msg.what === 'hp') { const v = int(msg.value, 1, 100000); return v === null ? no('HP は 1〜100000') : yes({ type: 'cheat', what: 'hp', value: v }); }
+      if (msg.what === 'hppct') { const v = int(msg.value, 1, 100); return v === null ? no('割合は 1〜100') : yes({ type: 'cheat', what: 'hppct', value: v }); }
+      if (msg.what === 'hpmax') { const v = int(msg.value, 0, 100000); return v === null ? no('最大 HP のボーナスは 0〜100000') : yes({ type: 'cheat', what: 'hpmax', value: v }); }
       if (msg.what === 'screws') { const v = int(msg.value, -100000, 1000000); return v === null ? no('ネジの数が不正です') : yes({ type: 'cheat', what: 'screws', value: v }); }
       if (msg.what === 'rope') { const v = int(msg.value, 1, 20); return v === null ? no('縄の数が不正です') : yes({ type: 'cheat', what: 'rope', value: v }); }
       if (msg.what === 'hour') { const v = num(msg.value, -1, 24); return v === null ? no('時刻は 0〜24（-1 で自動）') : yes({ type: 'cheat', what: 'hour', value: v }); }
