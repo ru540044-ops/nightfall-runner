@@ -214,6 +214,56 @@ t('対戦: 階級つきの人を倒すと称号・Creator は武器。オフな�
   assert.equal((await hit(K, C, 'pipe')).body.reason, 'not_open', 'オフに戻すと何も起きない');
 });
 
+t('ゲーム内コマンド: /who /ban /unban は階級をサーバーが見て決める・自分より低い人だけ・永久と解除は Creator だけ・名前指定・記録', async () => {
+  let regN = 0; const reg = async (name, tier) => { const rr = await fetch(API + '/api/register', { method: 'POST', headers: { 'content-type': 'application/json', 'cf-connecting-ip': '203.0.113.' + (7 + (regN++ % 60)) }, body: JSON.stringify({ name }) }); const u = await rr.json(); assert.equal(rr.status, 201, 'register ' + name); if (tier) assert.equal((await adm('PUT', `/players/${u.id}/tier`, { tier })).status, 200); return u; };
+  const [Cr, Hd, Hd2, Fl, Vic, Mid, Mid2, Far] = await Promise.all([reg('そうせつ', 'creator'), reg('ヘッド', 'head'), reg('ヘッド二', 'head'), reg('ふる', 'full'), reg('ひがいしゃ'), reg('みどり'), reg('みどり'), reg('とおい')]);
+  const cmd = (who, body) => pub(who, 'POST', '/api/cmd', body), pool = []; let pi = 0, pn = 0, ci = 0, cn = 0, cpool = []; for (let i = 1; i <= 5; i++) pool.push(await reg('ヘッド' + i, 'head')); for (let i = 1; i <= 4; i++) cpool.push(await reg('そうせつ' + i, 'creator')); const cmdC = (body) => { if (cn >= 8) { ci++; cn = 0; } cn++; return cmd(cpool[ci], body); }; const cmdH = (body) => { if (pn >= 8) { pi++; pn = 0; } pn++; return cmd(pool[pi], body); }, pos = (u, x = 0) => pub(u, 'POST', '/api/presence', { x, y: 0, z: 0, yaw: 0 });
+  const id8 = (u) => u.id.slice(0, 8);
+  // 階級が足りない人・階級なしは使えない（階級は端末の申告ではなくサーバーの値）
+  for (const [who, why] of [[Fl, 'full'], [Vic, 'なし']]) for (const c of ['who', 'ban', 'unban']) assert.equal((await cmd(who, { cmd: c, target: id8(Hd) })).status, 403, `${why} は ${c} 不可`);
+  assert.equal((await cmd(Fl, { cmd: 'ban', target: id8(Vic), tier: 'creator', rank: 9 })).status, 403, '端末が階級を名乗っても無視');
+  for (const bad of ['kick', '__proto__', 'constructor', '', 5, null]) assert.equal((await cmdH({ cmd: bad, target: id8(Vic) })).status, 400, String(bad));
+  assert.equal((await pub(null, 'POST', '/api/cmd', { cmd: 'ban', target: id8(Vic) })).status, 401, 'ログインなしは拒否');
+  // 相手の指定
+  for (const bad of [undefined, '', 'z'.repeat(21), 'a<b']) assert.equal((await cmdH({ cmd: 'who', target: bad })).status, 400, `target ${bad}`);
+  assert.equal((await cmdH({ cmd: 'who', target: '1234567' })).status, 404, '7 文字は ID にならない（名前として探して見つからない）');
+  assert.equal((await cmdH({ cmd: 'who', target: 'ffffffff' })).status, 404);
+  assert.equal((await cmd(Hd, { cmd: 'ban', target: id8(Hd) })).body.error, 'self');
+  // /who
+  const w = await cmdH({ cmd: 'who', target: id8(Vic) }); assert.equal(w.status, 200); assert.equal(w.body.info.id, Vic.id); assert.equal(w.body.info.banned, false); assert.equal(w.body.info.tierName, 'なし');
+  assert.ok(!('token_hash' in w.body.info) && !('token' in w.body.info), '秘密は返さない');
+  // 低い人にだけ: 同じ階級・上の階級は断る
+  assert.equal((await cmdH({ cmd: 'ban', target: id8(Hd2) })).body.error, 'not_lower'); assert.equal((await cmdH({ cmd: 'ban', target: id8(Cr) })).body.error, 'not_lower'); assert.equal((await cmd(Cr, { cmd: 'ban', target: id8(Cr) })).body.error, 'self');
+  // 期間と理由: 永久は Creator だけ・決まった値だけ
+  assert.equal((await cmdH({ cmd: 'ban', target: id8(Vic), days: 'perm' })).body.error, 'perm_creator_only');
+  for (const d of [2, 31, 'x', 0]) assert.equal((await cmdH({ cmd: 'ban', target: id8(Vic), days: d })).body.error, 'bad_days', String(d));
+  for (const r of ['x', '__proto__', 5]) assert.equal((await cmdH({ cmd: 'ban', target: id8(Vic), reason: r })).body.error, 'bad_reason', String(r));
+  assert.equal((await pub(Vic, 'POST', '/api/presence', { x: 0, y: 0, z: 0, yaw: 0 })).status, 200, 'ここまでは BAN されていない');
+  // BAN: ヘッドadmin が 3 日。相手は API が止まる。記録が残る
+  let r = await cmdH({ cmd: 'ban', target: id8(Vic), reason: 'spam', days: 3 }); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.equal(r.body.days, 3); assert.match(r.body.message, /BAN した/);
+  assert.equal((await pub(Vic, 'POST', '/api/presence', { x: 0, y: 0, z: 0, yaw: 0 })).status, 403, 'BAN された人はオンライン機能が止まる'); assert.equal((await pub(Vic, 'GET', '/api/me')).body.ban.reason.includes('ゲーム内 /ban'), true);
+  const det = await adm('GET', `/players/${Vic.id}`); assert.equal(det.body.player.ban.banned, true); const bl = det.body.bans.find((b) => b.action === 'ban'); assert.equal(bl.days, 3); assert.equal(bl.reason, 'spam'); assert.match(bl.note, /ゲーム内 \/ban/);
+  const au = (await adm('GET', '/audit')).body.items.find((a) => a.action === 'ingame_ban'); assert.ok(au && au.target === Vic.id && /ヘッドadmin/.test(au.detail), '監査ログに誰がしたかが残る');
+  // 解除は Creator だけ。ヘッドadmin は断られる。もう一度は「BAN されていない」
+  assert.equal((await cmdH({ cmd: 'unban', target: id8(Vic) })).status, 403);
+  r = await cmdC({ cmd: 'unban', target: id8(Vic) }); assert.equal(r.status, 200, JSON.stringify(r.body)); assert.ok(!(await pub(Vic, 'GET', '/api/me')).body.ban, '解除すると使える'); assert.equal((await cmdC({ cmd: 'unban', target: id8(Vic) })).body.error, 'not_banned');
+  assert.ok((await adm('GET', `/players/${Vic.id}`)).body.bans.some((b) => b.action === 'unban'));
+  // 永久 BAN は Creator。自動の期間は、ヘッドadmin では 30 日までに丸まる
+  r = await cmdC({ cmd: 'ban', target: id8(Vic), reason: 'severe', days: 'perm' }); assert.equal(r.status, 200); assert.equal(r.body.days, null); assert.equal(r.body.until, null);
+  assert.equal((await adm('GET', `/players/${Vic.id}`)).body.player.ban.until, null, '無期限'); assert.equal((await cmdC({ cmd: 'unban', target: id8(Vic) })).status, 200);
+  for (let i = 0; i < 4; i++) { await adm('POST', `/players/${Fl.id}/unban`).catch(() => {}); r = await cmdH({ cmd: 'ban', target: id8(Fl), reason: 'severe' }); assert.equal(r.status, 200); assert.ok(r.body.days !== null && r.body.days <= 30, `自動でも 30 日まで ${r.body.days}`); await cmdC({ cmd: 'unban', target: id8(Fl) }); }
+  // 名前で指定: 近くにいる同名 1 人だけ。同名が 2 人・遠い・位置の送信なしは断る
+  await pos(Hd); await pos(Mid, 20); await pos(Far, 2000);
+  assert.equal((await cmd(Hd, { cmd: 'who', target: 'みどり' })).body.info.id, Mid.id, '近くの名前で指定できる');
+  assert.equal((await cmd(Hd, { cmd: 'who', target: 'とおい' })).status, 404, '遠い人は名前では指定できない');
+  await pos(Mid2, 30); assert.equal((await cmd(Hd, { cmd: 'who', target: 'みどり' })).body.error, 'ambiguous', '同名が 2 人');
+  assert.equal((await cmd(Hd, { cmd: 'who', target: id8(Far) })).status, 200, '遠くても ID なら指定できる');
+  // BAN 中の人はコマンドも使えない
+  assert.equal((await cmdC({ cmd: 'ban', target: id8(Hd), days: 1 })).status, 200); assert.equal((await cmd(Hd, { cmd: 'who', target: id8(Vic) })).status, 403, 'BAN 中は使えない'); assert.equal((await cmdC({ cmd: 'unban', target: id8(Hd) })).status, 200);
+  // 1 分に 10 回まで
+  let last = 0; for (let i = 0; i < 14; i++) last = (await cmd(Hd2, { cmd: 'who', target: id8(Vic) })).status; assert.equal(last, 429, '使いすぎは止まる');
+});
+
 t('公開 API に管理の経路は無い / CORS / ログアウト', async () => {
   for (const p of ['/admin/api/stats', '/api/admin', '/api/players']) assert.ok([401, 404].includes((await pub(A, 'GET', p)).status), p);
   const pre = await fetch(API + '/api/me', { method: 'OPTIONS', headers: { origin: 'https://game.example', 'access-control-request-method': 'GET' } }); assert.equal(pre.status, 204);
@@ -228,7 +278,7 @@ t('ログイン試行は 10 分に 5 回まで', async () => {
 try {
   await Promise.all([until(API + '/api/health'), until(ADM + '/admin/api/session')]);
   let fail = 0;
-  for (const [name, fn] of T) { try { await fn(); console.log('✓', name); } catch (e) { fail++; console.log('✗', name, '\n   ', e.message.split('\n').slice(0, 4).join('\n    ')); } }
+  for (const [name, fn] of T) { try { await fn(); console.log('✓', name); } catch (e) { fail++; console.log('✗', name, '\n   ', e.message.split('\n').slice(0, 4).join('\n    '), '\n    @', (e.stack.match(/e2e-local.mjs:\d+/) || [''])[0]); } }
   console.log(fail ? `\n失敗 ${fail} / ${T.length}` : `\n全 ${T.length} 件 合格`);
   process.exitCode = fail ? 1 : 0;
 } finally { stop(); }

@@ -5125,6 +5125,106 @@ function pushHist(list, text, now = new Date()) {
   return [t, ...list].slice(0, 20);
 }
 
+// ゲーム内コマンドセンターの「/」コマンド（文字入力）。画面にも DOM にも依存しない。
+// 階級の判定は、ボタンパネルと同じ表（TIER_ORDER）を使う。ほかの人に効くコマンド（/who /ban /unban）の許可は、サーバーが階級を見て決める。
+//   端末側の階級チェックは「押しても無駄な操作を先に断る」ためだけで、守りには使わない。
+
+
+
+const DAYS_OK = ['auto', '1', '3', '7', '30', 'perm'];
+const REASONS_OK = ['spam', 'abuse', 'exploit', 'severe'];
+const num = (s) => (/^-?\d+(\.\d+)?$/.test(String(s)) ? Number(s) : null);
+const intIn = (s, lo, hi) => { const v = num(s); return v !== null && Number.isInteger(v) && v >= lo && v <= hi ? v : null; };
+const bad = (usage) => ({ error: `使い方: ${usage}` });
+
+// 端末の中だけで動くコマンド。build は、命令の並び（admin.exec に渡す）か { error } を返す
+const LOCAL = {
+  hour: { min: 1, usage: '/hour 0〜24（-1 で自動）', desc: '時刻を変える', build: (a) => { const v = num(a[0]); return v !== null && v >= -1 && v <= 24 ? [cheat('hour', v)] : bad('/hour 0〜24（-1 で自動）'); } },
+  heal: { min: 3, usage: '/heal', desc: 'HP とスタミナを全回復', build: () => [cheat('heal')] },
+  hp: { min: 2, usage: '/hp 数 または /hp 50%', desc: 'HP を決める', build: (a) => {
+    const pct = /^(\d{1,3})%$/.exec(a[0] || ''); if (pct) { const v = intIn(pct[1], 1, 100); return v === null ? bad('/hp 1〜100%') : [cheat('hppct', v)]; }
+    const v = intIn(a[0], 1, 100000); return v === null ? bad('/hp 1〜100000 または /hp 50%') : [cheat('hp', v)]; } },
+  hpmax: { min: 3, usage: '/hpmax 0〜100000', desc: '最大 HP を増やす（0 で戻す）', build: (a) => { const v = intIn(a[0], 0, 100000); return v === null ? bad('/hpmax 0〜100000') : [cheat('hpmax', v)]; } },
+  lv: { min: 2, usage: '/lv 1〜50', desc: 'レベルを決める', build: (a) => { const v = intIn(a[0], 1, 50); return v === null ? bad('/lv 1〜50') : [cheat('level', v)]; } },
+  screws: { min: 5, usage: '/screws 数', desc: 'ネジを増やす（マイナスで減らす）', build: (a) => { const v = intIn(a[0], -100000, 1000000); return v === null ? bad('/screws -100000〜1000000') : [cheat('screws', v)]; } },
+  rope: { min: 1, usage: '/rope 1〜20', desc: '縄を増やす', build: (a) => { const v = intIn(a[0] ?? '1', 1, 20); return v === null ? bad('/rope 1〜20') : [cheat('rope', v)]; } },
+  god: { min: 7, usage: '/god on|off', desc: '無敵', build: (a) => (a[0] === 'on' || a[0] === 'off' ? [cheat('god', a[0] === 'on')] : bad('/god on または /god off')) },
+  clear: { min: 3, usage: '/clear', desc: '敵を全部消す', build: () => [m('clear')] },
+  freeze: { min: 4, usage: '/freeze', desc: '敵の動きを止める', build: () => [m('ai', { frozen: true })] },
+  thaw: { min: 4, usage: '/thaw', desc: '敵の動きを戻す', build: () => [m('ai', { frozen: false })] },
+  spawn: { min: 5, usage: '/spawn 種類 [1〜10]', desc: '敵を出す', build: (a) => {
+    if (!/^[a-zA-Z0-9_-]{1,32}$/.test(a[0] || '')) return bad('/spawn 種類 [1〜10]'); const n = intIn(a[1] ?? '1', 1, 10);
+    return n === null ? bad('/spawn 種類 [1〜10]') : [m('spawn', { kind: a[0], n })]; } },
+  tp: { min: 2, usage: '/tp x z（または /tp start）', desc: '場所へ移動', build: (a) => {
+    if (a[0] === 'start' && a.length === 1) return [m('warp', { to: 'start' })];
+    const x = num(a[0]), z = num(a[1]); return x === null || z === null || Math.abs(x) > 2000 || Math.abs(z) > 2000 ? bad('/tp x z（-2000〜2000）') : [m('warp', { x, z })]; } },
+  deep: { min: 2, usage: '/deep [1|2]', desc: '地下へ降りる（2 は第 2 層）', build: (a) => {
+    if (a[0] === undefined) return [m('deep', { on: true })]; const l = intIn(a[0], 1, 2); return l === null ? bad('/deep 1 または /deep 2') : [m('deep', { on: true, layer: l })]; } },
+  surface: { min: 2, usage: '/surface', desc: '地上へ戻る', build: () => [m('deep', { on: false })] },
+  time: { min: 2, usage: '/time 0.25〜3 | pause | resume', desc: '時間の流れ', build: (a) => {
+    if (a[0] === 'pause') return [m('time', { paused: true })]; if (a[0] === 'resume') return [m('time', { paused: false })];
+    const v = num(a[0]); return v !== null && v >= 0.25 && v <= 3 ? [m('time', { scale: v })] : bad('/time 0.25〜3 / pause / resume'); } },
+};
+// サーバーに届くコマンド（ほかの人に効く）。許可はサーバーが決める。min は「使えそうか」の目安だけ
+const SERVER = {
+  who: { min: 4, usage: '/who ID（または近くの人の名前）', desc: '相手の階級・BAN の状態を見る' },
+  ban: { min: 4, usage: '/ban ID [spam|abuse|exploit|severe] [1|3|7|30|perm]', desc: '相手を BAN する（perm は Creator だけ）' },
+  unban: { min: 9, usage: '/unban ID', desc: 'BAN を解除する（Creator だけ）' },
+};
+const INFO = {
+  help: { min: 1, usage: '/help', desc: '使えるコマンドの一覧' },
+  id: { min: 1, usage: '/id', desc: '自分の ID を見る' },
+  near: { min: 1, usage: '/near', desc: '近くのプレイヤーの名前と ID' },
+};
+const COMMANDS = { ...INFO, ...LOCAL, ...SERVER };
+
+// 入力 1 行を { name, args } にする。「/」で始まらなければ null
+function parseLine(line) {
+  const s = String(line || '').trim(); if (!s.startsWith('/') || s.length > 200) return null;
+  const parts = s.slice(1).split(/\s+/).filter(Boolean); if (!parts.length) return null;
+  return { name: parts[0].toLowerCase(), args: parts.slice(1) };
+}
+const isKnown = (name) => Object.hasOwn(COMMANDS, name);
+function helpLines(tier) {
+  const r = rankOf(tier);
+  return Object.entries(COMMANDS).filter(([, c]) => r >= c.min).map(([k, c]) => `${c.usage}  …  ${c.desc}`);
+}
+// ban の引数を { target, reason, days } にする（順番は自由: 理由と期間は見分けて拾う）
+function parseBanArgs(args) {
+  const target = args[0]; let reason, days;
+  for (const x of args.slice(1)) {
+    const v = x.toLowerCase();
+    if (REASONS_OK.includes(v)) { if (reason) return { error: '理由は 1 つだけ' }; reason = v; }
+    else if (DAYS_OK.includes(v)) { if (days !== undefined) return { error: '期間は 1 つだけ' }; days = v === 'perm' || v === 'auto' ? v : Number(v); }
+    else return { error: `「${x}」は理由（spam・abuse・exploit・severe）でも期間（1・3・7・30・perm）でもありません` };
+  }
+  return target ? { target, ...(reason ? { reason } : {}), ...(days !== undefined ? { days } : {}) } : { error: '相手の ID を指定してください' };
+}
+
+// 1 行を実行して、結果の文を返す。ctx = { tier, exec(msg) → 文字, online(): オンラインの窓口 or null, near(): 近くの人の一覧 }
+async function runLine(line, ctx) {
+  const p = parseLine(line); if (!p) return { ok: false, text: '「/」で始めてください（/help で一覧）' };
+  if (!isKnown(p.name)) return { ok: false, text: `「/${p.name}」は知らないコマンドです（/help で一覧）` };
+  const c = COMMANDS[p.name], r = rankOf(ctx.tier);
+  if (r < c.min) return { ok: false, text: `「/${p.name}」は ${TIER_JA[Object.keys(TIER_JA)[c.min - 1]] || ''} 以上で使えます` };
+  if (p.name === 'help') return { ok: true, text: helpLines(ctx.tier).join('\n') };
+  if (p.name === 'near') { const l = ctx.near() || []; return { ok: true, text: l.length ? l.map((o) => `${o.name || '名無し'}（${String(o.id).slice(0, 8)}）`).join('\n') : '近くに誰もいません' }; }
+  if (p.name === 'id') { const o = ctx.online && ctx.online(); if (!o) return { ok: false, text: 'オンラインにつながっていません' }; const x = await o.online.call('GET', '/api/me'); return x && x.ok ? { ok: true, text: `あなたの ID: ${x.id}` } : { ok: false, text: '取得できませんでした' }; }
+  if (Object.hasOwn(LOCAL, p.name)) {
+    const msgs = c.build(p.args); if (!Array.isArray(msgs)) return { ok: false, text: msgs.error };
+    const outs = []; for (const one of msgs) { try { outs.push(ctx.exec(one)); } catch (e) { return { ok: false, text: (e && e.message) || '失敗しました' }; } }
+    return { ok: true, text: outs.join(' / ') || '実行しました' };
+  }
+  // サーバー経由
+  const o = ctx.online && ctx.online(); if (!o || !o.online) return { ok: false, text: 'オンラインにつながっていません' };
+  let body;
+  if (p.name === 'ban') { const b = parseBanArgs(p.args); if (b.error) return { ok: false, text: `${b.error}\n使い方: ${c.usage}` }; body = { cmd: 'ban', ...b }; }
+  else { if (p.args.length !== 1) return { ok: false, text: `使い方: ${c.usage}` }; body = { cmd: p.name, target: p.args[0] }; }
+  const x = await o.online.call('POST', '/api/cmd', body);
+  if (x && x.ok) return { ok: true, text: x.info ? `${x.info.name}（${x.info.id.slice(0, 8)}）階級: ${x.info.tierName} / ${x.info.banned ? 'BAN 中' : 'BAN なし'}` : x.message || '実行しました' };
+  return { ok: false, text: (x && x.message) || (x && x.offline ? 'オンラインにつながっていません' : '失敗しました') };
+}
+
 // ゲーム内コマンドセンターの画面（ボタンと全画面パネル）。タッチはゲームに渡さない。44px 以上、safe-area 対応、動きは使わない
 
 
@@ -5135,15 +5235,28 @@ body.driving #nrCmdBtn,body.building #nrCmdBtn{display:none}
 #nrCmd .body{flex:1;overflow:auto;padding:10px 14px;-webkit-overflow-scrolling:touch}#nrCmd h3{margin:14px 0 6px;font-size:12px;letter-spacing:.14em;color:#ffe45e}
 #nrCmd .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 #nrCmd button{min-height:44px;padding:0 10px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118;color:#e6f3ff;font:600 13px system-ui,sans-serif;touch-action:manipulation}
-#nrCmd button.close{min-width:44px;border-color:#ffe45e88;color:#ffe45e}#nrCmd details{margin:8px 0}#nrCmd summary{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 6px;border-bottom:1px solid #ffe45e44;color:#ffe45e;font:700 13px system-ui,sans-serif;letter-spacing:.14em;cursor:pointer;touch-action:manipulation}#nrCmd summary span{color:#9db0c3;font-weight:400;letter-spacing:0}#nrCmd details>.grid{margin-top:8px}#nrCmd .note{color:#9db0c3;font-size:12px}#nrCmd ol{margin:4px 0 0;padding-left:1.3em;font-size:12px;color:#9db0c3}`;
+#nrCmd button.close{min-width:44px;border-color:#ffe45e88;color:#ffe45e}#nrCmd details{margin:8px 0}#nrCmd summary{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 6px;border-bottom:1px solid #ffe45e44;color:#ffe45e;font:700 13px system-ui,sans-serif;letter-spacing:.14em;cursor:pointer;touch-action:manipulation}#nrCmd summary span{color:#9db0c3;font-weight:400;letter-spacing:0}#nrCmd details>.grid{margin-top:8px}#nrCmd .note{color:#9db0c3;font-size:12px}#nrCmd ol{margin:4px 0 0;padding-left:1.3em;font-size:12px;color:#9db0c3}
+#nrCmd form{display:flex;gap:8px;padding:8px 14px;border-bottom:1px solid #ffe45e55}#nrCmd input{flex:1;min-width:0;min-height:44px;padding:0 10px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118;color:#e6f3ff;font:16px/1.2 ui-monospace,Menlo,monospace}#nrCmd pre.out{margin:0;padding:6px 14px;max-height:28dvh;overflow:auto;white-space:pre-wrap;font:12px/1.5 ui-monospace,Menlo,monospace;color:#9fe9ff;border-bottom:1px solid #ffe45e33}#nrCmd pre.out:empty{display:none}#nrCmd pre.out.err{color:#ff9a9a}`;
 
-function createCmdUi({ doc, onRun, onClose }) {
+function createCmdUi({ doc, onRun, onClose, onSlash }) {
   const css = doc.createElement('style'); css.textContent = CSS;
   const btn = doc.createElement('button'); btn.id = 'nrCmdBtn'; btn.type = 'button'; btn.textContent = 'CMD'; btn.hidden = true; btn.setAttribute('aria-label', 'コマンドセンターを開く');
   const panel = doc.createElement('div'); panel.id = 'nrCmd'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'コマンドセンター');
   const title = doc.createElement('h2'); const closeBtn = doc.createElement('button'); closeBtn.type = 'button'; closeBtn.className = 'close'; closeBtn.textContent = '閉じる';
   const head = doc.createElement('header'); head.append(title, closeBtn);
-  const body = doc.createElement('div'); body.className = 'body'; panel.append(head, body);
+  const form = doc.createElement('form'); form.autocomplete = 'off'; const input = doc.createElement('input'); input.type = 'text'; input.placeholder = '/help'; input.setAttribute('aria-label', 'コマンド入力（/ で始める）');
+  input.autocapitalize = 'off'; input.autocomplete = 'off'; input.spellcheck = false; input.enterKeyHint = 'send'; input.setAttribute('autocorrect', 'off'); input.maxLength = 200;
+  const go = doc.createElement('button'); go.type = 'submit'; go.textContent = '実行'; form.append(input, go);
+  const out = doc.createElement('pre'); out.className = 'out'; out.setAttribute('role', 'log'); out.setAttribute('aria-live', 'polite');
+  const body = doc.createElement('div'); body.className = 'body'; panel.append(head, form, out, body);
+  for (const ev of ['keydown', 'keyup', 'keypress']) input.addEventListener(ev, (e) => e.stopPropagation());   // 文字入力でゲームのキー操作が動かないように
+  input.addEventListener('keydown', (e) => {   // ゲームが Enter を先に取っても送れるよう、Enter は自分で送信する（日本語入力の確定の Enter は送信しない）
+    if (e.key !== 'Enter' || e.isComposing || e.keyCode === 229) return; e.preventDefault(); if (form.requestSubmit) form.requestSubmit(); else go.click();
+  });
+  form.addEventListener('submit', async (e) => {
+    e.preventDefault(); const line = input.value.trim(); if (!line || !onSlash) return; input.value = ''; out.className = 'out'; out.textContent = '…';
+    try { const r = await onSlash(line); out.textContent = r.text; out.className = r.ok ? 'out' : 'out err'; } catch { out.textContent = '失敗しました'; out.className = 'out err'; }
+  });
   doc.head.append(css); doc.body.append(btn, panel);
   const stop = (e) => e.stopPropagation();
   for (const el of [btn, panel]) for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click']) el.addEventListener(ev, stop);
@@ -5177,9 +5290,14 @@ function createCmdUi({ doc, onRun, onClose }) {
 
 
 
-function createCmd({ G, X, admin, power, doc, enabled = () => true }) {
+
+function createCmd({ G, X, admin, power, doc, enabled = () => true, getOnline = () => null }) {
   let tier = null, hist = [], dirty = true, types = [];
-  const ui = createCmdUi({ doc, onRun: run, onClose: () => { dirty = true; } });
+  const ui = createCmdUi({ doc, onRun: run, onClose: () => { dirty = true; }, onSlash: slash });
+  async function slash(line) {   // 「/」で始まる文字入力。履歴にも残す
+    const r = await runLine(line, { tier, exec: (one) => admin.exec(one), online: getOnline, near: () => { try { const p = window.__nrPres; return p && p.list ? p.list : []; } catch { return []; } } });
+    hist = pushHist(hist, `${line} → ${r.text.split('\n')[0]}`); dirty = true; return r;
+  }
   G.onPause(() => ui.isOpen);
   function extra() { return spawnFeatures(types); }
   function paint() {
@@ -9828,7 +9946,7 @@ function makeKitchen(G,{changed,touched}){
 const V=G.V,STREET=G.STREET,player=G.player
 const SAVE='nr-tears'
 let found=new Set(),opened=new Set(),launched=false,flown=false
-const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}});window.__nrShop=NRSHOP.createShop({G,kitchen,ITEMS,TIERS,KINDS,L:NRSHOPL});window.__nrKitchen=kitchen;NRRD.setRank(()=>G.level.lv);window.__nrTrash=NRTRASH.createTrash({TIERS,COLORS:TIER_COLOR});window.__nrStory=NRST.createStory({G,kitchen,siteName:id=>(G.sites.find(x=>x.id===id)||{}).name||id});window.__nrGuide=NRGUIDE.createGuide({G,stores:NRL.storePositions()});const nrHud=NRHUD.createHud({story:window.__nrStory});G.onUpdate(dt=>{nrHud.tick();window.__nrGuide.tick(dt,player.p.x,player.p.z)});window.__nrCustom=NRMAPM.createCustomMap({G,tune:NRT});window.loadCustomMap=j=>window.__nrCustom.load(j);window.__nrAudio=NRAUM.createAudio({tune:NRT});window.__nrAudioInit=c=>window.__nrAudio.init(c);NRAUM.createBridge({G,X:window.__nrX,audio:window.__nrAudio});window.__nrDev=NRDEVM.createDevPanel({tune:NRT,TU:NRTUNE,G,X:window.__nrX,audio:window.__nrAudio,scaler:NRSCALER,fps:NRDEVM.createFps(),custom:window.__nrCustom,schemaSample:NRMAPM.SAMPLE});window.__nrLive=NRLIVE.createLive({G,storage:localStorage});window.__nrOnline=null;NRONL.startOnline({G,win:window,doc:document,storage:localStorage,fetchFn:(u,o)=>fetch(u,o),version:"html-1"}).then(o=>{window.__nrOnline=o}).catch(()=>{});window.__nrArms=NRARMS.createArms({X:window.__nrX,G});G.onUpdate(dt=>window.__nrArms.tick(dt));window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));window.__nrAdminBoss=NRAB.createAdminBoss({X:window.__nrX,G,storage:localStorage,doc:document,scaler:()=>window.__nrLynel&&window.__nrLynel.scaler,enabled:()=>!/noadminboss/.test(location.search)});G.onUpdate(dt=>window.__nrAdminBoss.tick(dt));window.__nrAdmin=NRADM.createAdminBridge({G,X:window.__nrX,tune:NRT,TU:NRTUNE,audio:window.__nrAudio,win:window,lynel:()=>window.__nrLynel});G.onUpdate(dt=>window.__nrAdmin.tick(dt));window.__nrOutfitMk=NRPRES.createOutfit;window.__nrPresBoot=()=>{window.__nrPres=NRPRES.createPresence({G,X:window.__nrX,getOnline:()=>window.__nrOnline,doc:document,win:window,enabled:()=>window.__nrX.active(),onResult:r=>{window.__nrDuel&&window.__nrDuel.onPresence(r);window.__nrPower&&window.__nrPower.onPresence(r)}});window.__nrDuel=NRDUEL.createDuel({G,X:window.__nrX,getOnline:()=>window.__nrOnline,getOthers:()=>window.__nrPres.list,doc:document,win:window,storage:localStorage,congrats:o=>window.__nrAdminBoss&&window.__nrAdminBoss.congrats(o),enabled:()=>window.__nrX.active()&&!/noduel/.test(location.search)})};window.__nrPgBoot=()=>{window.__nrPg=NRPROG.createProgress({G,X:window.__nrX,day:()=>ls(),doc:document,storage:localStorage,mats:()=>window.__nrWMats?Object.values(window.__nrWMats()[0]).concat(Object.values(window.__nrWMats()[1])):[],enabled:()=>window.__nrX.active()})};window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:NRDEEP.syncFacade(()=>window.__nrLayers&&window.__nrLayers.layer===2&&window.__nrLayers.sync2?window.__nrLayers.sync2:window.__nrSync),plan:NRDEEP.gatePlan(G.sites)});const lk=()=>!/nogfx/.test(location.search)&&(!window.__nrQ||window.__nrQ.state.tier<4);window.__nrLook=NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:lk,active:()=>!window.__nrLayers||window.__nrLayers.layer===1});window.__nrZones=NRDEEP.createZones({G,X,active:()=>!window.__nrLayers||window.__nrLayers.layer===1});window.__nrLayers=NRDEEP.createLayers({G,X,host:window.__nrLayerHost,storage:localStorage,enabled:()=>!/nolayer2/.test(location.search),makeExtras:dp=>({sync:NRDEEP.createDeepSync({G,X,deep:dp,storage:localStorage,key:'nr-deep-2'}),look:NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:lk,getDeep:()=>dp,active:()=>window.__nrLayers.layer===2})})})};G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);window.__nrZones.tick(dt);window.__nrLayers.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt);window.__nrDuel&&window.__nrDuel.tick(dt);if(!window.__nrPace)window.__nrPace=NRPACE.createPace({G,X:window.__nrX,doc:document,storage:localStorage,classic:NRPACEC});window.__nrPace.tick(dt);if(!window.__nrPower)window.__nrPower=NRPOWER.createPower({G,X:window.__nrX,enabled:()=>!/nopower/.test(location.search)});window.__nrPower.tick(dt);if(!window.__nrCmd&&window.__nrAdmin)window.__nrCmd=NRCMD.createCmd({G,X:window.__nrX,admin:window.__nrAdmin,power:window.__nrPower,doc:document,enabled:()=>!/nocmd/.test(location.search)});window.__nrCmd&&window.__nrCmd.tick(dt)});window.__nrAnim=NRANIM.createAnimPlayer({G});window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});G.onUpdate(dt=>{window.__nrAnim.tick(dt);window.__nrDis.tick(dt);window.__nrRope.tick(dt)});G.onUpdate(dt=>window.__nrGfx.tick(dt));(function m(n){const h=document.getElementById("options");if(h)window.__nrDis.mountSettings(h,document);else if(n<20)setTimeout(()=>m(n+1),500)})(0);/nrdebug/.test(location.search)&&(window.__nrG=G)
+const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}});window.__nrShop=NRSHOP.createShop({G,kitchen,ITEMS,TIERS,KINDS,L:NRSHOPL});window.__nrKitchen=kitchen;NRRD.setRank(()=>G.level.lv);window.__nrTrash=NRTRASH.createTrash({TIERS,COLORS:TIER_COLOR});window.__nrStory=NRST.createStory({G,kitchen,siteName:id=>(G.sites.find(x=>x.id===id)||{}).name||id});window.__nrGuide=NRGUIDE.createGuide({G,stores:NRL.storePositions()});const nrHud=NRHUD.createHud({story:window.__nrStory});G.onUpdate(dt=>{nrHud.tick();window.__nrGuide.tick(dt,player.p.x,player.p.z)});window.__nrCustom=NRMAPM.createCustomMap({G,tune:NRT});window.loadCustomMap=j=>window.__nrCustom.load(j);window.__nrAudio=NRAUM.createAudio({tune:NRT});window.__nrAudioInit=c=>window.__nrAudio.init(c);NRAUM.createBridge({G,X:window.__nrX,audio:window.__nrAudio});window.__nrDev=NRDEVM.createDevPanel({tune:NRT,TU:NRTUNE,G,X:window.__nrX,audio:window.__nrAudio,scaler:NRSCALER,fps:NRDEVM.createFps(),custom:window.__nrCustom,schemaSample:NRMAPM.SAMPLE});window.__nrLive=NRLIVE.createLive({G,storage:localStorage});window.__nrOnline=null;NRONL.startOnline({G,win:window,doc:document,storage:localStorage,fetchFn:(u,o)=>fetch(u,o),version:"html-1"}).then(o=>{window.__nrOnline=o}).catch(()=>{});window.__nrArms=NRARMS.createArms({X:window.__nrX,G});G.onUpdate(dt=>window.__nrArms.tick(dt));window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));window.__nrAdminBoss=NRAB.createAdminBoss({X:window.__nrX,G,storage:localStorage,doc:document,scaler:()=>window.__nrLynel&&window.__nrLynel.scaler,enabled:()=>!/noadminboss/.test(location.search)});G.onUpdate(dt=>window.__nrAdminBoss.tick(dt));window.__nrAdmin=NRADM.createAdminBridge({G,X:window.__nrX,tune:NRT,TU:NRTUNE,audio:window.__nrAudio,win:window,lynel:()=>window.__nrLynel});G.onUpdate(dt=>window.__nrAdmin.tick(dt));window.__nrOutfitMk=NRPRES.createOutfit;window.__nrPresBoot=()=>{window.__nrPres=NRPRES.createPresence({G,X:window.__nrX,getOnline:()=>window.__nrOnline,doc:document,win:window,enabled:()=>window.__nrX.active(),onResult:r=>{window.__nrDuel&&window.__nrDuel.onPresence(r);window.__nrPower&&window.__nrPower.onPresence(r)}});window.__nrDuel=NRDUEL.createDuel({G,X:window.__nrX,getOnline:()=>window.__nrOnline,getOthers:()=>window.__nrPres.list,doc:document,win:window,storage:localStorage,congrats:o=>window.__nrAdminBoss&&window.__nrAdminBoss.congrats(o),enabled:()=>window.__nrX.active()&&!/noduel/.test(location.search)})};window.__nrPgBoot=()=>{window.__nrPg=NRPROG.createProgress({G,X:window.__nrX,day:()=>ls(),doc:document,storage:localStorage,mats:()=>window.__nrWMats?Object.values(window.__nrWMats()[0]).concat(Object.values(window.__nrWMats()[1])):[],enabled:()=>window.__nrX.active()})};window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:NRDEEP.syncFacade(()=>window.__nrLayers&&window.__nrLayers.layer===2&&window.__nrLayers.sync2?window.__nrLayers.sync2:window.__nrSync),plan:NRDEEP.gatePlan(G.sites)});const lk=()=>!/nogfx/.test(location.search)&&(!window.__nrQ||window.__nrQ.state.tier<4);window.__nrLook=NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:lk,active:()=>!window.__nrLayers||window.__nrLayers.layer===1});window.__nrZones=NRDEEP.createZones({G,X,active:()=>!window.__nrLayers||window.__nrLayers.layer===1});window.__nrLayers=NRDEEP.createLayers({G,X,host:window.__nrLayerHost,storage:localStorage,enabled:()=>!/nolayer2/.test(location.search),makeExtras:dp=>({sync:NRDEEP.createDeepSync({G,X,deep:dp,storage:localStorage,key:'nr-deep-2'}),look:NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:lk,getDeep:()=>dp,active:()=>window.__nrLayers.layer===2})})})};G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);window.__nrZones.tick(dt);window.__nrLayers.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt);window.__nrDuel&&window.__nrDuel.tick(dt);if(!window.__nrPace)window.__nrPace=NRPACE.createPace({G,X:window.__nrX,doc:document,storage:localStorage,classic:NRPACEC});window.__nrPace.tick(dt);if(!window.__nrPower)window.__nrPower=NRPOWER.createPower({G,X:window.__nrX,enabled:()=>!/nopower/.test(location.search)});window.__nrPower.tick(dt);if(!window.__nrCmd&&window.__nrAdmin)window.__nrCmd=NRCMD.createCmd({G,X:window.__nrX,admin:window.__nrAdmin,power:window.__nrPower,doc:document,enabled:()=>!/nocmd/.test(location.search),getOnline:()=>window.__nrOnline});window.__nrCmd&&window.__nrCmd.tick(dt)});window.__nrAnim=NRANIM.createAnimPlayer({G});window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});G.onUpdate(dt=>{window.__nrAnim.tick(dt);window.__nrDis.tick(dt);window.__nrRope.tick(dt)});G.onUpdate(dt=>window.__nrGfx.tick(dt));(function m(n){const h=document.getElementById("options");if(h)window.__nrDis.mountSettings(h,document);else if(n<20)setTimeout(()=>m(n+1),500)})(0);/nrdebug/.test(location.search)&&(window.__nrG=G)
 
 const root=new G.Group();G.scene.add(root)
 const solid=(color,extra={})=>new G.Std({color,roughness:.92,...extra})

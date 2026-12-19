@@ -315,3 +315,10 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - 入ったときに、区画の名前を 1 回だけ出す（`__nrZones`）。地上では出さない。
 - 重さ: 地面の板は 380→340 分割（約 1 マスごと）に抑えた。地下の描画の三角形は、もとの ±112 に比べて 10〜40% 増（ヘッドレスでの相対値。実機は未計測）。
 
+## ゲーム内「/」コマンド（`cmd-slash.js`）
+- CMD パネルの上の入力欄に `/help` などを打つ。階級（サーバーが返した値）で使えるコマンドが増える。ボタンパネルはそのまま使える。
+- 端末のコマンド（自分のゲームだけに効く）: `/hour /heal /hp /hpmax /lv /screws /rope /god /clear /freeze /thaw /spawn /tp /deep /surface /time`。管理サイトと同じ検証（`admin.exec`）を通る既存の命令だけを使う。
+- ほかの人に効くコマンド: `/who ID`・`/ban ID [spam|abuse|exploit|severe] [1|3|7|30|perm]`・`/unban ID` は `POST /api/cmd` へ送る。**許可はサーバーが決める**（ヘッドadmin 以上が /who /ban、Creator だけが perm と /unban。自分より低い階級の人にだけ効く）。端末の階級チェックは目安で、守りではない。
+- 相手は ID の先頭 8 文字以上、または近くの人の名前。`/near` で近くの人の名前と ID が出る。
+- 注意: 開始直後の導入場面の間は、ゲームがキー入力を先に取るため文字が届かない（スキップ後に使える）。`?nocmd` で CMD ごと止まる。
+- 試験: `tests/cmd-slash.test.mjs`、`backend/tests/cmdslash-local.cjs`（`cd backend && NODE_PATH=$(npm root -g) node tests/cmdslash-local.cjs`）。

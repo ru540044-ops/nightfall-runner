@@ -3,10 +3,15 @@
 import { messagesOf } from './cmd-build.js';
 import { featuresFor, spawnFeatures, nextUnlock, pushHist, rankOf, TIER_JA } from './cmd-core.js';
 import { createCmdUi } from './cmd-ui.js';
+import { runLine } from './cmd-slash.js';
 
-export function createCmd({ G, X, admin, power, doc, enabled = () => true }) {
+export function createCmd({ G, X, admin, power, doc, enabled = () => true, getOnline = () => null }) {
   let tier = null, hist = [], dirty = true, types = [];
-  const ui = createCmdUi({ doc, onRun: run, onClose: () => { dirty = true; } });
+  const ui = createCmdUi({ doc, onRun: run, onClose: () => { dirty = true; }, onSlash: slash });
+  async function slash(line) {   // 「/」で始まる文字入力。履歴にも残す
+    const r = await runLine(line, { tier, exec: (one) => admin.exec(one), online: getOnline, near: () => { try { const p = window.__nrPres; return p && p.list ? p.list : []; } catch { return []; } } });
+    hist = pushHist(hist, `${line} → ${r.text.split('\n')[0]}`); dirty = true; return r;
+  }
   G.onPause(() => ui.isOpen);
   function extra() { return spawnFeatures(types); }
   function paint() {
