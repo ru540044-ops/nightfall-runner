@@ -582,5 +582,11 @@ export const WEAPONS = {
   "tier": 8,
   "kind": "spray",
   "dur": -1
+ },
+ "adminblade": {
+  "name": "管理者の剣",
+  "tier": 8,
+  "kind": "melee",
+  "dur": 150
  }
 };

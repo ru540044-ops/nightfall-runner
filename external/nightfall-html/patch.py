@@ -100,6 +100,8 @@ def main(src, dst):
     audm = wrap_many(['dyn-audio-mix.js', 'dyn-audio.js', 'audio-bridge.js'], ['createAudio', 'createBridge'])
     mapm = wrap_many(['map-schema.js', 'map-custom.js'], ['createCustomMap', 'SAMPLE'])
     extra = json.loads((ADD / 'weapons-extra.json').read_text(encoding='utf-8'))
+    extra = extra + json.loads((ADD / 'admin-boss-weapon.json').read_text(encoding='utf-8'))   # 管理者ボスの固有武器（ヘッドadmin の報酬）
+    abm = wrap_many(['lynel-spawn.js', 'admin-boss-data.js', 'admin-boss-ui.js', 'admin-boss-view.js', 'admin-boss-main.js'], ['createAdminBoss', 'defineTiers', 'TIERS'])
     arms = wrap_many(['arms-logic.js', 'arms-extra.js', 'arms-fx.js', 'arms-heavy.js', 'admin-arms2.js', 'admin-arms.js'], ['createArms', 'ARMS', 'passives'])
     wmodel = wrap('weapons-model.js', ['createModelFor'])
     lynel = wrap_many(['level-scale.js', 'lynel-data.js', 'lynel-brain.js', 'lynel-model.js', 'lynel-arrows.js', 'lynel-spawn.js', 'lynel-main.js'], ['createLynel', 'define', 'createScaler', 'hpMul', 'dmgMul', 'LYNEL'])
@@ -121,7 +123,7 @@ def main(src, dst):
     html = slice_replace(
         html, 'const ro=[{id:"camp"', '.map(n=>{const t=n.i0*24-12',
         'const NRL=' + layout + ',NRRD=' + rank + ',NRDF=' + diff + ',NRTR=' + travel + ',NRTRASH=' + trash +
-         ',NRLYN=' + lynel + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRLIVE=' + live + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRPROG=' + progress + ',NRPRES=' + presence + ',NRANIM=' + anim + ',NRDIS=' + dis +
+         ',NRLYN=' + lynel + ',NRAB=' + abm + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRLIVE=' + live + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRPROG=' + progress + ',NRPRES=' + presence + ',NRANIM=' + anim + ',NRDIS=' + dis +
         ',NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT,canRaise:()=>window.__nrQ?window.__nrQ.canRaise():true})' +
         ',NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,'
         'agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},'
@@ -170,6 +172,7 @@ def main(src, dst):
             'window.__nrOnline=null;NRONL.startOnline({G,win:window,doc:document,storage:localStorage,fetchFn:(u,o)=>fetch(u,o),version:"html-1"}).then(o=>{window.__nrOnline=o}).catch(()=>{});'
             'window.__nrArms=NRARMS.createArms({X:window.__nrX,G});G.onUpdate(dt=>window.__nrArms.tick(dt));'
             'window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));'
+            'window.__nrAdminBoss=NRAB.createAdminBoss({X:window.__nrX,G,storage:localStorage,doc:document,scaler:()=>window.__nrLynel&&window.__nrLynel.scaler,enabled:()=>!/noadminboss/.test(location.search)});G.onUpdate(dt=>window.__nrAdminBoss.tick(dt));'
             'window.__nrAdmin=NRADM.createAdminBridge({G,X:window.__nrX,tune:NRT,TU:NRTUNE,audio:window.__nrAudio,win:window,lynel:()=>window.__nrLynel});G.onUpdate(dt=>window.__nrAdmin.tick(dt));'
             'window.__nrPresBoot=()=>{window.__nrPres=NRPRES.createPresence({G,X:window.__nrX,getOnline:()=>window.__nrOnline,doc:document,win:window,enabled:()=>window.__nrX.active()})};'
             'window.__nrPgBoot=()=>{window.__nrPg=NRPROG.createProgress({G,X:window.__nrX,day:()=>ls(),doc:document,storage:localStorage,mats:()=>window.__nrWMats?Object.values(window.__nrWMats()[0]).concat(Object.values(window.__nrWMats()[1])):[],enabled:()=>window.__nrX.active()})};'
@@ -245,7 +248,7 @@ def main(src, dst):
     html = sub_once(html, 'G==="grade"&&(l=M),', 'G==="grade"&&(l=M),G==="trash"&&window.__nrTrash.toggle(M),', 'trash toggle')
 
     # 8) ゾンビを強く・多く
-    html = sub_once(html, '},D0=n=>Object.entries(n)', '},NRDF0=NRDF.apply(Ne),NRLYN0=NRLYN.define(Ne),D0=n=>Object.entries(n)', 'difficulty')
+    html = sub_once(html, '},D0=n=>Object.entries(n)', '},NRDF0=NRDF.apply(Ne),NRLYN0=NRLYN.define(Ne),NRAB0=NRAB.defineTiers(Ne),D0=n=>Object.entries(n)', 'difficulty')
     html = sub_once(html, 'for(let Rt=0;Rt<Bt;Rt++){const Wt=new W(', 'for(let Rt=0;Rt<NRDF.count(Bt);Rt++){const Wt=new W(', 'density')
     html = sub_once(html, 'c=[-1.9,.8,2.2,-.6,-2.3,1.6,.12,-1.2,1.1,2.6,-2.6]', 'c=[-1.9,.8,2.2,-.6,-2.3,1.6,.12,-1.2,1.1,2.6,-2.6,1.9,-.9,.4,-1.7]', 'spread')
 
@@ -253,7 +256,7 @@ def main(src, dst):
     html = sub_once(html, 'Bt.full=40+St*30,', 'Bt.full=Math.round((40+St*30)*(window.__nrLynel?window.__nrLynel.scaler.hpMul():1)),', 'raid boss hp')
 
     # 9) メインクエスト: 撃破の通知・リーダーの会話
-    html = sub_once(html, 'function Xy(n,t){$t.loot(n)', 'function Xy(n,t){window.__nrStory&&window.__nrStory.kill(n),window.__nrLynel&&window.__nrLynel.onKill(n),window.__nrLive?window.__nrLive.loot(()=>$t.loot(n)):$t.loot(n)', 'kill hook')
+    html = sub_once(html, 'function Xy(n,t){$t.loot(n)', 'function Xy(n,t){window.__nrStory&&window.__nrStory.kill(n),window.__nrLynel&&window.__nrLynel.onKill(n),window.__nrAdminBoss&&window.__nrAdminBoss.onKill(n),window.__nrLive?window.__nrLive.loot(()=>$t.loot(n)):$t.loot(n)', 'kill hook')
     html = sub_once(html, 'as.kill(),Le.kill(n.type)&&ea(),', 'as.kill(),(window.__nrLive?Le.earn(window.__nrLive.exp((Ne[n.type]||Ne.walker).exp)):Le.kill(n.type))&&ea(),', 'live exp base')
     html = sub_once(html, 'Le.earn(Ne[n.type]?.exp||12)&&ea(),t||Je.kill', 'Le.earn(window.__nrLive?window.__nrLive.exp(Ne[n.type]?.exp||12):Ne[n.type]?.exp||12)&&ea(),t||Je.kill', 'live exp')
     html = sub_once(html, '["leader","guard","farmer"].includes(B)&&C.push(r?.giver===i.id',

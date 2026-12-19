@@ -10,7 +10,7 @@ export function createTracker({ G, X, day, night = 0.3 }) {
     const d = G.gear.data(), p = G.player.p, deep = !!X.deepOn();
     const cur = { lv: G.level.lv, scrap: d.scrap | 0, weapons: d.weapons.length, x: p.x, z: p.z, deep, roots: roots(), hp: G.hp };
     const delta = { seconds: Math.min(dt, 1) }; let kills = 0, big = 0;
-    for (const a of alive()) if (a.dead && !seen.has(a)) { seen.add(a); if (!a.gone || a.hp <= 0) { kills++; if (BIG_TYPES.includes(a.type)) big++; } }
+    for (const a of alive()) if (a.dead && !seen.has(a)) { seen.add(a); if (!a.gone || a.hp <= 0) { kills++; if (BIG_TYPES.includes(a.type) || String(a.type).startsWith('adm_')) big++; } }
     if (kills) delta.kills = kills; if (big) delta.bigKills = big;
     if (prev) {
       if (cur.lv > prev.lv) delta.levelUps = cur.lv - prev.lv;

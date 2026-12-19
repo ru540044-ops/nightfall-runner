@@ -12,7 +12,7 @@ export function createProgress({ G, X, day, doc, storage, mats = () => [], enabl
   const save = () => { try { storage.setItem(KEY, JSON.stringify(progress)); } catch { /* 容量いっぱいでも遊びは止めない */ } dirty = false; };
   const ui = createProgressUi({
     doc, core: { dailyGoals, dailyProgress, ACHIEVEMENTS }, getProgress: () => progress,
-    extra: () => `<h2>見た目の交換（強さは変わりません）</h2>` + CATALOG.map((c) => { const own = progress.cos.owned.includes(c.id), eq = progress.cos.eq[c.slot] === c.id;
+    extra: () => (typeof window !== 'undefined' && window.__nrAdminBoss ? window.__nrAdminBoss.titlesHtml() : '') + `<h2>見た目の交換（強さは変わりません）</h2>` + CATALOG.map((c) => { const own = progress.cos.owned.includes(c.id), eq = progress.cos.eq[c.slot] === c.id;
       const act = c.premium ? '<i>準備中</i>' : eq ? '<i class="on2">装備中</i>' : own ? `<button data-act="equip" data-id="${c.id}">装備</button>` : progress.points >= c.price ? `<button data-act="buy" data-id="${c.id}">${c.price} で交換</button>` : `<i>${c.price} 必要</i>`;
       return `<div class="row"><b>${c.name}</b>${act}</div>`; }).join(''),
     onAct(act, id) { if (act === 'buy') { const r = buy(progress.cos, progress.points, id); if (r.ok) { progress.points = r.points; equip(progress.cos, id); tint(); save(); ui.say('交換しました'); } } else if (act === 'equip' && equip(progress.cos, id)) { tint(); save(); } },

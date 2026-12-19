@@ -1,0 +1,4 @@
+[
+  {"key": "adminblade", "name": "管理者の剣", "tier": 8, "kind": "melee", "dmg": 12, "reach": 3.5, "cool": 0.27, "cost": 0.05, "knock": 8, "dur": 150, "price": 220,
+   "look": {"a": "blade", "len": 0.98, "c": "uv", "g": "royal", "guard": 3}, "opts": {"cut": true, "stun": 2, "zap": true}}
+]
