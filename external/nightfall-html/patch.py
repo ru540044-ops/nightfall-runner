@@ -102,6 +102,7 @@ def main(src, dst):
     extra = json.loads((ADD / 'weapons-extra.json').read_text(encoding='utf-8'))
     extra = extra + json.loads((ADD / 'admin-boss-weapon.json').read_text(encoding='utf-8'))   # 管理者ボスの固有武器（ヘッドadmin の報酬）
     duelm = wrap_many(['duel-core.js', 'duel-main.js'], ['createDuel'])
+    lvpace = wrap_many(['level-pace.js', 'level-pace-ui.js', 'level-pace-main.js'], ['createPace', 'need', 'loadTotal', 'perkPoints'])
     abm = wrap_many(['lynel-spawn.js', 'admin-boss-data.js', 'admin-boss-ui.js', 'admin-boss-view.js', 'admin-boss-main.js'], ['createAdminBoss', 'defineTiers', 'TIERS'])
     arms = wrap_many(['arms-logic.js', 'arms-extra.js', 'arms-fx.js', 'arms-heavy.js', 'admin-arms2.js', 'admin-arms.js'], ['createArms', 'ARMS', 'passives'])
     wmodel = wrap('weapons-model.js', ['createModelFor'])
@@ -124,7 +125,7 @@ def main(src, dst):
     html = slice_replace(
         html, 'const ro=[{id:"camp"', '.map(n=>{const t=n.i0*24-12',
         'const NRL=' + layout + ',NRRD=' + rank + ',NRDF=' + diff + ',NRTR=' + travel + ',NRTRASH=' + trash +
-         ',NRLYN=' + lynel + ',NRAB=' + abm + ',NRDUEL=' + duelm + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRLIVE=' + live + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRPROG=' + progress + ',NRPRES=' + presence + ',NRANIM=' + anim + ',NRDIS=' + dis +
+         ',NRLYN=' + lynel + ',NRAB=' + abm + ',NRDUEL=' + duelm + ',NRPACEC=/classiclevel/.test(location.search),NRPACE=' + lvpace + ',NRPX=(n,b)=>window.__nrPace?window.__nrPace.exp(n,b):b' + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRLIVE=' + live + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRPROG=' + progress + ',NRPRES=' + presence + ',NRANIM=' + anim + ',NRDIS=' + dis +
         ',NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT,canRaise:()=>window.__nrQ?window.__nrQ.canRaise():true})' +
         ',NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,'
         'agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},'
@@ -179,7 +180,7 @@ def main(src, dst):
             'window.__nrPresBoot=()=>{window.__nrPres=NRPRES.createPresence({G,X:window.__nrX,getOnline:()=>window.__nrOnline,doc:document,win:window,enabled:()=>window.__nrX.active(),onResult:r=>window.__nrDuel&&window.__nrDuel.onPresence(r)});window.__nrDuel=NRDUEL.createDuel({G,X:window.__nrX,getOnline:()=>window.__nrOnline,getOthers:()=>window.__nrPres.list,doc:document,win:window,storage:localStorage,congrats:o=>window.__nrAdminBoss&&window.__nrAdminBoss.congrats(o),enabled:()=>window.__nrX.active()&&!/noduel/.test(location.search)})};'
             'window.__nrPgBoot=()=>{window.__nrPg=NRPROG.createProgress({G,X:window.__nrX,day:()=>ls(),doc:document,storage:localStorage,mats:()=>window.__nrWMats?Object.values(window.__nrWMats()[0]).concat(Object.values(window.__nrWMats()[1])):[],enabled:()=>window.__nrX.active()})};'
             'window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:window.__nrSync,plan:NRDEEP.gatePlan(G.sites)});window.__nrLook=NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:()=>!/nogfx/.test(location.search)&&(!window.__nrQ||window.__nrQ.state.tier<4)})};'
-            'G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt);window.__nrDuel&&window.__nrDuel.tick(dt)});'
+            'G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt);window.__nrDuel&&window.__nrDuel.tick(dt);if(!window.__nrPace)window.__nrPace=NRPACE.createPace({G,X:window.__nrX,doc:document,storage:localStorage,classic:NRPACEC});window.__nrPace.tick(dt)});'
             'window.__nrAnim=NRANIM.createAnimPlayer({G});'
             'window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});'
             'window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});'
@@ -257,10 +258,20 @@ def main(src, dst):
     # 8b) 襲撃ボスの体力にもレベル倍率をかける
     html = sub_once(html, 'Bt.full=40+St*30,', 'Bt.full=Math.round((40+St*30)*(window.__nrLynel?window.__nrLynel.scaler.hpMul():1)),', 'raid boss hp')
 
+    # 8c) レベルの進み方: 必要経験値・既存セーブの換算・山場まで待たせる・強化ポイント 2 レベルごと・強化画面は自動で出さない（?classiclevel で元どおり）
+    html = sub_once(html, 'const Cd=50,Vc=n=>30+(n-1)*20;', 'const Cd=50,Vc=n=>NRPACE.need(n,NRPACEC);', 'level curve')
+    html = sub_once(html, 'try{n=Math.max(0,Number(localStorage.getItem("nr-exp"))||0)}catch{}', 'try{n=NRPACE.loadTotal(localStorage,NRPACEC)}catch{}', 'level load')
+    html = sub_once(html, 'earn(c){const u=t;n+=c,l(),h(),', 'earn(c){const u=t;c=window.__nrPace?window.__nrPace.hold(c,{t,e,cap:Cd}):c;n+=c,l(),h(),', 'level hold')
+    html = sub_once(html, 'levelled(){g++},', 'levelled(){g+=window.__nrPace?window.__nrPace.perksOnLevel(Le.lv):1},openPerk(){return!p&&!I.length&&g>0?(V(),!0):!1},', 'perk grant')
+    html = sub_once(html, 'if(!p&&t.calmEnough()&&(I.length?F():g>0&&V()),A){', 'if(!p&&t.calmEnough()&&(I.length?F():g>0&&NRPACEC&&V()),A){', 'perk auto 1')
+    html = sub_once(html, 'p=null,N.hidden=!0,t.resume(),I.length?F():g>0&&V()}', 'p=null,N.hidden=!0,t.resume(),I.length?F():g>0&&NRPACEC&&V()}', 'perk auto 2')
+    html = sub_once(html, 'g=Math.max(0,Math.min(3,w-1-O))', 'g=Math.max(0,Math.min(3,NRPACE.perkPoints(w,NRPACEC)-O))', 'perk load')
+    html = sub_once(html, '体力 ${Le.maxHp}`),Je.levelled()}', '体力 ${Le.maxHp}`),Je.levelled(),window.__nrPace&&window.__nrPace.onLevel()}', 'level fx')
+
     # 9) メインクエスト: 撃破の通知・リーダーの会話
     html = sub_once(html, 'function Xy(n,t){$t.loot(n)', 'function Xy(n,t){window.__nrStory&&window.__nrStory.kill(n),window.__nrLynel&&window.__nrLynel.onKill(n),window.__nrAdminBoss&&window.__nrAdminBoss.onKill(n),window.__nrLive?window.__nrLive.loot(()=>$t.loot(n)):$t.loot(n)', 'kill hook')
-    html = sub_once(html, 'as.kill(),Le.kill(n.type)&&ea(),', 'as.kill(),(window.__nrLive?Le.earn(window.__nrLive.exp((Ne[n.type]||Ne.walker).exp)):Le.kill(n.type))&&ea(),', 'live exp base')
-    html = sub_once(html, 'Le.earn(Ne[n.type]?.exp||12)&&ea(),t||Je.kill', 'Le.earn(window.__nrLive?window.__nrLive.exp(Ne[n.type]?.exp||12):Ne[n.type]?.exp||12)&&ea(),t||Je.kill', 'live exp')
+    html = sub_once(html, 'as.kill(),Le.kill(n.type)&&ea(),', 'as.kill(),Le.earn(NRPX(n,window.__nrLive?window.__nrLive.exp((Ne[n.type]||Ne.walker).exp):(Ne[n.type]||Ne.walker).exp))&&ea(),', 'live exp base')
+    html = sub_once(html, 'Le.earn(Ne[n.type]?.exp||12)&&ea(),t||Je.kill', 'Le.earn(NRPX(n,window.__nrLive?window.__nrLive.exp(Ne[n.type]?.exp||12):Ne[n.type]?.exp||12))&&ea(),t||Je.kill', 'live exp')
     html = sub_once(html, '["leader","guard","farmer"].includes(B)&&C.push(r?.giver===i.id',
                     'B==="leader"&&C.push(["story","メインクエスト"]),["leader","guard","farmer"].includes(B)&&C.push(r?.giver===i.id', 'story menu')
     html = sub_once(html, 'if(C==="groceries"||C.startsWith("sg:")){',
