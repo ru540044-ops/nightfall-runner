@@ -7,5 +7,6 @@ export async function cleanup(db, now) {
     db.prepare("DELETE FROM reports WHERE status IN ('resolved','rejected') AND updated_at<?").bind(cut),
     db.prepare('DELETE FROM messages WHERE expires_at IS NOT NULL AND expires_at<?').bind(now),
     db.prepare('DELETE FROM rate_limits WHERE expires_at<?').bind(now),
+    db.prepare('DELETE FROM presence WHERE updated_at<?').bind(now - 3600000),
   ]);
 }

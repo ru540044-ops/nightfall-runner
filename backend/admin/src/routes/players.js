@@ -5,6 +5,7 @@ import { audit, expireBan, playerBanStrikes } from '../../../shared/db.js';
 import { autoDuration, countStrikes, banUntil, banState, describeDuration, REASONS } from '../../../shared/ban-policy.js';
 import { clean } from '../../../shared/text.js';
 import { validateNote } from '../../../shared/validate.js';
+import { validateTier, TIER_NAMES } from '../../../shared/tiers.js';
 import { buildTimeline } from '../../../shared/timeline.js';
 
 export async function listPlayers(url, env) {
@@ -20,7 +21,7 @@ export async function listPlayers(url, env) {
   return json({ ok: true, items: rows.results.map((p) => ({ ...p, ban: banState(p, now) })), nextOffset: rows.results.length === LIMITS.listLimit ? offset + LIMITS.listLimit : null });
 }
 export async function getPlayer(env, id, now) {
-  let p = await env.DB.prepare('SELECT id, name, first_seen, last_seen, banned, banned_until, ban_reason FROM players WHERE id=?').bind(id).first();
+  let p = await env.DB.prepare('SELECT id, name, tier, first_seen, last_seen, banned, banned_until, ban_reason FROM players WHERE id=?').bind(id).first();
   if (!p) return fail(404, 'not_found');
   p = await expireBan(env.DB, { ...p }, now);
   const [reports, bans, gifts, msgs, noteRow] = await Promise.all([
@@ -74,4 +75,13 @@ export async function putNote(env, id, body, now) {
   else await env.DB.prepare('INSERT INTO player_notes(player_id,note,updated_at) VALUES(?,?,?) ON CONFLICT(player_id) DO UPDATE SET note=excluded.note, updated_at=excluded.updated_at').bind(id, v.value.note, now).run();
   await audit(env.DB, 'player_note', id, v.value.note ? '更新' : '削除', now);
   return json({ ok: true });
+}
+// 階級（肩書き）の付け外し。見た目の札だけで、権限や強さは変わらない。監査ログに残る
+export async function putTier(env, id, body, now) {
+  const v = validateTier(body);
+  if (!v.ok) return fail(400, v.error);
+  if (!(await env.DB.prepare('SELECT 1 FROM players WHERE id=?').bind(id).first())) return fail(404, 'not_found');
+  await env.DB.prepare('UPDATE players SET tier=? WHERE id=?').bind(v.value.tier, id).run();
+  await audit(env.DB, 'player_tier', id, v.value.tier ? TIER_NAMES[v.value.tier] : '解除', now);
+  return json({ ok: true, tier: v.value.tier });
 }

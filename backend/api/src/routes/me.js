@@ -6,7 +6,7 @@ import { liveFor } from '../../../shared/live-db.js';
 export async function me(auth, env, now) {
   const { player, ban } = auth;
   await env.DB.prepare('UPDATE players SET last_seen=? WHERE id=?').bind(now, player.id).run();
-  const base = { ok: true, now, id: player.id, ban: ban.banned ? { until: ban.until, reason: ban.reason } : null };
+  const base = { ok: true, now, id: player.id, tier: player.tier || null, ban: ban.banned ? { until: ban.until, reason: ban.reason } : null };
   if (ban.banned) return json({ ...base, messages: [], gifts: [], live: null });   // BAN 中は中身を渡さない
   const msgs = await env.DB.prepare(
     `SELECT m.id, m.title, m.body, m.created_at FROM messages m

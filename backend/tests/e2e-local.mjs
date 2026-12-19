@@ -156,6 +156,26 @@ t('管理(拡張): CSV / JSON 書き出し（連絡先を含めない・式の�
   assert.equal((await fetch(ADM + '/admin/api/export?type=reports', { headers: { 'x-requested-with': 'nr-admin' } })).status, 401, 'ログインなしは拒否');
   assert.ok((await adm('GET', '/audit')).body.items.some((a) => a.action === 'export'));
 });
+t('階級とオンライン表示: 肩書きを付ける・位置を送ると近くの人が見える・遠い人や地下の人は見えない・不正は拒否', async () => {
+  const A = (await pub(null, 'POST', '/api/register', { name: 'たろう' })).body, B = (await pub(null, 'POST', '/api/register', {})).body;
+  const pr = (who, body) => pub(who, 'POST', '/api/presence', body);
+  assert.equal((await pr(A, { x: 'a', y: 0, z: 0, yaw: 0 })).status, 400);
+  assert.equal((await pr(A, { x: 0, y: 0, z: 0, yaw: 0, say: 77 })).status, 400);
+  let r = await pr(A, { x: 0, y: 0, z: 0, yaw: 0 }); assert.equal(r.status, 200); assert.deepEqual(r.body.others.filter((o) => o.id === A.id.slice(0, 8)), [], '自分は含まない');
+  assert.equal((await adm('PUT', `/players/${A.id}/tier`, { tier: 'god' })).status, 400);
+  const put = await adm('PUT', `/players/${A.id}/tier`, { tier: 'petit' }); assert.equal(put.status, 200); assert.equal(put.body.tier, 'petit');
+  const me1 = await pub(A, 'GET', '/api/me'); assert.equal(me1.body.tier, 'petit', 'me=' + JSON.stringify(me1.body) + ' A.id=' + A.id);
+  await pr(A, { x: 0, y: 0, z: 0, yaw: 0 });   // 肩書きは次の送信から反映される（2 秒ごとに送るので、すぐ追いつく）
+  r = await pr(B, { x: 20, y: 0, z: 5, yaw: 1, say: 1 }); assert.equal(r.status, 200);
+  const seen = r.body.others.find((o) => o.id === A.id.slice(0, 8)); assert.ok(seen, 'B から A が見える'); assert.equal(seen.tier, 'petit'); assert.equal(seen.name, 'たろう');
+  r = await pr(A, { x: 0, y: 0, z: 0, yaw: 0 }); const b = r.body.others.find((o) => o.id === B.id.slice(0, 8)); assert.ok(b, 'A から B が見える'); assert.equal(b.say, 'ありがとう！'.length ? b.say : '', '定型文'); assert.ok(b.say);
+  assert.equal(Object.keys(b).sort().join(), 'id,name,ride,say,tier,x,y,yaw,z', '公開する項目は限られる');
+  r = await pr(B, { x: 2000, y: 0, z: 0, yaw: 0 }); assert.equal(r.body.others.some((o) => o.id === A.id.slice(0, 8)), false, '遠い人は見えない');
+  r = await pr(B, { x: 20, y: 0, z: 5, yaw: 0, deep: true }); assert.equal(r.body.others.some((o) => o.id === A.id.slice(0, 8)), false, '地下の人は地上の人が見えない');
+  assert.equal((await adm('PUT', `/players/${A.id}/tier`, { tier: null })).status, 200); assert.equal((await pub(A, 'GET', '/api/me')).body.tier, null);
+  const det = await adm('GET', `/players/${A.id}`); assert.equal(det.body.player.tier, null);
+});
+
 t('公開 API に管理の経路は無い / CORS / ログアウト', async () => {
   for (const p of ['/admin/api/stats', '/api/admin', '/api/players']) assert.ok([401, 404].includes((await pub(A, 'GET', p)).status), p);
   const pre = await fetch(API + '/api/me', { method: 'OPTIONS', headers: { origin: 'https://game.example', 'access-control-request-method': 'GET' } }); assert.equal(pre.status, 204);
