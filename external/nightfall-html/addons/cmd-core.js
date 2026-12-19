@@ -16,6 +16,8 @@ const BASE = [
   { id: 'hour-23', min: 1, group: '時刻', label: '夜', msg: cheat('hour', 23) },
   { id: 'hour-auto', min: 1, group: '時刻', label: '時刻を自動に戻す', msg: cheat('hour', -1) },
   { id: 'deep-in', min: 2, group: '移動', label: '地下へ降りる', msg: m('deep', { on: true }) },
+  { id: 'deep-layer1', min: 2, group: '移動', label: '地下 第 1 層へ降りる', msg: m('deep', { on: true, layer: 1 }) },
+  { id: 'deep-layer2', min: 3, group: '移動', label: '地下 第 2 層（深層）へ降りる', msg: m('deep', { on: true, layer: 2 }) },
   { id: 'deep-out', min: 2, group: '移動', label: '地上へ戻る', msg: m('deep', { on: false }) },
   { id: 'heal', min: 3, group: '体力', label: '全回復（HP・スタミナ）', msg: cheat('heal') },
   { id: 'clear', min: 3, group: '敵', label: '敵を全部消す', msg: m('clear') },
@@ -26,7 +28,7 @@ const BASE = [
   { id: 'god-off', min: 7, group: '体力', label: '無敵 OFF', msg: cheat('god', false) },
   { id: 'dev', min: 9, group: '特別', label: '開発ツールを開く', special: 'dev' },
 ];
-// 最初の 16 個 + 追加の 100 個（時刻 13・体力 18・持ち物 8・武器 24・敵 12・移動 7・調整 14・見た目 4）
+// 最初の 18 個 + 追加の 100 個（時刻 13・体力 18・持ち物 8・武器 24・敵 12・移動 7・調整 14・見た目 4）
 export const FEATURES = [...BASE, ...TIME_FEATURES, ...BODY_FEATURES, ...BAG_FEATURES, ...ARMS_FEATURES, ...FOE_FEATURES, ...MOVE_FEATURES, ...TUNE_FEATURES, ...LOOK_FEATURES];
 const KIND_JA = { walker: 'バイター', biter: 'バイター', runner: 'ランナー', hunter: 'ハンター', night: 'ナイトハンター', howler: 'ハウラー', bomber: '自爆ゾンビ', brute: '大型', spitter: '吐く敵' };
 // 敵の出現（admin 以上）。種類はゲームから受け取る

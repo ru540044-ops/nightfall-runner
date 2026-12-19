@@ -1,4 +1,4 @@
-// 結合テスト: ゲーム内コマンドセンターの 116 個の機能を、実際のパネルのボタンから 1 つずつ押して確かめる。
+// 結合テスト: ゲーム内コマンドセンターの 118 個の機能を、実際のパネルのボタンから 1 つずつ押して確かめる。
 // 管理者武器 16 種が持ち物に入ること、調整が戻ること、移動が向きどおりであること、パネルが折りたためて 44px 以上であること。
 // 実行: cd backend && NODE_PATH=$(npm root -g) node tests/cmd100-local.cjs
 const http = require('node:http'); const fs = require('node:fs'); const path = require('node:path'); const assert = require('node:assert/strict'); const { pathToFileURL } = require('node:url');
@@ -21,7 +21,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const errs = []; co
     // パネル: 9 グループ・折りたたみ・44px
     const panel = await p.evaluate(() => { const ds = [...document.querySelectorAll('#nrCmd details')]; return { groups: ds.map((d) => d.querySelector('summary').textContent), sum: Math.min(...ds.map((d) => d.querySelector('summary').getBoundingClientRect().height)), btn: [...document.querySelectorAll('#nrCmd .grid button')].length, minBtn: Math.min(...[...document.querySelectorAll('#nrCmd .grid button')].map((x) => x.getBoundingClientRect().height)) }; });
     R.panel = JSON.stringify({ groups: panel.groups.length, btn: panel.btn, sum: panel.sum, minBtn: panel.minBtn });
-    assert.equal(panel.groups.length, 9, 'グループ: ' + panel.groups.join(',')); assert.ok(panel.btn >= 116, 'ボタン数 ' + panel.btn); assert.ok(panel.sum >= 44 && panel.minBtn >= 44, '44px 未満: ' + R.panel);
+    assert.equal(panel.groups.length, 9, 'グループ: ' + panel.groups.join(',')); assert.ok(panel.btn >= 118, 'ボタン数 ' + panel.btn); assert.ok(panel.sum >= 44 && panel.minBtn >= 44, '44px 未満: ' + R.panel);
     await p.evaluate(() => { const d = document.querySelector('#nrCmd details'); d.open = false; d.dispatchEvent(new Event('toggle')); });
     // 敵に邪魔されない（無敵）。持ち物を空にして、武器を 1 つずつ押す
     await p.evaluate(() => { window.NRT.god = true; });
@@ -43,7 +43,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const errs = []; co
     const bad = []; let pressed = 0;
     for (const f of core.FEATURES) {
       if (skip(f)) continue; await p.evaluate(() => { const g = window.__nrG; g.player.p.y = Math.max(g.player.p.y, 0); });
-      if (f.id.startsWith('spawn') || f.id === 'deep-out') { const deep = await p.evaluate(() => window.__nrX.deepOn()); if (deep) await press('地上へ戻る'); }
+      if (f.id.startsWith('spawn') || f.id === 'deep-out' || f.id.startsWith('deep-layer')) { const deep = await p.evaluate(() => window.__nrX.deepOn()); if (deep) await press('地上へ戻る'); }
       const h = await press(f.label); pressed++; if (/失敗/.test(h) && !MAY_FAIL.has(f.id) && !(f.id.startsWith('spawn') && /出せる敵がいません/.test(h))) bad.push(`${f.id}: ${h}`);   // 夜だけの敵などが世界にいないときは、出せなくてよい
       if (f.id === 'deep-in') await sleep(300);
     }

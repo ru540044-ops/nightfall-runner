@@ -8,12 +8,12 @@ export function zoneAt(x, z) {
   if (Math.abs(dz) > INNER) return 'station';
   return x > 0 ? 'lava' : 'spore';
 }
-export function createZones({ G, X }) {
+export function createZones({ G, X, active = () => true }) {
   let cur = null, acc = 0;
   return {
     tick(dt) {
       acc += dt; if (acc < 0.5) return; acc = 0;
-      if (!X.deepOn()) { cur = null; return; }
+      if (!X.deepOn() || !active()) { cur = null; return; }
       const P = G.player.p, id = zoneAt(P.x, P.z);
       if (id !== cur) { cur = id; if (id) G.toast(`${ZONE_NAME[id]}　${ZONE_NOTE[id]}`); }
     },

@@ -80,7 +80,7 @@ export function createAdminBridge({ G, X, tune, TU, audio, win, lynel = () => nu
       case 'bind': { const r = win.__nrRope; if (!r) throw new Error('縄の機能がありません'); const P = X.player(); const a = r.nearest ? r.nearest(P) : null; if (!a || !r.bindAgent(a)) throw new Error('近くに縛れる敵がいません'); return `縛った（${a.type}）`; }
       case 'ai': frozen = c.frozen; return `敵の動き ${frozen ? '停止' : '再開'}`;
       case 'hitbox': hitbox.set(c.on); return `当たり判定 ${c.on ? '表示' : '非表示'}`;
-      case 'deep': { if (c.on) { if (X.deepOn()) return '今も地下にいます'; const P = G.player; P.p.set(0, 1.2, 20.6); P.v.set(0, -1, 0); X.deepEnter(); return '地下へ降りた'; } if (!X.deepOn()) return '今も地上にいます'; X.deepExit(); return '地上へ戻った'; }
+      case 'deep': { if (c.on) { if (c.layer) { const L = win.__nrLayers; if (!L) throw new Error('第 2 層の機能がありません'); if (X.deepOn() && L.layer !== c.layer) throw new Error('地上へ戻ってから、もう一度押してください'); if (!L.select(c.layer, { force: true })) throw new Error('その層には降りられません'); } if (X.deepOn()) return '今も地下にいます'; const P = G.player; P.p.set(0, 1.2, 20.6); P.v.set(0, -1, 0); X.deepEnter(); return c.layer ? `地下 第 ${c.layer} 層へ降りた` : '地下へ降りた'; } if (!X.deepOn()) return '今も地上にいます'; X.deepExit(); return '地上へ戻った'; }
       case 'warp': if (X.deepOn() && c.to) X.deepExit(); return warp(c);
       case 'time':
         if (c.scale !== undefined) { time.k = c.scale; return `速度 ×${c.scale}`; }

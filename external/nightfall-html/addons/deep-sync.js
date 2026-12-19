@@ -11,12 +11,12 @@ export function pickFollowers(agents, p, { max = 6, radius = 28 } = {}) {
 // 出口のまわりの円周上の位置（敵を並べる）
 export const ring = (cx, cz, n, r = 7) => Array.from({ length: n }, (_, i) => { const a = (i / Math.max(1, n)) * Math.PI * 2 + 0.4; return { x: cx + Math.sin(a) * r, z: cz + Math.cos(a) * r }; });
 
-export function createDeepSync({ G, X, deep, storage }) {
+export function createDeepSync({ G, X, deep, storage, key = KEY }) {
   let was = false, entry = null, followers = [], lastSaved = '', cool = 0;
   const roots = deep.roots;
   // 保存した進行を、起動時に復元する
-  try { const st = unpackRoots(JSON.parse(storage.getItem(KEY) || 'null'), roots.length); st.forEach((on, i) => { if (on) { roots[i].on = true; roots[i].age = 1; } }); lastSaved = packRoots(roots); } catch { /* 壊れた保存は無視 */ }
-  const save = () => { const s = packRoots(roots); if (s === lastSaved) return; lastSaved = s; try { storage.setItem(KEY, JSON.stringify(s)); } catch { /* 無視 */ } };
+  try { const st = unpackRoots(JSON.parse(storage.getItem(key) || 'null'), roots.length); st.forEach((on, i) => { if (on) { roots[i].on = true; roots[i].age = 1; } }); lastSaved = packRoots(roots); } catch { /* 壊れた保存は無視 */ }
+  const save = () => { const s = packRoots(roots); if (s === lastSaved) return; lastSaved = s; try { storage.setItem(key, JSON.stringify(s)); } catch { /* 無視 */ } };
   const api = {
     get entry() { return entry; }, get cool() { return cool; }, get followers() { return followers.length; },
     // 入口（マンホール）から入る: 戻る場所を覚える
