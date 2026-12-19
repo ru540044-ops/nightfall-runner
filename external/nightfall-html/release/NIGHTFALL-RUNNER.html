@@ -4984,15 +4984,111 @@ function createPower({ G, X, enabled = () => true }) {
   };
 }
 
-return{createPower}})(),NRCMD=(()=>{// ゲーム内コマンドセンターの機能表（描画・ゲームに依存しない）。階級が上がるほど使える機能が増える（上の階級は下の機能をすべて使える）。
+return{createPower}})(),NRCMD=(()=>{// コマンドセンターの機能表の作り方（共通部品）。命令は管理サイトの窓口（admin.exec）と同じ検証を通る既存の種類だけを使う。
+// msg は、命令 1 つ / 命令の並び（順に実行） / いまの位置を受け取って命令を返す関数、のどれでもよい
+const m = (cmd, extra = {}) => ({ cmd, ...extra });
+const cheat = (what, value) => (value === undefined ? m('cheat', { what }) : m('cheat', { what, value }));
+const tuneSet = (key, value) => m('set', { key, value });
+const mk = (id, min, group, label, msg) => ({ id, min, group, label, msg });
+// 機能 f の命令を、命令の並びにそろえる（ctx = { x, y, z, yaw }）
+function messagesOf(f, ctx = { x: 0, y: 0, z: 0, yaw: 0 }) {
+  const v = typeof f.msg === 'function' ? f.msg(ctx) : f.msg;
+  return (Array.isArray(v) ? v : [v]).filter(Boolean);
+}
+
+// コマンドセンターの機能表（1/3）: 時刻 13・体力 18・持ち物 8
+
+
+const TIME_FEATURES = [
+  mk('hour-0', 1, '時刻', '深夜 0 時', cheat('hour', 0)), mk('hour-3', 1, '時刻', '夜明け前 3 時', cheat('hour', 3)),
+  mk('hour-6', 1, '時刻', '夜明け 6 時', cheat('hour', 6)), mk('hour-15', 1, '時刻', '午後 3 時', cheat('hour', 15)),
+  mk('hour-19', 1, '時刻', '日没 19 時', cheat('hour', 19)), mk('hour-21', 1, '時刻', '夜 21 時', cheat('hour', 21)),
+  mk('time-half', 2, '時刻', '時間 ×0.5（ゆっくり）', m('time', { scale: 0.5 })), mk('time-1', 2, '時刻', '時間 ×1（ふつう）', m('time', { scale: 1 })),
+  mk('time-2', 3, '時刻', '時間 ×2（はやい）', m('time', { scale: 2 })), mk('time-3', 4, '時刻', '時間 ×3（最速）', m('time', { scale: 3 })),
+  mk('time-pause', 3, '時刻', '時間を止める', m('time', { paused: true })), mk('time-resume', 3, '時刻', '時間を動かす', m('time', { paused: false })),
+  mk('time-step', 4, '時刻', '1 コマだけ進める', m('time', { step: true })),
+];
+const BODY_FEATURES = [
+  mk('hp-10', 3, '体力', 'HP を 10% に', cheat('hppct', 10)), mk('hp-25', 3, '体力', 'HP を 25% に', cheat('hppct', 25)),
+  mk('hp-50', 2, '体力', 'HP を 50% に', cheat('hppct', 50)), mk('hp-75', 2, '体力', 'HP を 75% に', cheat('hppct', 75)),
+  mk('hp-100', 2, '体力', 'HP を 100% に', cheat('hppct', 100)), mk('hp-1', 3, '体力', '瀕死（HP 1）', cheat('hp', 1)),
+  mk('hpmax-300', 3, '体力', '最大 HP +300', cheat('hpmax', 300)), mk('hpmax-1000', 4, '体力', '最大 HP +1000', cheat('hpmax', 1000)),
+  mk('hpmax-5000', 5, '体力', '最大 HP +5000', cheat('hpmax', 5000)), mk('hpmax-20000', 7, '体力', '最大 HP +20000', cheat('hpmax', 20000)),
+  mk('hpmax-0', 2, '体力', '最大 HP の上乗せを戻す', cheat('hpmax', 0)),
+  mk('lv-1', 3, '体力', 'Lv 1 にする', cheat('level', 1)), mk('lv-5', 2, '体力', 'Lv 5 にする', cheat('level', 5)),
+  mk('lv-10', 2, '体力', 'Lv 10 にする', cheat('level', 10)), mk('lv-20', 3, '体力', 'Lv 20 にする', cheat('level', 20)),
+  mk('lv-30', 4, '体力', 'Lv 30 にする', cheat('level', 30)), mk('lv-40', 6, '体力', 'Lv 40 にする', cheat('level', 40)),
+  mk('lv-50', 8, '体力', 'Lv 50 にする', cheat('level', 50)),
+];
+const BAG_FEATURES = [
+  mk('screws-100', 2, '持ち物', 'ネジ +100', cheat('screws', 100)), mk('screws-5000', 4, '持ち物', 'ネジ +5000', cheat('screws', 5000)),
+  mk('screws-100000', 7, '持ち物', 'ネジ +100000', cheat('screws', 100000)), mk('screws-minus', 2, '持ち物', 'ネジ −500', cheat('screws', -500)),
+  mk('rope-1', 1, '持ち物', '縄 +1', cheat('rope', 1)), mk('rope-5', 2, '持ち物', '縄 +5', cheat('rope', 5)),
+  mk('rope-20', 4, '持ち物', '縄 +20', cheat('rope', 20)), mk('rope-bind', 3, '持ち物', '近くの敵を縄で縛る', m('bind')),
+];
+
+// コマンドセンターの機能表（2/3）: 武器 24。管理者限定の武器 16 種は、階級の高い人だけが自分の持ち物に入れられる（サーバーの称号・報酬・対戦には影響しない）
+
+
+const w = (id, min, label, type) => mk(`w-${id}`, min, '武器', label, cheat('weapon', type));
+const ARMS_FEATURES = [
+  w('sniper', 4, '狙撃銃', 'sniper'), w('zweihander', 4, '両手剣', 'zweihander'), w('plasmatorch', 5, 'プラズマトーチ', 'plasmatorch'),
+  w('soulblade', 5, '魂喰らいの刃', 'soulblade'), w('gravity', 6, '重力ハンマー', 'gravity'), w('ionrifle', 6, 'イオンライフル', 'ionrifle'),
+  w('novabomb', 6, 'ノヴァ爆弾', 'novabomb'),
+  mk('w-all', 8, '武器', '全部の武器をまとめて入手（強い順に 20 本まで）', cheat('weaponAll')),
+  w('wallet', 5, '【管理者】黄金の財布', 'wallet'), w('ropes', 5, '【管理者】縄の無限束', 'ropes'), w('lens', 5, '【管理者】全知の眼鏡', 'lens'),
+  w('watch', 6, '【管理者】時間停止の懐中時計', 'watch'), w('healrod', 6, '【管理者】全体回復の杖', 'healrod'), w('decoy', 6, '【管理者】分身の護符', 'decoy'),
+  w('whistle', 6, '【管理者】天候操作の笛', 'whistle'), w('amulet', 7, '【管理者】不死の護符', 'amulet'), w('boots', 7, '【管理者】疾風の靴', 'boots'),
+  w('gravorb', 7, '【管理者】重力球', 'gravorb'), w('adminblade', 8, '【管理者】管理者の剣', 'adminblade'), w('rod', 8, '【管理者】神の杖', 'rod'),
+  w('gatling', 8, '【管理者】無限ガトリング', 'gatling'), w('nuke', 9, '【管理者】核ミサイル', 'nuke'), w('jet', 9, '【管理者】戦闘機（空爆の指令書）', 'jet'),
+  w('tank', 9, '【管理者】戦車（召喚の指令書）', 'tank'),
+];
+
+// コマンドセンターの機能表（3/3）: 敵 12・移動 7・調整 14・見た目 4
+
+
+const sp = (kind, n, min, label) => mk(`spawn${n}-${kind}`, min, '敵', label, m('spawn', { kind, n }));
+const FOE_FEATURES = [
+  sp('walker', 10, 5, '歩くゾンビ ×10 体'), sp('runner', 10, 5, '走るゾンビ ×10 体'), sp('hunter', 5, 6, '夜狩り ×5 体'), sp('shadow', 5, 6, '影ゾンビ ×5 体'),
+  sp('armored', 5, 6, '鎧ゾンビ ×5 体'), sp('exploder', 5, 6, '自爆ゾンビ ×5 体'), sp('leaper', 5, 6, '跳びかかり ×5 体'),
+  sp('giant', 1, 7, '巨人ゾンビ ×1 体'), sp('king', 1, 8, 'ゾンビ王 ×1 体'), sp('lynel', 1, 8, 'ライネルを出す'),
+  mk('hitbox-on', 3, '敵', '当たり判定を表示', m('hitbox', { on: true })), mk('hitbox-off', 3, '敵', '当たり判定を隠す', m('hitbox', { on: false })),
+];
+// いまの位置から動く移動（向いている方向が前）
+const up = (d) => (c) => m('warp', { x: c.x, y: c.y + d, z: c.z });
+const go = (d, side = 0) => (c) => m('warp', { x: c.x - Math.sin(c.yaw) * d + Math.cos(c.yaw) * side, z: c.z - Math.cos(c.yaw) * d - Math.sin(c.yaw) * side });
+const MOVE_FEATURES = [
+  mk('up-10', 1, '移動', '上へ +10 m', up(10)), mk('up-30', 2, '移動', '上へ +30 m', up(30)), mk('up-100', 4, '移動', '上へ +100 m', up(100)),
+  mk('fwd-30', 2, '移動', '前へ 30 m', go(30)), mk('fwd-100', 4, '移動', '前へ 100 m', go(100)), mk('back-30', 2, '移動', '後ろへ 30 m', go(-30)),
+  mk('warp-lynel', 8, '移動', 'ライネルの近くへ', m('warp', { to: 'lynel' })),
+];
+// 「調整を元に戻す」が触る値と既定値（tuning.js の DEFAULTS と同じであること。単体テストで確かめる）
+const TUNE_RESET = Object.freeze({ walk: 5.8, run: 9.8, jump: 7.7, gravity: 21, stamina: 0.073, fogMul: 1, exposure: 1, bloom: 1, wet: 1, uvRange: 1, bob: 0.047 });
+const t = (id, min, label, ...pairs) => mk(`tune-${id}`, min, '調整', label, pairs.map(([k, v]) => tuneSet(k, v)));
+const TUNE_FEATURES = [
+  t('fast', 2, '足が速い（歩く 9・走る 16）', ['walk', 9], ['run', 16]), t('jump', 2, 'ジャンプが高い', ['jump', 12]),
+  t('moon', 3, '月の重力（ふわふわ）', ['gravity', 10]), t('heavy', 3, '重い重力', ['gravity', 30]), t('nostamina', 4, 'スタミナを使わない', ['stamina', 0]),
+  t('fog0', 2, '霧をなくす', ['fogMul', 0]), t('fog3', 2, '霧を濃くする', ['fogMul', 3]), t('bright', 2, '明るく見せる（露出 1.6）', ['exposure', 1.6]),
+  t('bloom3', 3, 'ブルームを最大に', ['bloom', 3]), t('bloom0', 3, 'ブルームをなくす', ['bloom', 0]), t('wet3', 3, '濡れた路面を最大に', ['wet', 3]),
+  t('uv3', 3, 'UV の照らす範囲を最大に', ['uvRange', 3]), t('bob0', 4, 'カメラの揺れをなくす', ['bob', 0]),
+  mk('tune-reset', 1, '調整', '調整をすべて元に戻す', Object.entries(TUNE_RESET).map(([k, v]) => tuneSet(k, v))),
+];
+const LOOK_FEATURES = [
+  mk('gore-normal', 3, '見た目', '欠損表現: 通常', m('gore', { mode: 'normal' })), mk('gore-soft', 3, '見た目', '欠損表現: ソフト', m('gore', { mode: 'soft' })),
+  mk('gore-off', 3, '見た目', '欠損表現: なし', m('gore', { mode: 'off' })), mk('anim-1', 4, '見た目', '攻撃アニメを試す（1 番）', m('anim', { index: 0 })),
+];
+
+// ゲーム内コマンドセンターの機能表（描画・ゲームに依存しない）。階級が上がるほど使える機能が増える（上の階級は下の機能をすべて使える）。
 // 効くのは自分のゲームだけ。サーバーの判定（対戦・称号・報酬）には触れない。
+
+
+
+
 const TIER_ORDER = ['petit', 'normal', 'full', 'head', 'admin', 'super', 'grand', 'over', 'creator'];
 const TIER_JA = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin', admin: 'admin', super: 'スーパー', grand: 'グランド', over: 'オーバー', creator: 'Creator' };
 const rankOf = (tier) => TIER_ORDER.indexOf(tier) + 1;   // 0 = 階級なし
-const GROUPS = ['移動', '時刻', '体力', '敵', '持ち物', '特別'];
-const m = (cmd, extra = {}) => ({ cmd, ...extra });
-const cheat = (what, value) => (value === undefined ? m('cheat', { what }) : m('cheat', { what, value }));
-const FEATURES = [
+const GROUPS = ['移動', '時刻', '体力', '敵', '持ち物', '武器', '調整', '見た目', '特別'];
+const BASE = [
   { id: 'warp-start', min: 1, group: '移動', label: 'スタート地点へ', msg: m('warp', { to: 'start' }) },
   { id: 'hour-9', min: 1, group: '時刻', label: '朝', msg: cheat('hour', 9) },
   { id: 'hour-12', min: 1, group: '時刻', label: '昼', msg: cheat('hour', 12) },
@@ -5010,6 +5106,8 @@ const FEATURES = [
   { id: 'god-off', min: 7, group: '体力', label: '無敵 OFF', msg: cheat('god', false) },
   { id: 'dev', min: 9, group: '特別', label: '開発ツールを開く', special: 'dev' },
 ];
+// 最初の 16 個 + 追加の 100 個（時刻 13・体力 18・持ち物 8・武器 24・敵 12・移動 7・調整 14・見た目 4）
+const FEATURES = [...BASE, ...TIME_FEATURES, ...BODY_FEATURES, ...BAG_FEATURES, ...ARMS_FEATURES, ...FOE_FEATURES, ...MOVE_FEATURES, ...TUNE_FEATURES, ...LOOK_FEATURES];
 const KIND_JA = { walker: 'バイター', biter: 'バイター', runner: 'ランナー', hunter: 'ハンター', night: 'ナイトハンター', howler: 'ハウラー', bomber: '自爆ゾンビ', brute: '大型', spitter: '吐く敵' };
 // 敵の出現（admin 以上）。種類はゲームから受け取る
 const spawnFeatures = (types) => (Array.isArray(types) ? types : []).filter((k) => /^[a-zA-Z0-9_-]{1,32}$/.test(k)).slice(0, 8)
@@ -5035,7 +5133,7 @@ body.driving #nrCmdBtn,body.building #nrCmdBtn{display:none}
 #nrCmd .body{flex:1;overflow:auto;padding:10px 14px;-webkit-overflow-scrolling:touch}#nrCmd h3{margin:14px 0 6px;font-size:12px;letter-spacing:.14em;color:#ffe45e}
 #nrCmd .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 #nrCmd button{min-height:44px;padding:0 10px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118;color:#e6f3ff;font:600 13px system-ui,sans-serif;touch-action:manipulation}
-#nrCmd button.close{min-width:44px;border-color:#ffe45e88;color:#ffe45e}#nrCmd .note{color:#9db0c3;font-size:12px}#nrCmd ol{margin:4px 0 0;padding-left:1.3em;font-size:12px;color:#9db0c3}`;
+#nrCmd button.close{min-width:44px;border-color:#ffe45e88;color:#ffe45e}#nrCmd details{margin:8px 0}#nrCmd summary{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 6px;border-bottom:1px solid #ffe45e44;color:#ffe45e;font:700 13px system-ui,sans-serif;letter-spacing:.14em;cursor:pointer;touch-action:manipulation}#nrCmd summary span{color:#9db0c3;font-weight:400;letter-spacing:0}#nrCmd details>.grid{margin-top:8px}#nrCmd .note{color:#9db0c3;font-size:12px}#nrCmd ol{margin:4px 0 0;padding-left:1.3em;font-size:12px;color:#9db0c3}`;
 
 function createCmdUi({ doc, onRun, onClose }) {
   const css = doc.createElement('style'); css.textContent = CSS;
@@ -5047,13 +5145,17 @@ function createCmdUi({ doc, onRun, onClose }) {
   doc.head.append(css); doc.body.append(btn, panel);
   const stop = (e) => e.stopPropagation();
   for (const el of [btn, panel]) for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click']) el.addEventListener(ev, stop);
+  const closed = new Set();
   const text = (tag, t, cls) => { const n = doc.createElement(tag); n.textContent = t; if (cls) n.className = cls; return n; };
   function render({ tierLabel, features, next, hist }) {
     title.textContent = `コマンドセンター　${tierLabel}`; body.replaceChildren(text('p', '使えるのは自分のゲームだけです（他の人・対戦・称号・報酬には影響しません）。', 'note'));
     for (const g of byGroup(features)) {
-      body.append(text('h3', g.group)); const grid = doc.createElement('div'); grid.className = 'grid';
+      const det = doc.createElement('details'); det.open = !closed.has(g.group);   // グループごとに折りたためる（開閉は描き直しても保つ）
+      const sum = text('summary', g.group); sum.append(text('span', `${g.items.length} 個`)); det.append(sum);
+      det.addEventListener('toggle', () => { if (det.open) closed.delete(g.group); else closed.add(g.group); });
+      const grid = doc.createElement('div'); grid.className = 'grid';
       for (const f of g.items) { const b = text('button', f.label); b.type = 'button'; b.addEventListener('click', () => onRun(f)); grid.append(b); }
-      body.append(grid);
+      det.append(grid); body.append(det);
     }
     if (next) body.append(text('p', `次の階級（${next.tier}）で、あと ${next.count} 個の機能が使えるようになります。`, 'note'));
     body.append(text('h3', '操作の履歴（直近 20 件）')); const ol = doc.createElement('ol'); for (const h of hist) ol.append(text('li', h)); body.append(ol);
@@ -5072,6 +5174,7 @@ function createCmdUi({ doc, onRun, onClose }) {
 
 
 
+
 function createCmd({ G, X, admin, power, doc, enabled = () => true }) {
   let tier = null, hist = [], dirty = true, types = [];
   const ui = createCmdUi({ doc, onRun: run, onClose: () => { dirty = true; } });
@@ -5083,7 +5186,9 @@ function createCmd({ G, X, admin, power, doc, enabled = () => true }) {
   function run(f) {
     try {
       if (f.special === 'dev') { const b = doc.getElementById('nrdev-btn'); if (b) b.click(); hist = pushHist(hist, '開発ツールを開く'); ui.close(); dirty = true; return; }
-      const msg = admin.exec(f.msg); hist = pushHist(hist, `${f.label} → ${msg}`);
+      const P = X.player(), ctx = { x: P.p.x, y: P.p.y, z: P.p.z, yaw: P.yaw || 0 };
+      const outs = messagesOf(f, ctx).map((one) => admin.exec(one));   // 命令の並びは順に実行（途中で失敗したらそこで止まる）
+      hist = pushHist(hist, `${f.label} → ${outs.length > 1 ? `${outs.length} 件を実行` : outs[0]}`);
     } catch (e) { hist = pushHist(hist, `${f.label} → 失敗: ${(e && e.message) || '不明'}`); }
     paint();
   }

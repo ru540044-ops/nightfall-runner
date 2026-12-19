@@ -112,7 +112,7 @@ def main(src, dst):
     adm = wrap_many(['admin-bridge-core.js', 'admin-bridge-stats.js', 'admin-bridge-hitbox.js', 'admin-bridge.js'], ['createAdminBridge', 'validate', 'originAllowed'])
     deep = wrap_many(['deep-sync.js', 'deep-gate.js', 'deep-look.js', 'deep-zones.js'], ['createDeepSync', 'createGates', 'createDeepLook', 'createZones', 'zoneAt', 'floraPlan', 'gatePlan', 'packRoots', 'unpackRoots', 'pickFollowers', 'ring', 'nearGate'])
     presence = wrap_many(['presence-core.js', 'outfit-core.js', 'outfit-view.js', 'presence-main.js'], ['createPresence', 'createOutfit', 'partsOf', 'partsFor'])
-    cmdm = wrap_many(['cmd-core.js', 'cmd-ui.js', 'cmd-main.js'], ['createCmd'])
+    cmdm = wrap_many(['cmd-build.js', 'cmd-feat-life.js', 'cmd-feat-arms.js', 'cmd-feat-world.js', 'cmd-core.js', 'cmd-ui.js', 'cmd-main.js'], ['createCmd'])
     progress = wrap_many(['cosmetics-core.js', 'progress-core.js', 'progress-track.js', 'progress-ui.js', 'progress-main.js'], ['createProgress'])
     anim = wrap_many(['anim-data.js', 'anim-pick.js', 'anim-play.js'], ['createAnimPlayer', 'ANIMS', 'CATEGORIES', 'COUNT'])
     dis = wrap_many(['dismember-logic.js', 'dismember-main.js', 'rope-logic.js', 'rope-main.js'], ['createDismember', 'createRope', 'MODES', 'MODE_LABEL', 'INFECTED'])

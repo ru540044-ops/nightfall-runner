@@ -8,7 +8,7 @@ body.driving #nrCmdBtn,body.building #nrCmdBtn{display:none}
 #nrCmd .body{flex:1;overflow:auto;padding:10px 14px;-webkit-overflow-scrolling:touch}#nrCmd h3{margin:14px 0 6px;font-size:12px;letter-spacing:.14em;color:#ffe45e}
 #nrCmd .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 #nrCmd button{min-height:44px;padding:0 10px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118;color:#e6f3ff;font:600 13px system-ui,sans-serif;touch-action:manipulation}
-#nrCmd button.close{min-width:44px;border-color:#ffe45e88;color:#ffe45e}#nrCmd .note{color:#9db0c3;font-size:12px}#nrCmd ol{margin:4px 0 0;padding-left:1.3em;font-size:12px;color:#9db0c3}`;
+#nrCmd button.close{min-width:44px;border-color:#ffe45e88;color:#ffe45e}#nrCmd details{margin:8px 0}#nrCmd summary{min-height:44px;display:flex;align-items:center;gap:8px;padding:0 6px;border-bottom:1px solid #ffe45e44;color:#ffe45e;font:700 13px system-ui,sans-serif;letter-spacing:.14em;cursor:pointer;touch-action:manipulation}#nrCmd summary span{color:#9db0c3;font-weight:400;letter-spacing:0}#nrCmd details>.grid{margin-top:8px}#nrCmd .note{color:#9db0c3;font-size:12px}#nrCmd ol{margin:4px 0 0;padding-left:1.3em;font-size:12px;color:#9db0c3}`;
 
 export function createCmdUi({ doc, onRun, onClose }) {
   const css = doc.createElement('style'); css.textContent = CSS;
@@ -20,13 +20,17 @@ export function createCmdUi({ doc, onRun, onClose }) {
   doc.head.append(css); doc.body.append(btn, panel);
   const stop = (e) => e.stopPropagation();
   for (const el of [btn, panel]) for (const ev of ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click']) el.addEventListener(ev, stop);
+  const closed = new Set();
   const text = (tag, t, cls) => { const n = doc.createElement(tag); n.textContent = t; if (cls) n.className = cls; return n; };
   function render({ tierLabel, features, next, hist }) {
     title.textContent = `コマンドセンター　${tierLabel}`; body.replaceChildren(text('p', '使えるのは自分のゲームだけです（他の人・対戦・称号・報酬には影響しません）。', 'note'));
     for (const g of byGroup(features)) {
-      body.append(text('h3', g.group)); const grid = doc.createElement('div'); grid.className = 'grid';
+      const det = doc.createElement('details'); det.open = !closed.has(g.group);   // グループごとに折りたためる（開閉は描き直しても保つ）
+      const sum = text('summary', g.group); sum.append(text('span', `${g.items.length} 個`)); det.append(sum);
+      det.addEventListener('toggle', () => { if (det.open) closed.delete(g.group); else closed.add(g.group); });
+      const grid = doc.createElement('div'); grid.className = 'grid';
       for (const f of g.items) { const b = text('button', f.label); b.type = 'button'; b.addEventListener('click', () => onRun(f)); grid.append(b); }
-      body.append(grid);
+      det.append(grid); body.append(det);
     }
     if (next) body.append(text('p', `次の階級（${next.tier}）で、あと ${next.count} 個の機能が使えるようになります。`, 'note'));
     body.append(text('h3', '操作の履歴（直近 20 件）')); const ol = doc.createElement('ol'); for (const h of hist) ol.append(text('li', h)); body.append(ol);

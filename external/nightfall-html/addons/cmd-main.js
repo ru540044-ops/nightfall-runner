@@ -1,5 +1,6 @@
 // ゲーム内コマンドセンターの配線。階級（サーバーが返した値）を持つ人にだけ「CMD」ボタンを出す。機能の実行は、管理サイトの窓口（admin.exec）をそのまま使う。
 // 開いている間はゲームを止める。`?nocmd` で止まる。
+import { messagesOf } from './cmd-build.js';
 import { featuresFor, spawnFeatures, nextUnlock, pushHist, rankOf, TIER_JA } from './cmd-core.js';
 import { createCmdUi } from './cmd-ui.js';
 
@@ -14,7 +15,9 @@ export function createCmd({ G, X, admin, power, doc, enabled = () => true }) {
   function run(f) {
     try {
       if (f.special === 'dev') { const b = doc.getElementById('nrdev-btn'); if (b) b.click(); hist = pushHist(hist, '開発ツールを開く'); ui.close(); dirty = true; return; }
-      const msg = admin.exec(f.msg); hist = pushHist(hist, `${f.label} → ${msg}`);
+      const P = X.player(), ctx = { x: P.p.x, y: P.p.y, z: P.p.z, yaw: P.yaw || 0 };
+      const outs = messagesOf(f, ctx).map((one) => admin.exec(one));   // 命令の並びは順に実行（途中で失敗したらそこで止まる）
+      hist = pushHist(hist, `${f.label} → ${outs.length > 1 ? `${outs.length} 件を実行` : outs[0]}`);
     } catch (e) { hist = pushHist(hist, `${f.label} → 失敗: ${(e && e.message) || '不明'}`); }
     paint();
   }
