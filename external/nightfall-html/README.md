@@ -336,3 +336,11 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - スマホ: 「⬇ 地上へ降りる」ボタン（空中の家のとき）。命令: `/house tower|shelter|secure`、管理窓口 `home` の tier は `s,m,l,tower,shelter,secure`。yen の上限は 99,999,999,999。
 - 試験: `tests/lux-home.test.mjs`（部屋・幅・戸口・乗り場・台・手すり・箱の数・材質 15 以下）、`yen-core` `home-plan` `admin-bridge` `cmd-slash`。結合 `backend/tests/luxury-home-local.cjs`（台の上に建つ・帰る・エレベーター・地上へ降りる・yen の上限・命令・保存）。
 - 既知の不具合（小・中・大の家、本番）: 置き場所を開始時の読み込み済みの建物だけで決めるため、遠い場所に決まり、あとから現れた建物に重なる。「帰る」で押し出されることがある。`PROGRESS.md` の「発見」を参照。
+
+## 家の暮らし（部屋の効果・デリバリー・犬）（`addons/life-state.js` `rooms-logic.js` `delivery-logic.js` `dogs-logic.js` `dogs-view.js` `dogs-main.js` `home-life.js` `phone-life.js`）
+- 純ロジックは `life-state`（保存 `nr-life`）・`rooms-logic`（どの部屋か・回復の速さ・寝てよいか）・`delivery-logic`（架空の 5 チェーン・注文・届く・受け取る・食べる）・`dogs-logic`（見回り・追う・噛む・ついてくる）。DOM・ゲームには触らない。
+- 配線は `home-life.js`（`window.__nrLife`）。ゲームの時計は patch.py で足した `X.clock(v)`（`_o`、1 日 380 秒）。発電所は `home.setPowerGate` / `home.setLights`（home-main・home-build に足した口）で家の明かりと UV の安全地帯に効く。
+- スマホに「おうち」「注文」タブ（`phone-life.js` が中身の表を作る）。命令は管理窓口 `life`（sleep・power・dogs・meal）と `/sleep` `/power on|off` `/dogs 番号`。CMD ボタン 6 つ。
+- 犬の描画は InstancedMesh 2 つ（毛 8 部品・濃い色 3 部品）。影・点光源なし。`?nophone` で全部止まる。
+- 注意: 更衣室は部屋だけ（ゲームに見た目を変える仕組みがない）。食料庫はデリバリーの料理用。台の上の犬は、高さの違う街の敵を追わない（試験で見つけた不具合の修正）。
+- 試験: `tests/life-home.test.mjs`（単体 9 件）。結合 `backend/tests/life-home-local.cjs`（部屋・回復・電気・寝る・注文〜食べる・スマホのタブ・犬が街で噛む・命令・保存・`?nophone`）。

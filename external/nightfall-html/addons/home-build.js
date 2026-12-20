@@ -13,15 +13,16 @@ const MATS = {
 };
 
 export function createHomeBuild({ X, G }) {
-  let root = null, meshes = [], mats = [], geo = null, mine = [], glass = null, key = '';
+  let root = null, meshes = [], mats = [], geo = null, mine = [], glass = null, key = '', lit = true; const named = {};
   const k = () => X.kit(), solids = () => X.solids();
   const ground = (id) => GROUND_Y + elevOf(id);   // 小・中・大は道路（y=-18）の上。豪華な家は空中の台の上（elev）
 
   function remove() {
     if (root) { root.removeFromParent(); for (const m of meshes) m.dispose && m.dispose(); for (const m of mats) m.dispose(); if (geo) geo.dispose(); }
     const s = solids(); if (s && mine.length) { const set = new Set(mine); for (let i = s.length - 1; i >= 0; i--) if (set.has(s[i])) s.splice(i, 1); }
-    root = null; meshes = []; mats = []; geo = null; mine = []; glass = null; key = '';
+    root = null; meshes = []; mats = []; geo = null; mine = []; glass = null; key = ''; for (const k2 of Object.keys(named)) delete named[k2];
   }
+  const applyLit = () => { for (const n of ['warm', 'water']) { const m = named[n]; if (m && m.userData.ei) m.emissiveIntensity = lit ? m.userData.ei : m.userData.ei * 0.03; } };
   // 段階 id を (ox, oz) に建てる。同じ物をもう一度建てても何も起きない
   function build(id, ox, oz) {
     const kit = k(), scene = X.scene(); if (!kit || !scene) return false;
@@ -35,20 +36,23 @@ export function createHomeBuild({ X, G }) {
       const m = new kit.Std({ color: d.c, roughness: d.r, metalness: d.m || 0, emissive: d.e || 0x000000, emissiveIntensity: d.ei || 0 });
       const im = new kit.Inst(geo, m, arr.length); im.frustumCulled = false;
       arr.forEach((b, i) => { dummy.position.set(ox + b[0], gy + b[1], oz + b[2]); dummy.scale.set(b[3], b[4], b[5]); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); });
-      im.instanceMatrix.needsUpdate = true; root.add(im); meshes.push(im); mats.push(m); if (name === 'glass') glass = m;
+      im.instanceMatrix.needsUpdate = true; root.add(im); meshes.push(im); mats.push(m); if (name === 'glass') glass = m; named[name] = m; if (d.ei) m.userData.ei = d.ei;
     }
     scene.add(root);
     const s = solids();
     if (s) for (const b of list) if (b[7]) { const o = { x: ox + b[0] - b[3] / 2, X: ox + b[0] + b[3] / 2, y: gy + b[1] - b[4] / 2, Y: gy + b[1] + b[4] / 2, z: oz + b[2] - b[5] / 2, Z: oz + b[2] + b[5] / 2, nrHome: true }; s.push(o); mine.push(o); }
-    key = `${id}:${ox}:${oz}`; return true;
+    applyLit(); key = `${id}:${ox}:${oz}`; return true;
   }
   return {
     build, remove, get built() { return !!root; }, get solidCount() { return mine.length; }, get meshCount() { return meshes.length; },
     // 昼は窓を暗く、夜は明るく。ゲームが固体の表を作り直していたら登録し直す
     tick(day, now = 0) {
-      if (glass) glass.emissiveIntensity = 0.12 + (1 - Math.min(1, Math.max(0, day))) * 1.5;
+      if (glass) glass.emissiveIntensity = lit ? 0.12 + (1 - Math.min(1, Math.max(0, day))) * 1.5 : 0.01;
       const s = solids(); if (root && s && mine.length && Math.floor(now) % 3 === 0 && !s.includes(mine[0])) for (const o of mine) s.push(o);
     },
+    // 発電所の入り切り。切ると窓・間接照明・水の光を落とす（端末の光は残す）
+    setLights(on) { lit = !!on; applyLit(); },
+    get lit() { return lit; },
     ground,
   };
 }

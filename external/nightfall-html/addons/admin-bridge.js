@@ -75,6 +75,11 @@ export function createAdminBridge({ G, X, tune, TU, audio, win, lynel = () => nu
       case 'cheat': return cheat(c);
       case 'yen': { const h = win.__nrHome; if (!h) throw new Error('家の機能がありません'); if (c.add !== undefined) { h.yen.add(c.add); return `yen +${c.add}（${h.fmt(h.yen.balance)}）`; } h.yen.set(c.set); return `yen を ${h.fmt(h.yen.balance)} にした`; }
       case 'home': { const h = win.__nrHome; if (!h) throw new Error('家の機能がありません'); if (c.go) { const r = h.goHome({ free: true }); if (!r.ok) throw new Error(r.msg); return '家に帰った'; } const r = h.setTier(c.tier); if (!r.ok) throw new Error(r.msg); return `家を ${h.tierInfo.name} にした`; }
+      case 'life': { const l = win.__nrLife; if (!l) throw new Error('家の暮らしの機能がありません');
+        if (c.sleep) { const r = l.sleep({ free: true }); if (!r.ok) throw new Error(r.msg); return r.msg; }
+        if (c.power !== undefined) { const r = l.setPower(c.power, { free: true }); if (!r.ok) throw new Error(r.msg); return r.msg; }
+        if (c.dogs) { const r = l.follow(c.dogs); return `ついてくる犬: ${r.ids.length} 匹`; }
+        const r = l.stock(c.meal, c.n); if (!r.ok) throw new Error(r.msg); return `食料庫へ入れた（${c.meal} ×${c.n}）`; }
       case 'spawn': return spawn(c);
       case 'clear': { let n = 0; for (const a of X.agents() || []) if (!a.dead && !a.gone) { a.dead = a.gone = true; a.hp = 0; n++; } return `敵を ${n} 体消した`; }
       case 'anim': { const a = win.__nrAnim; if (!a) throw new Error('攻撃アニメの機能がありません'); const id = a.play(c.index); return `攻撃アニメ ${c.index + 1}/120: ${id}`; }

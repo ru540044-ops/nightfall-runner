@@ -5090,6 +5090,12 @@ const HOME_FEATURES = [
   mk('home-tower', 1, '移動', 'タワマン（6 階・寝室 10）にする（無料）', m('home', { tier: 'tower' })),
   mk('home-shelter', 1, '移動', '地下シェルター（寝室 10）にする（無料）', m('home', { tier: 'shelter' })),
   mk('home-secure', 1, '移動', 'セキュリティーハウス（30 億円・2 階）にする（無料）', m('home', { tier: 'secure' })),
+  mk('life-sleep', 1, '移動', '夜明けまで寝る（夕方〜夜・全回復）', m('life', { sleep: true })),
+  mk('life-power-on', 1, '移動', '家の発電所を入れる', m('life', { power: true })),
+  mk('life-power-off', 1, '移動', '家の発電所を切る', m('life', { power: false })),
+  mk('life-dogs-2', 1, '移動', '犬 2 匹をついてこさせる（ルーク・ベア）', m('life', { dogs: [0, 1] })),
+  mk('life-dogs-0', 1, '移動', '犬を家に戻す', m('life', { dogs: [] })),
+  mk('life-meal-ramen', 1, '持ち物', '食料庫へ「全部のせ」ラーメンを 5 つ', m('life', { meal: 'ramen.zen', n: 5 })),
   mk('yen-1k', 1, '持ち物', 'yen +1,000', m('yen', { add: 1000 })),
   mk('yen-10k', 1, '持ち物', 'yen +10,000', m('yen', { add: 10000 })),
   mk('yen-100k', 2, '持ち物', 'yen +100,000', m('yen', { add: 100000 })),
@@ -5185,6 +5191,9 @@ const LOCAL = {
   surface: { min: 2, usage: '/surface', desc: '地上へ戻る', build: () => [m('deep', { on: false })] },
   home: { min: 1, usage: '/home', desc: '家に帰る（待ち時間なし）', build: () => [m('home', { go: true })] },
   house: { min: 1, usage: '/house s|m|l|tower|shelter|secure', desc: '家の種類を無料で変える（tower=タワマン / shelter=地下シェルター / secure=セキュリティーハウス）', build: (a) => (['s', 'm', 'l', 'tower', 'shelter', 'secure'].includes(a[0]) && a.length === 1 ? [m('home', { tier: a[0] })] : bad('/house s / m / l / tower / shelter / secure')) },
+  sleep: { min: 1, usage: '/sleep', desc: '夜明けまで寝る（夕方〜夜だけ・どこでも）', build: () => [m('life', { sleep: true })] },
+  power: { min: 1, usage: '/power on|off', desc: '家の発電所を入れる・切る（豪華な家）', build: (a) => (['on', 'off'].includes(a[0]) && a.length === 1 ? [m('life', { power: a[0] === 'on' })] : bad('/power on または /power off')) },
+  dogs: { min: 1, usage: '/dogs 番号 [番号]（0〜9・最大 2 匹 / 何も付けないと家に戻す）', desc: '犬をついてこさせる（豪華な家）', build: (a) => { const ids = a.map((x) => intIn(x, 0, 9)); return ids.length <= 2 && ids.every((n) => n !== null) ? [m('life', { dogs: ids })] : bad('/dogs 0〜9 を 2 匹まで'); } },
   yen: { min: 1, usage: '/yen 数（または /yen set 数）', desc: 'yen を無料で増やす（set でその額にする）', build: (a) => {
     if (a[0] === 'set') { const v = intIn(a[1], 0, 99999999999); return v === null || a.length !== 2 ? bad('/yen set 0〜99999999999') : [m('yen', { set: v })]; }
     const v = intIn(a[0], 1, 99999999999); return v === null || a.length !== 1 ? bad('/yen 1〜99999999999（または /yen set 数）') : [m('yen', { add: v })]; } },
@@ -5778,7 +5787,188 @@ function toward(from, to) {
   const names = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'];
   return { dist: Math.round(d), dir: names[Math.round(Math.atan2(dx, -dz) / (Math.PI / 4) + 8) % 8] };
 }
-const TABS = [['home', '帰る'], ['ride', '乗り物'], ['map', '地図・時刻'], ['online', 'オンライン'], ['shop', 'ショップ']];
+const TABS = [['home', '帰る'], ['ride', '乗り物'], ['life', 'おうち'], ['order', '注文'], ['map', '地図・時刻'], ['online', 'オンライン'], ['shop', 'ショップ']];
+
+// 家の暮らし（電力・食料庫・注文・犬）の保存データ。純ロジック（DOM・ゲームに触らない）。保存先は localStorage `nr-life`（読み込みは必ず normalize を通す）。
+const LIFE_KEY = 'nr-life';
+const KEY_RE = /^[a-z]{2,12}\.[a-z0-9]{2,12}$/;   // 料理の鍵: チェーン.品名
+const int = (v, lo, hi, d) => (Number.isFinite(v) && v >= lo && v <= hi ? Math.floor(v) : d);
+
+const emptyLife = () => ({ v: 1, power: true, pantry: {}, orders: [], boxes: [], follow: [], seq: 1 });
+
+// 壊れた・古い・細工された保存データでも、安全な形に直して返す
+function normalizeLife(raw) {
+  const s = emptyLife(); if (!raw || typeof raw !== 'object') return s;
+  s.power = raw.power !== false;
+  if (raw.pantry && typeof raw.pantry === 'object') for (const [k, v] of Object.entries(raw.pantry)) { const n = int(v, 1, 999, 0); if (KEY_RE.test(k) && n) s.pantry[k] = n; }
+  const lst = (a, keep) => (Array.isArray(a) ? a.slice(0, 30).map(keep).filter(Boolean) : []);
+  s.orders = lst(raw.orders, (o) => (o && KEY_RE.test(String(o.key)) && Number.isFinite(o.ready) ? { id: int(o.id, 1, 1e9, 0), key: o.key, ready: o.ready } : null)).filter((o) => o.id);
+  s.boxes = lst(raw.boxes, (o) => (o && KEY_RE.test(String(o.key)) ? { id: int(o.id, 1, 1e9, 0), key: o.key } : null)).filter((o) => o.id);
+  s.follow = lst(raw.follow, (n) => int(n, 0, 9, -1)).filter((n, i, a) => n >= 0 && a.indexOf(n) === i).slice(0, 2);
+  s.seq = int(raw.seq, 1, 1e9, 1);
+  return s;
+}
+function loadLife(storage) { try { return normalizeLife(JSON.parse(storage.getItem(LIFE_KEY))); } catch { return emptyLife(); } }
+function saveLife(storage, life) { try { storage.setItem(LIFE_KEY, JSON.stringify(life)); } catch { /* 保存できなくても遊べる */ } }
+
+// デリバリー（純ロジック）。チェーンはすべて架空の名前（実在の店名・ロゴは使わない）。値段は yen。夜は 1.5 倍で、届くのも遅い。
+// 回復は割合（hp = 最大 HP の何割・en = スタミナの何割）。注文 → 数十秒後に玄関の前へ届く（箱）→ 家で受け取る → 食料庫 → 食べる
+const MAX_OPEN = 3;       // 同時に頼める数
+const NIGHT_MUL = 1.5;
+const CHAINS = [
+  { id: 'bigb', name: 'ビッグバーガー', icon: '🍔', wait: 30, items: [{ id: 'single', name: 'シングルバーガー', price: 350, hp: 0.12, en: 0.1 }, { id: 'double', name: 'ダブルバーガーセット', price: 900, hp: 0.3, en: 0.25 }, { id: 'family', name: 'ファミリーパック', price: 2400, hp: 0.65, en: 0.5 }] },
+  { id: 'chick', name: 'チキンハウス', icon: '🍗', wait: 35, items: [{ id: 'nugget', name: 'ナゲット', price: 300, hp: 0.1, en: 0.12 }, { id: 'bucket', name: 'フライドチキンバケツ', price: 1200, hp: 0.4, en: 0.3 }, { id: 'feast', name: 'チキン大宴会', price: 3000, hp: 0.8, en: 0.6 }] },
+  { id: 'porto', name: 'ピザ・ポルト', icon: '🍕', wait: 45, items: [{ id: 'slice', name: 'ピザ 1 切れ', price: 400, hp: 0.14, en: 0.08 }, { id: 'large', name: 'Lサイズのピザ', price: 1600, hp: 0.5, en: 0.35 }, { id: 'party', name: 'パーティーセット', price: 3800, hp: 1, en: 0.7 }] },
+  { id: 'cafe', name: 'カフェ・ノクターン', icon: '☕', wait: 25, items: [{ id: 'coffee', name: 'ブラックコーヒー', price: 250, hp: 0.04, en: 0.45 }, { id: 'latte', name: 'ラテとサンド', price: 700, hp: 0.2, en: 0.6 }, { id: 'night', name: '夜更かしセット', price: 1500, hp: 0.3, en: 1 }] },
+  { id: 'ramen', name: '麺屋 夜明け', icon: '🍜', wait: 40, items: [{ id: 'shoyu', name: '醤油ラーメン', price: 600, hp: 0.28, en: 0.2 }, { id: 'miso', name: '味噌ラーメン大盛り', price: 1100, hp: 0.5, en: 0.3 }, { id: 'zen', name: '全部のせ', price: 2000, hp: 0.75, en: 0.5 }] },
+];
+const mealKey = (chain, item) => `${chain}.${item}`;
+function mealOf(key) {
+  const [c, i] = String(key).split('.'), ch = CHAINS.find((x) => x.id === c), it = ch && ch.items.find((x) => x.id === i);
+  return it ? { key, chain: ch, ...it } : null;
+}
+const priceOf = (meal, night) => Math.round(meal.price * (night ? NIGHT_MUL : 1));
+// 待ち時間（秒）。家から遠いほど少し長い。夜は 1.4 倍。20〜120 秒
+const waitOf = (meal, dist, night) => Math.round(Math.min(120, Math.max(20, meal.chain.wait + (Number.isFinite(dist) ? dist : 0) * 0.05)) * (night ? 1.4 : 1));
+const pantryCount = (life) => Object.values(life.pantry).reduce((a, n) => a + n, 0);
+const dfail = (msg) => ({ ok: false, msg });
+const dcopy = (l) => ({ ...l, pantry: { ...l.pantry }, orders: l.orders.map((o) => ({ ...o })), boxes: l.boxes.map((o) => ({ ...o })), follow: [...l.follow] });
+
+// 注文する。yen が足りない・同時に頼みすぎ、は断る。life は変えず、新しい life を返す
+function placeOrder(life, { key, balance, now, dist = 0, night = false }) {
+  const meal = mealOf(key); if (!meal) return dfail('その品物はありません');
+  if (life.orders.length + life.boxes.length >= MAX_OPEN) return dfail(`同時に頼めるのは ${MAX_OPEN} つまでです（届いた箱を受け取ってください）`);
+  const cost = priceOf(meal, night); if (!(balance >= cost)) return dfail(`yen が足りません（${cost}）`);
+  const n = dcopy(life), wait = waitOf(meal, dist, night); n.orders.push({ id: n.seq, key, ready: now + wait * 1000 }); n.seq += 1;
+  return { ok: true, life: n, cost, wait, msg: `${meal.name} を注文しました（約 ${wait} 秒）` };
+}
+// 時間が来た注文を、玄関の前の箱へ。届いた分の一覧も返す
+function arriveOrders(life, now) {
+  const done = life.orders.filter((o) => o.ready <= now); if (!done.length) return { life, arrived: [] };
+  const n = dcopy(life); n.orders = n.orders.filter((o) => o.ready > now); for (const o of done) n.boxes.push({ id: o.id, key: o.key });
+  return { life: n, arrived: done.map((o) => mealOf(o.key)).filter(Boolean) };
+}
+// 箱を受け取って食料庫へ。いっぱいなら断る
+function pickupBox(life, id, cap) {
+  const b = life.boxes.find((x) => x.id === id); if (!b) return dfail('その箱はありません');
+  if (pantryCount(life) >= cap) return dfail(`食料庫がいっぱいです（${cap}）`);
+  const n = dcopy(life); n.boxes = n.boxes.filter((x) => x.id !== id); n.pantry[b.key] = (n.pantry[b.key] || 0) + 1;
+  return { ok: true, life: n, msg: `${(mealOf(b.key) || {}).name || '料理'} を食料庫へ入れた` };
+}
+// 食べる。回復量を返す（最大 HP・今の HP・スタミナを受け取り、増える分だけ）
+function eatMeal(life, key, { hp, maxHp, en }) {
+  const meal = mealOf(key); if (!meal || !(life.pantry[key] > 0)) return dfail('その料理はありません');
+  const n = dcopy(life); n.pantry[key] -= 1; if (!n.pantry[key]) delete n.pantry[key];
+  const addHp = Math.min(maxHp - hp, Math.round(maxHp * meal.hp)), addEn = Math.min(1 - en, meal.en);
+  return { ok: true, life: n, addHp: Math.max(0, addHp), addEn: Math.max(0, addEn), msg: `${meal.name}を食べた` };
+}
+
+// 部屋の効果の規則（純ロジック）。どの部屋にいるか・回復の速さ・寝てよいか。DOM・ゲームに触らない。
+// ゲームの 1 日は 380 秒（0〜150 昼 / 150〜190 夕方 / 190〜340 夜 / 340〜380 夜明け）。
+
+
+
+const KIND_NAME = { bedroom: 'ベッドルーム', sauna: 'サウナ', bath: '大浴場', changing: '更衣室', power: '発電所', food: '食料庫', hall: '玄関ホール', lounge: 'リビング' };
+// 毎秒の回復（hp = 点、en = スタミナの割合）。家の中の基本（home-main）と同じ値が BASE
+const BASE_RATE = { hp: 2, en: 0.25 };
+const ROOM_RATE = { bedroom: { hp: 3, en: 0.35 }, sauna: { hp: 7, en: 0.6, power: true }, bath: { hp: 6, en: 0.55, power: true } };   // power = 電気が要る
+const CYCLE = 380, SLEEP_FROM = 150, WAKE_AT = 360;   // 夕方から寝られる。起きるのは夜明け（明るくなり始め）
+
+// 階（0 始まり）。h = 家の床からの高さ。エレベーターと同じ丸め方
+const roomFloor = (id, h) => { const t = tierOf(id), fh = t.fh || 4; return Math.min((t.floors || 1) - 1, Math.max(0, Math.round((h - 0.1) / fh))); };
+// 家の中心から (dx, dz)・床から h の位置にある部屋。豪華な家以外・部屋の外は null
+function roomAt(id, dx, dz, h) {
+  if (!tierOf(id).lux) return null; const f = roomFloor(id, h);
+  return roomsOf(id).find((r) => r.floor === f && dx >= r.x0 && dx <= r.x1 && dz >= r.z0 && dz <= r.z1) || null;
+}
+// いまの部屋で、基本より余計に回復する分（毎秒）。電気が要る部屋は、電気が切れていれば 0
+function bonusRate(room, powerOn) {
+  const r = room && ROOM_RATE[room.kind]; if (!r || (r.power && !powerOn)) return { hp: 0, en: 0 };
+  return { hp: Math.max(0, r.hp - BASE_RATE.hp), en: Math.max(0, r.en - BASE_RATE.en) };
+}
+// 寝る。時計（秒）が夕方〜夜なら、夜明けまで進める。昼は寝られない
+function sleepClock(t) {
+  const n = ((t % CYCLE) + CYCLE) % CYCLE;
+  if (n < SLEEP_FROM) return { ok: false, msg: 'まだ眠くありません（夕方から寝られます）' };
+  if (n >= WAKE_AT) return { ok: false, msg: 'もうすぐ朝です' };
+  return { ok: true, to: t - n + WAKE_AT };
+}
+
+// 犬の行動（純ロジック）。コーカシアン・シェパード風の大型犬が 10 匹。家の台の上を見回り、連れて歩くと敵に噛みつく。DOM・ゲームに触らない。
+// 犬 = { id, name, x, y, z, yaw, state, cd, phase, follow, u }。state: patrol（見回り）/ follow（ついてくる）/ chase（追う）
+const DOG_NAMES = ['ルーク', 'ベア', 'ハチ', 'ポチ', 'ジャック', 'レオ', 'タロ', 'コタ', 'ゴン', 'マル'];
+const DOG = { walk: 2.6, run: 9, sense: 24, bite: 1.9, gap: 0.9, hold: 3.2, snap: 55, reachY: 8, maxFollow: 2, dmgBase: 5, dmgPerLv: 0.35 };
+const biteDmg = (lv) => DOG.dmgBase + DOG.dmgPerLv * Math.max(1, lv | 0);
+
+// 長方形の外周を一周する道（u = 0〜1）。rect は家の中心からの相対座標、inset は縁から内側へ
+function ringPoint(rect, inset, u) {
+  const x0 = rect.x0 + inset, x1 = rect.x1 - inset, z0 = rect.z0 + inset, z1 = rect.z1 - inset, w = x1 - x0, d = z1 - z0, per = 2 * (w + d);
+  let s = (((u % 1) + 1) % 1) * per;
+  if (s < w) return { x: x0 + s, z: z0 }; s -= w;
+  if (s < d) return { x: x1, z: z0 + s }; s -= d;
+  if (s < w) return { x: x1 - s, z: z1 }; s -= w;
+  return { x: x0, z: z1 - s };
+}
+function makeDogs(rect, cx, cz, y, n = 10) {
+  return Array.from({ length: n }, (_, i) => { const p = ringPoint(rect, 2.2, i / n); return { id: i, name: DOG_NAMES[i % DOG_NAMES.length], x: cx + p.x, y, z: cz + p.z, yaw: 0, state: 'patrol', cd: 0, phase: i * 1.7, follow: false, u: i / n }; });
+}
+// ついてくる犬を決める（最大 2 匹）。すでについてくる犬は、その順で残す
+const pickFollowers = (ids) => [...new Set((ids || []).filter((n) => Number.isInteger(n) && n >= 0 && n < 10))].slice(0, DOG.maxFollow);
+
+const gap2 = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+function stride(d, t, sp, dt) { const dx = t.x - d.x, dz = t.z - d.z, l = Math.hypot(dx, dz) || 1, st = Math.min(l, sp * dt); d.x += (dx / l) * st; d.z += (dz / l) * st; if (l > 0.05) d.yaw = Math.atan2(dx, dz); d.phase += sp * dt * 0.9; return l - st; }
+
+// 1 匹を dt 秒進める。ctx = { rect, cx, cz, baseY, player:{x,y,z}, foes:[{ref,x,y,z}] }。戻り値 = 噛んだ相手（なければ null）
+function stepDog(d, dt, ctx) {
+  d.cd = Math.max(0, d.cd - dt); const pl = ctx.player;
+  if (d.follow && gap2(d, pl) > DOG.snap) { d.x = pl.x - Math.sin(d.yaw) * 3; d.z = pl.z - Math.cos(d.yaw) * 3; d.y = pl.y; }   // 遠く離れたら、すぐ隣へ
+  // 追う相手: ついてくる犬は自分の近く、見回りの犬は家（台）の近くの敵
+  const base = d.follow ? d : { x: ctx.cx, y: ctx.baseY, z: ctx.cz }, r = d.follow ? DOG.sense * 0.7 : DOG.sense;
+  let tgt = null, best = r; for (const f of ctx.foes) { if (Math.abs(f.y - base.y) > DOG.reachY) continue; const l = gap2(base, f); if (l < best) { best = l; tgt = f; } }   // 高さが違う敵（台の下の街の敵など）には届かない
+  if (tgt) {
+    d.state = 'chase'; const left = stride(d, tgt, DOG.run, dt); d.y += (tgt.y - d.y) * Math.min(1, dt * 8);
+    if (left <= DOG.bite && d.cd <= 0) { d.cd = DOG.gap; return tgt; } return null;
+  }
+  if (d.follow) {
+    d.state = 'follow'; const back = { x: pl.x - Math.sin(d.yaw) * DOG.hold * 0.4, z: pl.z - Math.cos(d.yaw) * DOG.hold * 0.4 }, gap = gap2(d, pl);
+    if (gap > DOG.hold) stride(d, back, gap > 9 ? DOG.run : DOG.walk * 1.8, dt); else d.state = 'idle'; d.y += (pl.y - d.y) * Math.min(1, dt * 6); return null;
+  }
+  d.state = 'patrol'; d.u += (DOG.walk * dt) / 150; const p = ringPoint(ctx.rect, 2.2, d.u), t = { x: ctx.cx + p.x, z: ctx.cz + p.z }; stride(d, t, DOG.walk, dt); d.y = ctx.baseY; return null;
+}
+
+// 犬の 3D。材質ごとに 1 つの InstancedMesh（毛 8 部品 + 濃い色 3 部品 = 10 匹でドローコール 2）。影・点光源は使わない。
+// 部品の表: [x, y, z, 幅, 高さ, 奥行]（犬の中心から。+z が前）。脚は歩くと前後に振る、尾は左右に振る
+const FUR = [[0, 0.78, 0, 0.56, 0.62, 1.15], [0, 0.85, 0.42, 0.64, 0.7, 0.5], [0, 1.12, 0.82, 0.4, 0.4, 0.44], [0, 1.0, -0.66, 0.13, 0.13, 0.6],
+  [-0.2, 0.3, 0.42, 0.15, 0.62, 0.15], [0.2, 0.3, 0.42, 0.15, 0.62, 0.15], [-0.2, 0.3, -0.42, 0.15, 0.62, 0.15], [0.2, 0.3, -0.42, 0.15, 0.62, 0.15]];
+const DARK = [[0, 1.04, 1.1, 0.22, 0.18, 0.26], [-0.15, 1.38, 0.72, 0.1, 0.2, 0.1], [0.15, 1.38, 0.72, 0.1, 0.2, 0.1]];
+const PARTS = { fur: FUR.length, dark: DARK.length };
+
+function createDogView({ X, n = 10 }) {
+  let root = null, geo = null, mats = [], furMesh = null, darkMesh = null, dummy = null;
+  function make() {
+    const kit = X.kit(), scene = X.scene(); if (!kit || !scene) return false;
+    geo = new kit.Box(1, 1, 1); dummy = new kit.Group(); root = new kit.Group();
+    const mk = (color, rough, count) => { const m = new kit.Std({ color, roughness: rough, metalness: 0 }); mats.push(m); const im = new kit.Inst(geo, m, count); im.frustumCulled = false; root.add(im); return im; };
+    furMesh = mk(0xc9a46a, 0.95, FUR.length * n); darkMesh = mk(0x2b2118, 0.8, DARK.length * n);   // 毛はもこもこの金茶、鼻と耳は暗い色
+    scene.add(root); return true;
+  }
+  const put = (im, i, x, y, z, sx, sy, sz, yaw) => { dummy.position.set(x, y, z); dummy.rotation.y = yaw; dummy.scale.set(sx, sy, sz); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); };
+  return {
+    // dogs = 犬の配列（x y z yaw phase state）。show = 描くか。まだ作れなければ false
+    update(dogs, show) {
+      if (!root && !make()) return false; root.visible = !!show; if (!show) return true;
+      dogs.forEach((d, k) => {
+        const c = Math.cos(d.yaw), s = Math.sin(d.yaw), moving = d.state !== 'idle', sw = moving ? Math.sin(d.phase * 2.4) : 0, wag = Math.sin(d.phase * 3.2) * 0.07;
+        const at = (p, i, extra, ex) => { const lx = p[0] + (ex || 0), lz = p[2] + (extra || 0); return [d.x + lx * c + lz * s, d.y + p[1], d.z - lx * s + lz * c]; };
+        FUR.forEach((p, j) => { const isLeg = j >= 4, ex = j === 3 ? wag : 0, ez = isLeg ? (j % 2 ? sw : -sw) * 0.16 * (j < 6 ? 1 : -1) : 0, q = at(p, j, ez, ex); put(furMesh, k * FUR.length + j, q[0], q[1], q[2], p[3], p[4], p[5], d.yaw); });
+        DARK.forEach((p, j) => { const q = at(p, j); put(darkMesh, k * DARK.length + j, q[0], q[1], q[2], p[3], p[4], p[5], d.yaw); });
+      });
+      furMesh.instanceMatrix.needsUpdate = true; darkMesh.instanceMatrix.needsUpdate = true; return true;
+    },
+    get meshCount() { return root ? 2 : 0; }, get ready() { return !!root; },
+    dispose() { if (root) { root.removeFromParent(); for (const m of mats) m.dispose(); if (geo) geo.dispose(); if (furMesh) furMesh.dispose && furMesh.dispose(); if (darkMesh) darkMesh.dispose && darkMesh.dispose(); } root = null; mats = []; geo = null; furMesh = darkMesh = null; },
+  };
+}
 
 // 自宅の 3D 化と当たり判定。箱の表（home-plan.boxesOf）を、材質ごとに 1 つの InstancedMesh にまとめて描く（家 1 軒でドローコール 9 以下）。
 // 固体の箱は、ゲームの固体の表（X.solids()）へ足す。作り直し・片付け・ゲーム側の作り直し（RESTART）のあとの再登録にも対応する。
@@ -5795,15 +5985,16 @@ const MATS = {
 };
 
 function createHomeBuild({ X, G }) {
-  let root = null, meshes = [], mats = [], geo = null, mine = [], glass = null, key = '';
+  let root = null, meshes = [], mats = [], geo = null, mine = [], glass = null, key = '', lit = true; const named = {};
   const k = () => X.kit(), solids = () => X.solids();
   const ground = (id) => GROUND_Y + elevOf(id);   // 小・中・大は道路（y=-18）の上。豪華な家は空中の台の上（elev）
 
   function remove() {
     if (root) { root.removeFromParent(); for (const m of meshes) m.dispose && m.dispose(); for (const m of mats) m.dispose(); if (geo) geo.dispose(); }
     const s = solids(); if (s && mine.length) { const set = new Set(mine); for (let i = s.length - 1; i >= 0; i--) if (set.has(s[i])) s.splice(i, 1); }
-    root = null; meshes = []; mats = []; geo = null; mine = []; glass = null; key = '';
+    root = null; meshes = []; mats = []; geo = null; mine = []; glass = null; key = ''; for (const k2 of Object.keys(named)) delete named[k2];
   }
+  const applyLit = () => { for (const n of ['warm', 'water']) { const m = named[n]; if (m && m.userData.ei) m.emissiveIntensity = lit ? m.userData.ei : m.userData.ei * 0.03; } };
   // 段階 id を (ox, oz) に建てる。同じ物をもう一度建てても何も起きない
   function build(id, ox, oz) {
     const kit = k(), scene = X.scene(); if (!kit || !scene) return false;
@@ -5817,22 +6008,59 @@ function createHomeBuild({ X, G }) {
       const m = new kit.Std({ color: d.c, roughness: d.r, metalness: d.m || 0, emissive: d.e || 0x000000, emissiveIntensity: d.ei || 0 });
       const im = new kit.Inst(geo, m, arr.length); im.frustumCulled = false;
       arr.forEach((b, i) => { dummy.position.set(ox + b[0], gy + b[1], oz + b[2]); dummy.scale.set(b[3], b[4], b[5]); dummy.updateMatrix(); im.setMatrixAt(i, dummy.matrix); });
-      im.instanceMatrix.needsUpdate = true; root.add(im); meshes.push(im); mats.push(m); if (name === 'glass') glass = m;
+      im.instanceMatrix.needsUpdate = true; root.add(im); meshes.push(im); mats.push(m); if (name === 'glass') glass = m; named[name] = m; if (d.ei) m.userData.ei = d.ei;
     }
     scene.add(root);
     const s = solids();
     if (s) for (const b of list) if (b[7]) { const o = { x: ox + b[0] - b[3] / 2, X: ox + b[0] + b[3] / 2, y: gy + b[1] - b[4] / 2, Y: gy + b[1] + b[4] / 2, z: oz + b[2] - b[5] / 2, Z: oz + b[2] + b[5] / 2, nrHome: true }; s.push(o); mine.push(o); }
-    key = `${id}:${ox}:${oz}`; return true;
+    applyLit(); key = `${id}:${ox}:${oz}`; return true;
   }
   return {
     build, remove, get built() { return !!root; }, get solidCount() { return mine.length; }, get meshCount() { return meshes.length; },
     // 昼は窓を暗く、夜は明るく。ゲームが固体の表を作り直していたら登録し直す
     tick(day, now = 0) {
-      if (glass) glass.emissiveIntensity = 0.12 + (1 - Math.min(1, Math.max(0, day))) * 1.5;
+      if (glass) glass.emissiveIntensity = lit ? 0.12 + (1 - Math.min(1, Math.max(0, day))) * 1.5 : 0.01;
       const s = solids(); if (root && s && mine.length && Math.floor(now) % 3 === 0 && !s.includes(mine[0])) for (const o of mine) s.push(o);
     },
+    // 発電所の入り切り。切ると窓・間接照明・水の光を落とす（端末の光は残す）
+    setLights(on) { lit = !!on; applyLit(); },
+    get lit() { return lit; },
     ground,
   };
+}
+
+// 犬 10 匹の本体（ゲームとの配線）。豪華な家のとき、家の台の上を見回る。「ついてくる」にした犬（最大 2 匹）は街でも一緒に歩き、近くの敵に噛みつく。
+// ボス級（ライネル・adminboss）には噛みつかない。地下では出さない。`?nophone` で止まる。
+
+
+
+
+
+
+function createDogs({ G, X, home, enabled = () => true }) {
+  const view = createDogView({ X }); let dogs = [], key = '', ids = [], bites = 0;
+  const baseY = () => GROUND_Y + elevOf(home.tier);
+  const lux = () => !!home.tierInfo.lux && !!home.pos;
+  function rebuild() {
+    const t = home.tierInfo, p = home.pos, k = `${t.id}:${p.x}:${p.z}`; if (k === key) return; key = k;
+    dogs = makeDogs(deckRect(t), p.x, p.z, baseY()); apply();
+  }
+  function apply() { const rect = deckRect(home.tierInfo), p = home.pos; dogs.forEach((d) => { const f = ids.includes(d.id); if (d.follow && !f && p) { const q = ringPoint(rect, 2.2, d.u); d.x = p.x + q.x; d.z = p.z + q.z; d.y = baseY(); } d.follow = f; }); }
+  const api = {
+    get dogs() { return dogs; }, get count() { return dogs.length; }, get followers() { return ids; }, get bites() { return bites; }, get meshCount() { return view.meshCount; },
+    follow(list) { ids = pickFollowers(list); apply(); return ids; },
+    tick(dt) {
+      if (!enabled() || !lux() || X.deepOn()) { view.update(dogs, false); return; }
+      rebuild(); const P = G.player.p, pos = home.pos, t = home.tierInfo, by = baseY(), h = Math.min(dt, 0.1);
+      const nearHome = Math.hypot(P.x - pos.x, P.z - pos.z) < 130 && Math.abs(P.y - by) < 90;
+      const foes = []; for (const a of X.agents() || []) { if (a.dead || a.gone || a.boss || a.type === 'lynel' || (a.full || 0) >= 100) continue; if (Math.hypot(a.p.x - P.x, a.p.z - P.z) < 60 || (nearHome && Math.hypot(a.p.x - pos.x, a.p.z - pos.z) < 60)) foes.push({ ref: a, x: a.p.x, y: a.p.y, z: a.p.z }); }
+      const ctx = { rect: deckRect(t), cx: pos.x, cz: pos.z, baseY: by, player: { x: P.x, y: P.y, z: P.z }, foes };
+      for (const d of dogs) { if (!d.follow && !nearHome) continue; const hit = stepDog(d, h, ctx); if (hit) { X.hurt(hit.ref, biteDmg(G.level.lv)); bites += 1; } }
+      view.update(dogs, nearHome || ids.length > 0);
+    },
+    dispose() { view.dispose(); dogs = []; key = ''; },
+  };
+  return api;
 }
 
 // 自宅・yen・ガレージの本体（ゲームとの配線）。家を建てる・帰る・買う・倉庫・乗り物の保管・yen の増減をここで束ねる。
@@ -5851,6 +6079,7 @@ const readJson = (st, k) => { try { return JSON.parse(st.getItem(k)); } catch { 
 
 function createHome({ G, X, admin, doc, storage, now = () => Date.now(), enabled = () => true }) {
   const yen = createYen(storage), build = createHomeBuild({ X, G });
+  let powerGate = () => true;   // 発電所が切れていると、豪華な家は UV の安全地帯にならない（home-life.js が差し込む）
   let store = loadGarage(storage), st = { v: 2, tier: 's', pos: null, custom: null }, seen = new WeakSet(), pending = 0, pendT = 0, wasDead = false, placed = new Set(), fade = null, t4 = 0, chk = 0; const born = now(), ageS = () => (now() - born) / 1000;
   const raw = readJson(storage, HOME_KEY);
   if (raw && typeof raw === 'object') {
@@ -5874,7 +6103,7 @@ function createHome({ G, X, admin, doc, storage, now = () => Date.now(), enabled
 
   // 地上の安全地帯（UV）として扱う: 家と庭の中は感染タイマーが回復し、追跡が解ける
   const land = G.land, safe0 = land && land.safe;
-  if (typeof safe0 === 'function') land.safe = function (t, ...rest) { return safe0.call(this, t, ...rest) || (t && homeInside(t.x, t.z, 1.5, t.y) && !X.deepOn()); };
+  if (typeof safe0 === 'function') land.safe = function (t, ...rest) { return safe0.call(this, t, ...rest) || (t && homeInside(t.x, t.z, 1.5, t.y) && !X.deepOn() && (!tier().lux || powerGate())); };
 
   // 街の建物はゲーム開始のあとに増えることがある。開始から 4 秒は建てず、建てたあとも 3 秒ごとに重なりを調べて置き直す
   const WARM = 4;
@@ -6009,6 +6238,7 @@ function createHome({ G, X, admin, doc, storage, now = () => Date.now(), enabled
       toast(`${i.next + 1} 階`); return { ok: true, floor: i.next };
     },
     nearTerminal() { if (!st.pos || X.deepOn() || G.driving) return false; const t = terminal(st.tier); return dist(P(), { x: st.pos.x + t.x, z: st.pos.z + t.z }) < 3.4; },
+    setPowerGate(fn) { powerGate = typeof fn === 'function' ? fn : () => true; }, setLights(on) { build.setLights(on); },
     recheck,   // 家の予定地に建物が重なっていないかを今すぐ調べる（テスト用にも出す）
     // 毎フレーム（dt 秒）。重い処理は 0.25 秒ごと
     tick(dt) {
@@ -6028,6 +6258,68 @@ function createHome({ G, X, admin, doc, storage, now = () => Date.now(), enabled
     },
     reset() { build.remove(); placed.clear(); },
     dispose() { build.remove(); if (fade) fade.remove(); },
+  };
+  return api;
+}
+
+// 家の暮らしの本体（ゲームとの配線）。部屋の効果（寝る・サウナ・大浴場・発電所）・食料庫・デリバリーの注文・犬。画面は phone-life.js / phone-main.js が受け持つ。
+// 保存: nr-life（電力・食料庫・注文中・届いた箱・ついてくる犬）。`?nophone` で止まる。豪華な家（タワマン・シェルター・セキュリティーハウス）の部屋だけが対象。
+
+
+
+
+
+
+
+function createLife({ G, X, home, doc, storage, now = () => Date.now(), enabled = () => true }) {
+  let life = loadLife(storage), room = null, acc = 0, fade = null, wasPower = true;
+  const dogs = createDogs({ G, X, home, enabled }), P = () => G.player.p;
+  const save = () => saveLife(storage, life), toast = (m) => { try { G.toast(m); } catch { /* 無視 */ } };
+  const night = () => { try { return X.ls() < 0.45; } catch { return false; } };
+  const baseY = () => GROUND_Y + elevOf(home.tier), lux = () => !!home.tierInfo.lux && !!home.pos;
+  const foodCap = () => (lux() ? 60 : 10), set = (l) => { life = l; save(); };
+  const overlay = () => { if (fade) return fade; fade = doc.createElement('div'); fade.style.cssText = 'position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:95;transition:opacity .5s'; doc.body.append(fade); return fade; };
+  const bad = (msg) => ({ ok: false, msg });
+  dogs.follow(life.follow); home.setPowerGate(() => life.power); home.setLights(life.power);
+
+  const api = {
+    dogs, get life() { return life; }, get room() { return room; }, get roomName() { return room ? KIND_NAME[room.kind] || room.kind : ''; }, get power() { return life.power; },
+    get pantryCount() { return pantryCount(life); }, get foodCap() { return foodCap(); }, get open() { return life.orders.length + life.boxes.length; }, maxOpen: MAX_OPEN,
+    // 発電所の切り替え。発電所の部屋の中でだけ（free = 命令なら、どこでも）。切ると家の明かりが落ち、サウナ・大浴場が止まり、UV の安全地帯が消える
+    setPower(on, { free = false } = {}) {
+      if (!lux()) return bad('豪華な家の発電所です'); if (!free && !(room && room.kind === 'power')) return bad('発電所の部屋の中で押してください');
+      set({ ...life, power: !!on }); home.setLights(!!on); toast(on ? '発電所を入れた（明かりが戻った）' : '発電所を切った（家が暗くなった）'); return { ok: true, msg: on ? '発電所: 入' : '発電所: 切' };
+    },
+    // 寝る。ベッドルームの中でだけ（free なら、どこでも）。夕方〜夜に、夜明けまで時計を進めて全回復
+    sleep({ free = false } = {}) {
+      if (!free && !(lux() && room && room.kind === 'bedroom')) return bad('ベッドルームの中で押してください');
+      const r = sleepClock(X.clock()); if (!r.ok) return r; const f = overlay(); f.style.opacity = '1';
+      X.clock(r.to); G.hp = G.maxHp; if (typeof G.player.energy === 'number') G.player.energy = 1; setTimeout(() => { f.style.opacity = '0'; }, 600); toast('ぐっすり眠った。朝になった'); return { ok: true, msg: '夜明けまで眠った' };
+    },
+    // 注文・受け取り・食べる
+    order(key) {
+      if (!home.pos) return bad('家の準備中です'); const meal = mealOf(key); if (!meal) return bad('その品物はありません');
+      const d = Math.hypot(P().x - home.pos.x, P().z - home.pos.z), r = placeOrder(life, { key, balance: home.yen.balance, now: now(), dist: d, night: night() });
+      if (!r.ok) return r; if (!home.yen.spend(r.cost)) return bad('yen が足りません'); set(r.life); toast(r.msg); return r;
+    },
+    price: (key, n = night()) => { const m = mealOf(key); return m ? priceOf(m, n) : 0; }, night,
+    pickup(id) { if (!home.atHome()) return bad('家の玄関の前で受け取ってください'); const r = pickupBox(life, id, foodCap()); if (r.ok) { set(r.life); toast(r.msg); } return r; },
+    eat(key) {
+      const pl = G.player, r = eatMeal(life, key, { hp: G.hp, maxHp: G.maxHp, en: typeof pl.energy === 'number' ? pl.energy : 1 }); if (!r.ok) return r;
+      G.hp = Math.min(G.maxHp, G.hp + r.addHp); if (typeof pl.energy === 'number') pl.energy = Math.min(1, pl.energy + r.addEn); set(r.life); toast(r.msg); return r;
+    },
+    follow(ids) { const l = dogs.follow(ids); set({ ...life, follow: l }); return { ok: true, ids: l }; },
+    // 命令・テスト用: 食料庫へ料理を直接入れる
+    stock(key, n = 1) { if (!mealOf(key)) return bad('その品物はありません'); const p = { ...life.pantry, [key]: (life.pantry[key] || 0) + n }; set({ ...life, pantry: p }); return { ok: true }; },
+    tick(dt) {
+      if (!enabled()) return; dogs.tick(dt); acc += dt; if (acc < 0.25) return; const step = acc; acc = 0;
+      const arrived = arriveOrders(life, now()); if (arrived.arrived.length) { set(arrived.life); toast(`${arrived.arrived.map((m) => m.name).join('・')}が届きました（玄関の前）`); }
+      const pos = home.pos, h = P().y - baseY(), t = home.tierInfo; room = null;
+      if (pos && lux() && !X.deepOn() && h > -1.5 && h < (t.floors || 1) * (t.fh || 4) + 3) room = roomAt(home.tier, P().x - pos.x, P().z - pos.z, h);
+      if (G.hp > 0 && room) { const b = bonusRate(room, life.power); if (b.hp && G.hp < G.maxHp) G.hp = Math.min(G.maxHp, G.hp + b.hp * step); const pl = G.player; if (b.en && typeof pl.energy === 'number' && pl.energy < 1) pl.energy = Math.min(1, pl.energy + b.en * step); }
+      if (life.power !== wasPower) { wasPower = life.power; home.setLights(life.power); }
+    },
+    reset() { dogs.dispose(); }, dispose() { dogs.dispose(); if (fade) fade.remove(); },
   };
   return api;
 }
@@ -6087,7 +6379,45 @@ function createPhoneUi({ doc, onOpen, onLift = () => {} }) {
   return { showPhone: (v) => { phone.hidden = !v; }, showGarage: (v) => { garage.hidden = !v; }, showLift: (v, text) => { lift.hidden = !v; if (v && text && lift.textContent !== text) lift.textContent = text; }, dispose() { phone.remove(); garage.remove(); lift.remove(); css.remove(); } };
 }
 
+// スマホの「おうち」「注文」タブの中身（ブロックの表を作るだけ。DOM・ゲームには触らない）。操作は phone-main.js が home-life.js へ渡す。
+
+
+
+
+
+const pct = (v) => `${Math.round(v * 100)}%`;
+function lifeBlocks({ life, home }) {
+  const b = [{ t: 'h', text: 'おうち' }], on = !!home.tierInfo.lux, room = life.room, fol = life.dogs.followers;
+  if (!on) { b.push({ t: 'p', text: 'ベッドルーム・サウナ・大浴場・発電所・犬は、豪華な家（タワマン・シェルター・セキュリティーハウス）で使えます。ショップで買うか、コマンドで変えられます。' }); return b; }
+  b.push({ t: 'kv', k: 'いる部屋', v: life.roomName || '部屋の外' }, { t: 'kv', k: '発電所', v: life.power ? '入っている' : '切れている（暗い・サウナと大浴場は止まる）' });
+  b.push({ t: 'btn', id: 'sleep', label: '🛏 寝る（夜明けまで）', sub: 'ベッドルームの中で。夕方から夜の間だけ。HP とスタミナが全回復します', off: !(room && room.kind === 'bedroom') });
+  b.push({ t: 'btn', id: `power:${life.power ? 'off' : 'on'}`, label: life.power ? '⚡ 発電所を切る' : '⚡ 発電所を入れる', sub: '発電所の部屋の中で押します。切ると家の明かりが落ちて、UV の安全地帯もなくなります', off: !(room && room.kind === 'power') });
+  b.push({ t: 'p', text: 'サウナ・大浴場・ベッドルームの中では、HP とスタミナが家の中より早く戻ります（サウナと大浴場は電気が要ります）。更衣室は、いまは部屋だけです。' });
+  b.push({ t: 'h', text: '食料庫' }, { t: 'kv', k: '入っている数', v: `${life.pantryCount} / ${life.foodCap}` });
+  const keys = Object.keys(life.life.pantry); if (!keys.length) b.push({ t: 'p', text: '空です。「注文」で頼むと、玄関の前に届きます。' });
+  for (const k of keys) { const m = mealOf(k); if (m) b.push({ t: 'item', text: `${m.chain.icon} ${m.name} ×${life.life.pantry[k]}　HP ${pct(m.hp)}・スタミナ ${pct(m.en)}`, acts: [{ id: `eat:${k}`, label: '食べる' }] }); }
+  b.push({ t: 'h', text: `犬（ついてくるのは ${DOG.maxFollow} 匹まで）` }, { t: 'kv', k: 'ついてくる犬', v: `${fol.length} / ${DOG.maxFollow}` });
+  for (let i = 0; i < 10; i++) { const f = fol.includes(i); b.push({ t: 'item', text: `🐕 ${DOG_NAMES[i]}　${f ? 'ついてくる' : '家の見回り'}`, acts: [{ id: `dog:${i}`, label: f ? '家に戻す' : '連れて行く', off: !f && fol.length >= DOG.maxFollow }] }); }
+  b.push({ t: 'p', text: '連れて行った犬は、近くの敵に噛みつきます（ライネルなどのボスには近づきません）。' });
+  return b;
+}
+
+function orderBlocks({ life, home, now }) {
+  const b = [{ t: 'h', text: '注文中・届いた箱' }], L = life.life, full = life.open >= life.maxOpen;
+  for (const o of L.orders) { const m = mealOf(o.key); if (m) b.push({ t: 'item', text: `🛵 ${m.name}　あと ${Math.max(0, Math.ceil((o.ready - now) / 1000))} 秒` }); }
+  for (const x of L.boxes) { const m = mealOf(x.key); if (m) b.push({ t: 'item', text: `📦 ${m.name}（玄関の前）`, acts: [{ id: `pick:${x.id}`, label: '受け取る', off: !home.atHome() }] }); }
+  if (!L.orders.length && !L.boxes.length) b.push({ t: 'p', text: 'いまは注文がありません。' });
+  b.push({ t: 'p', text: `同時に ${life.maxOpen} つまで。届くのは家の玄関の前で、受け取りは家の近くです（食料庫へ入ります）。夜は値段が ${NIGHT_MUL} 倍で、届くのも遅くなります。` });
+  for (const c of CHAINS) {
+    b.push({ t: 'h', text: `${c.icon} ${c.name}` });
+    for (const it of c.items) { const key = `${c.id}.${it.id}`, price = life.price(key); b.push({ t: 'item', text: `${it.name}　${fmt(price)}　HP ${pct(it.hp)}・スタミナ ${pct(it.en)}`, acts: [{ id: `order:${key}`, label: '注文', off: full || home.yen.balance < price }] }); }
+  }
+  b.push({ t: 'p', text: 'チェーンの名前はすべて架空です。' });
+  return b;
+}
+
 // スマホとガレージ端末の配線（画面の中身を作り、操作を home-main に渡す）。開いている間はゲームを止める。`?nophone` で止まる。
+
 
 
 
@@ -6096,8 +6426,8 @@ function createPhoneUi({ doc, onOpen, onLift = () => {} }) {
 
 const wName = (G, w) => { try { return (window.__nrX && window.__nrX.wname ? window.__nrX.wname(w.type) : w.type) + (w.grade ? `（${w.grade}）` : ''); } catch { return w.type; } };
 
-function createPhone({ G, X, home, doc, getOnline = () => null, enabled = () => true }) {
-  let tab = 'home', me = null, clockEl = null, t4 = 0, msg = '';
+function createPhone({ G, X, home, life = null, doc, getOnline = () => null, enabled = () => true }) {
+  let tab = 'home', me = null, clockEl = null, t4 = 0, t1 = 0, msg = '';
   const phone = createPanel({ doc, label: 'スマホ', onTab: (id) => { tab = id; if (id === 'online') loadMe(); paint(); }, onAct: (id) => { act(id); paint(); } });
   const garage = createPanel({ doc, label: 'ガレージ端末', onTab: () => {}, onAct: (id) => { gact(id); paintG(); } });
   const ui = createPhoneUi({ doc, onOpen: (w) => { if (w === 'phone') { phone.open(); paint(); } else { garage.open(); paintG(); } }, onLift: () => { const r = home.useLift(); if (!r.ok) G.toast(r.msg); } });
@@ -6157,7 +6487,7 @@ function createPhone({ G, X, home, doc, getOnline = () => null, enabled = () => 
     return b;
   }
   function paint() {
-    const bl = { home: homeBlocks, ride: rideBlocks, map: mapBlocks, online: onlineBlocks, shop: shopBlocks }[tab]();
+    const bl = { home: homeBlocks, ride: rideBlocks, life: () => (life ? lifeBlocks({ life, home }) : []), order: () => (life ? orderBlocks({ life, home, now: Date.now() }) : []), map: mapBlocks, online: onlineBlocks, shop: shopBlocks }[tab]();
     if (msg) bl.unshift({ t: 'p', text: msg });
     phone.render({ title: '📱 スマホ', chip: fmt(home.yen.balance), tabs: TABS, tab, blocks: bl });
   }
@@ -6166,6 +6496,9 @@ function createPhone({ G, X, home, doc, getOnline = () => null, enabled = () => 
     if (k === 'go') { r = home.goHome(); if (r.ok) phone.close(); } else if (k === 'down') { r = home.goStreet(); if (r.ok) phone.close(); } else if (k === 'sethome') r = home.setHomeHere(); else if (k === 'clearhome') r = home.clearCustomHome();
     else if (k === 'call') { r = home.callRide(v); if (r.ok) phone.close(); } else if (k === 'park') r = home.parkRide(v);
     else if (k === 'tier') r = home.buyTier(v); else if (k === 'item') r = home.buyItem(v);
+    else if (life && k === 'sleep') { r = life.sleep(); if (r.ok) phone.close(); } else if (life && k === 'power') r = life.setPower(v === 'on');
+    else if (life && k === 'eat') r = life.eat(v); else if (life && k === 'pick') r = life.pickup(+v); else if (life && k === 'order') r = life.order(v);
+    else if (life && k === 'dog') { const ids = life.dogs.followers, n = +v; r = life.follow(ids.includes(n) ? ids.filter((x) => x !== n) : [...ids, n]); }
     else if (k === 'map') { phone.close(); doc.defaultView.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM' })); return; }
     else if (k === 'code') { const b = [...doc.querySelectorAll('button')].find((x) => x.textContent.includes('🔑')); phone.close(); if (b) b.click(); return; }
     if (r && r.msg) msg = r.msg;
@@ -6189,6 +6522,7 @@ function createPhone({ G, X, home, doc, getOnline = () => null, enabled = () => 
   }
   return {
     tick(dt) {
+      t1 += dt; if (t1 >= 1) { t1 = 0; if (phone.isOpen && tab === 'order') paint(); }   // 注文の残り秒を更新
       t4 += dt; if (t4 < 0.25) return; t4 = 0; const on = enabled();
       ui.showPhone(on && !phone.isOpen && !garage.isOpen); ui.showGarage(on && home.nearTerminal() && !phone.isOpen && !garage.isOpen);
       const li = on && !phone.isOpen && !garage.isOpen ? home.liftInfo() : null; ui.showLift(!!li, li ? `🛗 ${li.floor + 1} 階 → ${li.next + 1} 階` : '');
@@ -6199,7 +6533,7 @@ function createPhone({ G, X, home, doc, getOnline = () => null, enabled = () => 
   };
 }
 
-return{createHome,createPhone}})(),NRPACEC=/classiclevel/.test(location.search),NRPACE=(()=>{// レベルの進み方（純ロジック）。必要経験値の式・既存セーブの換算・強化ポイント・ひらめき・山場まで待たせる判定。
+return{createHome,createPhone,createLife}})(),NRPACEC=/classiclevel/.test(location.search),NRPACE=(()=>{// レベルの進み方（純ロジック）。必要経験値の式・既存セーブの換算・強化ポイント・ひらめき・山場まで待たせる判定。
 // `?classiclevel` のときは、元のゲームと同じ式・同じ出し方（classic = true）。
 const CAP = 50;                       // 元のゲームの最大レベル
 const HOLD_MAX_S = 20;                // 山場まで待たせる最長時間（秒）
@@ -7785,6 +8119,13 @@ function validate(msg, spec = []) {
       if (typeof msg.tier === 'string' && ['s', 'm', 'l', 'tower', 'shelter', 'secure'].includes(msg.tier)) return yes({ type: 'home', tier: msg.tier });
       return no('家の命令は go か tier（s・m・l・tower・shelter・secure）');
     }
+    case 'life': {   // 家の暮らし: sleep = 寝る / power = 発電所 / dogs = ついてくる犬（最大 2）/ meal = 食料庫へ料理を入れる
+      if (msg.sleep) return yes({ type: 'life', sleep: true });
+      if (typeof msg.power === 'boolean') return yes({ type: 'life', power: msg.power });
+      if (Array.isArray(msg.dogs)) { const ids = msg.dogs.map(Number); return ids.length <= 2 && ids.every((n) => Number.isInteger(n) && n >= 0 && n < 10) ? yes({ type: 'life', dogs: ids }) : no('犬は 0〜9 を 2 匹まで'); }
+      if (typeof msg.meal === 'string' && /^[a-z]{2,12}\.[a-z0-9]{2,12}$/.test(msg.meal)) { const n = int(msg.n === undefined ? 1 : msg.n, 1, 50); return n === null ? no('個数は 1〜50') : yes({ type: 'life', meal: msg.meal, n }); }
+      return no('暮らしの命令は sleep・power・dogs・meal');
+    }
     case 'hitbox': return yes({ type: 'hitbox', on: !!msg.on });
     case 'warp': {
       if (typeof msg.to === 'string') { const to = name(msg.to); return to ? yes({ type: 'warp', to }) : no('行き先が不正です'); }
@@ -7941,6 +8282,11 @@ function createAdminBridge({ G, X, tune, TU, audio, win, lynel = () => null }) {
       case 'cheat': return cheat(c);
       case 'yen': { const h = win.__nrHome; if (!h) throw new Error('家の機能がありません'); if (c.add !== undefined) { h.yen.add(c.add); return `yen +${c.add}（${h.fmt(h.yen.balance)}）`; } h.yen.set(c.set); return `yen を ${h.fmt(h.yen.balance)} にした`; }
       case 'home': { const h = win.__nrHome; if (!h) throw new Error('家の機能がありません'); if (c.go) { const r = h.goHome({ free: true }); if (!r.ok) throw new Error(r.msg); return '家に帰った'; } const r = h.setTier(c.tier); if (!r.ok) throw new Error(r.msg); return `家を ${h.tierInfo.name} にした`; }
+      case 'life': { const l = win.__nrLife; if (!l) throw new Error('家の暮らしの機能がありません');
+        if (c.sleep) { const r = l.sleep({ free: true }); if (!r.ok) throw new Error(r.msg); return r.msg; }
+        if (c.power !== undefined) { const r = l.setPower(c.power, { free: true }); if (!r.ok) throw new Error(r.msg); return r.msg; }
+        if (c.dogs) { const r = l.follow(c.dogs); return `ついてくる犬: ${r.ids.length} 匹`; }
+        const r = l.stock(c.meal, c.n); if (!r.ok) throw new Error(r.msg); return `食料庫へ入れた（${c.meal} ×${c.n}）`; }
       case 'spawn': return spawn(c);
       case 'clear': { let n = 0; for (const a of X.agents() || []) if (!a.dead && !a.gone) { a.dead = a.gone = true; a.hp = 0; n++; } return `敵を ${n} 体消した`; }
       case 'anim': { const a = win.__nrAnim; if (!a) throw new Error('攻撃アニメの機能がありません'); const id = a.play(c.index); return `攻撃アニメ ${c.index + 1}/120: ${id}`; }
@@ -8915,7 +9261,7 @@ function createRope({ G, X, storage, doc, win, rng = Math.random }) {
   return api;
 }
 
-return{createDismember,createRope,MODES,MODE_LABEL,INFECTED}})(),NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT,canRaise:()=>window.__nrQ?window.__nrQ.canRaise():true}),NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},player(){return Ut},lv(){return Le.lv},active(){return we},kit(){return{Group:he,Mesh:ie,Box:Cn,Basic:We,Std:Pe,Cyl:Hn,Cone:uo,Sphere:_n,Inst:Pi,Vec3:de,Texture:fr}},deepGround(x,z){return si(x,z)},rides(){return Se},rideTypes(){return Bi},camera(){return ne},deepOn(){return Gt.active},deepEnter(){Gt.enter()},deepExit(){wu()},deepApi(){return Gt},deepLayer(){return window.__nrLayers?window.__nrLayers.layer:1},harm(n,s){J0(n,s.isVector3?s:new W(s.x,s.y,s.z))},safeAt(t){t=t.isVector3?t:new W(t.x,t.y,t.z);return!!(pn.safe(t)||oe.safe(t)||es.safe(t))},hurt(a,d){return dn.hurt(a,d,new W(0,0,1),{knock:0,stun:0})},solids(){return pe},solid(x,y,z){return pe.some(h=>!h.soft&&x>h.x-.3&&x<h.X+.3&&z>h.z-.3&&z<h.Z+.3&&h.Y>y+.5&&h.y<y+1.6)},sites(){return ro},swinging(){return dn.swinging},weaponNow(){try{const w=$t.current(),s=$t.stats();return{type:w&&w.type,kind:s&&s.kind}}catch{return null}},tiers(t){return Object.keys(gi).filter(k=>gi[k].tier===t&&k!=="pipe")},dur(t,g){return Fo(t,g)},wname(t){return gi[t]?.name||t},tierName(n){return Cs[n-1]?.name||""},post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}NRGFX.post();window.__nrQ&&window.__nrQ.post();NRPHOTO.update(NRT)}},NRGFXM=((()=>{// 手続き生成テクスチャの元になる、Canvas に依存しない配列計算（Node で単体テストできる）。
+return{createDismember,createRope,MODES,MODE_LABEL,INFECTED}})(),NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT,canRaise:()=>window.__nrQ?window.__nrQ.canRaise():true}),NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},player(){return Ut},clock(v){if(typeof v==="number"&&Number.isFinite(v))_o=v;return _o},lv(){return Le.lv},active(){return we},kit(){return{Group:he,Mesh:ie,Box:Cn,Basic:We,Std:Pe,Cyl:Hn,Cone:uo,Sphere:_n,Inst:Pi,Vec3:de,Texture:fr}},deepGround(x,z){return si(x,z)},rides(){return Se},rideTypes(){return Bi},camera(){return ne},deepOn(){return Gt.active},deepEnter(){Gt.enter()},deepExit(){wu()},deepApi(){return Gt},deepLayer(){return window.__nrLayers?window.__nrLayers.layer:1},harm(n,s){J0(n,s.isVector3?s:new W(s.x,s.y,s.z))},safeAt(t){t=t.isVector3?t:new W(t.x,t.y,t.z);return!!(pn.safe(t)||oe.safe(t)||es.safe(t))},hurt(a,d){return dn.hurt(a,d,new W(0,0,1),{knock:0,stun:0})},solids(){return pe},solid(x,y,z){return pe.some(h=>!h.soft&&x>h.x-.3&&x<h.X+.3&&z>h.z-.3&&z<h.Z+.3&&h.Y>y+.5&&h.y<y+1.6)},sites(){return ro},swinging(){return dn.swinging},weaponNow(){try{const w=$t.current(),s=$t.stats();return{type:w&&w.type,kind:s&&s.kind}}catch{return null}},tiers(t){return Object.keys(gi).filter(k=>gi[k].tier===t&&k!=="pipe")},dur(t,g){return Fo(t,g)},wname(t){return gi[t]?.name||t},tierName(n){return Cs[n-1]?.name||""},post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}NRGFX.post();window.__nrQ&&window.__nrQ.post();NRPHOTO.update(NRT)}},NRGFXM=((()=>{// 手続き生成テクスチャの元になる、Canvas に依存しない配列計算（Node で単体テストできる）。
 // 返すのは RGBA の Uint8ClampedArray（ImageData にそのまま入る）。同じ種からは必ず同じ結果になる。
 
 /** 種つきの乱数（0 以上 1 未満） */
@@ -10833,7 +11179,7 @@ function makeKitchen(G,{changed,touched}){
 const V=G.V,STREET=G.STREET,player=G.player
 const SAVE='nr-tears'
 let found=new Set(),opened=new Set(),launched=false,flown=false
-const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}});window.__nrShop=NRSHOP.createShop({G,kitchen,ITEMS,TIERS,KINDS,L:NRSHOPL});window.__nrKitchen=kitchen;NRRD.setRank(()=>G.level.lv);window.__nrTrash=NRTRASH.createTrash({TIERS,COLORS:TIER_COLOR});window.__nrStory=NRST.createStory({G,kitchen,siteName:id=>(G.sites.find(x=>x.id===id)||{}).name||id});window.__nrGuide=NRGUIDE.createGuide({G,stores:NRL.storePositions()});const nrHud=NRHUD.createHud({story:window.__nrStory});G.onUpdate(dt=>{nrHud.tick();window.__nrGuide.tick(dt,player.p.x,player.p.z)});window.__nrCustom=NRMAPM.createCustomMap({G,tune:NRT});window.loadCustomMap=j=>window.__nrCustom.load(j);window.__nrAudio=NRAUM.createAudio({tune:NRT});window.__nrAudioInit=c=>window.__nrAudio.init(c);NRAUM.createBridge({G,X:window.__nrX,audio:window.__nrAudio});window.__nrDev=NRDEVM.createDevPanel({tune:NRT,TU:NRTUNE,G,X:window.__nrX,audio:window.__nrAudio,scaler:NRSCALER,fps:NRDEVM.createFps(),custom:window.__nrCustom,schemaSample:NRMAPM.SAMPLE});window.__nrLive=NRLIVE.createLive({G,storage:localStorage});window.__nrOnline=null;NRONL.startOnline({G,win:window,doc:document,storage:localStorage,fetchFn:(u,o)=>fetch(u,o),version:"html-1"}).then(o=>{window.__nrOnline=o}).catch(()=>{});window.__nrArms=NRARMS.createArms({X:window.__nrX,G});G.onUpdate(dt=>window.__nrArms.tick(dt));window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));window.__nrAdminBoss=NRAB.createAdminBoss({X:window.__nrX,G,storage:localStorage,doc:document,scaler:()=>window.__nrLynel&&window.__nrLynel.scaler,enabled:()=>!/noadminboss/.test(location.search)});G.onUpdate(dt=>window.__nrAdminBoss.tick(dt));window.__nrAdmin=NRADM.createAdminBridge({G,X:window.__nrX,tune:NRT,TU:NRTUNE,audio:window.__nrAudio,win:window,lynel:()=>window.__nrLynel});G.onUpdate(dt=>window.__nrAdmin.tick(dt));window.__nrOutfitMk=NRPRES.createOutfit;window.__nrPresBoot=()=>{window.__nrPres=NRPRES.createPresence({G,X:window.__nrX,getOnline:()=>window.__nrOnline,doc:document,win:window,enabled:()=>window.__nrX.active(),onResult:r=>{window.__nrDuel&&window.__nrDuel.onPresence(r);window.__nrPower&&window.__nrPower.onPresence(r)}});window.__nrDuel=NRDUEL.createDuel({G,X:window.__nrX,getOnline:()=>window.__nrOnline,getOthers:()=>window.__nrPres.list,doc:document,win:window,storage:localStorage,congrats:o=>window.__nrAdminBoss&&window.__nrAdminBoss.congrats(o),enabled:()=>window.__nrX.active()&&!/noduel/.test(location.search)})};window.__nrPgBoot=()=>{window.__nrPg=NRPROG.createProgress({G,X:window.__nrX,day:()=>ls(),doc:document,storage:localStorage,mats:()=>window.__nrWMats?Object.values(window.__nrWMats()[0]).concat(Object.values(window.__nrWMats()[1])):[],enabled:()=>window.__nrX.active()})};window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:NRDEEP.syncFacade(()=>window.__nrLayers&&window.__nrLayers.layer===2&&window.__nrLayers.sync2?window.__nrLayers.sync2:window.__nrSync),plan:NRDEEP.gatePlan(G.sites)});const lk=()=>!/nogfx/.test(location.search)&&(!window.__nrQ||window.__nrQ.state.tier<4);window.__nrLook=NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:lk,active:()=>!window.__nrLayers||window.__nrLayers.layer===1});window.__nrZones=NRDEEP.createZones({G,X,active:()=>!window.__nrLayers||window.__nrLayers.layer===1});window.__nrLayers=NRDEEP.createLayers({G,X,host:window.__nrLayerHost,storage:localStorage,enabled:()=>!/nolayer2/.test(location.search),makeExtras:dp=>({sync:NRDEEP.createDeepSync({G,X,deep:dp,storage:localStorage,key:'nr-deep-2'}),look:NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:lk,getDeep:()=>dp,active:()=>window.__nrLayers.layer===2})})})};G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);window.__nrZones.tick(dt);window.__nrLayers.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt);window.__nrDuel&&window.__nrDuel.tick(dt);if(!window.__nrPace)window.__nrPace=NRPACE.createPace({G,X:window.__nrX,doc:document,storage:localStorage,classic:NRPACEC});window.__nrPace.tick(dt);if(!window.__nrPower)window.__nrPower=NRPOWER.createPower({G,X:window.__nrX,enabled:()=>!/nopower/.test(location.search)});window.__nrPower.tick(dt);if(!window.__nrCmd&&window.__nrAdmin)window.__nrCmd=NRCMD.createCmd({G,X:window.__nrX,admin:window.__nrAdmin,power:window.__nrPower,doc:document,enabled:()=>!/nocmd/.test(location.search),getOnline:()=>window.__nrOnline});window.__nrCmd&&window.__nrCmd.tick(dt);if(!window.__nrHome&&window.__nrAdmin){window.__nrHome=NRHOME.createHome({G,X:window.__nrX,admin:window.__nrAdmin,doc:document,storage:localStorage,enabled:()=>!/nophone/.test(location.search)});window.__nrPhone=NRHOME.createPhone({G,X:window.__nrX,home:window.__nrHome,doc:document,getOnline:()=>window.__nrOnline,enabled:()=>!/nophone/.test(location.search)})}window.__nrHome&&(window.__nrHome.tick(dt),window.__nrPhone.tick(dt))});window.__nrAnim=NRANIM.createAnimPlayer({G});window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});G.onUpdate(dt=>{window.__nrAnim.tick(dt);window.__nrDis.tick(dt);window.__nrRope.tick(dt)});G.onUpdate(dt=>window.__nrGfx.tick(dt));(function m(n){const h=document.getElementById("options");if(h)window.__nrDis.mountSettings(h,document);else if(n<20)setTimeout(()=>m(n+1),500)})(0);/nrdebug/.test(location.search)&&(window.__nrG=G)
+const kitchen=makeKitchen(G,{changed:()=>save(),touched:()=>{}});window.__nrShop=NRSHOP.createShop({G,kitchen,ITEMS,TIERS,KINDS,L:NRSHOPL});window.__nrKitchen=kitchen;NRRD.setRank(()=>G.level.lv);window.__nrTrash=NRTRASH.createTrash({TIERS,COLORS:TIER_COLOR});window.__nrStory=NRST.createStory({G,kitchen,siteName:id=>(G.sites.find(x=>x.id===id)||{}).name||id});window.__nrGuide=NRGUIDE.createGuide({G,stores:NRL.storePositions()});const nrHud=NRHUD.createHud({story:window.__nrStory});G.onUpdate(dt=>{nrHud.tick();window.__nrGuide.tick(dt,player.p.x,player.p.z)});window.__nrCustom=NRMAPM.createCustomMap({G,tune:NRT});window.loadCustomMap=j=>window.__nrCustom.load(j);window.__nrAudio=NRAUM.createAudio({tune:NRT});window.__nrAudioInit=c=>window.__nrAudio.init(c);NRAUM.createBridge({G,X:window.__nrX,audio:window.__nrAudio});window.__nrDev=NRDEVM.createDevPanel({tune:NRT,TU:NRTUNE,G,X:window.__nrX,audio:window.__nrAudio,scaler:NRSCALER,fps:NRDEVM.createFps(),custom:window.__nrCustom,schemaSample:NRMAPM.SAMPLE});window.__nrLive=NRLIVE.createLive({G,storage:localStorage});window.__nrOnline=null;NRONL.startOnline({G,win:window,doc:document,storage:localStorage,fetchFn:(u,o)=>fetch(u,o),version:"html-1"}).then(o=>{window.__nrOnline=o}).catch(()=>{});window.__nrArms=NRARMS.createArms({X:window.__nrX,G});G.onUpdate(dt=>window.__nrArms.tick(dt));window.__nrLynel=NRLYN.createLynel({X:window.__nrX,G,storage:localStorage});G.onUpdate(dt=>window.__nrLynel.tick(dt));window.__nrAdminBoss=NRAB.createAdminBoss({X:window.__nrX,G,storage:localStorage,doc:document,scaler:()=>window.__nrLynel&&window.__nrLynel.scaler,enabled:()=>!/noadminboss/.test(location.search)});G.onUpdate(dt=>window.__nrAdminBoss.tick(dt));window.__nrAdmin=NRADM.createAdminBridge({G,X:window.__nrX,tune:NRT,TU:NRTUNE,audio:window.__nrAudio,win:window,lynel:()=>window.__nrLynel});G.onUpdate(dt=>window.__nrAdmin.tick(dt));window.__nrOutfitMk=NRPRES.createOutfit;window.__nrPresBoot=()=>{window.__nrPres=NRPRES.createPresence({G,X:window.__nrX,getOnline:()=>window.__nrOnline,doc:document,win:window,enabled:()=>window.__nrX.active(),onResult:r=>{window.__nrDuel&&window.__nrDuel.onPresence(r);window.__nrPower&&window.__nrPower.onPresence(r)}});window.__nrDuel=NRDUEL.createDuel({G,X:window.__nrX,getOnline:()=>window.__nrOnline,getOthers:()=>window.__nrPres.list,doc:document,win:window,storage:localStorage,congrats:o=>window.__nrAdminBoss&&window.__nrAdminBoss.congrats(o),enabled:()=>window.__nrX.active()&&!/noduel/.test(location.search)})};window.__nrPgBoot=()=>{window.__nrPg=NRPROG.createProgress({G,X:window.__nrX,day:()=>ls(),doc:document,storage:localStorage,mats:()=>window.__nrWMats?Object.values(window.__nrWMats()[0]).concat(Object.values(window.__nrWMats()[1])):[],enabled:()=>window.__nrX.active()})};window.__nrDeepBoot=()=>{const X=window.__nrX,deep=X.deepApi();window.__nrSync=NRDEEP.createDeepSync({G,X,deep,storage:localStorage});window.__nrGate=NRDEEP.createGates({G,X,sync:NRDEEP.syncFacade(()=>window.__nrLayers&&window.__nrLayers.layer===2&&window.__nrLayers.sync2?window.__nrLayers.sync2:window.__nrSync),plan:NRDEEP.gatePlan(G.sites)});const lk=()=>!/nogfx/.test(location.search)&&(!window.__nrQ||window.__nrQ.state.tier<4);window.__nrLook=NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:lk,active:()=>!window.__nrLayers||window.__nrLayers.layer===1});window.__nrZones=NRDEEP.createZones({G,X,active:()=>!window.__nrLayers||window.__nrLayers.layer===1});window.__nrLayers=NRDEEP.createLayers({G,X,host:window.__nrLayerHost,storage:localStorage,enabled:()=>!/nolayer2/.test(location.search),makeExtras:dp=>({sync:NRDEEP.createDeepSync({G,X,deep:dp,storage:localStorage,key:'nr-deep-2'}),look:NRDEEP.createDeepLook({X,tune:NRT,isTouch:()=>an,enabled:lk,getDeep:()=>dp,active:()=>window.__nrLayers.layer===2})})})};G.onUpdate(dt=>{if(!window.__nrSync)window.__nrDeepBoot();window.__nrSync.tick(dt);window.__nrGate.tick(dt);window.__nrLook.tick(dt);window.__nrZones.tick(dt);window.__nrLayers.tick(dt);if(!window.__nrPg)window.__nrPgBoot();window.__nrPg.tick(dt);if(!window.__nrPres)window.__nrPresBoot();window.__nrPres.tick(dt);window.__nrDuel&&window.__nrDuel.tick(dt);if(!window.__nrPace)window.__nrPace=NRPACE.createPace({G,X:window.__nrX,doc:document,storage:localStorage,classic:NRPACEC});window.__nrPace.tick(dt);if(!window.__nrPower)window.__nrPower=NRPOWER.createPower({G,X:window.__nrX,enabled:()=>!/nopower/.test(location.search)});window.__nrPower.tick(dt);if(!window.__nrCmd&&window.__nrAdmin)window.__nrCmd=NRCMD.createCmd({G,X:window.__nrX,admin:window.__nrAdmin,power:window.__nrPower,doc:document,enabled:()=>!/nocmd/.test(location.search),getOnline:()=>window.__nrOnline});window.__nrCmd&&window.__nrCmd.tick(dt);if(!window.__nrHome&&window.__nrAdmin){window.__nrHome=NRHOME.createHome({G,X:window.__nrX,admin:window.__nrAdmin,doc:document,storage:localStorage,enabled:()=>!/nophone/.test(location.search)});window.__nrLife=NRHOME.createLife({G,X:window.__nrX,home:window.__nrHome,doc:document,storage:localStorage,enabled:()=>!/nophone/.test(location.search)});window.__nrPhone=NRHOME.createPhone({G,X:window.__nrX,home:window.__nrHome,life:window.__nrLife,doc:document,getOnline:()=>window.__nrOnline,enabled:()=>!/nophone/.test(location.search)})}window.__nrHome&&(window.__nrHome.tick(dt),window.__nrLife.tick(dt),window.__nrPhone.tick(dt))});window.__nrAnim=NRANIM.createAnimPlayer({G});window.__nrDis=NRDIS.createDismember({G,X:window.__nrX,storage:localStorage,lop:(a,g,d)=>window.__nrLop?window.__nrLop(a,g,d):!1});window.__nrRope=NRDIS.createRope({G,X:window.__nrX,storage:localStorage,doc:document,win:window});G.onUpdate(dt=>{window.__nrAnim.tick(dt);window.__nrDis.tick(dt);window.__nrRope.tick(dt)});G.onUpdate(dt=>window.__nrGfx.tick(dt));(function m(n){const h=document.getElementById("options");if(h)window.__nrDis.mountSettings(h,document);else if(n<20)setTimeout(()=>m(n+1),500)})(0);/nrdebug/.test(location.search)&&(window.__nrG=G)
 
 const root=new G.Group();G.scene.add(root)
 const solid=(color,extra={})=>new G.Std({color,roughness:.92,...extra})

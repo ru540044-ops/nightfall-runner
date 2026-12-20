@@ -53,6 +53,13 @@ export function validate(msg, spec = []) {
       if (typeof msg.tier === 'string' && ['s', 'm', 'l', 'tower', 'shelter', 'secure'].includes(msg.tier)) return yes({ type: 'home', tier: msg.tier });
       return no('家の命令は go か tier（s・m・l・tower・shelter・secure）');
     }
+    case 'life': {   // 家の暮らし: sleep = 寝る / power = 発電所 / dogs = ついてくる犬（最大 2）/ meal = 食料庫へ料理を入れる
+      if (msg.sleep) return yes({ type: 'life', sleep: true });
+      if (typeof msg.power === 'boolean') return yes({ type: 'life', power: msg.power });
+      if (Array.isArray(msg.dogs)) { const ids = msg.dogs.map(Number); return ids.length <= 2 && ids.every((n) => Number.isInteger(n) && n >= 0 && n < 10) ? yes({ type: 'life', dogs: ids }) : no('犬は 0〜9 を 2 匹まで'); }
+      if (typeof msg.meal === 'string' && /^[a-z]{2,12}\.[a-z0-9]{2,12}$/.test(msg.meal)) { const n = int(msg.n === undefined ? 1 : msg.n, 1, 50); return n === null ? no('個数は 1〜50') : yes({ type: 'life', meal: msg.meal, n }); }
+      return no('暮らしの命令は sleep・power・dogs・meal');
+    }
     case 'hitbox': return yes({ type: 'hitbox', on: !!msg.on });
     case 'warp': {
       if (typeof msg.to === 'string') { const to = name(msg.to); return to ? yes({ type: 'warp', to }) : no('行き先が不正です'); }

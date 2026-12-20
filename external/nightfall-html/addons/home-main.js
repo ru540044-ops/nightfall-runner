@@ -14,6 +14,7 @@ const readJson = (st, k) => { try { return JSON.parse(st.getItem(k)); } catch { 
 
 export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), enabled = () => true }) {
   const yen = createYen(storage), build = createHomeBuild({ X, G });
+  let powerGate = () => true;   // 発電所が切れていると、豪華な家は UV の安全地帯にならない（home-life.js が差し込む）
   let store = loadGarage(storage), st = { v: 2, tier: 's', pos: null, custom: null }, seen = new WeakSet(), pending = 0, pendT = 0, wasDead = false, placed = new Set(), fade = null, t4 = 0, chk = 0; const born = now(), ageS = () => (now() - born) / 1000;
   const raw = readJson(storage, HOME_KEY);
   if (raw && typeof raw === 'object') {
@@ -37,7 +38,7 @@ export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), 
 
   // 地上の安全地帯（UV）として扱う: 家と庭の中は感染タイマーが回復し、追跡が解ける
   const land = G.land, safe0 = land && land.safe;
-  if (typeof safe0 === 'function') land.safe = function (t, ...rest) { return safe0.call(this, t, ...rest) || (t && homeInside(t.x, t.z, 1.5, t.y) && !X.deepOn()); };
+  if (typeof safe0 === 'function') land.safe = function (t, ...rest) { return safe0.call(this, t, ...rest) || (t && homeInside(t.x, t.z, 1.5, t.y) && !X.deepOn() && (!tier().lux || powerGate())); };
 
   // 街の建物はゲーム開始のあとに増えることがある。開始から 4 秒は建てず、建てたあとも 3 秒ごとに重なりを調べて置き直す
   const WARM = 4;
@@ -172,6 +173,7 @@ export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), 
       toast(`${i.next + 1} 階`); return { ok: true, floor: i.next };
     },
     nearTerminal() { if (!st.pos || X.deepOn() || G.driving) return false; const t = terminal(st.tier); return dist(P(), { x: st.pos.x + t.x, z: st.pos.z + t.z }) < 3.4; },
+    setPowerGate(fn) { powerGate = typeof fn === 'function' ? fn : () => true; }, setLights(on) { build.setLights(on); },
     recheck,   // 家の予定地に建物が重なっていないかを今すぐ調べる（テスト用にも出す）
     // 毎フレーム（dt 秒）。重い処理は 0.25 秒ごと
     tick(dt) {
