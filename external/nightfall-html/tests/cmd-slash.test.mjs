@@ -64,9 +64,9 @@ test('/who の結果の文・/near・/id', async () => {
 test('家と yen のコマンド: 階級があれば無料で使える・引数を検証する・機能表にも出る', async () => {
   const ctx = mkCtx('petit');
   assert.equal((await runLine('/home', ctx)).ok, true);
-  for (const t of ['s', 'm', 'l']) assert.equal((await runLine('/house ' + t, ctx)).ok, true, t);
-  for (const bad of ['/house', '/house x', '/house s m', '/yen', '/yen 0', '/yen -5', '/yen 1.5', '/yen abc', '/yen 1000000000', '/yen set', '/yen set -1', '/yen set 1000000000', '/yen 5 6']) assert.equal((await runLine(bad, ctx)).ok, false, bad);
-  for (const good of ['/yen 1', '/yen 999999999', '/yen set 0', '/yen set 999999999']) assert.equal((await runLine(good, ctx)).ok, true, good);
+  for (const t of ['s', 'm', 'l', 'tower', 'shelter', 'secure']) assert.equal((await runLine('/house ' + t, ctx)).ok, true, t);
+  for (const bad of ['/house', '/house x', '/house s m', '/yen', '/yen 0', '/yen -5', '/yen 1.5', '/yen abc', '/yen 100000000000', '/yen set', '/yen set -1', '/yen set 100000000000', '/yen 5 6', '/house castle']) assert.equal((await runLine(bad, ctx)).ok, false, bad);
+  for (const good of ['/yen 1', '/yen 3000000000', '/yen 99999999999', '/yen set 0', '/yen set 99999999999']) assert.equal((await runLine(good, ctx)).ok, true, good);
   assert.equal((await runLine('/home', mkCtx(null))).ok, false, '階級なしは使えない');
   assert.ok(helpLines('petit').some((l) => l.startsWith('/yen')) && helpLines('petit').some((l) => l.startsWith('/home')));
 });
@@ -76,6 +76,6 @@ test('コマンドセンターのボタン: 家と yen は追加分として渡�
   assert.equal(new Set(HOME_FEATURES.map((f) => f.id)).size, HOME_FEATURES.length);
   for (const f of HOME_FEATURES) { assert.ok(GROUPS.includes(f.group), f.id); const v = validate({ nr: 'admin', ...f.msg }); assert.equal(v.ok, true, f.id + ' ' + v.why); }
   assert.ok(featuresFor('petit', HOME_FEATURES).some((f) => f.id === 'home-go') && featuresFor('petit', HOME_FEATURES).some((f) => f.id === 'yen-1k'));
-  assert.equal(featuresFor('petit', HOME_FEATURES).some((f) => f.id === 'yen-100m'), false, '大きい額は上の階級');
+  assert.equal(featuresFor('petit', HOME_FEATURES).some((f) => f.id === 'yen-100m'), false, '大きい額は上の階級'); assert.ok(HOME_FEATURES.some((f) => f.id === 'home-secure') && HOME_FEATURES.some((f) => f.id === 'yen-3b'));
   assert.ok(featuresFor('admin', HOME_FEATURES).some((f) => f.id === 'yen-100m'));
 });

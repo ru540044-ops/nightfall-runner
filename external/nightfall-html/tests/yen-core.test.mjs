@@ -11,7 +11,7 @@ test('倒した敵の yen: 経験値の 1/4（最低 2）・大型は 30 以上�
   assert.equal(killYen(undefined, NaN), 4);
 });
 test('残高は 0〜999,999,999 に丸める。負・NaN・文字は 0', () => {
-  assert.equal(clampYen(-5), 0); assert.equal(clampYen(NaN), 0); assert.equal(clampYen(1e12), MAX); assert.equal(clampYen(12.9), 12);
+  assert.equal(MAX, 99999999999, '30 億円の家を買える上限'); assert.equal(clampYen(-5), 0); assert.equal(clampYen(NaN), 0); assert.equal(clampYen(1e12), MAX); assert.equal(clampYen(12.9), 12);
   const y = createYen(mem()); assert.equal(y.balance, 0);
   assert.equal(y.add(500), 500); assert.equal(y.add(-3), 0); assert.equal(y.add('x'), 0); assert.equal(y.balance, 500);
   assert.equal(y.add(MAX), MAX - 500, '上限をこえて増えない'); assert.equal(y.balance, MAX);

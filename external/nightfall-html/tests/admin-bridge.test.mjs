@@ -89,11 +89,11 @@ test('HP: 数字・割合・最大 HP のボーナス。範囲の外は丸め、
 
 test('yen と home の命令: 範囲の外・形の違いは断る', async () => {
   const { validate: v } = await import('../addons/admin-bridge-core.js');
-  const ok = (m) => v({ nr: 'admin', ...m }), good = [{ cmd: 'yen', add: 1 }, { cmd: 'yen', add: 999999999 }, { cmd: 'yen', set: 0 }, { cmd: 'yen', set: 999999999 }, { cmd: 'home', go: true }, { cmd: 'home', tier: 's' }, { cmd: 'home', tier: 'm' }, { cmd: 'home', tier: 'l' }];
+  const ok = (m) => v({ nr: 'admin', ...m }), good = [{ cmd: 'yen', add: 1 }, { cmd: 'yen', add: 99999999999 }, { cmd: 'yen', set: 0 }, { cmd: 'yen', set: 99999999999 }, { cmd: 'home', go: true }, { cmd: 'home', tier: 's' }, { cmd: 'home', tier: 'm' }, { cmd: 'home', tier: 'l' }, { cmd: 'home', tier: 'tower' }, { cmd: 'home', tier: 'shelter' }, { cmd: 'home', tier: 'secure' }];
   for (const m of good) assert.equal(ok(m).ok, true, JSON.stringify(m));
-  const bad = [{ cmd: 'yen' }, { cmd: 'yen', add: '5' }, { cmd: 'yen', add: NaN }, { cmd: 'yen', set: '0' }, { cmd: 'home' }, { cmd: 'home', tier: 'xl' }, { cmd: 'home', tier: 5 }, { cmd: 'home', tier: '__proto__' }];
+  const bad = [{ cmd: 'yen' }, { cmd: 'yen', add: '5' }, { cmd: 'yen', add: NaN }, { cmd: 'yen', set: '0' }, { cmd: 'home' }, { cmd: 'home', tier: 'xl' }, { cmd: 'home', tier: 5 }, { cmd: 'home', tier: '__proto__' }, { cmd: 'home', tier: 'castle' }];
   for (const x of bad) assert.equal(ok(x).ok, false, JSON.stringify(x));
   // ほかの命令（ネジなど）と同じく、範囲の外の数は範囲の中へ丸める（足す額は 1 以上、999,999,999 以下）
-  assert.equal(ok({ cmd: 'yen', add: 0 }).cmd.add, 1); assert.equal(ok({ cmd: 'yen', add: -50 }).cmd.add, 1); assert.equal(ok({ cmd: 'yen', add: 5e9 }).cmd.add, 999999999);
-  assert.equal(ok({ cmd: 'yen', set: -1 }).cmd.set, 0); assert.equal(ok({ cmd: 'yen', set: 5e9 }).cmd.set, 999999999);
+  assert.equal(ok({ cmd: 'yen', add: 0 }).cmd.add, 1); assert.equal(ok({ cmd: 'yen', add: -50 }).cmd.add, 1); assert.equal(ok({ cmd: 'yen', add: 5e9 }).cmd.add, 5e9); assert.equal(ok({ cmd: 'yen', add: 5e12 }).cmd.add, 99999999999);
+  assert.equal(ok({ cmd: 'yen', set: -1 }).cmd.set, 0); assert.equal(ok({ cmd: 'yen', set: 5e12 }).cmd.set, 99999999999);
 });

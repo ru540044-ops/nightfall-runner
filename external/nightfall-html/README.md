@@ -328,3 +328,11 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - 家は道路の高さ（`GROUND_Y` = -18）の上に、箱の InstancedMesh（材質 9 つ以下）で建てる。固体の箱は `X.solids()` に `nrHome:true` を付けて足す。置き場所は `findSpot`（集落 `G.sites` の長方形 +6 m を避け、他の建物と重ならない最も近い所）。街の建物は開始後に増えるため、開始 4 秒後に建て、3 秒ごとに `recheck()`。
 - 管理窓口（`admin-bridge`）に `yen`（add 1〜999,999,999 / set 0〜999,999,999）と `home`（go / tier s|m|l）を追加。コマンド: `/home` `/house` `/yen`。CMD パネルの追加分は `cmd-feat-home.js`（既存の 118 個には足さず、spawn 系と同じ「追加分」）。
 - 試験: `tests/{yen-core,home-plan,phone-logic}.test.mjs`、`cmd-slash` `admin-bridge` に追加、結合 `backend/tests/home-phone-local.cjs`。
+
+## 豪華な家（空中の邸宅）（`addons/home-tiers.js` `lux-layout.js` `lux-furnish.js` `lux-gen.js` + `home-plan.js` `home-build.js` `home-main.js`）
+- 家の段階は 6 つ（小・中・大 + タワマン・シェルター・セキュリティーハウス）。表は `home-tiers.js`、間取りは `lux-layout.js`（寝室 10・サウナ・発電所・大浴場・更衣室・食料庫・ロビー・ラウンジ）、家具は `lux-furnish.js`、箱の生成は `lux-gen.js`（壁・床・窓・戸口・ガレージ・塀・手すり・台）。
+- **豪華な家は空中の台の上**（`ELEV` = 62、台の上面 y=+44）。街の建物は近づくと読み込まれ、地上に大きな空き地を確かめられないため。`findSpot` は `ESTATE`（-10,-70）を返し、`blocked` は空中を常に false にする。`home-build` は `ground(id) = GROUND_Y + elevOf(id)`。
+- `home-main`: `baseY()` が基準の高さ。`homeInside(x,z,m,y)` は空中の家で y も見る（台の下の道路は安全地帯にしない）。エレベーター `liftInfo` / `useLift`、地上へ `goStreet()`（`warp start`）、台の上のガレージ（乗り物の y）。
+- スマホ: 「⬇ 地上へ降りる」ボタン（空中の家のとき）。命令: `/house tower|shelter|secure`、管理窓口 `home` の tier は `s,m,l,tower,shelter,secure`。yen の上限は 99,999,999,999。
+- 試験: `tests/lux-home.test.mjs`（部屋・幅・戸口・乗り場・台・手すり・箱の数・材質 15 以下）、`yen-core` `home-plan` `admin-bridge` `cmd-slash`。結合 `backend/tests/luxury-home-local.cjs`（台の上に建つ・帰る・エレベーター・地上へ降りる・yen の上限・命令・保存）。
+- 既知の不具合（小・中・大の家、本番）: 置き場所を開始時の読み込み済みの建物だけで決めるため、遠い場所に決まり、あとから現れた建物に重なる。「帰る」で押し出されることがある。`PROGRESS.md` の「発見」を参照。

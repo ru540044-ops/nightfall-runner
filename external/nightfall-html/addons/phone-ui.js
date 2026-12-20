@@ -11,8 +11,9 @@ const CSS = `.nrPnl{position:fixed;left:0;right:0;top:0;height:100vh;height:100d
 .nrPnl .big{display:block;width:100%;margin:8px 0;text-align:left;padding:8px 12px}.nrPnl .big small{display:block;color:#9db4c4;font-weight:400;font-size:11px}
 .nrPnl .item{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #ffffff14}.nrPnl .item span{flex:1;min-width:0;overflow-wrap:anywhere}
 .nrPhBtn{position:fixed;left:calc(50% - 150px);bottom:calc(env(safe-area-inset-bottom,0px) + 4px);width:48px;height:44px;z-index:5;border:1px solid #5fe8ffcc;border-radius:6px;background:#06141ce6;color:#5fe8ff;font:700 18px/1 system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.nrPhBtn[hidden],.nrGrBtn[hidden]{display:none}body.driving .nrPhBtn,body.building .nrPhBtn,body.housing .nrPhBtn{display:none}
-.nrGrBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 62px);min-width:150px;height:44px;z-index:5;border:1px solid #ffe45ecc;border-radius:6px;background:#1a1606e6;color:#ffe45e;font:700 14px system-ui,sans-serif;touch-action:manipulation}`;
+.nrPhBtn[hidden],.nrGrBtn[hidden],.nrLfBtn[hidden]{display:none}body.driving .nrPhBtn,body.building .nrPhBtn,body.housing .nrPhBtn{display:none}
+.nrGrBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 62px);min-width:150px;height:44px;z-index:5;border:1px solid #ffe45ecc;border-radius:6px;background:#1a1606e6;color:#ffe45e;font:700 14px system-ui,sans-serif;touch-action:manipulation}
+.nrLfBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 118px);min-width:170px;height:44px;z-index:5;border:1px solid #5fe8ffcc;border-radius:6px;background:#06141ce6;color:#5fe8ff;font:700 14px system-ui,sans-serif;touch-action:manipulation}`;
 
 const EV = ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click'];
 export function stopTouch(el) { const s = (e) => e.stopPropagation(); for (const ev of EV) el.addEventListener(ev, s); }
@@ -44,10 +45,10 @@ export function createPanel({ doc, label, onTab, onAct, onClose }) {
 }
 
 // 📱ボタンと、ガレージ端末の近くに出るボタン
-export function createPhoneUi({ doc, onOpen }) {
+export function createPhoneUi({ doc, onOpen, onLift = () => {} }) {
   const css = doc.createElement('style'); css.textContent = CSS; doc.head.append(css);
   const mk = (cls, text, label) => { const b = doc.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; b.hidden = true; b.setAttribute('aria-label', label); doc.body.append(b); stopTouch(b); return b; };
-  const phone = mk('nrPhBtn', '📱', 'スマホを開く'), garage = mk('nrGrBtn', '🚗 ガレージ端末', 'ガレージ端末を開く');
-  phone.addEventListener('click', () => onOpen('phone')); garage.addEventListener('click', () => onOpen('garage'));
-  return { showPhone: (v) => { phone.hidden = !v; }, showGarage: (v) => { garage.hidden = !v; }, dispose() { phone.remove(); garage.remove(); css.remove(); } };
+  const phone = mk('nrPhBtn', '📱', 'スマホを開く'), garage = mk('nrGrBtn', '🚗 ガレージ端末', 'ガレージ端末を開く'), lift = mk('nrLfBtn', '🛗 エレベーター', 'エレベーターで別の階へ');
+  phone.addEventListener('click', () => onOpen('phone')); garage.addEventListener('click', () => onOpen('garage')); lift.addEventListener('click', () => onLift());
+  return { showPhone: (v) => { phone.hidden = !v; }, showGarage: (v) => { garage.hidden = !v; }, showLift: (v, text) => { lift.hidden = !v; if (v && text && lift.textContent !== text) lift.textContent = text; }, dispose() { phone.remove(); garage.remove(); lift.remove(); css.remove(); } };
 }

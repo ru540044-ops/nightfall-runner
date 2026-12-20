@@ -5087,12 +5087,16 @@ const HOME_FEATURES = [
   mk('home-s', 1, '移動', '家を「小」にする（無料）', m('home', { tier: 's' })),
   mk('home-m', 1, '移動', '家を「中」にする（無料）', m('home', { tier: 'm' })),
   mk('home-l', 1, '移動', '家を「大」にする（無料）', m('home', { tier: 'l' })),
+  mk('home-tower', 1, '移動', 'タワマン（6 階・寝室 10）にする（無料）', m('home', { tier: 'tower' })),
+  mk('home-shelter', 1, '移動', '地下シェルター（寝室 10）にする（無料）', m('home', { tier: 'shelter' })),
+  mk('home-secure', 1, '移動', 'セキュリティーハウス（30 億円・2 階）にする（無料）', m('home', { tier: 'secure' })),
   mk('yen-1k', 1, '持ち物', 'yen +1,000', m('yen', { add: 1000 })),
   mk('yen-10k', 1, '持ち物', 'yen +10,000', m('yen', { add: 10000 })),
   mk('yen-100k', 2, '持ち物', 'yen +100,000', m('yen', { add: 100000 })),
   mk('yen-1m', 3, '持ち物', 'yen +1,000,000', m('yen', { add: 1000000 })),
   mk('yen-100m', 5, '持ち物', 'yen +100,000,000', m('yen', { add: 100000000 })),
-  mk('yen-max', 7, '持ち物', 'yen を 999,999,999 にする', m('yen', { set: 999999999 })),
+  mk('yen-3b', 5, '持ち物', 'yen +3,000,000,000（30 億円）', m('yen', { add: 3000000000 })),
+  mk('yen-max', 7, '持ち物', 'yen を 99,999,999,999 にする', m('yen', { set: 99999999999 })),
   mk('yen-zero', 1, '持ち物', 'yen を 0 にする', m('yen', { set: 0 })),
 ];
 
@@ -5180,10 +5184,10 @@ const LOCAL = {
     if (a[0] === undefined) return [m('deep', { on: true })]; const l = intIn(a[0], 1, 2); return l === null ? bad('/deep 1 または /deep 2') : [m('deep', { on: true, layer: l })]; } },
   surface: { min: 2, usage: '/surface', desc: '地上へ戻る', build: () => [m('deep', { on: false })] },
   home: { min: 1, usage: '/home', desc: '家に帰る（待ち時間なし）', build: () => [m('home', { go: true })] },
-  house: { min: 1, usage: '/house s|m|l', desc: '家の大きさを無料で変える', build: (a) => (['s', 'm', 'l'].includes(a[0]) && a.length === 1 ? [m('home', { tier: a[0] })] : bad('/house s（小）/ m（中）/ l（大）')) },
+  house: { min: 1, usage: '/house s|m|l|tower|shelter|secure', desc: '家の種類を無料で変える（tower=タワマン / shelter=地下シェルター / secure=セキュリティーハウス）', build: (a) => (['s', 'm', 'l', 'tower', 'shelter', 'secure'].includes(a[0]) && a.length === 1 ? [m('home', { tier: a[0] })] : bad('/house s / m / l / tower / shelter / secure')) },
   yen: { min: 1, usage: '/yen 数（または /yen set 数）', desc: 'yen を無料で増やす（set でその額にする）', build: (a) => {
-    if (a[0] === 'set') { const v = intIn(a[1], 0, 999999999); return v === null || a.length !== 2 ? bad('/yen set 0〜999999999') : [m('yen', { set: v })]; }
-    const v = intIn(a[0], 1, 999999999); return v === null || a.length !== 1 ? bad('/yen 1〜999999999（または /yen set 数）') : [m('yen', { add: v })]; } },
+    if (a[0] === 'set') { const v = intIn(a[1], 0, 99999999999); return v === null || a.length !== 2 ? bad('/yen set 0〜99999999999') : [m('yen', { set: v })]; }
+    const v = intIn(a[0], 1, 99999999999); return v === null || a.length !== 1 ? bad('/yen 1〜99999999999（または /yen set 数）') : [m('yen', { add: v })]; } },
   time: { min: 2, usage: '/time 0.25〜3 | pause | resume', desc: '時間の流れ', build: (a) => {
     if (a[0] === 'pause') return [m('time', { paused: true })]; if (a[0] === 'resume') return [m('time', { paused: false })];
     const v = num(a[0]); return v !== null && v >= 0.25 && v <= 3 ? [m('time', { scale: v })] : bad('/time 0.25〜3 / pause / resume'); } },
@@ -5351,7 +5355,7 @@ function createCmd({ G, X, admin, power, doc, enabled = () => true, getOnline = 
 return{createCmd}})(),NRHOME=(()=>{// 通貨 yen（純ロジック）。ネジとは別。敵を倒す・日替わり目標・店に売る、で増え、家などを買うのに使う。
 // 保存は localStorage `nr-yen`。壊れた値・負の値・巨大な値は丸める。
 const YEN_KEY = 'nr-yen';
-const MAX = 999999999;
+const MAX = 99999999999;   // 30 億円のセキュリティーハウスを買えるように、999,999,999 から上げた
 const DEATH_LOSS = 0.1;   // 死ぬと持っている yen のこの割合を失う
 
 const BIG = ['giant', 'king', 'armored', 'bloater'];
@@ -5388,24 +5392,231 @@ function createYen(storage) {
 }
 const fmt = (n) => '¥' + Math.floor(n).toLocaleString('en-US');
 
-// 自宅の設計（純ロジック。DOM・three に触らない）。座標は「家の中心が原点、ドアは +z 側、ガレージは +x 側（東）」の相対座標。
-// 世界へ置くときは (ox, oz) を足すだけ（回転なし。箱だけなので当たり判定は軸に沿った箱で足りる）。
+// 家の段階の表（純ロジック。ほかのどのファイルにも依存しない）。値段の順に並べる。
+// 小・中・大は「育てる家」（置き場所は大の庭ぶんを先に空けておく）。タワマン・地下シェルター・セキュリティーハウスは豪華な家で、自分の大きさだけ使う。
 const WALL_T = 0.3;                 // 壁の厚み
-const BAY_W = 5;               // ガレージ 1 台ぶんの幅
+const BAY_W = 5;                    // ガレージ 1 台ぶんの幅
+const GH = 4.4;                     // ガレージの天井の高さ（大型トラックが入る）
+const BASIC = ['s', 'm', 'l'];
+// 豪華な家は「空中の邸宅」: 街（道路 y=-18）の上 ELEV m に浮かぶ台の上に建てる。街の建物は近づくと読み込まれるので、地面には大きな空き地を確かめられないため
+const ELEV = 62;
+const elevOf = (id) => (TIERS.find((t) => t.id === id) || {}).elev || 0;
+// w×d = 本体の広さ（m）。floors = 階数・fh = 1 階の高さ。bays = 乗り物の台数（cols 列ずつ並べる）。gd = ガレージの奥行。pad = 庭・塀のための余白。
 const TIERS = [
   { id: 's', name: '自宅（小）', price: 0, w: 14, d: 11, h: 3.4, bays: 1, storage: 20, gd: 9 },
   { id: 'm', name: '自宅（中）', price: 3000, w: 20, d: 14, h: 3.6, bays: 2, storage: 40, gd: 10 },
   { id: 'l', name: '自宅（大）', price: 12000, w: 28, d: 18, h: 3.8, bays: 4, storage: 80, gd: 12 },
+  { id: 'tower', name: 'タワマン（6 階・空中）', price: 2000000, w: 22, d: 16, h: 4, fh: 4, floors: 6, bays: 4, cols: 4, storage: 200, gd: 14, pad: 1, lux: true, elev: ELEV },
+  { id: 'shelter', name: 'シェルター（土をかぶった装甲ドーム・空中）', price: 50000000, w: 44, d: 26, h: 4.2, fh: 4.2, floors: 1, bays: 4, cols: 4, storage: 300, gd: 20, pad: 1, lux: true, elev: ELEV },
+  { id: 'secure', name: 'セキュリティーハウス（2 階・塀つき・空中）', price: 3000000000, w: 40, d: 28, h: 4, fh: 4, floors: 2, bays: 8, cols: 4, storage: 500, gd: 20, pad: 5, lux: true, elev: ELEV },
 ];
 const tierOf = (id) => TIERS.find((t) => t.id === id) || TIERS[0];
 const nextTier = (id) => TIERS[TIERS.findIndex((t) => t.id === tierOf(id).id) + 1] || null;
-const garageW = (t) => t.bays * BAY_W + 2 * WALL_T;
-const GH = 4.4;                // ガレージの天井の高さ（大型トラックが入る）
+const colsOf = (t) => t.cols || t.bays;
+const rowsOf = (t) => Math.ceil(t.bays / colsOf(t));
+const garageW = (t) => colsOf(t) * BAY_W + 2 * WALL_T;
+
+// 豪華な家の間取り（純ロジック）。部屋の並びだけを決める。壁・家具は lux-gen / lux-furnish が作る。
+// strip = 横に部屋を並べた 1 列（inner: 廊下に向く側 's' 南 / 'n' 北、items: [種類, 幅, {open}]）。open = 壁なしで廊下とつながる広間。
+// area = 壁のない家具だけの広場。lift = エレベーターの乗り場（本体の中心からの相対座標）。
+// 部屋の種類: bedroom sauna bath changing power food hall lounge
+
+
+const strip = (z0, z1, inner, items) => ({ z0, z1, inner, items });
+const bedrooms = (n, w) => Array.from({ length: n }, () => ['bedroom', w]);
+
+function layoutOf(id) {
+  const t = tierOf(id), zb = -t.d / 2, zf = t.d / 2;
+  if (id === 'tower') {
+    // 1 階: 北に 更衣室・大浴場・サウナ・発電所、南に 食料庫・ロビー（玄関の広間）・ラウンジ。2〜6 階: 北に寝室 2、南は広いリビング
+    const ground = { strips: [
+      strip(zb, -1.5, 's', [['changing', 3], ['bath', 8], ['sauna', 5], ['power', 6]]),
+      strip(1.5, zf, 'n', [['food', 5], ['hall', 12, { open: true }], ['lounge', 5]]),
+    ], areas: [] };
+    const upper = { strips: [strip(zb, -1.5, 's', bedrooms(2, 11))], areas: [{ kind: 'lounge', x0: -t.w / 2, x1: t.w / 2, z0: 1.5, z1: zf, inner: 'n' }] };
+    return { floors: [ground, upper, upper, upper, upper, upper], lift: { x: 8, z: 0 } };
+  }
+  if (id === 'shelter') {
+    // 1 階だけ。北に寝室 8、南に 寝室 2・食料庫・玄関の広間・サウナ・大浴場・更衣室・発電所
+    return { floors: [{ strips: [
+      strip(zb, -1.5, 's', bedrooms(8, 5.5)),
+      strip(1.5, zf, 'n', [['bedroom', 6.3], ['bedroom', 6.3], ['food', 6.4], ['hall', 6, { open: true }], ['sauna', 4.5], ['bath', 6], ['changing', 4], ['power', 4.5]]),
+    ], areas: [] }], lift: null };
+  }
+  if (id === 'secure') {
+    // 1 階: 北に寝室 5、南に 食料庫・サウナ・玄関の広間・大浴場・更衣室・発電所。2 階: 北に寝室 5、南は広いリビング
+    const ground = { strips: [
+      strip(zb, -1.5, 's', bedrooms(5, 8)),
+      strip(1.5, zf, 'n', [['food', 7.5], ['sauna', 7.5], ['hall', 10, { open: true }], ['bath', 6], ['changing', 4.5], ['power', 4.5]]),
+    ], areas: [] };
+    const upper = { strips: [strip(zb, -1.5, 's', bedrooms(5, 8))], areas: [{ kind: 'lounge', x0: -t.w / 2, x1: t.w / 2, z0: 1.5, z1: zf, inner: 'n' }] };
+    return { floors: [ground, upper], lift: { x: 14, z: 0 } };
+  }
+  return { floors: [], lift: null };
+}
+
+// 部屋の一覧（壁のある部屋 + 広場）。floor は 0 始まり。x0 x1 z0 z1 は本体の中心からの相対座標
+function roomsOf(id) {
+  const t = tierOf(id), out = []; const L = layoutOf(id);
+  L.floors.forEach((f, floor) => {
+    for (const s of f.strips) { let x = -t.w / 2; for (const [kind, w, o] of s.items) { out.push({ kind, floor, x0: x, x1: x + w, z0: s.z0, z1: s.z1, inner: s.inner, open: !!(o && o.open) }); x += w; } }
+    for (const a of f.areas) out.push({ ...a, floor, open: true });
+  });
+  return out;
+}
+const bedroomCount = (id) => roomsOf(id).filter((r) => r.kind === 'bedroom').length;
+
+// 豪華な家の家具（純ロジック）。部屋の種類ごとに、箱を足す。b(x, y, z, 幅, 高さ, 奥行, 材質, 固体か)。y は部屋の床の高さからの相対ではなく、絶対（家のローカル座標）。
+// 材質: wall trim roof floor glass metal cloth wood term marble dark water warm concrete earth
+function furnish(kind, r, y, fh, b) {
+  const cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, w = r.x1 - r.x0, d = r.z1 - r.z0;
+  const far = r.inner === 's' ? r.z0 : r.z1, dir = r.inner === 's' ? 1 : -1;   // 奥の壁の位置と、そこから部屋の中へ向かう向き
+  const light = (x, z, lw = 1.2, ld = 1.2) => b(x, y + fh - 0.32, z, lw, 0.05, ld, 'warm');
+  if (kind === 'bedroom') {
+    const zb = far + dir * 1.4;
+    b(cx, y + 0.025, cz, Math.max(1, w - 2.4), 0.03, Math.max(1, d - 3), 'dark');                               // ラグ
+    b(cx, y + 0.28, zb, 2.2, 0.5, 2.1, 'dark'); b(cx, y + 0.62, zb, 2.0, 0.25, 1.9, 'marble');                  // ベッド・マットレス
+    b(cx, y + 0.78, zb + dir * 0.55, 2.0, 0.1, 0.85, 'cloth'); b(cx - 0.55, y + 0.86, zb - dir * 0.7, 0.6, 0.14, 0.38, 'marble'); b(cx + 0.55, y + 0.86, zb - dir * 0.7, 0.6, 0.14, 0.38, 'marble');
+    b(cx, y + 1.0, far + dir * 0.18, 2.5, 1.5, 0.14, 'wood');                                                      // ヘッドボード
+    for (const s of [-1, 1]) { b(cx + s * 1.45, y + 0.3, far + dir * 0.4, 0.5, 0.6, 0.45, 'wood'); b(cx + s * 1.45, y + 0.68, far + dir * 0.4, 0.14, 0.14, 0.14, 'warm'); }   // ナイトテーブルとランプ
+    b(r.x1 - 0.45, y + 1.1, cz + dir * 0.6, 0.6, 2.2, 1.8, 'dark');                                                // クローゼット
+    light(cx, cz);
+  } else if (kind === 'sauna') {
+    b(cx, y + 1.4, far + dir * 0.08, w - 0.2, 2.8, 0.1, 'wood');                                                   // 板張りの壁
+    for (let i = 0; i < 2; i++) b(cx, y + 0.45 + i * 0.5, far + dir * (0.45 + i * 0.5), w - 0.9, 0.2, 0.5, 'wood');   // 段のベンチ
+    b(r.x1 - 0.8, y + 0.45, cz, 0.7, 0.9, 0.7, 'metal'); b(r.x1 - 0.8, y + 0.95, cz, 0.55, 0.14, 0.55, 'warm'); light(cx, cz, 0.8, 0.8);   // ストーブ
+  } else if (kind === 'bath') {
+    const pw = Math.max(1.5, w - 2.2), pd = Math.max(1.5, d - 2.6);
+    b(cx, y + 0.03, cz, w - 0.3, 0.05, d - 0.3, 'marble');
+    b(cx, y + 0.16, cz, pw, 0.26, pd, 'water');                                                                     // 湯ぶね
+    for (const s of [-1, 1]) { b(cx + s * (pw / 2 + 0.2), y + 0.25, cz, 0.4, 0.5, pd + 0.8, 'marble'); b(cx, y + 0.25, cz + s * (pd / 2 + 0.2), pw + 0.8, 0.5, 0.4, 'marble'); }
+    b(cx, y + 1.0, far + dir * 0.06, w - 0.5, 0.9, 0.05, 'warm'); light(cx, cz, 2, 2);
+  } else if (kind === 'changing') {
+    const n = Math.max(1, Math.floor((w - 0.6) / 0.75));
+    for (let i = 0; i < n; i++) b(r.x0 + 0.5 + i * 0.75 + 0.3, y + 0.95, far + dir * 0.3, 0.7, 1.9, 0.5, 'metal');   // ロッカー
+    b(cx, y + 0.25, cz, Math.max(0.8, w - 1.4), 0.5, 0.5, 'wood'); b(cx, y + 1.35, cz + dir * 1.1, Math.max(0.8, w - 1.6), 1.4, 0.05, 'glass'); light(cx, cz, 1, 1);   // ベンチ・鏡
+  } else if (kind === 'power') {
+    b(cx - 0.9, y + 0.8, cz, 1.8, 1.6, 1.3, 'metal'); b(cx + 1.1, y + 0.8, cz, 1.8, 1.6, 1.3, 'metal');           // 発電機
+    for (const dx of [-0.9, 1.1]) { b(cx + dx, y + 1.5, cz + dir * 0.67, 0.5, 0.12, 0.05, 'warm'); b(cx + dx, y + 2.4, cz - dir * 0.3, 0.3, 1.6, 0.3, 'metal'); }
+    b(r.x0 + 0.35, y + 1.6, cz, 0.18, 3.2, 0.18, 'metal'); b(cx, y + 0.04, cz, w - 0.6, 0.06, d - 0.6, 'dark'); light(cx, cz, 0.8, 0.8);
+  } else if (kind === 'food') {
+    for (let i = 0; i < 3; i++) { b(cx, y + 0.45 + i * 0.7, far + dir * 0.4, w - 0.8, 0.07, 0.6, 'dark'); b(cx - w * 0.2, y + 0.65 + i * 0.7, far + dir * 0.4, 0.5, 0.35, 0.4, 'wood'); b(cx + w * 0.15, y + 0.65 + i * 0.7, far + dir * 0.4, 0.6, 0.3, 0.45, 'cloth'); }
+    b(r.x1 - 0.6, y + 0.9, cz + dir * 1.2, 0.9, 1.8, 0.8, 'marble'); b(r.x1 - 0.6, y + 1.5, cz + dir * 1.2 - 0.41, 0.06, 0.4, 0.02, 'term'); light(cx, cz, 0.8, 0.8);   // 冷凍庫
+  } else if (kind === 'hall') {
+    b(cx, y + 0.035, cz, w - 0.4, 0.04, d - 0.4, 'marble'); b(cx + w * 0.22, y + 0.55, far + dir * 1.1, 2.6, 1.1, 0.7, 'marble'); b(cx + w * 0.22, y + 1.1, far + dir * 1.1, 2.7, 0.08, 0.8, 'dark');   // 受付
+    b(cx - w * 0.3, y + 1.1, far + dir * 0.1, 1.6, 1.2, 0.08, 'term'); light(cx, cz, 2, 2); light(cx, cz + dir * 3, 2, 2);
+  } else if (kind === 'lounge') {
+    b(cx, y + 0.025, cz, Math.max(2, w * 0.6), 0.03, Math.max(2, d * 0.6), 'dark');                                // ラグ
+    b(cx, y + 0.4, far + dir * 1.2, Math.min(5, w * 0.5), 0.8, 1.0, 'cloth'); b(cx, y + 0.95, far + dir * 0.75, Math.min(5, w * 0.5), 0.7, 0.25, 'cloth');   // ソファ
+    b(cx, y + 0.3, cz, 1.8, 0.1, 1.0, 'marble'); b(cx - 1.4, y + 0.15, cz, 0.12, 0.3, 0.12, 'warm'); b(cx + 1.4, y + 0.15, cz, 0.12, 0.3, 0.12, 'warm');
+    b(r.x0 + 0.6, y + 1.2, far + dir * 0.3, 0.1, 2.4, 0.1, 'metal'); b(r.x0 + 0.6, y + 2.45, far + dir * 0.3, 0.5, 0.16, 0.5, 'warm'); light(cx, cz, 2, 2);   // フロアランプ
+  }
+}
+
+// 豪華な家の箱の表を作る（純ロジック）。壁・床・窓・屋根・ガレージ・塀。部屋の中身は lux-furnish、並びは lux-layout。
+// 箱: [x, 中心の高さ y, z, 幅, 高さ, 奥行, 材質, 固体か]。座標は home-plan と同じ（本体の中心が原点、ドアは +z、ガレージは +x）。
+
+
+
+
+const DOOR = 1.6, DOOR_H = 2.6;
+// 外壁の見た目と厚み（家ごと）
+const STYLE = {
+  tower: { ext: 'dark', t: 0.4, glass: true, roof: 'concrete' },
+  secure: { ext: 'wall', t: 0.4, glass: true, roof: 'dark' },
+  shelter: { ext: 'concrete', t: 0.8, glass: false, roof: 'concrete' },
+};
+const liftPos = (id) => layoutOf(id).lift;
+const floorY = (id, f) => f * tierOf(id).fh;   // f 階の床の高さ（ローカル）
+
+// 空中の台: 家と庭とガレージを載せる厚い床（歩く面は y=0）。縁に高い手すり（落ちない）、下に光と影（下から見える）
+function deckRect(t) { const m = (t.pad || 0) + 3; return { x0: -t.w / 2 - m, x1: t.w / 2 + garageW(t) + m, z0: -t.d / 2 - m, z1: t.d / 2 + m }; }
+function deck(b, t) {
+  const r = deckRect(t), W = r.x1 - r.x0, D = r.z1 - r.z0, cx = (r.x0 + r.x1) / 2, cz = (r.z0 + r.z1) / 2, H = 2.6, th = 0.35;
+  b(cx, -1.5, cz, W, 3, D, 'concrete', true); b(cx, -4.2, cz, W - 6, 2.4, D - 6, 'dark'); b(cx, -3.1, cz, W - 1, 0.18, D - 1, 'warm');
+  b(cx, H / 2, r.z0 + th / 2, W, H, th, 'dark', true); b(cx, H / 2, r.z1 - th / 2, W, H, th, 'dark', true);
+  b(r.x0 + th / 2, H / 2, cz, th, H, D, 'dark', true); b(r.x1 - th / 2, H / 2, cz, th, H, D, 'dark', true);
+  b(cx, H + 0.05, r.z0 + th / 2, W, 0.1, th, 'warm'); b(cx, H + 0.05, r.z1 - th / 2, W, 0.1, th, 'warm');
+  for (const [x, z] of [[r.x0 + 0.6, r.z0 + 0.6], [r.x1 - 0.6, r.z0 + 0.6], [r.x0 + 0.6, r.z1 - 0.6], [r.x1 - 0.6, r.z1 - 0.6]]) { b(x, 4.2, z, 0.8, 8.4, 0.8, 'dark', true); b(x, 8.6, z, 1.2, 0.4, 1.2, 'warm'); }   // 四隅の灯り柱
+}
+
+function luxBoxes(id) {
+  const t = tierOf(id), L = layoutOf(id), S = STYLE[id], out = [];
+  const b = (x, y, z, w, h, d, mat, solid = false) => out.push([x, y, z, w, h, d, mat, solid]);
+  const { w, d, fh, floors } = t, T = S.t, total = floors * fh, zf = d / 2, zb = -d / 2, gw = garageW(t), gd = t.gd;
+  // 床: 1 階は薄い見た目の床、2 階から上は固体の床板（天井も兼ねる）
+  b(0, 0.02, 0, w, 0.04, d, 'marble');
+  for (let f = 1; f < floors; f++) b(0, f * fh - 0.15, 0, w, 0.3, d, 'marble', true);
+  // 外壁（全階ぶん 1 枚）。手前の壁は、玄関のすきま（1 階だけ）を空ける
+  b(0, total / 2, zb, w, total, T, S.ext, true); b(-w / 2, total / 2, 0, T, total, d, S.ext, true); b(w / 2, total / 2, 0, T, total, d, S.ext, true);
+  b((-w / 2 - 1.3) / 2 - 0.0, total / 2, zf, w / 2 - 1.3, total, T, S.ext, true); b((w / 2 + 1.3) / 2, total / 2, zf, w / 2 - 1.3, total, T, S.ext, true);
+  b(0, (DOOR_H + total) / 2, zf, 2.6, total - DOOR_H, T, S.ext, true); b(0, DOOR_H / 2, zf + T / 2 + 0.02, 2.8, DOOR_H + 0.2, 0.04, 'warm');   // 玄関の上と、枠の光
+  b(0, total + 0.15, 0, w + 1, 0.3, d + 1, S.roof);
+  // 窓（光る帯）: 階ごと。シェルターは窓なし
+  if (S.glass) for (let f = 0; f < floors; f++) {
+    const y = f * fh + fh * 0.58;
+    b(0, y, zb - T / 2 - 0.03, w - 4, 1.7, 0.06, 'glass'); b(-w / 2 - T / 2 - 0.03, y, 0, 0.06, 1.7, d - 4, 'glass'); b(w / 2 + T / 2 + 0.03, y, 0, 0.06, 1.7, d - 4, 'glass');
+    if (f > 0) { b(-w / 2 + 3, y, zf + T / 2 + 0.03, 5, 1.7, 0.06, 'glass'); b(w / 2 - 3, y, zf + T / 2 + 0.03, 5, 1.7, 0.06, 'glass'); }
+    else { b(-w / 2 + 3.5, y, zf + T / 2 + 0.03, 4, 1.7, 0.06, 'glass'); b(w / 2 - 3.5, y, zf + T / 2 + 0.03, 4, 1.7, 0.06, 'glass'); }
+  }
+  // 部屋の壁（階ごと）。仕切りと、廊下に向く壁（部屋ごとに戸口。広間は広く開ける）
+  const wallH = fh - 0.3, P = 0.2;
+  L.floors.forEach((fl, f) => {
+    const y0 = f * fh;
+    for (const s of fl.strips) {
+      const xs = []; let x = -w / 2; for (const [, wd, o] of s.items) { xs.push([x, x + wd, !!(o && o.open)]); x += wd; }
+      const zi = s.inner === 's' ? s.z1 : s.z0, zc = (s.z0 + s.z1) / 2;
+      for (let i = 1; i < xs.length; i++) b(xs[i][0], y0 + wallH / 2, zc, P, wallH, s.z1 - s.z0, 'wall', true);   // 部屋と部屋の仕切り
+      for (const [xa, xb, open] of xs) {
+        const c = (xa + xb) / 2, g = open ? Math.max(DOOR, xb - xa - 1.2) : DOOR;
+        const seg = (x0, x1) => { if (x1 - x0 > 0.05) b((x0 + x1) / 2, y0 + wallH / 2, zi, x1 - x0, wallH, P, 'wall', true); };
+        seg(xa, c - g / 2); seg(c + g / 2, xb);
+        b(c, y0 + (DOOR_H + wallH) / 2, zi, g, wallH - DOOR_H, P, 'wall', true);   // 戸口の上
+      }
+    }
+  });
+  // 家具
+  for (const r of roomsOf(id)) { const y = r.floor * fh; const fl = r.floor; furnish(r.kind, r, y + (fl === 0 ? 0.04 : 0.0), fh, b); }
+  // エレベーター: 各階の乗り場（光る床）と、外から見える光の柱
+  if (L.lift) { for (let f = 0; f < floors; f++) { b(L.lift.x, f * fh + 0.05, L.lift.z, 1.9, 0.08, 1.9, 'term'); b(L.lift.x, f * fh + 2.6, L.lift.z - 1.0, 1.9, 0.12, 0.08, 'warm'); } }
+  // ガレージ（東側）。台数は cols 列 × rows 行
+  const cols = colsOf(t), rows = rowsOf(t), gz0 = zf - gd, gh = GH;
+  b(w / 2 + gw / 2, 0.02, zf - gd / 2, gw, 0.05, gd, 'metal');
+  b(w / 2 + gw / 2, gh / 2, gz0, gw, gh, WALL_T, 'concrete', true); b(w / 2 + gw, gh / 2, zf - gd / 2, WALL_T, gh, gd, 'concrete', true);
+  b(w / 2 + gw / 2, gh + 0.15, zf - gd / 2, gw + 0.6, 0.3, gd + 0.6, 'roof'); b(w / 2 + gw / 2, gh - 0.35, zf, gw, 0.5, 0.25, 'dark');
+  for (let c = 0; c < cols; c++) for (let r = 0; r < rows; r++) b(w / 2 + WALL_T + (c + 0.5) * BAY_W, 0.07, zf - gd / 2 + (r - (rows - 1) / 2) * 7 - 0.2, 0.12, 0.02, 5.5, 'warm');   // 区画の光る線
+  b(w / 2 + 0.9, 0.6, gz0 + 0.45, 0.9, 1.2, 0.6, 'metal', true); b(w / 2 + 0.9, 1.0, gz0 + 0.78, 0.72, 0.5, 0.05, 'term');   // 端末（home-plan の terminal と同じ位置）
+  // 家ごとの飾り
+  if (id === 'tower') { b(0, total + 0.5, 0, 12, 0.4, 12, 'concrete', true); b(0, total + 0.72, 0, 8, 0.05, 8, 'warm'); b(0, total + 4, -d / 2 + 1, 0.3, 7, 0.3, 'metal'); b(0, total + 7.6, -d / 2 + 1, 0.9, 0.5, 0.9, 'term'); }
+  if (id === 'secure') {
+    const x0 = -w / 2 - 3.5, x1 = w / 2 + gw + 3.5, z0 = zb - 3.5, z1 = zf + 4.5, H = 3.4, th = 0.5;   // 塀（手前の中央に門のすきま 6 m）
+    b((x0 + x1) / 2, H / 2, z0, x1 - x0, H, th, 'concrete', true); b(x0, H / 2, (z0 + z1) / 2, th, H, z1 - z0, 'concrete', true); b(x1, H / 2, (z0 + z1) / 2, th, H, z1 - z0, 'concrete', true);
+    const g0 = w / 2 + 1, g1 = w / 2 + gw - 1;   // 門のすきま（玄関の前 6 m と、ガレージの前）
+    b((x0 - 3) / 2, H / 2, z1, -3 - x0, H, th, 'concrete', true); b((3 + g0) / 2, H / 2, z1, g0 - 3, H, th, 'concrete', true); b((g1 + x1) / 2, H / 2, z1, x1 - g1, H, th, 'concrete', true);
+    for (const x of [-3.4, 3.4]) { b(x, 2, z1, 0.8, 4, 0.8, 'dark', true); b(x, 4.15, z1, 1.0, 0.3, 1.0, 'warm'); }
+    for (const [x, z] of [[x0, z0], [x1, z0], [x0, z1], [x1, z1]]) { b(x, 3, z, 1.4, 6, 1.4, 'dark', true); b(x, 6.2, z, 1.8, 0.5, 1.8, 'warm'); }   // 見張りの塔
+    b(0, 12.4, 0, 3, 0.4, 3, 'dark'); for (let i = 0; i < 6; i++) b(-w / 2 + 4 + i * 5, 2 * fh + 0.45, -d / 2 + 4, 4, 0.2, 2.2, 'dark');   // 屋上の太陽光パネル
+  }
+  if (id === 'shelter') {
+    b(0, total + 1.6, 0, w + 4, 3.2, d + 4, 'earth'); b(0, total + 3.4, 0, w - 4, 1, d - 4, 'earth');   // 土をかぶった屋根
+    b(0, 2.4, zf + T / 2 + 0.06, 4.4, 4.8, 0.12, 'metal'); b(0, 2.4, zf + T / 2 + 0.14, 3.0, 3.6, 0.05, 'dark'); b(0, 5.0, zf + T / 2 + 0.1, 4.0, 0.2, 0.1, 'warm');   // 鉄の大扉
+    for (const x of [-12, 12]) { b(x, total + 5, 0, 0.5, 3.2, 0.5, 'metal'); b(x, total + 6.8, 0, 1.2, 0.3, 1.2, 'metal'); }   // 換気口
+  }
+  b(w / 2 + gw + 1.2, 6, zf + 0.5, 0.3, 12, 0.3, 'metal'); b(w / 2 + gw + 1.2, 12.2, zf + 0.5, 0.9, 0.5, 0.9, 'term');   // 目印の柱
+  if (t.elev) deck(b, t);
+  return out;
+}
+
+// 自宅の設計（純ロジック。DOM・three に触らない）。座標は「家の中心が原点、ドアは +z 側、ガレージは +x 側（東）」の相対座標。
+// 世界へ置くときは (ox, oz) を足すだけ（回転なし。箱だけなので当たり判定は軸に沿った箱で足りる）。
+
+
 
 // 家と庭ぜんぶの外枠（ローカル座標）。安全地帯・置き場所の判定に使う
 function plot(id, margin = 0) {
   const t = tierOf(id);
-  return { x0: -t.w / 2 - margin, x1: t.w / 2 + garageW(t) + margin, z0: -t.d / 2 - margin, z1: t.d / 2 + margin };
+  const m = margin + (t.pad || 0);   // 豪華な家は塀・庭のぶんだけ広く取る
+  return { x0: -t.w / 2 - m, x1: t.w / 2 + garageW(t) + m, z0: -t.d / 2 - m, z1: t.d / 2 + m };
 }
 function inside(id, home, x, z, margin = 1.5) {
   const p = plot(id, margin); const lx = x - home.x, lz = z - home.z;
@@ -5413,8 +5624,8 @@ function inside(id, home, x, z, margin = 1.5) {
 }
 // 乗り物を置く場所（ガレージの 1 台ぶんずつ。ローカル座標）。yaw はドアのほうを向く
 function bays(id) {
-  const t = tierOf(id), z = t.d / 2 - t.gd / 2 - 0.2;
-  return Array.from({ length: t.bays }, (_, i) => ({ x: t.w / 2 + WALL_T + (i + 0.5) * BAY_W, z, yaw: 0 }));
+  const t = tierOf(id), cols = colsOf(t), rows = rowsOf(t);
+  return Array.from({ length: t.bays }, (_, i) => ({ x: t.w / 2 + WALL_T + ((i % cols) + 0.5) * BAY_W, z: t.d / 2 - t.gd / 2 - 0.2 + (Math.floor(i / cols) - (rows - 1) / 2) * 7, yaw: 0 }));
 }
 const terminal = (id) => { const t = tierOf(id); return { x: t.w / 2 + 0.9, z: t.d / 2 - t.gd + 1.2 }; };   // 端末の前に立つ位置
 const doorFront = (id) => ({ x: 0, z: tierOf(id).d / 2 + 2.6 });                                            // 「帰る」で着く位置（ドアの前）
@@ -5422,6 +5633,7 @@ const bedSpot = (id) => { const t = tierOf(id); return { x: -t.w / 2 + 2.2, z: -
 
 // 箱の表: [x, 中心の高さ y, z, 幅, 高さ, 奥行, 材質, 固体か]。材質: wall trim roof floor glass metal cloth wood term
 function boxesOf(id) {
+  if (tierOf(id).lux) return luxBoxes(id);
   const t = tierOf(id), out = [], b = (x, y, z, w, h, d, mat, solid = false) => out.push([x, y, z, w, h, d, mat, solid]);
   const { w, d, h } = t, gw = garageW(t), gd = t.gd, zf = d / 2, zb = -d / 2;
   const wallsZ = (z, x0, x1, hh = h, y0 = 0) => b((x0 + x1) / 2, y0 + hh / 2, z, x1 - x0, hh, WALL_T, 'wall', true);
@@ -5463,13 +5675,17 @@ const GROUND_Y = -18;
 
 // (cx, cz) に段階 id の家（と、育てた先の庭）を置くと、道路の上で他の固体にぶつかるか
 function blocked(solids, id, cx, cz, { margin = 3, base = GROUND_Y, grow = true, avoid = [] } = {}) {
-  const p = plot(grow ? TIERS[TIERS.length - 1].id : id, margin);
+  if (elevOf(id)) return false;   // 空中の邸宅は、街のどの建物にもぶつからない高さにある
+  const p = plot(grow && BASIC.includes(id) ? 'l' : id, margin);
   // 集落（店・屋台・住人がいる所）の上には建てない
   if (avoid.some((a) => a.x1 + 6 > cx + p.x0 && a.x0 - 6 < cx + p.x1 && a.z1 + 6 > cz + p.z0 && a.z0 - 6 < cz + p.z1)) return true;
   return solids.some((s) => !s.nrHome && s.Y > base + 0.3 && s.y < base + 5 && s.X > cx + p.x0 && s.x < cx + p.x1 && s.Z > cz + p.z0 && s.z < cz + p.z1);
 }
 
+// 空中の邸宅の置き場所（スタート地点の少し北。見上げると見える）
+const ESTATE = { x: -10, z: -70 };
 function findSpot(solids, id, near = { x: 0, z: 6 }, { maxR = 420, step = 10, margin = 3, grow = true, base = 0, avoid = [] } = {}) {
+  if (elevOf(id)) return { x: ESTATE.x, z: ESTATE.z, r: 0 };
   for (let r = 0; r <= maxR; r += step) {
     const n = r === 0 ? 1 : Math.max(8, Math.round((2 * Math.PI * r) / step));
     for (let k = 0; k < n; k++) {
@@ -5568,16 +5784,20 @@ const TABS = [['home', '帰る'], ['ride', '乗り物'], ['map', '地図・時�
 // 固体の箱は、ゲームの固体の表（X.solids()）へ足す。作り直し・片付け・ゲーム側の作り直し（RESTART）のあとの再登録にも対応する。
 
 
+
 const MATS = {
   wall: { c: 0xcfc2ab, r: 0.92 }, trim: { c: 0x4a3b2e, r: 0.8 }, roof: { c: 0x3b302b, r: 0.92 }, floor: { c: 0x8c7c66, r: 0.96 },
   metal: { c: 0x59636d, r: 0.45, m: 0.7 }, cloth: { c: 0x6f87a9, r: 1 }, wood: { c: 0x7d5736, r: 0.9 },
   glass: { c: 0xffd78f, r: 0.3, e: 0xffb860, ei: 0.15 }, term: { c: 0x66e6ff, r: 0.3, e: 0x66e6ff, ei: 1.5 },
+  // 豪華な家（タワマン・シェルター・セキュリティーハウス）で足した材質
+  marble: { c: 0xe8e4dc, r: 0.22, m: 0.05 }, dark: { c: 0x23272d, r: 0.5, m: 0.3 }, water: { c: 0x2a9bd6, r: 0.1, e: 0x1c7fb5, ei: 0.35 },
+  warm: { c: 0xffe0a0, r: 0.5, e: 0xffcf80, ei: 1.1 }, concrete: { c: 0x7f8184, r: 0.95 }, earth: { c: 0x4b4034, r: 1 },
 };
 
 function createHomeBuild({ X, G }) {
   let root = null, meshes = [], mats = [], geo = null, mine = [], glass = null, key = '';
   const k = () => X.kit(), solids = () => X.solids();
-  const ground = () => GROUND_Y;   // 家は道路（y=-18）の上に建てる。屋上の上には建てない
+  const ground = (id) => GROUND_Y + elevOf(id);   // 小・中・大は道路（y=-18）の上。豪華な家は空中の台の上（elev）
 
   function remove() {
     if (root) { root.removeFromParent(); for (const m of meshes) m.dispose && m.dispose(); for (const m of mats) m.dispose(); if (geo) geo.dispose(); }
@@ -5589,7 +5809,7 @@ function createHomeBuild({ X, G }) {
     const kit = k(), scene = X.scene(); if (!kit || !scene) return false;
     if (key === `${id}:${ox}:${oz}` && root) return true;
     remove();
-    const list = boxesOf(id), gy = ground(), by = {};
+    const list = boxesOf(id), gy = ground(id), by = {};
     for (const b of list) (by[b[6]] ||= []).push(b);
     root = new kit.Group(); geo = new kit.Box(1, 1, 1); const dummy = new kit.Group();
     for (const [name, arr] of Object.entries(by)) {
@@ -5605,7 +5825,7 @@ function createHomeBuild({ X, G }) {
     key = `${id}:${ox}:${oz}`; return true;
   }
   return {
-    build, remove, get built() { return !!root; }, get solidCount() { return mine.length; },
+    build, remove, get built() { return !!root; }, get solidCount() { return mine.length; }, get meshCount() { return meshes.length; },
     // 昼は窓を暗く、夜は明るく。ゲームが固体の表を作り直していたら登録し直す
     tick(day, now = 0) {
       if (glass) glass.emissiveIntensity = 0.12 + (1 - Math.min(1, Math.max(0, day))) * 1.5;
@@ -5617,6 +5837,8 @@ function createHomeBuild({ X, G }) {
 
 // 自宅・yen・ガレージの本体（ゲームとの配線）。家を建てる・帰る・買う・倉庫・乗り物の保管・yen の増減をここで束ねる。
 // 画面は phone-main.js が受け持つ。`?nophone` で止まる。保存: nr-home（段階・場所・自分のホーム）/ nr-yen / nr-garage / nr-phone-last
+
+
 
 
 
@@ -5640,34 +5862,47 @@ function createHome({ G, X, admin, doc, storage, now = () => Date.now(), enabled
   const saveStore = () => saveGarage(storage, store);
   const P = () => G.player.p, tier = () => tierOf(st.tier);
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  const homeInside = (x, z, margin) => !!st.pos && inside(st.tier, st.pos, x, z, margin);
+  // 家の基準の高さ。小・中・大は道路、豪華な家は空中の台の上（その下の道路は「家の中」ではない）
+  const baseY = () => GROUND_Y + elevOf(st.tier);
+  const homeInside = (x, z, margin, y) => {
+    if (!st.pos || !inside(st.tier, st.pos, x, z, margin)) return false;
+    if (!elevOf(st.tier) || y === undefined) return true;
+    const t = tier(); return y > baseY() - 6 && y < baseY() + (t.floors || 1) * (t.fh || 4) + 12;
+  };
   const quiet = (fn) => { const t = G.gear.toast; G.gear.toast = () => {}; try { return fn(); } finally { G.gear.toast = t; } };   // 乗り物を呼ぶときの吹き出しを消す
   const toast = (m) => { try { G.toast(m); } catch { /* 無視 */ } };
 
   // 地上の安全地帯（UV）として扱う: 家と庭の中は感染タイマーが回復し、追跡が解ける
   const land = G.land, safe0 = land && land.safe;
-  if (typeof safe0 === 'function') land.safe = function (t, ...rest) { return safe0.call(this, t, ...rest) || (t && homeInside(t.x, t.z, 1.5) && !X.deepOn()); };
+  if (typeof safe0 === 'function') land.safe = function (t, ...rest) { return safe0.call(this, t, ...rest) || (t && homeInside(t.x, t.z, 1.5, t.y) && !X.deepOn()); };
 
   // 街の建物はゲーム開始のあとに増えることがある。開始から 4 秒は建てず、建てたあとも 3 秒ごとに重なりを調べて置き直す
   const WARM = 4;
   const avoid = () => (Array.isArray(G.sites) ? G.sites.filter((a) => Number.isFinite(a.x0) && Number.isFinite(a.z1)) : []);
   const clearOf = (x, z) => !blocked(X.solids(), st.tier, x, z, { base: GROUND_Y, avoid: avoid() });
+  // 街の建物は、プレイヤーが近づくと読み込まれる。遠くで選んだ場所に、あとから建物が現れて重なることがある。
+  // 重なったら、いまの場所の近くで空いている所へ置き直す（そこは読み込み済みなので確かめられる）。家の中にいたら、新しい玄関の前へ連れていく
+  let anchor = null;   // 置き直しで探し始める場所
   function recheck() {
     if (!st.pos || !build.built || clearOf(st.pos.x, st.pos.z)) return;
-    if (st.custom ? false : inside(st.tier, st.pos, P().x, P().z, 6)) return;   // 家の中にいる間は動かさない
-    build.remove(); placed.clear(); st.pos = null; save(); ensureBuilt();
+    const was = inside(st.tier, st.pos, P().x, P().z, 6), old = st.pos;
+    build.remove(); placed.clear(); st.pos = null; anchor = { x: old.x, z: old.z }; save();
+    try { ensureBuilt(); } finally { anchor = null; }
+    const pt = was && st.pos ? homePoint() : null;
+    if (pt && !st.custom) { G.player.p.set(pt.x, pt.y, pt.z); if (G.player.v && G.player.v.set) G.player.v.set(0, 0, 0); toast('家が建物に重なったので、場所を移しました'); }
   }
   function ensureBuilt() {
     if (!enabled() || X.deepOn() || !X.scene() || !X.solids() || ageS() < WARM) return false;
     if (!st.pos) {
-      const hit = findSpot(X.solids(), st.tier, { x: 0, z: 6 }, { base: GROUND_Y, avoid: avoid() }) || findSpot(X.solids(), st.tier, { x: 0, z: 6 }, { base: GROUND_Y, avoid: avoid(), grow: false });
+      const near = anchor || { x: 0, z: 6 };
+      const hit = findSpot(X.solids(), st.tier, near, { base: GROUND_Y, avoid: avoid() }) || findSpot(X.solids(), st.tier, near, { base: GROUND_Y, avoid: avoid(), grow: false });
       if (!hit) return false; st.pos = { x: hit.x, z: hit.z }; save();
     }
     return build.build(st.tier, st.pos.x, st.pos.z);
   }
   const homePoint = () => {
     if (st.custom) return { x: st.custom.x, y: st.custom.y, z: st.custom.z, custom: true };
-    if (!st.pos) return null; const d = doorFront(st.tier); return { x: st.pos.x + d.x, y: GROUND_Y + 0.3, z: st.pos.z + d.z, custom: false };
+    if (!st.pos) return null; const d = doorFront(st.tier); return { x: st.pos.x + d.x, y: baseY() + 0.3, z: st.pos.z + d.z, custom: false };
   };
   const overlay = () => {
     if (fade) return fade; fade = doc.createElement('div'); fade.id = 'nrFade';
@@ -5676,8 +5911,8 @@ function createHome({ G, X, admin, doc, storage, now = () => Date.now(), enabled
 
   const api = {
     yen, get tier() { return st.tier; }, get tierInfo() { return tier(); }, get pos() { return st.pos; }, get custom() { return st.custom; }, get store() { return store; },
-    get built() { return build.built; }, get point() { return homePoint(); }, fmt,
-    atHome: () => { const h = homePoint(); return homeInside(P().x, P().z, 1.5) || (!!h && dist(P(), h) < (st.custom ? 6 : 4)); },   // 玄関の前も「家にいる」に入れる
+    get built() { return build.built; }, get meshCount() { return build.meshCount; }, get point() { return homePoint(); }, fmt,
+    atHome: () => { const h = homePoint(); return homeInside(P().x, P().z, 1.5, P().y) || (!!h && dist(P(), h) < (st.custom ? 6 : 4) && (st.custom || !elevOf(st.tier) || Math.abs(P().y - h.y) < 12)); },   // 玄関の前も「家にいる」に入れる
     toward() { const h = homePoint(); return h ? { x: h.x, z: h.z } : null; },
     // 家に帰る。free = 命令（/home）から。条件を見ない
     goHome({ free = false } = {}) {
@@ -5691,6 +5926,15 @@ function createHome({ G, X, admin, doc, storage, now = () => Date.now(), enabled
       setTimeout(() => { f.style.opacity = '0'; }, 250);
       if (!free) { try { storage.setItem(LAST, String(now())); } catch { /* 無視 */ } }
       toast('家に帰ってきた'); return { ok: true };
+    },
+    // 空中の邸宅から、街のスタート地点（屋上）へ降りる
+    get elevated() { return !!elevOf(st.tier); },
+    goStreet() {
+      if (!elevOf(st.tier)) return { ok: false, msg: 'いまの家は地上にあります' };
+      if (P().y < GROUND_Y + 20) return { ok: false, msg: 'いまは空中にいません' };
+      const f = overlay(); f.style.opacity = '1';
+      try { admin.exec({ cmd: 'warp', to: 'start' }); } catch (e) { f.style.opacity = '0'; return { ok: false, msg: (e && e.message) || '降りられませんでした' }; }
+      setTimeout(() => { f.style.opacity = '0'; }, 250); toast('地上へ降りた'); return { ok: true };
     },
     // 今いる所を「ホーム」にする。安全な場所（UV の光・建てた家・自宅）の中だけ
     setHomeHere() {
@@ -5708,7 +5952,8 @@ function createHome({ G, X, admin, doc, storage, now = () => Date.now(), enabled
       return api.setTier(id, `${t.name}を買った`);
     },
     setTier(id, msg) {
-      if (!TIERS.some((x) => x.id === id)) return { ok: false, msg: '家の大きさは s / m / l' };
+      if (!TIERS.some((x) => x.id === id)) return { ok: false, msg: '家の種類は s・m・l・tower・shelter・secure' };
+      if (tierOf(id).lux || tier().lux) st.pos = null;   // 豪華な家は大きさが違うので、置き場所を探し直す
       st.tier = id; save(); build.remove(); placed.clear(); ensureBuilt(); if (store.parked.length > tier().bays) { store.parked = store.parked.slice(0, tier().bays); saveStore(); }
       toast(msg || `家を ${tier().name} にした`); return { ok: true };
     },
@@ -5749,8 +5994,19 @@ function createHome({ G, X, admin, doc, storage, now = () => Date.now(), enabled
       store.parked.forEach((key, i) => {
         const [type, grade] = key.split('.'), bay = list[i % list.length]; if (!bay || placed.has(key)) return;
         let v = X.rides().garage.get(key); if (!v) { quiet(() => X.rides().call(type, grade)); v = X.rides().garage.get(key); } if (!v) return;
-        v.p.set(st.pos.x + bay.x, v.p.y, st.pos.z + bay.z); v.yaw = bay.yaw; v.speed = 0; placed.add(key);
+        v.p.set(st.pos.x + bay.x, elevOf(st.tier) ? baseY() + 0.1 : v.p.y, st.pos.z + bay.z); v.yaw = bay.yaw; v.speed = 0; placed.add(key);
       });
+    },
+    // エレベーター（タワマン・セキュリティーハウス）。乗り場の近くで押すと次の階へ。いちばん上の次は 1 階
+    liftInfo() {
+      const t = tier(), L = t.lux && st.pos && !X.deepOn() && !G.driving ? liftPos(st.tier) : null; if (!L || (t.floors || 1) < 2) return null;
+      const px = st.pos.x + L.x, pz = st.pos.z + L.z, h = P().y - baseY(); if (dist(P(), { x: px, z: pz }) > 2.4 || h < -1 || h > t.floors * t.fh) return null;
+      const f = Math.min(t.floors - 1, Math.max(0, Math.round((h - 0.1) / t.fh))); return { x: px, z: pz, floor: f, next: (f + 1) % t.floors, floors: t.floors, fh: t.fh };
+    },
+    useLift() {
+      const i = api.liftInfo(); if (!i) return { ok: false, msg: 'エレベーターの乗り場の上で押してください' };
+      G.player.p.set(i.x, baseY() + i.next * i.fh + 0.1, i.z); if (G.player.v && G.player.v.set) G.player.v.set(0, 0, 0);
+      toast(`${i.next + 1} 階`); return { ok: true, floor: i.next };
     },
     nearTerminal() { if (!st.pos || X.deepOn() || G.driving) return false; const t = terminal(st.tier); return dist(P(), { x: st.pos.x + t.x, z: st.pos.z + t.z }) < 3.4; },
     recheck,   // 家の予定地に建物が重なっていないかを今すぐ調べる（テスト用にも出す）
@@ -5789,8 +6045,9 @@ const CSS = `.nrPnl{position:fixed;left:0;right:0;top:0;height:100vh;height:100d
 .nrPnl .big{display:block;width:100%;margin:8px 0;text-align:left;padding:8px 12px}.nrPnl .big small{display:block;color:#9db4c4;font-weight:400;font-size:11px}
 .nrPnl .item{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #ffffff14}.nrPnl .item span{flex:1;min-width:0;overflow-wrap:anywhere}
 .nrPhBtn{position:fixed;left:calc(50% - 150px);bottom:calc(env(safe-area-inset-bottom,0px) + 4px);width:48px;height:44px;z-index:5;border:1px solid #5fe8ffcc;border-radius:6px;background:#06141ce6;color:#5fe8ff;font:700 18px/1 system-ui,sans-serif;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
-.nrPhBtn[hidden],.nrGrBtn[hidden]{display:none}body.driving .nrPhBtn,body.building .nrPhBtn,body.housing .nrPhBtn{display:none}
-.nrGrBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 62px);min-width:150px;height:44px;z-index:5;border:1px solid #ffe45ecc;border-radius:6px;background:#1a1606e6;color:#ffe45e;font:700 14px system-ui,sans-serif;touch-action:manipulation}`;
+.nrPhBtn[hidden],.nrGrBtn[hidden],.nrLfBtn[hidden]{display:none}body.driving .nrPhBtn,body.building .nrPhBtn,body.housing .nrPhBtn{display:none}
+.nrGrBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 62px);min-width:150px;height:44px;z-index:5;border:1px solid #ffe45ecc;border-radius:6px;background:#1a1606e6;color:#ffe45e;font:700 14px system-ui,sans-serif;touch-action:manipulation}
+.nrLfBtn{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom,0px) + 118px);min-width:170px;height:44px;z-index:5;border:1px solid #5fe8ffcc;border-radius:6px;background:#06141ce6;color:#5fe8ff;font:700 14px system-ui,sans-serif;touch-action:manipulation}`;
 
 const EV = ['pointerdown', 'pointerup', 'touchstart', 'touchend', 'mousedown', 'mouseup', 'click'];
 function stopTouch(el) { const s = (e) => e.stopPropagation(); for (const ev of EV) el.addEventListener(ev, s); }
@@ -5822,12 +6079,12 @@ function createPanel({ doc, label, onTab, onAct, onClose }) {
 }
 
 // 📱ボタンと、ガレージ端末の近くに出るボタン
-function createPhoneUi({ doc, onOpen }) {
+function createPhoneUi({ doc, onOpen, onLift = () => {} }) {
   const css = doc.createElement('style'); css.textContent = CSS; doc.head.append(css);
   const mk = (cls, text, label) => { const b = doc.createElement('button'); b.type = 'button'; b.className = cls; b.textContent = text; b.hidden = true; b.setAttribute('aria-label', label); doc.body.append(b); stopTouch(b); return b; };
-  const phone = mk('nrPhBtn', '📱', 'スマホを開く'), garage = mk('nrGrBtn', '🚗 ガレージ端末', 'ガレージ端末を開く');
-  phone.addEventListener('click', () => onOpen('phone')); garage.addEventListener('click', () => onOpen('garage'));
-  return { showPhone: (v) => { phone.hidden = !v; }, showGarage: (v) => { garage.hidden = !v; }, dispose() { phone.remove(); garage.remove(); css.remove(); } };
+  const phone = mk('nrPhBtn', '📱', 'スマホを開く'), garage = mk('nrGrBtn', '🚗 ガレージ端末', 'ガレージ端末を開く'), lift = mk('nrLfBtn', '🛗 エレベーター', 'エレベーターで別の階へ');
+  phone.addEventListener('click', () => onOpen('phone')); garage.addEventListener('click', () => onOpen('garage')); lift.addEventListener('click', () => onLift());
+  return { showPhone: (v) => { phone.hidden = !v; }, showGarage: (v) => { garage.hidden = !v; }, showLift: (v, text) => { lift.hidden = !v; if (v && text && lift.textContent !== text) lift.textContent = text; }, dispose() { phone.remove(); garage.remove(); lift.remove(); css.remove(); } };
 }
 
 // スマホとガレージ端末の配線（画面の中身を作り、操作を home-main に渡す）。開いている間はゲームを止める。`?nophone` で止まる。
@@ -5843,7 +6100,7 @@ function createPhone({ G, X, home, doc, getOnline = () => null, enabled = () => 
   let tab = 'home', me = null, clockEl = null, t4 = 0, msg = '';
   const phone = createPanel({ doc, label: 'スマホ', onTab: (id) => { tab = id; if (id === 'online') loadMe(); paint(); }, onAct: (id) => { act(id); paint(); } });
   const garage = createPanel({ doc, label: 'ガレージ端末', onTab: () => {}, onAct: (id) => { gact(id); paintG(); } });
-  const ui = createPhoneUi({ doc, onOpen: (w) => { if (w === 'phone') { phone.open(); paint(); } else { garage.open(); paintG(); } } });
+  const ui = createPhoneUi({ doc, onOpen: (w) => { if (w === 'phone') { phone.open(); paint(); } else { garage.open(); paintG(); } }, onLift: () => { const r = home.useLift(); if (!r.ok) G.toast(r.msg); } });
   G.onPause(() => phone.isOpen || garage.isOpen);
 
   const q = (s) => doc.querySelector(s), text = (s) => (q(s) ? q(s).textContent.trim() : '');
@@ -5860,6 +6117,7 @@ function createPhone({ G, X, home, doc, getOnline = () => null, enabled = () => 
     if (h) { const w = toward(P, h); b.push({ t: 'kv', k: '距離・方角', v: `${w.dist} m・${w.dir}` }); }
     b.push({ t: 'kv', k: 'いま', v: home.atHome() ? '家にいる' : '外にいる' });
     b.push({ t: 'btn', id: 'go', label: '🏠 家に帰る', sub: '追われている間・地下・運転中は不可。待ち時間 2 分（夜は帰れます）' });
+    if (home.elevated) b.push({ t: 'btn', id: 'down', label: '⬇ 地上へ降りる', sub: '空中の邸宅から、街のスタート地点へ戻ります' });
     b.push({ t: 'btn', id: 'sethome', label: '📍 ここをホームにする', sub: '建てた家・UV の光・自宅の中でだけ決められます' });
     if (home.custom) b.push({ t: 'btn', id: 'clearhome', label: '自宅に戻す', sub: '帰る先を、最初の自宅へ戻します' });
     b.push({ t: 'p', text: '家の中と庭は安全です（感染タイマーが回復し、HP がゆっくり戻ります）。' });
@@ -5892,7 +6150,7 @@ function createPhone({ G, X, home, doc, getOnline = () => null, enabled = () => 
   function shopBlocks() {
     const b = [{ t: 'h', text: `持っている yen` }, { t: 'kv', k: 'yen', v: fmt(home.yen.balance) }, { t: 'h', text: '家' }];
     for (const t of TIERS) { const own = TIERS.indexOf(t) <= TIERS.findIndex((x) => x.id === home.tier), cost = t.price;
-      b.push({ t: 'item', text: `${t.name}　${t.w}×${t.d} m・ガレージ ${t.bays} 台・倉庫 ${t.storage} 枠　${own ? '持っている' : fmt(cost)}`, acts: [{ id: `tier:${t.id}`, label: '買う', off: own || home.yen.balance < cost }] }); }
+      b.push({ t: 'item', text: `${t.name}　${t.w}×${t.d} m${t.floors > 1 ? `・${t.floors} 階` : ''}${t.lux ? '・寝室 10' : ''}・ガレージ ${t.bays} 台・倉庫 ${t.storage} 枠　${own ? '持っている' : fmt(cost)}`, acts: [{ id: `tier:${t.id}`, label: '買う', off: own || home.yen.balance < cost }] }); }
     b.push({ t: 'h', text: '品物' });
     for (const it of CATALOG) b.push({ t: 'item', text: `${it.name}　${fmt(it.price)}`, acts: [{ id: `item:${it.id}`, label: '買う', off: home.yen.balance < it.price }] });
     b.push({ t: 'p', text: 'yen は敵を倒す・日替わり目標で貯まります。死ぬと 1 割を失います。' });
@@ -5905,7 +6163,7 @@ function createPhone({ G, X, home, doc, getOnline = () => null, enabled = () => 
   }
   function act(id) {
     msg = ''; const [k, v] = id.split(':'); let r = null;
-    if (k === 'go') { r = home.goHome(); if (r.ok) phone.close(); } else if (k === 'sethome') r = home.setHomeHere(); else if (k === 'clearhome') r = home.clearCustomHome();
+    if (k === 'go') { r = home.goHome(); if (r.ok) phone.close(); } else if (k === 'down') { r = home.goStreet(); if (r.ok) phone.close(); } else if (k === 'sethome') r = home.setHomeHere(); else if (k === 'clearhome') r = home.clearCustomHome();
     else if (k === 'call') { r = home.callRide(v); if (r.ok) phone.close(); } else if (k === 'park') r = home.parkRide(v);
     else if (k === 'tier') r = home.buyTier(v); else if (k === 'item') r = home.buyItem(v);
     else if (k === 'map') { phone.close(); doc.defaultView.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM' })); return; }
@@ -5933,6 +6191,7 @@ function createPhone({ G, X, home, doc, getOnline = () => null, enabled = () => 
     tick(dt) {
       t4 += dt; if (t4 < 0.25) return; t4 = 0; const on = enabled();
       ui.showPhone(on && !phone.isOpen && !garage.isOpen); ui.showGarage(on && home.nearTerminal() && !phone.isOpen && !garage.isOpen);
+      const li = on && !phone.isOpen && !garage.isOpen ? home.liftInfo() : null; ui.showLift(!!li, li ? `🛗 ${li.floor + 1} 階 → ${li.next + 1} 階` : '');
       if (!on && (phone.isOpen || garage.isOpen)) { phone.close(); garage.close(); }
     },
     get open() { return phone.isOpen || garage.isOpen; }, openPhone() { phone.open(); paint(); }, closeAll() { phone.close(); garage.close(); },
@@ -7517,14 +7776,14 @@ function validate(msg, spec = []) {
     case 'ai': return yes({ type: 'ai', frozen: !!msg.frozen });
     case 'deep': { if (msg.layer === undefined) return yes({ type: 'deep', on: !!msg.on }); const l = int(msg.layer, 1, 2); return l === null ? no('層は 1 か 2') : yes({ type: 'deep', on: !!msg.on, layer: l }); }
     case 'yen': {   // 通貨 yen（管理者・コマンド用）。add = 足す / set = その額にする
-      if (msg.add !== undefined) { const v = int(msg.add, 1, 999999999); return v === null ? no('yen は 1〜999999999') : yes({ type: 'yen', add: v }); }
-      if (msg.set !== undefined) { const v = int(msg.set, 0, 999999999); return v === null ? no('yen は 0〜999999999') : yes({ type: 'yen', set: v }); }
+      if (msg.add !== undefined) { const v = int(msg.add, 1, 99999999999); return v === null ? no('yen は 1〜99999999999') : yes({ type: 'yen', add: v }); }
+      if (msg.set !== undefined) { const v = int(msg.set, 0, 99999999999); return v === null ? no('yen は 0〜99999999999') : yes({ type: 'yen', set: v }); }
       return no('yen の命令が空です');
     }
     case 'home': {   // 家: go = 帰る（待ち時間なし）/ tier = 大きさを無料で変える（s・m・l）
       if (msg.go) return yes({ type: 'home', go: true });
-      if (typeof msg.tier === 'string' && ['s', 'm', 'l'].includes(msg.tier)) return yes({ type: 'home', tier: msg.tier });
-      return no('家の命令は go か tier（s・m・l）');
+      if (typeof msg.tier === 'string' && ['s', 'm', 'l', 'tower', 'shelter', 'secure'].includes(msg.tier)) return yes({ type: 'home', tier: msg.tier });
+      return no('家の命令は go か tier（s・m・l・tower・shelter・secure）');
     }
     case 'hitbox': return yes({ type: 'hitbox', on: !!msg.on });
     case 'warp': {

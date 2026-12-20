@@ -1,17 +1,18 @@
 // 自宅の設計（純ロジック）。大きさの段階・箱の表・置き場所の探し方・ガレージ・倉庫
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, tierOf, nextTier, plot, inside, bays, boxesOf, blocked, findSpot, GROUND_Y, doorFront, terminal, garageW } from '../addons/home-plan.js';
+import { TIERS, tierOf, nextTier, garageW, BASIC } from '../addons/home-tiers.js';
+import { plot, inside, bays, boxesOf, blocked, findSpot, GROUND_Y, doorFront, terminal } from '../addons/home-plan.js';
 
 test('段階: 小は無料・値段は上がる・ガレージと倉庫が増える・知らない id は小', () => {
-  assert.equal(TIERS[0].price, 0); assert.deepEqual(TIERS.map((t) => t.id), ['s', 'm', 'l']);
-  for (let i = 1; i < TIERS.length; i++) { assert.ok(TIERS[i].price > TIERS[i - 1].price); assert.ok(TIERS[i].bays > TIERS[i - 1].bays); assert.ok(TIERS[i].storage > TIERS[i - 1].storage); assert.ok(TIERS[i].w > TIERS[i - 1].w); }
-  assert.equal(tierOf('zzz').id, 's'); assert.equal(nextTier('s').id, 'm'); assert.equal(nextTier('l'), null);
+  assert.equal(TIERS[0].price, 0); assert.deepEqual(TIERS.map((t) => t.id), ['s', 'm', 'l', 'tower', 'shelter', 'secure']); assert.deepEqual(BASIC, ['s', 'm', 'l']);
+  for (let i = 1; i < TIERS.length; i++) { assert.ok(TIERS[i].price > TIERS[i - 1].price); assert.ok(TIERS[i].bays >= TIERS[i - 1].bays); assert.ok(TIERS[i].storage > TIERS[i - 1].storage); if (!TIERS[i].lux) assert.ok(TIERS[i].w > TIERS[i - 1].w); }
+  assert.equal(tierOf('zzz').id, 's'); assert.equal(nextTier('s').id, 'm'); assert.equal(nextTier('secure'), null); assert.equal(nextTier('l').id, 'tower'); assert.equal(tierOf('secure').price, 3000000000);
   assert.ok(tierOf('s').w * tierOf('s').d >= 14 * 11, '前の家より広い');
 });
 test('箱の表: 数は少なく（ドローコールを抑える）・数値は有限・固体は壁などだけ', () => {
   for (const t of TIERS) {
-    const list = boxesOf(t.id); assert.ok(list.length > 20 && list.length < 120, t.id + ' ' + list.length);
+    const list = boxesOf(t.id); assert.ok(list.length > 20 && list.length < (t.lux ? 420 : 120), t.id + ' ' + list.length);
     for (const b of list) { assert.equal(b.length, 8); assert.ok(b.slice(0, 6).every(Number.isFinite), t.id); assert.ok(b[3] > 0 && b[4] > 0 && b[5] > 0); }
     const solid = list.filter((b) => b[7]).length; assert.ok(solid >= 6 && solid < list.length, `固体 ${solid}`);
   }
@@ -31,7 +32,7 @@ test('置き場所: 道路の高さで、他の建物に重ならず、集落の
   assert.equal(blocked([ground], 's', 0, 0, {}), false);
   const mine = { x: -3, X: 3, y: -18, Y: -10, z: -3, Z: 3, nrHome: true };
   assert.equal(blocked([mine], 's', 0, 0, {}), false, '自分の家の箱は数えない');
-  const wallEast = { x: 24, X: 26, y: -18, Y: -3, z: -2, Z: 2 };                // 大の庭（東に広い）にだけ当たる
+  const wallEast = { x: 24, X: 26, y: -18, Y: -3, z: -2, Z: 2 };   // 小・中・大は大の庭ぶんを先に空ける                // 大の庭（東に広い）にだけ当たる
   assert.equal(blocked([wallEast], 's', 0, 0, { grow: false }), false); assert.equal(blocked([wallEast], 's', 0, 0, { grow: true }), true);
   const site = { x0: -5, x1: 5, z0: -5, z1: 5 }; assert.equal(blocked([], 's', 0, 0, { avoid: [site] }), true);
   assert.equal(blocked([], 's', 200, 0, { avoid: [site] }), false);

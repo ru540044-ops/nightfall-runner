@@ -1,21 +1,13 @@
 // 自宅の設計（純ロジック。DOM・three に触らない）。座標は「家の中心が原点、ドアは +z 側、ガレージは +x 側（東）」の相対座標。
 // 世界へ置くときは (ox, oz) を足すだけ（回転なし。箱だけなので当たり判定は軸に沿った箱で足りる）。
-export const WALL_T = 0.3;                 // 壁の厚み
-export const BAY_W = 5;               // ガレージ 1 台ぶんの幅
-export const TIERS = [
-  { id: 's', name: '自宅（小）', price: 0, w: 14, d: 11, h: 3.4, bays: 1, storage: 20, gd: 9 },
-  { id: 'm', name: '自宅（中）', price: 3000, w: 20, d: 14, h: 3.6, bays: 2, storage: 40, gd: 10 },
-  { id: 'l', name: '自宅（大）', price: 12000, w: 28, d: 18, h: 3.8, bays: 4, storage: 80, gd: 12 },
-];
-export const tierOf = (id) => TIERS.find((t) => t.id === id) || TIERS[0];
-export const nextTier = (id) => TIERS[TIERS.findIndex((t) => t.id === tierOf(id).id) + 1] || null;
-export const garageW = (t) => t.bays * BAY_W + 2 * WALL_T;
-export const GH = 4.4;                // ガレージの天井の高さ（大型トラックが入る）
+import { WALL_T, BAY_W, GH, BASIC, TIERS, tierOf, elevOf, garageW, colsOf, rowsOf } from './home-tiers.js';
+import { luxBoxes } from './lux-gen.js';
 
 // 家と庭ぜんぶの外枠（ローカル座標）。安全地帯・置き場所の判定に使う
 export function plot(id, margin = 0) {
   const t = tierOf(id);
-  return { x0: -t.w / 2 - margin, x1: t.w / 2 + garageW(t) + margin, z0: -t.d / 2 - margin, z1: t.d / 2 + margin };
+  const m = margin + (t.pad || 0);   // 豪華な家は塀・庭のぶんだけ広く取る
+  return { x0: -t.w / 2 - m, x1: t.w / 2 + garageW(t) + m, z0: -t.d / 2 - m, z1: t.d / 2 + m };
 }
 export function inside(id, home, x, z, margin = 1.5) {
   const p = plot(id, margin); const lx = x - home.x, lz = z - home.z;
@@ -23,8 +15,8 @@ export function inside(id, home, x, z, margin = 1.5) {
 }
 // 乗り物を置く場所（ガレージの 1 台ぶんずつ。ローカル座標）。yaw はドアのほうを向く
 export function bays(id) {
-  const t = tierOf(id), z = t.d / 2 - t.gd / 2 - 0.2;
-  return Array.from({ length: t.bays }, (_, i) => ({ x: t.w / 2 + WALL_T + (i + 0.5) * BAY_W, z, yaw: 0 }));
+  const t = tierOf(id), cols = colsOf(t), rows = rowsOf(t);
+  return Array.from({ length: t.bays }, (_, i) => ({ x: t.w / 2 + WALL_T + ((i % cols) + 0.5) * BAY_W, z: t.d / 2 - t.gd / 2 - 0.2 + (Math.floor(i / cols) - (rows - 1) / 2) * 7, yaw: 0 }));
 }
 export const terminal = (id) => { const t = tierOf(id); return { x: t.w / 2 + 0.9, z: t.d / 2 - t.gd + 1.2 }; };   // 端末の前に立つ位置
 export const doorFront = (id) => ({ x: 0, z: tierOf(id).d / 2 + 2.6 });                                            // 「帰る」で着く位置（ドアの前）
@@ -32,6 +24,7 @@ export const bedSpot = (id) => { const t = tierOf(id); return { x: -t.w / 2 + 2.
 
 // 箱の表: [x, 中心の高さ y, z, 幅, 高さ, 奥行, 材質, 固体か]。材質: wall trim roof floor glass metal cloth wood term
 export function boxesOf(id) {
+  if (tierOf(id).lux) return luxBoxes(id);
   const t = tierOf(id), out = [], b = (x, y, z, w, h, d, mat, solid = false) => out.push([x, y, z, w, h, d, mat, solid]);
   const { w, d, h } = t, gw = garageW(t), gd = t.gd, zf = d / 2, zb = -d / 2;
   const wallsZ = (z, x0, x1, hh = h, y0 = 0) => b((x0 + x1) / 2, y0 + hh / 2, z, x1 - x0, hh, WALL_T, 'wall', true);
@@ -73,13 +66,17 @@ export const GROUND_Y = -18;
 
 // (cx, cz) に段階 id の家（と、育てた先の庭）を置くと、道路の上で他の固体にぶつかるか
 export function blocked(solids, id, cx, cz, { margin = 3, base = GROUND_Y, grow = true, avoid = [] } = {}) {
-  const p = plot(grow ? TIERS[TIERS.length - 1].id : id, margin);
+  if (elevOf(id)) return false;   // 空中の邸宅は、街のどの建物にもぶつからない高さにある
+  const p = plot(grow && BASIC.includes(id) ? 'l' : id, margin);
   // 集落（店・屋台・住人がいる所）の上には建てない
   if (avoid.some((a) => a.x1 + 6 > cx + p.x0 && a.x0 - 6 < cx + p.x1 && a.z1 + 6 > cz + p.z0 && a.z0 - 6 < cz + p.z1)) return true;
   return solids.some((s) => !s.nrHome && s.Y > base + 0.3 && s.y < base + 5 && s.X > cx + p.x0 && s.x < cx + p.x1 && s.Z > cz + p.z0 && s.z < cz + p.z1);
 }
 
+// 空中の邸宅の置き場所（スタート地点の少し北。見上げると見える）
+export const ESTATE = { x: -10, z: -70 };
 export function findSpot(solids, id, near = { x: 0, z: 6 }, { maxR = 420, step = 10, margin = 3, grow = true, base = 0, avoid = [] } = {}) {
+  if (elevOf(id)) return { x: ESTATE.x, z: ESTATE.z, r: 0 };
   for (let r = 0; r <= maxR; r += step) {
     const n = r === 0 ? 1 : Math.max(8, Math.round((2 * Math.PI * r) / step));
     for (let k = 0; k < n; k++) {

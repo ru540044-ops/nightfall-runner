@@ -1,7 +1,7 @@
 // 通貨 yen（純ロジック）。ネジとは別。敵を倒す・日替わり目標・店に売る、で増え、家などを買うのに使う。
 // 保存は localStorage `nr-yen`。壊れた値・負の値・巨大な値は丸める。
 export const YEN_KEY = 'nr-yen';
-export const MAX = 999999999;
+export const MAX = 99999999999;   // 30 億円のセキュリティーハウスを買えるように、999,999,999 から上げた
 export const DEATH_LOSS = 0.1;   // 死ぬと持っている yen のこの割合を失う
 
 const BIG = ['giant', 'king', 'armored', 'bloater'];

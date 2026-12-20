@@ -113,7 +113,7 @@ def main(src, dst):
     deep = wrap_many(['deep-sync.js', 'deep-gate.js', 'deep-look.js', 'deep-zones.js', 'deep-layer.js'], ['createDeepSync', 'createGates', 'createDeepLook', 'createZones', 'zoneAt', 'floraPlan', 'gatePlan', 'packRoots', 'unpackRoots', 'pickFollowers', 'ring', 'nearGate', 'createLayers', 'layerPlan2', 'planProblems', 'syncFacade', 'LAYER2'])
     presence = wrap_many(['presence-core.js', 'outfit-core.js', 'outfit-view.js', 'presence-main.js'], ['createPresence', 'createOutfit', 'partsOf', 'partsFor'])
     cmdm = wrap_many(['cmd-build.js', 'cmd-feat-life.js', 'cmd-feat-arms.js', 'cmd-feat-world.js', 'cmd-feat-home.js', 'cmd-core.js', 'cmd-slash.js', 'cmd-ui.js', 'cmd-main.js'], ['createCmd'])
-    homem = wrap_many(['yen-core.js', 'home-plan.js', 'garage-logic.js', 'phone-logic.js', 'home-build.js', 'home-main.js', 'phone-ui.js', 'phone-main.js'], ['createHome', 'createPhone'])
+    homem = wrap_many(['yen-core.js', 'home-tiers.js', 'lux-layout.js', 'lux-furnish.js', 'lux-gen.js', 'home-plan.js', 'garage-logic.js', 'phone-logic.js', 'home-build.js', 'home-main.js', 'phone-ui.js', 'phone-main.js'], ['createHome', 'createPhone'])
     progress = wrap_many(['cosmetics-core.js', 'progress-core.js', 'progress-track.js', 'progress-ui.js', 'progress-main.js'], ['createProgress'])
     anim = wrap_many(['anim-data.js', 'anim-pick.js', 'anim-play.js'], ['createAnimPlayer', 'ANIMS', 'CATEGORIES', 'COUNT'])
     dis = wrap_many(['dismember-logic.js', 'dismember-main.js', 'rope-logic.js', 'rope-main.js'], ['createDismember', 'createRope', 'MODES', 'MODE_LABEL', 'INFECTED'])

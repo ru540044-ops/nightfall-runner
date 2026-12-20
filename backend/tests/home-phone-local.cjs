@@ -41,7 +41,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const errs = []; co
     const buyL = await p.evaluate(() => window.__nrHome.buyTier('l')); assert.equal(buyL.ok, false); assert.equal(await bal(), 2000, '足りないときは減らない');
     assert.equal((await p.evaluate(() => window.__nrHome.buyTier('s'))).ok, false, '小さい家への買い戻しはしない');
     await ex({ cmd: 'home', tier: 'l' }); assert.equal(await p.evaluate(() => window.__nrHome.tier), 'l'); assert.equal(await bal(), 2000, '命令は無料');
-    await ex({ cmd: 'yen', set: 999999999 }); await ex({ cmd: 'yen', add: 5 }); assert.equal(await bal(), 999999999, '上限');
+    await ex({ cmd: 'yen', set: 99999999999 }); await ex({ cmd: 'yen', add: 5 }); assert.equal(await bal(), 99999999999, '上限');
     R.yen = 'ok';
     // 5. 倉庫: 武器と包帯の出し入れ。最後の 1 本は預けられない
     await p.evaluate(() => { const d = window.__nrG.gear.data(); d.weapons = [{ type: 'pipe', grade: 'std', mat: null, dur: -1 }, { type: 'bat', grade: 'std', mat: null, dur: -1 }]; d.bandages = 3; window.__nrG.gear.load(d); });

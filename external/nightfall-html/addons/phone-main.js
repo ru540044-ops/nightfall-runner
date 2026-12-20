@@ -2,7 +2,7 @@
 import { createPanel, createPhoneUi } from './phone-ui.js';
 import { TABS, toward, isNight } from './phone-logic.js';
 import { fmt, CATALOG } from './yen-core.js';
-import { TIERS } from './home-plan.js';
+import { TIERS } from './home-tiers.js';
 import { used } from './garage-logic.js';
 
 const wName = (G, w) => { try { return (window.__nrX && window.__nrX.wname ? window.__nrX.wname(w.type) : w.type) + (w.grade ? `（${w.grade}）` : ''); } catch { return w.type; } };
@@ -11,7 +11,7 @@ export function createPhone({ G, X, home, doc, getOnline = () => null, enabled =
   let tab = 'home', me = null, clockEl = null, t4 = 0, msg = '';
   const phone = createPanel({ doc, label: 'スマホ', onTab: (id) => { tab = id; if (id === 'online') loadMe(); paint(); }, onAct: (id) => { act(id); paint(); } });
   const garage = createPanel({ doc, label: 'ガレージ端末', onTab: () => {}, onAct: (id) => { gact(id); paintG(); } });
-  const ui = createPhoneUi({ doc, onOpen: (w) => { if (w === 'phone') { phone.open(); paint(); } else { garage.open(); paintG(); } } });
+  const ui = createPhoneUi({ doc, onOpen: (w) => { if (w === 'phone') { phone.open(); paint(); } else { garage.open(); paintG(); } }, onLift: () => { const r = home.useLift(); if (!r.ok) G.toast(r.msg); } });
   G.onPause(() => phone.isOpen || garage.isOpen);
 
   const q = (s) => doc.querySelector(s), text = (s) => (q(s) ? q(s).textContent.trim() : '');
@@ -28,6 +28,7 @@ export function createPhone({ G, X, home, doc, getOnline = () => null, enabled =
     if (h) { const w = toward(P, h); b.push({ t: 'kv', k: '距離・方角', v: `${w.dist} m・${w.dir}` }); }
     b.push({ t: 'kv', k: 'いま', v: home.atHome() ? '家にいる' : '外にいる' });
     b.push({ t: 'btn', id: 'go', label: '🏠 家に帰る', sub: '追われている間・地下・運転中は不可。待ち時間 2 分（夜は帰れます）' });
+    if (home.elevated) b.push({ t: 'btn', id: 'down', label: '⬇ 地上へ降りる', sub: '空中の邸宅から、街のスタート地点へ戻ります' });
     b.push({ t: 'btn', id: 'sethome', label: '📍 ここをホームにする', sub: '建てた家・UV の光・自宅の中でだけ決められます' });
     if (home.custom) b.push({ t: 'btn', id: 'clearhome', label: '自宅に戻す', sub: '帰る先を、最初の自宅へ戻します' });
     b.push({ t: 'p', text: '家の中と庭は安全です（感染タイマーが回復し、HP がゆっくり戻ります）。' });
@@ -60,7 +61,7 @@ export function createPhone({ G, X, home, doc, getOnline = () => null, enabled =
   function shopBlocks() {
     const b = [{ t: 'h', text: `持っている yen` }, { t: 'kv', k: 'yen', v: fmt(home.yen.balance) }, { t: 'h', text: '家' }];
     for (const t of TIERS) { const own = TIERS.indexOf(t) <= TIERS.findIndex((x) => x.id === home.tier), cost = t.price;
-      b.push({ t: 'item', text: `${t.name}　${t.w}×${t.d} m・ガレージ ${t.bays} 台・倉庫 ${t.storage} 枠　${own ? '持っている' : fmt(cost)}`, acts: [{ id: `tier:${t.id}`, label: '買う', off: own || home.yen.balance < cost }] }); }
+      b.push({ t: 'item', text: `${t.name}　${t.w}×${t.d} m${t.floors > 1 ? `・${t.floors} 階` : ''}${t.lux ? '・寝室 10' : ''}・ガレージ ${t.bays} 台・倉庫 ${t.storage} 枠　${own ? '持っている' : fmt(cost)}`, acts: [{ id: `tier:${t.id}`, label: '買う', off: own || home.yen.balance < cost }] }); }
     b.push({ t: 'h', text: '品物' });
     for (const it of CATALOG) b.push({ t: 'item', text: `${it.name}　${fmt(it.price)}`, acts: [{ id: `item:${it.id}`, label: '買う', off: home.yen.balance < it.price }] });
     b.push({ t: 'p', text: 'yen は敵を倒す・日替わり目標で貯まります。死ぬと 1 割を失います。' });
@@ -73,7 +74,7 @@ export function createPhone({ G, X, home, doc, getOnline = () => null, enabled =
   }
   function act(id) {
     msg = ''; const [k, v] = id.split(':'); let r = null;
-    if (k === 'go') { r = home.goHome(); if (r.ok) phone.close(); } else if (k === 'sethome') r = home.setHomeHere(); else if (k === 'clearhome') r = home.clearCustomHome();
+    if (k === 'go') { r = home.goHome(); if (r.ok) phone.close(); } else if (k === 'down') { r = home.goStreet(); if (r.ok) phone.close(); } else if (k === 'sethome') r = home.setHomeHere(); else if (k === 'clearhome') r = home.clearCustomHome();
     else if (k === 'call') { r = home.callRide(v); if (r.ok) phone.close(); } else if (k === 'park') r = home.parkRide(v);
     else if (k === 'tier') r = home.buyTier(v); else if (k === 'item') r = home.buyItem(v);
     else if (k === 'map') { phone.close(); doc.defaultView.dispatchEvent(new KeyboardEvent('keydown', { code: 'KeyM' })); return; }
@@ -101,6 +102,7 @@ export function createPhone({ G, X, home, doc, getOnline = () => null, enabled =
     tick(dt) {
       t4 += dt; if (t4 < 0.25) return; t4 = 0; const on = enabled();
       ui.showPhone(on && !phone.isOpen && !garage.isOpen); ui.showGarage(on && home.nearTerminal() && !phone.isOpen && !garage.isOpen);
+      const li = on && !phone.isOpen && !garage.isOpen ? home.liftInfo() : null; ui.showLift(!!li, li ? `🛗 ${li.floor + 1} 階 → ${li.next + 1} 階` : '');
       if (!on && (phone.isOpen || garage.isOpen)) { phone.close(); garage.close(); }
     },
     get open() { return phone.isOpen || garage.isOpen; }, openPhone() { phone.open(); paint(); }, closeAll() { phone.close(); garage.close(); },
