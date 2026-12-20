@@ -34,6 +34,11 @@ const LOCAL = {
   deep: { min: 2, usage: '/deep [1|2]', desc: '地下へ降りる（2 は第 2 層）', build: (a) => {
     if (a[0] === undefined) return [m('deep', { on: true })]; const l = intIn(a[0], 1, 2); return l === null ? bad('/deep 1 または /deep 2') : [m('deep', { on: true, layer: l })]; } },
   surface: { min: 2, usage: '/surface', desc: '地上へ戻る', build: () => [m('deep', { on: false })] },
+  home: { min: 1, usage: '/home', desc: '家に帰る（待ち時間なし）', build: () => [m('home', { go: true })] },
+  house: { min: 1, usage: '/house s|m|l', desc: '家の大きさを無料で変える', build: (a) => (['s', 'm', 'l'].includes(a[0]) && a.length === 1 ? [m('home', { tier: a[0] })] : bad('/house s（小）/ m（中）/ l（大）')) },
+  yen: { min: 1, usage: '/yen 数（または /yen set 数）', desc: 'yen を無料で増やす（set でその額にする）', build: (a) => {
+    if (a[0] === 'set') { const v = intIn(a[1], 0, 999999999); return v === null || a.length !== 2 ? bad('/yen set 0〜999999999') : [m('yen', { set: v })]; }
+    const v = intIn(a[0], 1, 999999999); return v === null || a.length !== 1 ? bad('/yen 1〜999999999（または /yen set 数）') : [m('yen', { add: v })]; } },
   time: { min: 2, usage: '/time 0.25〜3 | pause | resume', desc: '時間の流れ', build: (a) => {
     if (a[0] === 'pause') return [m('time', { paused: true })]; if (a[0] === 'resume') return [m('time', { paused: false })];
     const v = num(a[0]); return v !== null && v >= 0.25 && v <= 3 ? [m('time', { scale: v })] : bad('/time 0.25〜3 / pause / resume'); } },

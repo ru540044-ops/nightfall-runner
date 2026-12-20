@@ -43,6 +43,16 @@ export function validate(msg, spec = []) {
     case 'spawn': { const kind = name(msg.kind), n = int(msg.n ?? 1, 1, 10); return kind && n ? yes({ type: 'spawn', kind, n }) : no('敵の種類か数が不正です'); }
     case 'ai': return yes({ type: 'ai', frozen: !!msg.frozen });
     case 'deep': { if (msg.layer === undefined) return yes({ type: 'deep', on: !!msg.on }); const l = int(msg.layer, 1, 2); return l === null ? no('層は 1 か 2') : yes({ type: 'deep', on: !!msg.on, layer: l }); }
+    case 'yen': {   // 通貨 yen（管理者・コマンド用）。add = 足す / set = その額にする
+      if (msg.add !== undefined) { const v = int(msg.add, 1, 999999999); return v === null ? no('yen は 1〜999999999') : yes({ type: 'yen', add: v }); }
+      if (msg.set !== undefined) { const v = int(msg.set, 0, 999999999); return v === null ? no('yen は 0〜999999999') : yes({ type: 'yen', set: v }); }
+      return no('yen の命令が空です');
+    }
+    case 'home': {   // 家: go = 帰る（待ち時間なし）/ tier = 大きさを無料で変える（s・m・l）
+      if (msg.go) return yes({ type: 'home', go: true });
+      if (typeof msg.tier === 'string' && ['s', 'm', 'l'].includes(msg.tier)) return yes({ type: 'home', tier: msg.tier });
+      return no('家の命令は go か tier（s・m・l）');
+    }
     case 'hitbox': return yes({ type: 'hitbox', on: !!msg.on });
     case 'warp': {
       if (typeof msg.to === 'string') { const to = name(msg.to); return to ? yes({ type: 'warp', to }) : no('行き先が不正です'); }

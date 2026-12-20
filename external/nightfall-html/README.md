@@ -322,3 +322,9 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - 相手は ID の先頭 8 文字以上、または近くの人の名前。`/near` で近くの人の名前と ID が出る。
 - 注意: 開始直後の導入場面の間は、ゲームがキー入力を先に取るため文字が届かない（スキップ後に使える）。`?nocmd` で CMD ごと止まる。
 - 試験: `tests/cmd-slash.test.mjs`、`backend/tests/cmdslash-local.cjs`（`cd backend && NODE_PATH=$(npm root -g) node tests/cmdslash-local.cjs`）。
+
+## スマホ・自宅・ガレージ・yen（`addons/yen-core.js` `home-plan.js` `home-build.js` `home-main.js` `garage-logic.js` `phone-logic.js` `phone-ui.js` `phone-main.js`）
+- 画面下の 📱（44px）→ パネル 5 タブ（帰る・乗り物・地図/時刻・オンライン・ショップ）。家の端末の前では 🚗 でガレージ端末（武器・素材・包帯の預け入れ）。`?nophone` で全部止まる（家も建たない）。
+- 家は道路の高さ（`GROUND_Y` = -18）の上に、箱の InstancedMesh（材質 9 つ以下）で建てる。固体の箱は `X.solids()` に `nrHome:true` を付けて足す。置き場所は `findSpot`（集落 `G.sites` の長方形 +6 m を避け、他の建物と重ならない最も近い所）。街の建物は開始後に増えるため、開始 4 秒後に建て、3 秒ごとに `recheck()`。
+- 管理窓口（`admin-bridge`）に `yen`（add 1〜999,999,999 / set 0〜999,999,999）と `home`（go / tier s|m|l）を追加。コマンド: `/home` `/house` `/yen`。CMD パネルの追加分は `cmd-feat-home.js`（既存の 118 個には足さず、spawn 系と同じ「追加分」）。
+- 試験: `tests/{yen-core,home-plan,phone-logic}.test.mjs`、`cmd-slash` `admin-bridge` に追加、結合 `backend/tests/home-phone-local.cjs`。
