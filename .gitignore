@@ -13,3 +13,8 @@ backend/**/.wrangler/
 backend/.state/
 backend/**/.dev.vars
 __pycache__/
+
+# 結合テストが backend/ に書き出す画像と計測値
+backend/*.png
+backend/stats.json
+backend/quality.json
