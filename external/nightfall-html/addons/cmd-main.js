@@ -3,6 +3,7 @@
 import { messagesOf } from './cmd-build.js';
 import { featuresFor, spawnFeatures, nextUnlock, pushHist, rankOf, TIER_JA } from './cmd-core.js';
 import { HOME_FEATURES } from './cmd-feat-home.js';
+import { MONEY_FEATURES } from './cmd-feat-money.js';
 import { createCmdUi } from './cmd-ui.js';
 import { runLine } from './cmd-slash.js';
 
@@ -14,7 +15,7 @@ export function createCmd({ G, X, admin, power, doc, enabled = () => true, getOn
     hist = pushHist(hist, `${line} → ${r.text.split('\n')[0]}`); dirty = true; return r;
   }
   G.onPause(() => ui.isOpen);
-  function extra() { return [...spawnFeatures(types), ...HOME_FEATURES]; }
+  function extra() { return [...spawnFeatures(types), ...HOME_FEATURES, ...MONEY_FEATURES]; }
   function paint() {
     ui.render({ tierLabel: TIER_JA[tier] || tier, features: featuresFor(tier, extra()), next: nextUnlock(tier, extra()), hist }); dirty = false;
   }

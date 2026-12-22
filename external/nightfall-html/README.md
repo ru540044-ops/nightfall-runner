@@ -442,3 +442,12 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - 260 m 離れた集落は片付ける（住人は覚えておくので、戻ると同じ人がいる）。
 - **直した不具合**: 給水塔の屋根の形が、街の区画を読み直すたびに 1 個ずつ残っていた（前からの不具合）。1 つを使い回すようにした。
 - 確認: `tests/site-quests.test.mjs`・`tests/layout.test.mjs`、`backend/tests/sites-local.cjs`（a・b = 12 集落の門・広場・店の人の前まで歩けるか、片付くか / quest = 受ける → 渡す → お礼 → 開き直しても覚えている）。
+
+## お金と株（`addons/market-*.js` `wallet-core.js` `phone-money.js` `phone-chart.js`、差し込み `patch_money.py`）
+- `market-data.js` … 通貨 4・会社 12・町の品物の表。**会社を足す** = ここに 1 行 + `market-news.js` に良い知らせ 3・悪い知らせ 3。
+- `market-core.js` … 値動き（純ロジック）。値段は「本当の値打ち」を追い、値打ちは揺れとニュースで動いて、長い時間で もとの値段へ戻る。乱数の種も保存する。
+- `wallet-core.js` … 持っている数・買った値段・売り買い・配当。`market-main.js` … 10 秒ごとの進行と、箱・ボス・夜・拠点・頼みごととのつながり（`window.__nrMoney`）。
+- `phone-money.js` … 「お金」「株」の画面の中身（表を作るだけ）。`phone-chart.js` … グラフ・銘柄の行（SVG）。上がり = 赤 ▲、下がり = 緑 ▼。指を置いた所の値段が上に出る。
+- 値段が動くと画面を描き直すが、指を置いている間と送っている間は待つ（押したボタンが消えないように）。
+- 命令: 管理窓口 `money`（cur・n）と `market`（op = up / down / news / reset）。`/money` `/stock`、ボタンは `cmd-feat-money.js`。
+- 確認: `tests/market.test.mjs`（もうけの幅を 1,000 通りの試算で守る）・`wallet.test.mjs`・`phone-money.test.mjs`、`backend/tests/market-local.cjs`（play = 指で売り買い・保存・命令 / world = 箱・ボス・夜・頼みごと・町の品物）。

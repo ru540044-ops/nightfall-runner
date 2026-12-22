@@ -28,4 +28,4 @@ export function toward(from, to) {
   const names = ['北', '北東', '東', '南東', '南', '南西', '西', '北西'];
   return { dist: Math.round(d), dir: names[Math.round(Math.atan2(dx, -dz) / (Math.PI / 4) + 8) % 8] };
 }
-export const TABS = [['home', '帰る'], ['ride', '乗り物'], ['life', 'おうち'], ['order', '注文'], ['map', '地図・時刻'], ['online', 'オンライン'], ['shop', 'ショップ']];
+export const TABS = [['home', '帰る'], ['money', 'お金'], ['stock', '株'], ['ride', '乗り物'], ['life', 'おうち'], ['order', '注文'], ['map', '地図・時刻'], ['online', 'オンライン'], ['shop', 'ショップ']];

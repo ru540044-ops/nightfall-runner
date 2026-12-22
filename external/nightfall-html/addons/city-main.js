@@ -40,8 +40,8 @@ export function createCity({ kit, doc, win }) {
     boot({ G, X, storage, yen }) {
       const crates = builder.parts().loot;
       loot = createLoot({ crates, storage, give(p, c) {
-        G.reward(p.screws, p.exp); const y = yen(); if (y) y.add(p.yen); if (p.chest) G.chest(); const n = loot.left();
-        G.toast(`物資箱を開けた！ ネジ +${p.screws}　¥${p.yen.toLocaleString('en-US')}${n ? `（残り ${n} 個）` : ''}`); G.sound(420, 880, 0.4, 0.18); if (view) view.refresh(); if (win.__nrSiteQ) win.__nrSiteQ.loot(); if (!n) G.announce('全部の物資箱を開けた！', '外側の街を制覇'); return c;
+        G.reward(p.screws, p.exp); const y = yen(); if (y) y.add(p.yen); const M = win.__nrMoney, cur = M ? M.crate(c.rank) : ''; if (p.chest) G.chest(); const n = loot.left();
+        G.toast(`物資箱を開けた！ ネジ +${p.screws}　¥${p.yen.toLocaleString('en-US')}${cur ? `　${cur}` : ''}${n ? `（残り ${n} 個）` : ''}`); G.sound(420, 880, 0.4, 0.18); if (view) view.refresh(); if (win.__nrSiteQ) win.__nrSiteQ.loot(); if (!n) G.announce('全部の物資箱を開けた！', '外側の街を制覇'); return c;
       } });
       api.tick = (dt) => {
         if ((slow += dt) < 0.2) return; slow = 0; const p = G.player.p, scene = X.scene();

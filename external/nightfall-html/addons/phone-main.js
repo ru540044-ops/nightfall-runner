@@ -5,15 +5,18 @@ import { fmt, CATALOG } from './yen-core.js';
 import { TIERS } from './home-tiers.js';
 import { used } from './garage-logic.js';
 import { lifeBlocks, orderBlocks } from './phone-life.js';
+import { createMoneyUi } from './phone-money.js';
 
 const wName = (G, w) => { try { return (window.__nrX && window.__nrX.wname ? window.__nrX.wname(w.type) : w.type) + (w.grade ? `（${w.grade}）` : ''); } catch { return w.type; } };
 
-export function createPhone({ G, X, home, life = null, doc, getOnline = () => null, getRides = () => (typeof window === 'undefined' ? null : window.__nrRides), enabled = () => true }) {
+export function createPhone({ G, X, home, life = null, money = null, doc, getOnline = () => null, getRides = () => (typeof window === 'undefined' ? null : window.__nrRides), enabled = () => true }) {
   let tab = 'home', me = null, clockEl = null, t4 = 0, t1 = 0, msg = '';
-  const phone = createPanel({ doc, label: 'スマホ', onTab: (id) => { tab = id; if (id === 'online') loadMe(); paint(); }, onAct: (id) => { act(id); paint(); } });
+  const phone = createPanel({ doc, label: 'スマホ', onTab: (id) => { if (cash && (id === 'money' || id === 'stock')) cash.home(id); tab = id; if (id === 'online') loadMe(); paint(); }, onAct: (id) => { act(id); paint(); } });
   const garage = createPanel({ doc, label: 'ガレージ端末', onTab: () => {}, onAct: (id) => { gact(id); paintG(); } });
   const ui = createPhoneUi({ doc, onOpen: (w) => { if (w === 'phone') { phone.open(); paint(); } else { garage.open(); paintG(); } }, onLift: () => { const r = home.useLift(); if (!r.ok) G.toast(r.msg); } });
   G.onPause(() => phone.isOpen || garage.isOpen);
+  const root = doc.documentElement, cash = money ? createMoneyUi({ money, yen: home.yen, width: () => (root.clientWidth || 390) - 28, height: () => (root.clientHeight < 480 ? 130 : 170) }) : null, showsCash = () => phone.isOpen && (tab === 'money' || tab === 'stock');
+  let late = false; const fresh = () => { late = false; if (!showsCash()) return; if (phone.busy) { late = true; setTimeout(() => late && fresh(), 600); } else paint(); }; if (money) money.onTick(fresh);   // 値段が動いたら描き直す
 
   const q = (s) => doc.querySelector(s), text = (s) => (q(s) ? q(s).textContent.trim() : '');
   const clock = () => {
@@ -70,13 +73,14 @@ export function createPhone({ G, X, home, life = null, doc, getOnline = () => nu
     return b;
   }
   function paint() {
-    const bl = { home: homeBlocks, ride: rideBlocks, life: () => (life ? lifeBlocks({ life, home }) : []), order: () => (life ? orderBlocks({ life, home, now: Date.now() }) : []), map: mapBlocks, online: onlineBlocks, shop: shopBlocks }[tab]();
+    const mb = () => (cash ? cash.blocks(tab) : []), bl = { home: homeBlocks, money: mb, stock: mb, ride: rideBlocks, life: () => (life ? lifeBlocks({ life, home }) : []), order: () => (life ? orderBlocks({ life, home, now: Date.now() }) : []), map: mapBlocks, online: onlineBlocks, shop: shopBlocks }[tab]();
     if (msg) bl.unshift({ t: 'p', text: msg });
     phone.render({ title: '📱 スマホ', chip: fmt(home.yen.balance), tabs: TABS, tab, blocks: bl });
   }
   function act(id) {
     msg = ''; const [k, v] = id.split(':'); let r = null;
-    if (k === 'go') { r = home.goHome(); if (r.ok) phone.close(); } else if (k === 'down') { r = home.goStreet(); if (r.ok) phone.close(); } else if (k === 'sethome') r = home.setHomeHere(); else if (k === 'clearhome') r = home.clearCustomHome();
+    if (cash && k === 'm') { const c = cash.act(id.slice(2)); if (c.top) phone.top(); if (c.close) phone.close(); }
+    else if (k === 'go') { r = home.goHome(); if (r.ok) phone.close(); } else if (k === 'down') { r = home.goStreet(); if (r.ok) phone.close(); } else if (k === 'sethome') r = home.setHomeHere(); else if (k === 'clearhome') r = home.clearCustomHome();
     else if (k === 'call') { r = home.callRide(v); if (r.ok) phone.close(); } else if (k === 'park') r = home.parkRide(v); else if (k === 'buyride') { const R = getRides(); if (R) r = R.buy(v); }
     else if (k === 'tier') r = home.buyTier(v); else if (k === 'item') r = home.buyItem(v);
     else if (life && k === 'sleep') { r = life.sleep(); if (r.ok) phone.close(); } else if (life && k === 'power') r = life.setPower(v === 'on');

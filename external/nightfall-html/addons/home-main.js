@@ -14,6 +14,7 @@ const readJson = (st, k) => { try { return JSON.parse(st.getItem(k)); } catch { 
 
 export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), enabled = () => true, assets = null }) {
   const yen = createYen(storage), build = createHomeBuild({ X, G, assets, doc });
+  let killed = () => {};   // 敵を倒した知らせ（market-main.js が差し込む）
   let powerGate = () => true;   // 発電所が切れていると、豪華な家は UV の安全地帯にならない（home-life.js が差し込む）
   let store = loadGarage(storage), st = { v: 2, tier: 's', pos: enabled() ? { ...ESTATE } : null, custom: null }, seen = new WeakSet(), pending = 0, pendT = 0, wasDead = false, placed = new Set(), fade = null, t4 = 0; const born = now(), ageS = () => (now() - born) / 1000;
   const raw = readJson(storage, HOME_KEY);
@@ -154,7 +155,7 @@ export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), 
       toast(`${i.next + 1} 階`); return { ok: true, floor: i.next };
     },
     nearTerminal() { if (!st.pos || X.deepOn() || G.driving) return false; const t = terminal(st.tier); return dist(P(), { x: st.pos.x + t.x, z: st.pos.z + t.z }) < 3.4 && Math.abs(P().y - baseY()) < 4; },
-    setPowerGate(fn) { powerGate = typeof fn === 'function' ? fn : () => true; }, setLights(on) { build.setLights(on); },
+    onKill(fn) { killed = fn; }, setPowerGate(fn) { powerGate = typeof fn === 'function' ? fn : () => true; }, setLights(on) { build.setLights(on); },
     // 毎フレーム（dt 秒）。重い処理は 0.25 秒ごと
     tick(dt) {
       if (!enabled()) return; t4 += dt;
@@ -162,7 +163,7 @@ export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), 
       if (t4 < 0.25) return; const step = t4; t4 = 0;
       if (!build.built) ensureBuilt();
       let sum = 0; const ne = X.ne() || {};
-      for (const a of X.agents() || []) if (a.dead && !seen.has(a)) { seen.add(a); if (!a.gone || a.hp <= 0) sum += killYen(a.type, (ne[a.type] || {}).exp); }
+      for (const a of X.agents() || []) if (a.dead && !seen.has(a)) { seen.add(a); if (!a.gone || a.hp <= 0) { sum += killYen(a.type, (ne[a.type] || {}).exp); killed(a); } }
       if (sum) { yen.add(sum); pending += sum; }
       pendT += step; if (pending && pendT > 4) { toast(`+${fmt(pending)}`); pending = 0; pendT = 0; }
       const dead = G.hp <= 0; if (dead && !wasDead) { const lost = yen.loseOnDeath(); if (lost) toast(`${fmt(lost)} を失った`); } wasDead = dead;

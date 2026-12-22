@@ -3,6 +3,7 @@
 //   端末側の階級チェックは「押しても無駄な操作を先に断る」ためだけで、守りには使わない。
 import { rankOf, TIER_JA } from './cmd-core.js';
 import { m, cheat } from './cmd-build.js';
+import { CUR_WORDS } from './cmd-feat-money.js';
 
 const DAYS_OK = ['auto', '1', '3', '7', '30', 'perm'];
 const REASONS_OK = ['spam', 'abuse', 'exploit', 'severe'];
@@ -43,6 +44,8 @@ const LOCAL = {
   yen: { min: 1, usage: '/yen 数（または /yen set 数）', desc: 'yen を無料で増やす（set でその額にする）', build: (a) => {
     if (a[0] === 'set') { const v = intIn(a[1], 0, 99999999999); return v === null || a.length !== 2 ? bad('/yen set 0〜99999999999') : [m('yen', { set: v })]; }
     const v = intIn(a[0], 1, 99999999999); return v === null || a.length !== 1 ? bad('/yen 1〜99999999999（または /yen set 数）') : [m('yen', { add: v })]; } },
+  money: { min: 1, usage: '/money ドル|ユーロ|金|コイン 1〜1000000', desc: 'ほかの通貨を無料で増やす', build: (a) => { const w = String(a[0] || '').toLowerCase(), c = Object.hasOwn(CUR_WORDS, w) ? CUR_WORDS[w] : null, v = intIn(a[1], 1, 1000000); return !c || v === null || a.length !== 2 ? bad('/money ドル|ユーロ|金|コイン 1〜1000000') : [m('money', { cur: c, n: v })]; } },
+  stock: { min: 3, usage: '/stock up|down|news|reset', desc: '株を動かす（上げる・下げる・ニュース・元に戻す）', build: (a) => (['up', 'down', 'news', 'reset'].includes(a[0]) && a.length === 1 ? [m('market', { op: a[0] })] : bad('/stock up / down / news / reset')) },
   time: { min: 2, usage: '/time 0.25〜3 | pause | resume', desc: '時間の流れ', build: (a) => {
     if (a[0] === 'pause') return [m('time', { paused: true })]; if (a[0] === 'resume') return [m('time', { paused: false })];
     const v = num(a[0]); return v !== null && v >= 0.25 && v <= 3 ? [m('time', { scale: v })] : bad('/time 0.25〜3 / pause / resume'); } },

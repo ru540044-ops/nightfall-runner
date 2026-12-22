@@ -24,6 +24,6 @@ def patch_site_quests(html, sub_once):
     html = s('B==="leader"&&C.push(["story","メインクエスト"]),', 'B==="leader"&&(window.__nrSiteQ&&window.__nrSiteQ.has(i.site.id)&&C.push(["sq","町の頼みごと"]),C.push(["story","メインクエスト"])),', 'menu')
     html = s('if(C==="story"||C.startsWith("st:")){', 'if(C==="sq"||C.startsWith("sq:")){const R=window.__nrSiteQ.step(C,i.site.id);return u(R.text,R.buttons)}if(C==="story"||C.startsWith("st:")){', 'talk')
     html = s('function Xy(n,t){window.__nrStory&&window.__nrStory.kill(n),', 'function Xy(n,t){window.__nrStory&&window.__nrStory.kill(n),window.__nrSiteQ&&window.__nrSiteQ.kill(n),', 'kill')
-    html = s("window.__nrGuide=NRGUIDE.createGuide(", "window.__nrSiteQ=NRL.createSiteQuests({G,kitchen,yen:()=>window.__nrHome&&window.__nrHome.yen,places:NRCITY.PLACES,siteName:id=>(G.sites.find(x=>x.id===id)||{}).name||id});window.__nrGuide=NRGUIDE.createGuide(", 'create')
+    html = s("window.__nrGuide=NRGUIDE.createGuide(", "window.__nrSiteQ=NRL.createSiteQuests({G,kitchen,yen:()=>window.__nrHome&&window.__nrHome.yen,coin:()=>window.__nrMoney,places:NRCITY.PLACES,siteName:id=>(G.sites.find(x=>x.id===id)||{}).name||id});window.__nrGuide=NRGUIDE.createGuide(", 'create')
     html = s('NRHUD.createHud({story:window.__nrStory})', 'NRHUD.createHud({story:{text:()=>window.__nrSiteQ.hud(window.__nrStory.text())}})', 'hud')
     return s('G.land.marks=()=>[...marks(),', 'G.land.marks=()=>[...marks(),...(window.__nrSiteQ?window.__nrSiteQ.marks(G.sites):[]),', 'marks')

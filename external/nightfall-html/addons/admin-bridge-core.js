@@ -43,6 +43,8 @@ export function validate(msg, spec = []) {
     case 'spawn': { const kind = name(msg.kind), n = int(msg.n ?? 1, 1, 10); return kind && n ? yes({ type: 'spawn', kind, n }) : no('敵の種類か数が不正です'); }
     case 'ai': return yes({ type: 'ai', frozen: !!msg.frozen });
     case 'deep': { if (msg.layer === undefined) return yes({ type: 'deep', on: !!msg.on }); const l = int(msg.layer, 1, 2); return l === null ? no('層は 1 か 2') : yes({ type: 'deep', on: !!msg.on, layer: l }); }
+    case 'money': { const n = int(msg.n, 1, 1000000); return !['usd', 'eur', 'gold', 'nc'].includes(msg.cur) || n === null ? no('通貨は usd / eur / gold / nc、数は 1〜1000000') : yes({ type: 'money', cur: msg.cur, n }); }   // 通貨をもらう
+    case 'market': return ['up', 'down', 'news', 'reset'].includes(msg.op) ? yes({ type: 'market', op: msg.op }) : no('株の命令は up / down / news / reset');
     case 'yen': {   // 通貨 yen（管理者・コマンド用）。add = 足す / set = その額にする
       if (msg.add !== undefined) { const v = int(msg.add, 1, 99999999999); return v === null ? no('yen は 1〜99999999999') : yes({ type: 'yen', add: v }); }
       if (msg.set !== undefined) { const v = int(msg.set, 0, 99999999999); return v === null ? no('yen は 0〜99999999999') : yes({ type: 'yen', set: v }); }

@@ -74,6 +74,7 @@ export function createAdminBridge({ G, X, tune, TU, audio, win, lynel = () => nu
       case 'set': tune[c.key] = c.value; if (c.key === 'vol' && audio && audio.applyMaster) audio.applyMaster(); return `${c.key} = ${c.value}`;
       case 'cheat': return cheat(c);
       case 'yen': { const h = win.__nrHome; if (!h) throw new Error('家の機能がありません'); if (c.add !== undefined) { h.yen.add(c.add); return `yen +${c.add}（${h.fmt(h.yen.balance)}）`; } h.yen.set(c.set); return `yen を ${h.fmt(h.yen.balance)} にした`; }
+      case 'money': case 'market': { const M = win.__nrMoney; if (!M) throw new Error('お金と株の機能がありません'); return c.type === 'money' ? M.admin.give(c.cur, c.n) : M.admin.move(c.op); }
       case 'home': { const h = win.__nrHome; if (!h) throw new Error('家の機能がありません'); if (c.go) { const r = h.goHome({ free: true }); if (!r.ok) throw new Error(r.msg); return '家に帰った'; } const r = h.setTier(c.tier); if (!r.ok) throw new Error(r.msg); return `家を ${h.tierInfo.name} にした`; }
       case 'life': { const l = win.__nrLife; if (!l) throw new Error('家の暮らしの機能がありません');
         if (c.sleep) { const r = l.sleep({ free: true }); if (!r.ok) throw new Error(r.msg); return r.msg; }

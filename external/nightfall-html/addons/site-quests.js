@@ -2,7 +2,9 @@
 import { SITE_QUESTS } from './site-quest-data.js';
 export const SQ_KEY = 'nr-site-quests-v1';
 
-export function createSiteQuests({ G, kitchen, yen = () => null, siteName = (id) => id, places = [], storage = localStorage }) {
+/** お礼のユーロ（yen のお礼の額で決まる） */
+export const eurOf = (r) => Math.max(1, Math.round(r.yen / 300));
+export function createSiteQuests({ G, kitchen, yen = () => null, coin = () => null, siteName = (id) => id, places = [], storage = localStorage }) {
   const by = new Map(SITE_QUESTS.map((q) => [q.site, q])), st = {};   // st[集落] = { p: 進み, done: 報告済み }
   try { const d = JSON.parse(storage.getItem(SQ_KEY)); for (const q of SITE_QUESTS) { const v = d && d[q.site]; if (v && typeof v === 'object') st[q.site] = { p: Math.min(q.goal.n || 1, Math.max(0, v.p | 0)), done: !!v.done }; } } catch { /* 壊れた保存は空として扱う */ }
   const save = () => { try { storage.setItem(SQ_KEY, JSON.stringify(st)); } catch { /* 保存できなくても遊べる */ } };
@@ -13,8 +15,8 @@ export function createSiteQuests({ G, kitchen, yen = () => null, siteName = (id)
   function add(q) { const s = st[q.site]; if (s.p >= need(q)) return; s.p++; save(); if (s.p === need(q)) G.toast(`頼みごと「${q.title}」達成！ ${siteName(q.site)}のまとめ役に話そう`); }
   function report(q) {
     if (q.goal.type === 'deliver') { let left = q.goal.n; for (const k of Object.keys(kitchen.bag)) { const t = Math.min(Math.max(0, kitchen.bag[k]), left); kitchen.bag[k] -= t; left -= t; if (!left) break; } }
-    st[q.site].done = true; save(); const r = q.reward, y = yen(); G.reward(r.screws, r.exp); if (y) y.add(r.yen);
-    G.toast(`頼みごと達成！ ネジ +${r.screws}　¥${r.yen.toLocaleString('en-US')}`); if (SITE_QUESTS.every((x) => st[x.site] && st[x.site].done)) G.announce('全部の町の頼みごとを果たした！', '外側の街の恩人');
+    st[q.site].done = true; save(); const r = q.reward, y = yen(); G.reward(r.screws, r.exp); if (y) y.add(r.yen); const c = coin(), eur = c ? c.quest(eurOf(r)) : '';
+    G.toast(`頼みごと達成！ ネジ +${r.screws}　¥${r.yen.toLocaleString('en-US')}${eur ? `　${eur}` : ''}`); if (SITE_QUESTS.every((x) => st[x.site] && st[x.site].done)) G.announce('全部の町の頼みごとを果たした！', '外側の街の恩人');
     return { text: q.done, buttons: back };
   }
   return {
@@ -24,7 +26,7 @@ export function createSiteQuests({ G, kitchen, yen = () => null, siteName = (id)
       const q = by.get(id), s = st[id]; if (!q) return { text: '今は頼みたいことがない。', buttons: back };
       if (s && s.done) return { text: 'この前は本当に助かった。町のみんなが、あんたのことを話してるよ。', buttons: back };
       if (!s) {
-        if (cmd !== 'sq:yes') return { text: `【頼みごと：${q.title}】${q.brief}（お礼: ネジ${q.reward.screws}・¥${q.reward.yen.toLocaleString('en-US')}）`, buttons: [['sq:yes', '引き受ける'], ...back] };
+        if (cmd !== 'sq:yes') return { text: `【頼みごと：${q.title}】${q.brief}（お礼: ネジ${q.reward.screws}・¥${q.reward.yen.toLocaleString('en-US')}・ユーロ${eurOf(q.reward)}）`, buttons: [['sq:yes', '引き受ける'], ...back] };
         st[id] = { p: 0, done: false }; save(); G.toast(`頼みごとを受けた：${q.title}`); return { text: `助かるよ。${q.todo}。頼んだよ。`, buttons: back };
       }
       if (!ready(q)) return { text: `【${q.title}】${q.todo}。${count(q)}`, buttons: back };

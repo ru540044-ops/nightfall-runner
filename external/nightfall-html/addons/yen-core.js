@@ -6,10 +6,11 @@ export const DEATH_LOSS = 0.1;   // 死ぬと持っている yen のこの割合
 
 const BIG = ['giant', 'king', 'armored', 'bloater'];
 const BOSS = ['boss', 'lynel'];
+export const isBoss = (type) => BOSS.includes(String(type || '')) || String(type || '').startsWith('adm_'), isBig = (type) => BIG.includes(String(type || ''));
 // 倒した敵 1 体の yen。ゲームが決めている経験値（exp）の 1/4（最低 2）。大型は 30 以上、ボス・ライネル・管理者ボスは 300
 export function killYen(type, exp) {
   const t = String(type || '');
-  if (BOSS.includes(t) || t.startsWith('adm_')) return 300;
+  if (isBoss(t)) return 300;
   const base = Number.isFinite(exp) && exp > 0 ? Math.max(2, Math.round(exp / 4)) : 4;
   return BIG.includes(t) ? Math.max(30, base) : base;
 }
