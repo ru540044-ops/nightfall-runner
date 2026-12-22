@@ -376,6 +376,15 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - DEV は小さいボタンに FPS だけ出す。時計・地図・依頼の文字に重ならない。
 - 試験: `tests/hud-tidy.test.mjs`、結合 `backend/tests/town-local.cjs`（住人・店員から買う・犬・画面の重なり）。
 
+## 武器の見た目（`addons/weapon-forge.js` `weapon-shapes*.js` `weapon-hand.js` `weapon-view.js`、素材 `assets/weapons/`、差し込み `patch_weapons.py`）
+97 種すべてを作り直した。強さ・値段・耐久・攻撃の動き・持つ位置は元のまま。`?oldweapons` で元の形に戻る。
+
+- **形**: `weapon-forge.js` は形の道具（棒・管・板・刃・握り・ねじ）。武器の形は `weapon-shapes.js`（近接・投げ物）、`weapon-shapes-guns.js`（弓・銃・機械）、`weapon-shapes-admin.js`（管理者用）に 1 種 1 行。1 つ 3,000 三角形が目安（上限 3,100）。
+- **本物のスキャン**: 26 個は Poly Haven（CC0）の実物を `tools/make_weapon_assets.mjs` で軽くしたもの（`scans.json` 1.3 MB）。`weapon-view.js` の `WEAPONS` で `scan` を指定する。読み込みが終わるまでは待つだけで、ゲームは止まらない。
+- **武器を足す**: `SHAPES` / `GUNS` / `ADMIN` に関数を 1 つ書く。原点が手、+y が刃や銃身の先、戻り値は先までの長さ（改造部品が付く所）。
+- **色**: 元のゲームの材質と色を共有するので、粗末・豪華・色合いの交換がそのまま効く。
+- **試験**: `tests/weapon-look.test.mjs`、ゲーム内は `backend/tests/zombie-local.cjs weapon`。
+
 ## 敵の見た目（`addons/zombie-shape.js` `zombie-rig.js` `zombie-skin.js` `zombie-corpse.js` `zombie-view.js`、素材 `assets/zombies/`、差し込み `patch_zombies.py`）
 - 円柱と球の人形をやめ、14 種すべてに専用の体を作った。裂けた頬・はみ出た腸（歩く）、骨と皮（走る）、膿の水ぶくれ（太った）、花のように裂けた頭（切り裂き）、腰から下がない（這う）、胸まで裂けたあご（叫ぶ）、光る腹（爆発）、肉に食い込んだ防具（装甲）、ふくれたのど（吐く）、長い腕と骨の爪（跳ぶ）、紫に光る血管（影）、盛り上がった筋肉（巨人）、皮のない筋肉（ハンター）、骨の冠（王）。
 - **見た目だけ**。体力・攻撃・速さ・大きさ・当たり判定・数・縄・セーブは変えていない。管理者ボス（`adm_*`）は新しい体を借りて、階級の色に染まる。ライネルは元のまま。

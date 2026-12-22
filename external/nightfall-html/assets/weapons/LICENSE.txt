@@ -1,0 +1,9 @@
+武器のスキャン素材（scans.json、26 種）について
+
+出どころ: Poly Haven（https://polyhaven.com/models）
+利用条件: CC0 1.0（著作権を主張しない。商用も可・表示も不要）
+使った物: antique_katana_01, wooden_handle_saber, antique_estoc, machete, fish_knife, baseball_bat, hatchet, wooden_axe_02, wooden_axe_03,
+  sledgehammer_01, cross_pein_hammer, ornate_war_hammer, ornate_medieval_mace, crowbar_01, picke_dirty_01, rusted_spade_01, adjustable_wrench,
+  bolt_action_rifle_7_62, stick_grenade, propane_torch, wooden_broom, brass_pan_01, vintage_pocket_watch, round_spectacles, moon_rock_03, dead_quiver_branch_01
+加工: 三角形を 260〜2,400 に減らし、向きと長さをゲームに合わせ、絵を 256〜512px に縮めた（tools/make_weapon_assets.mjs）。
+ほかの武器（銃・弓・爆弾・管理者の道具など）は、このリポジトリで自作した形（addons/weapon-shapes*.js）。実在の会社名・商品名・ロゴは使っていない。

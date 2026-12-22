@@ -39,22 +39,20 @@ const errs = []; const R = {};
 
     step('B.');
     // ---- B. 部位欠損
-    const countInst = () => p.evaluate(() => window.__nrX.scene().children.filter((c) => c.isInstancedMesh).reduce((s, c) => s + c.count, 0));
-    await front(2); await p.evaluate(() => { window.__t.hp = window.__t.full = 400; window.__t.lost = null; });
-    await frames(3); const full = await countInst(); const corp0 = await p.evaluate(() => window.__nrG.crowd.corpses);
-    // 取れた腕は、画面の敵から消える（描く部品が減る）。まず腕だけ取れた状態にして数える
-    await p.evaluate(() => { for (const q of window.__nrX.agents()) { q.stun = 60; q.kick && q.kick.set(0, 0, 0); } });   // 他の敵が動いて描画の段階が変わらないよう、全員止める
-    await frames(3); const base = await countInst(); let armOff = base;
+    // 取れた部位は、敵ごとの「描かない部位」の印で隠す（zombie-view.js の iB の 2 番目）。目の前の敵と同じ場所に立つ体の印を読む
+    const maskOf = () => p.evaluate(() => { const a = window.__t; let m = -1; for (const o of window.__nrZV.sets[a.type].meshes) for (let i = 0; i < o.im.count; i++) { const e = o.im.instanceMatrix.array; if (Math.hypot(e[i * 16 + 12] - a.p.x, e[i * 16 + 14] - a.p.z) < 0.05) m = o.g.attributes.iB.array[i * 4 + 1]; } return m; });
+    const flying = () => p.evaluate(() => window.__nrZV.corpses);
+    await front(2); await p.evaluate(() => { window.__t.hp = window.__t.full = 400; window.__t.lost = null; for (const q of window.__nrX.agents()) { q.stun = 60; q.kick && q.kick.set(0, 0, 0); } });
+    await until(() => window.__nrZV && window.__nrZV.sets.walker && window.__nrZV.sets.walker.on); await frames(3); const corp0 = await flying();
     for (let k = 0; k < 3; k++) {
-      await p.evaluate(() => { const a = window.__t, g = a.phase % 2 < 1 ? 2 : 4; a.lost = { [g]: true }; }); await frames(3); armOff = await countInst(); assert.ok(armOff < base, '取れた腕を描かない ' + armOff + ' vs ' + base);
-      await p.evaluate(() => { window.__t.lost = null; }); await frames(3); assert.equal(await countInst(), base, '元に戻すと描く');
+      await p.evaluate(() => { window.__t.lost = { 2: true }; }); await frames(3); const off = await maskOf(); assert.ok(off > 0, '取れた腕を描かない ' + off);
+      await p.evaluate(() => { window.__t.lost = null; }); await frames(3); assert.equal(await maskOf(), 0, '元に戻すと描く');
     }
-    R.instances = base + '→' + armOff;
     // 実際の当たり判定で取れる（確率なので、取れるまで当てる）。取れた部位は飛ぶ部品として増える
     let lostNow = null;
     for (let i = 0; i < 80 && !lostNow; i++) { await p.evaluate(() => { window.__t.hp = 400; window.__nrDis.onHit(window.__t, 240, false, false); }); lostNow = await p.evaluate(() => window.__t.lost); }
     assert.ok(lostNow, '取れた'); R.lost = JSON.stringify(lostNow);
-    await frames(3); const corp1 = await p.evaluate(() => window.__nrG.crowd.corpses); assert.ok(corp1 > corp0, '取れた部位が飛ぶ部品として増えた'); R.corpses = corp0 + '→' + corp1;
+    await frames(3); const corp1 = await flying(); assert.ok(corp1 > corp0, '取れた部位が飛ぶ部品として増えた'); R.corpses = corp0 + '→' + corp1;
     step('headless');
     // 頭がなければ倒れる / 腕なら攻撃が弱い
     await front(3); await p.evaluate(() => { window.__t.hp = window.__t.full = 30; window.__t.stun = 0; window.__t.lost = { 1: true }; window.__nrDis.onHit.call(window.__nrDis, { ...window.__t, hp: 1, lost: null, p: window.__t.p, type: 'walker', phase: 0 }, 0, false, true); });
