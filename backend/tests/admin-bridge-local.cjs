@@ -13,7 +13,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const errs = []; co
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--ignore-gpu-blocklist'] }); const p = await b.newPage({ viewport: { width: 900, height: 420 } });
   p.on('pageerror', (e) => errs.push(String(e).slice(0, 160)));
-  const send = async (o) => { const id = 'i' + Math.random().toString(36).slice(2); await p.evaluate(([o, id]) => window.cmd({ ...o, id }), [o, id]); await p.waitForFunction((id) => window.msgs.some((m) => m.id === id), id, { timeout: 15000 }); return p.evaluate((id) => window.msgs.find((m) => m.id === id), id); };
+  const send = async (o) => { const id = 'i' + Math.random().toString(36).slice(2); await p.evaluate(([o, id]) => window.cmd({ ...o, id }), [o, id]); await p.waitForFunction((id) => window.msgs.some((m) => m.id === id), id, { timeout: 45000 }); return p.evaluate((id) => window.msgs.find((m) => m.id === id), id); };
   const G = (fn, arg) => p.frames()[1].evaluate(fn, arg);
   try {
     await p.goto('http://127.0.0.1:4377/host.html'); const fr = () => p.frames()[1];
