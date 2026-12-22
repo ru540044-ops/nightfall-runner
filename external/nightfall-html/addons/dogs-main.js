@@ -1,7 +1,7 @@
 // 犬 10 匹の本体（ゲームとの配線）。豪華な家のとき、家の台の上を見回る。「ついてくる」にした犬（最大 2 匹）は街でも一緒に歩き、近くの敵に噛みつく。
 // ボス級（ライネル・adminboss）には噛みつかない。地下では出さない。`?nophone` で止まる。
 import { tierOf, elevOf } from './home-tiers.js';
-import { deckRect } from './lux-gen.js';
+import { deckRect } from './lux-yard.js';
 import { GROUND_Y } from './home-plan.js';
 import { makeDogs, stepDog, pickFollowers, biteDmg, ringPoint } from './dogs-logic.js';
 import { createDogView } from './dogs-view.js';

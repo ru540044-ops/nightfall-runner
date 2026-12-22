@@ -2,7 +2,7 @@
 // 画面は phone-main.js が受け持つ。`?nophone` で止まる。保存: nr-home（段階・場所・自分のホーム）/ nr-yen / nr-garage / nr-phone-last
 import { createYen, killYen, CATALOG, fmt } from './yen-core.js';
 import { TIERS, tierOf, nextTier, elevOf } from './home-tiers.js';
-import { findSpot, blocked, GROUND_Y, bays, terminal, doorFront, inside } from './home-plan.js';
+import { ESTATE, GROUND_Y, bays, terminal, doorFront, inside } from './home-plan.js';
 import { liftPos } from './lux-gen.js';
 import { createHomeBuild } from './home-build.js';
 import { homeCheck, rideList } from './phone-logic.js';
@@ -12,25 +12,24 @@ const HOME_KEY = 'nr-home', LAST = 'nr-phone-last';
 const okNum = (n) => Number.isFinite(n) && Math.abs(n) < 5000;
 const readJson = (st, k) => { try { return JSON.parse(st.getItem(k)); } catch { return null; } };
 
-export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), enabled = () => true }) {
-  const yen = createYen(storage), build = createHomeBuild({ X, G });
+export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), enabled = () => true, assets = null }) {
+  const yen = createYen(storage), build = createHomeBuild({ X, G, assets, doc });
   let powerGate = () => true;   // 発電所が切れていると、豪華な家は UV の安全地帯にならない（home-life.js が差し込む）
-  let store = loadGarage(storage), st = { v: 2, tier: 's', pos: null, custom: null }, seen = new WeakSet(), pending = 0, pendT = 0, wasDead = false, placed = new Set(), fade = null, t4 = 0, chk = 0; const born = now(), ageS = () => (now() - born) / 1000;
+  let store = loadGarage(storage), st = { v: 2, tier: 's', pos: enabled() ? { ...ESTATE } : null, custom: null }, seen = new WeakSet(), pending = 0, pendT = 0, wasDead = false, placed = new Set(), fade = null, t4 = 0; const born = now(), ageS = () => (now() - born) / 1000;
   const raw = readJson(storage, HOME_KEY);
   if (raw && typeof raw === 'object') {
     if (TIERS.some((t) => t.id === raw.tier)) st.tier = raw.tier;
-    if (raw.v === 2 && raw.pos && okNum(raw.pos.x) && okNum(raw.pos.z)) st.pos = { x: raw.pos.x, z: raw.pos.z };
     if (raw.custom && okNum(raw.custom.x) && okNum(raw.custom.z)) st.custom = { x: raw.custom.x, y: okNum(raw.custom.y) ? raw.custom.y : 0, z: raw.custom.z };
   }
   const save = () => { try { storage.setItem(HOME_KEY, JSON.stringify(st)); } catch { /* 保存できなくても遊べる */ } };
   const saveStore = () => saveGarage(storage, store);
   const P = () => G.player.p, tier = () => tierOf(st.tier);
   const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-  // 家の基準の高さ。小・中・大は道路、豪華な家は空中の台の上（その下の道路は「家の中」ではない）
+  // 家の基準の高さ = 空中の台の上（その下の道路は「家の中」ではない）
   const baseY = () => GROUND_Y + elevOf(st.tier);
   const homeInside = (x, z, margin, y) => {
     if (!st.pos || !inside(st.tier, st.pos, x, z, margin)) return false;
-    if (!elevOf(st.tier) || y === undefined) return true;
+    if (y === undefined) return true;
     const t = tier(); return y > baseY() - 6 && y < baseY() + (t.floors || 1) * (t.fh || 4) + 12;
   };
   const quiet = (fn) => { const t = G.gear.toast; G.gear.toast = () => {}; try { return fn(); } finally { G.gear.toast = t; } };   // 乗り物を呼ぶときの吹き出しを消す
@@ -40,28 +39,10 @@ export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), 
   const land = G.land, safe0 = land && land.safe;
   if (typeof safe0 === 'function') land.safe = function (t, ...rest) { return safe0.call(this, t, ...rest) || (t && homeInside(t.x, t.z, 1.5, t.y) && !X.deepOn() && (!tier().lux || powerGate())); };
 
-  // 街の建物はゲーム開始のあとに増えることがある。開始から 4 秒は建てず、建てたあとも 3 秒ごとに重なりを調べて置き直す
+  // 開始から 4 秒は建てない（ゲームの準備を待つ）。置き場所はいつも空中の同じ所（前の版の保存にある地上の場所は使わない）
   const WARM = 4;
-  const avoid = () => (Array.isArray(G.sites) ? G.sites.filter((a) => Number.isFinite(a.x0) && Number.isFinite(a.z1)) : []);
-  const clearOf = (x, z) => !blocked(X.solids(), st.tier, x, z, { base: GROUND_Y, avoid: avoid() });
-  // 街の建物は、プレイヤーが近づくと読み込まれる。遠くで選んだ場所に、あとから建物が現れて重なることがある。
-  // 重なったら、いまの場所の近くで空いている所へ置き直す（そこは読み込み済みなので確かめられる）。家の中にいたら、新しい玄関の前へ連れていく
-  let anchor = null;   // 置き直しで探し始める場所
-  function recheck() {
-    if (!st.pos || !build.built || clearOf(st.pos.x, st.pos.z)) return;
-    const was = inside(st.tier, st.pos, P().x, P().z, 6), old = st.pos;
-    build.remove(); placed.clear(); st.pos = null; anchor = { x: old.x, z: old.z }; save();
-    try { ensureBuilt(); } finally { anchor = null; }
-    const pt = was && st.pos ? homePoint() : null;
-    if (pt && !st.custom) { G.player.p.set(pt.x, pt.y, pt.z); if (G.player.v && G.player.v.set) G.player.v.set(0, 0, 0); toast('家が建物に重なったので、場所を移しました'); }
-  }
   function ensureBuilt() {
     if (!enabled() || X.deepOn() || !X.scene() || !X.solids() || ageS() < WARM) return false;
-    if (!st.pos) {
-      const near = anchor || { x: 0, z: 6 };
-      const hit = findSpot(X.solids(), st.tier, near, { base: GROUND_Y, avoid: avoid() }) || findSpot(X.solids(), st.tier, near, { base: GROUND_Y, avoid: avoid(), grow: false });
-      if (!hit) return false; st.pos = { x: hit.x, z: hit.z }; save();
-    }
     return build.build(st.tier, st.pos.x, st.pos.z);
   }
   const homePoint = () => {
@@ -75,8 +56,8 @@ export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), 
 
   const api = {
     yen, get tier() { return st.tier; }, get tierInfo() { return tier(); }, get pos() { return st.pos; }, get custom() { return st.custom; }, get store() { return store; },
-    get built() { return build.built; }, get meshCount() { return build.meshCount; }, get point() { return homePoint(); }, fmt,
-    atHome: () => { const h = homePoint(); return homeInside(P().x, P().z, 1.5, P().y) || (!!h && dist(P(), h) < (st.custom ? 6 : 4) && (st.custom || !elevOf(st.tier) || Math.abs(P().y - h.y) < 12)); },   // 玄関の前も「家にいる」に入れる
+    get built() { return build.built; }, get meshCount() { return build.meshCount; }, get shown() { return build.shown; }, get point() { return homePoint(); }, fmt,
+    atHome: () => { const h = homePoint(); return homeInside(P().x, P().z, 1.5, P().y) || (!!h && dist(P(), h) < (st.custom ? 6 : 4) && (st.custom || Math.abs(P().y - h.y) < 12)); },   // 玄関の前も「家にいる」に入れる
     toward() { const h = homePoint(); return h ? { x: h.x, z: h.z } : null; },
     // 家に帰る。free = 命令（/home）から。条件を見ない
     goHome({ free = false } = {}) {
@@ -94,7 +75,6 @@ export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), 
     // 空中の邸宅から、街のスタート地点（屋上）へ降りる
     get elevated() { return !!elevOf(st.tier); },
     goStreet() {
-      if (!elevOf(st.tier)) return { ok: false, msg: 'いまの家は地上にあります' };
       if (P().y < GROUND_Y + 20) return { ok: false, msg: 'いまは空中にいません' };
       const f = overlay(); f.style.opacity = '1';
       try { admin.exec({ cmd: 'warp', to: 'start' }); } catch (e) { f.style.opacity = '0'; return { ok: false, msg: (e && e.message) || '降りられませんでした' }; }
@@ -117,7 +97,6 @@ export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), 
     },
     setTier(id, msg) {
       if (!TIERS.some((x) => x.id === id)) return { ok: false, msg: '家の種類は s・m・l・tower・shelter・secure' };
-      if (tierOf(id).lux || tier().lux) st.pos = null;   // 豪華な家は大きさが違うので、置き場所を探し直す
       st.tier = id; save(); build.remove(); placed.clear(); ensureBuilt(); if (store.parked.length > tier().bays) { store.parked = store.parked.slice(0, tier().bays); saveStore(); }
       toast(msg || `家を ${tier().name} にした`); return { ok: true };
     },
@@ -158,7 +137,7 @@ export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), 
       store.parked.forEach((key, i) => {
         const [type, grade] = key.split('.'), bay = list[i % list.length]; if (!bay || placed.has(key)) return;
         let v = X.rides().garage.get(key); if (!v) { quiet(() => X.rides().call(type, grade)); v = X.rides().garage.get(key); } if (!v) return;
-        v.p.set(st.pos.x + bay.x, elevOf(st.tier) ? baseY() + 0.1 : v.p.y, st.pos.z + bay.z); v.yaw = bay.yaw; v.speed = 0; placed.add(key);
+        v.p.set(st.pos.x + bay.x, baseY() + 0.1, st.pos.z + bay.z); v.yaw = bay.yaw; v.speed = 0; placed.add(key);
       });
     },
     // エレベーター（タワマン・セキュリティーハウス）。乗り場の近くで押すと次の階へ。いちばん上の次は 1 階
@@ -172,15 +151,14 @@ export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), 
       G.player.p.set(i.x, baseY() + i.next * i.fh + 0.1, i.z); if (G.player.v && G.player.v.set) G.player.v.set(0, 0, 0);
       toast(`${i.next + 1} 階`); return { ok: true, floor: i.next };
     },
-    nearTerminal() { if (!st.pos || X.deepOn() || G.driving) return false; const t = terminal(st.tier); return dist(P(), { x: st.pos.x + t.x, z: st.pos.z + t.z }) < 3.4; },
+    nearTerminal() { if (!st.pos || X.deepOn() || G.driving) return false; const t = terminal(st.tier); return dist(P(), { x: st.pos.x + t.x, z: st.pos.z + t.z }) < 3.4 && Math.abs(P().y - baseY()) < 4; },
     setPowerGate(fn) { powerGate = typeof fn === 'function' ? fn : () => true; }, setLights(on) { build.setLights(on); },
-    recheck,   // 家の予定地に建物が重なっていないかを今すぐ調べる（テスト用にも出す）
     // 毎フレーム（dt 秒）。重い処理は 0.25 秒ごと
     tick(dt) {
       if (!enabled()) return; t4 += dt;
       let day = 1; try { day = X.ls(); } catch { /* 無視 */ } build.tick(day, now() / 1000);
       if (t4 < 0.25) return; const step = t4; t4 = 0;
-      if (!build.built) ensureBuilt(); else if ((chk += step) >= 3) { chk = 0; recheck(); }
+      if (!build.built) ensureBuilt();
       let sum = 0; const ne = X.ne() || {};
       for (const a of X.agents() || []) if (a.dead && !seen.has(a)) { seen.add(a); if (!a.gone || a.hp <= 0) sum += killYen(a.type, (ne[a.type] || {}).exp); }
       if (sum) { yen.add(sum); pending += sum; }

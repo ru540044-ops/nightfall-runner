@@ -6,7 +6,7 @@ import { CHAINS, MAX_OPEN, mealOf, priceOf, waitOf, placeOrder, arriveOrders, pi
 import { roomAt, roomFloor, bonusRate, sleepClock, BASE_RATE, ROOM_RATE, CYCLE } from '../addons/rooms-logic.js';
 import { makeDogs, stepDog, pickFollowers, ringPoint, biteDmg, DOG, DOG_NAMES } from '../addons/dogs-logic.js';
 import { roomsOf } from '../addons/lux-layout.js';
-import { deckRect } from '../addons/lux-gen.js';
+import { deckRect } from '../addons/lux-yard.js';
 import { tierOf } from '../addons/home-tiers.js';
 
 test('保存データ: 壊れた・細工された値は安全な形に直る', () => {

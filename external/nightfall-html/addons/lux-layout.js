@@ -47,3 +47,20 @@ export function roomsOf(id) {
   return out;
 }
 export const bedroomCount = (id) => roomsOf(id).filter((r) => r.kind === 'bedroom').length;
+
+// 奥の壁（外壁）の窓。部屋の幅の中央。{ w 幅, y0 下, y1 上, frost すりガラス, door 玄関 }。窓なしは null
+export function windowOf(id, r) {
+  const w = r.x1 - r.x0;
+  if (r.kind === 'hall') return { w: id === 'shelter' ? 2.6 : w - 1.2, y0: 0, y1: id === 'shelter' ? 2.6 : 3.2, door: true };
+  if (id === 'shelter') return null;
+  if (r.kind === 'bedroom') return { w: Math.min(w - 1.8, 8.6), y0: 0.08, y1: 3.2 };
+  if (r.kind === 'lounge') return { w: w - 1.4, y0: 0.08, y1: 3.2 };
+  if (r.kind === 'bath') return { w: w - 2.4, y0: 0.9, y1: 2.9, frost: true };
+  return null;
+}
+// 壁のない広いリビングの使い分け（西から順の [種類, 幅]）。階ごと
+const AREA = {
+  tower: [null, [['living', 8.5], ['dining', 6.5], ['kitchen', 7]], [['living', 9], ['lounge2', 5.5], ['study', 7.5]], [['bar', 11], ['theatre', 11]], [['game', 11], ['gym', 11]], [['bar', 7], ['dining', 6], ['living', 9]]],
+  secure: [null, [['theatre', 9], ['bar', 7], ['living', 9.5], ['dining', 6.5], ['kitchen', 8]]],
+};
+export const zonesOf = (id, floor) => (AREA[id] && AREA[id][floor]) || [];

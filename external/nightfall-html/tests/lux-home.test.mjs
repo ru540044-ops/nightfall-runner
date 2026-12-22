@@ -1,10 +1,14 @@
 // 豪華な家（タワマン・地下シェルター・セキュリティーハウス）の間取りと箱の表（純ロジック）
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { TIERS, tierOf, elevOf, ELEV, garageW } from '../addons/home-tiers.js';
+import { TIERS, tierOf, garageW } from '../addons/home-tiers.js';
 import { layoutOf, roomsOf, bedroomCount } from '../addons/lux-layout.js';
-import { luxBoxes, liftPos, floorY, deckRect } from '../addons/lux-gen.js';
-import { boxesOf, bays, plot, blocked, findSpot, ESTATE, GROUND_Y } from '../addons/home-plan.js';
+import fs from 'node:fs';
+import { luxBoxes, luxItems, luxPlan, liftPos, floorY } from '../addons/lux-gen.js';
+import { deckRect } from '../addons/lux-yard.js';
+import { walk } from './walk-grid.mjs';
+import { MATS, BATCHES, HIDDEN } from '../addons/home-mats.js';
+import { boxesOf, bays, plot, GROUND_Y } from '../addons/home-plan.js';
 
 const LUX = TIERS.filter((t) => t.lux);
 test('豪華な家は 3 種。値段の順に並び、どれも寝室が 10 ある', () => {
@@ -25,12 +29,12 @@ test('部屋は本体の中に収まり、同じ階の壁のある部屋どう�
     for (let i = 0; i < rs.length; i++) for (let j = i + 1; j < rs.length; j++) { const a = rs[i], b = rs[j]; if (a.floor !== b.floor) continue; assert.ok(a.x1 <= b.x0 + 1e-9 || b.x1 <= a.x0 + 1e-9 || a.z1 <= b.z0 + 1e-9 || b.z1 <= a.z0 + 1e-9, `${t.id} 階${a.floor} ${a.kind}/${b.kind} が重なる`); }
   }
 });
-test('箱の表: 数は多すぎない・数値は有限・材質は 15 種以内・固体の数は抑える・玄関と戸口は通れる', () => {
+test('箱の表: 数は多すぎない・数値は有限・材質は表にある物だけ・固体の数は抑える・玄関と戸口は通れる', () => {
   for (const t of LUX) {
     const list = boxesOf(t.id); assert.equal(list.length, luxBoxes(t.id).length);
-    assert.ok(list.length > 150 && list.length < 420, `${t.id} ${list.length}`);
+    assert.ok(list.length > 1500 && list.length < 4600, `${t.id} ${list.length}`);
     for (const b of list) { assert.equal(b.length, 8); assert.ok(b.slice(0, 6).every(Number.isFinite), t.id); assert.ok(b[3] > 0 && b[4] > 0 && b[5] > 0, t.id); }
-    assert.ok(new Set(list.map((b) => b[6])).size <= 15, '材質'); const solid = list.filter((b) => b[7]).length; assert.ok(solid >= 40 && solid <= 110, `${t.id} 固体 ${solid}`);
+    for (const m of new Set(list.map((b) => b[6]))) assert.ok(m === HIDDEN || (MATS[m] && BATCHES[MATS[m][0]]), `${t.id} 材質 ${m}`); assert.ok(Object.keys(BATCHES).length <= 20, '描画の組（＝ドローコール）は 20 まで'); const solid = list.filter((b) => b[7]).length; assert.ok(solid >= 40 && solid <= 260, `${t.id} 固体 ${solid}`);
     // 玄関（本体の手前 z=+d/2、x∈[-1,1]、高さ 0.3〜2.2）に固体がない
     const door = list.filter((b) => b[7] && Math.abs(b[2] - t.d / 2) < 0.6 && b[0] - b[3] / 2 < 1 && b[0] + b[3] / 2 > -1 && b[1] - b[4] / 2 < 2.2 && b[1] + b[4] / 2 > 0.3);
     assert.deepEqual(door, [], `${t.id} の玄関がふさがっている`);
@@ -62,19 +66,30 @@ test('置き場所: 豪華な家は自分の大きさ（塀・庭の余白つき
   assert.ok(area('secure') > area('tower') && area('shelter') > area('l'));
   assert.equal(GROUND_Y, -18);
 });
-test('空中の邸宅: 豪華な家は街の建物より高い台の上。どの建物にもぶつからず、置き場所は決まっている', () => {
-  assert.ok(ELEV > 40, '街でいちばん高い建物（約 +21）より上'); assert.equal(elevOf('s'), 0); assert.equal(elevOf('l'), 0);
-  const wall = { x: -200, X: 200, y: -18, Y: 30, z: -200, Z: 200 };   // 街じゅうを覆う大きな壁があっても
-  for (const t of LUX) { assert.equal(elevOf(t.id), ELEV); assert.equal(blocked([wall], t.id, ESTATE.x, ESTATE.z, {}), false, t.id); assert.deepEqual(findSpot([wall], t.id, { x: 0, z: 6 }, {}), { x: ESTATE.x, z: ESTATE.z, r: 0 }); }
-  assert.equal(blocked([wall], 'l', 0, 0, {}), true, '小・中・大は今までどおり、道路の上にぶつからない所を探す');
-});
-test('空中の台: 家・庭・ガレージの全部を載せる固体の床（上面 y=0）、縁に高い手すり、下に光', () => {
-  for (const t of LUX) {
-    const r = deckRect(t), list = luxBoxes(t.id), solid = list.filter((b) => b[7]);
+test('空中の台: 家・庭・ガレージの全部を載せる固体の床（上面 y=0）、縁に高い手すり、下に光（小・中・大も）', () => {
+  for (const t of TIERS) {
+    const r = deckRect(t), list = boxesOf(t.id), solid = list.filter((b) => b[7]);
     assert.ok(r.x0 < -t.w / 2 && r.x1 > t.w / 2 + garageW(t) && r.z0 < -t.d / 2 && r.z1 > t.d / 2, t.id + ' 台は家とガレージより広い');
     const slab = solid.find((b) => b[4] === 3 && b[3] === r.x1 - r.x0 && b[5] === r.z1 - r.z0); assert.ok(slab, t.id + ' 台の床'); assert.ok(Math.abs(slab[1] + slab[4] / 2) < 1e-9, '床の上面は y=0');
-    const rails = solid.filter((b) => b[6] === 'dark' && b[4] === 2.6); assert.equal(rails.length, 4, t.id + ' 手すりは 4 辺'); assert.ok(list.some((b) => b[6] === 'warm' && b[1] < -2), t.id + ' 台の下の光');
+    const rails = solid.filter((b) => b[6] === HIDDEN && b[4] === 2.6 && (b[3] === slab[3] || b[5] === slab[5])); assert.equal(rails.length, 4, t.id + ' 手すりは 4 辺'); assert.ok(list.some((b) => b[6] === 'strip' && b[1] < -2), t.id + ' 台の下の光');
     // 家の箱はすべて台の上（外へはみ出さない）。塀・見張りの塔も含めて
-    for (const b of list) if (b[6] !== 'dark' || b[1] > 0) assert.ok(b[0] - b[3] / 2 >= r.x0 - 0.01 && b[0] + b[3] / 2 <= r.x1 + 0.01 && b[2] - b[5] / 2 >= r.z0 - 0.01 && b[2] + b[5] / 2 <= r.z1 + 0.01, t.id + ' はみ出し ' + JSON.stringify(b));
+    for (const b of list) assert.ok(b[0] - b[3] / 2 >= r.x0 - 0.01 && b[0] + b[3] / 2 <= r.x1 + 0.01 && b[2] - b[5] / 2 >= r.z0 - 0.01 && b[2] + b[5] / 2 <= r.z1 + 0.01, t.id + ' はみ出し ' + JSON.stringify(b));
+  }
+});
+const MODELS = JSON.parse(fs.readFileSync(new URL('../assets/home/models.json', import.meta.url)));
+test('家具: どのモデルも表にあり、数値は有限で、台の上にある。箱には描く階の印がある', () => {
+  for (const t of LUX) {
+    const p = luxPlan(t.id), r = deckRect(t); assert.equal(p.tags.length, p.boxes.length); assert.ok(luxItems(t.id).length > 200 && luxItems(t.id).length < 700, t.id);
+    for (const i of p.items) { assert.ok(MODELS[i.m], `${t.id} ${i.m}`); assert.ok([i.x, i.y, i.z, i.yaw, i.s].every(Number.isFinite), i.m); assert.ok(i.x > r.x0 && i.x < r.x1 && i.z > r.z0 && i.z < r.z1 && i.y > -0.1, `${t.id} ${i.m} が台の外`); }
+    p.tags.forEach((f, k) => assert.ok(f === null || (f >= 0 && f < t.floors), `${t.id} 印 ${f} ${p.boxes[k][6]}`));
+    assert.ok(p.boxes.every((b, k) => !b[7] || b[6] !== 'wallW' || p.tags[k] === null), '壁はいつも描く');
+  }
+});
+test('歩けるか: 廊下から全部の部屋に入れて、部屋の広さの 2 割以上を歩ける。玄関の外からも入れる', () => {
+  for (const t of LUX) {
+    const solid = luxBoxes(t.id).filter((b) => b[7]);
+    for (let f = 0; f < t.floors; f++) { const L = liftPos(t.id) || { x: 0, z: 0 }, g = walk(solid, -t.w / 2, t.w / 2, -t.d / 2, t.d / 2, f * t.fh, L.x, L.z); for (const r of roomsOf(t.id).filter((q) => q.floor === f)) { const v = g.ok(r); assert.ok(v > 0.2, `${t.id} 階${f} ${r.kind} x=${r.x0} 歩ける ${(v * 100).toFixed(0)}%`); } }
+    const r = deckRect(t), o = walk(solid, r.x0, r.x1, r.z0, r.z1, 0, 0, t.d / 2 + 2.6), hall = roomsOf(t.id).find((q) => q.kind === 'hall'); assert.ok(o.ok(hall) > 0.2, t.id + ' 玄関から入れる');
+    for (const [n, a] of [['西', { x0: r.x0 + 1.9, x1: r.x0 + 2.5, z0: r.z0 + 3, z1: r.z1 - 3 }], ['北', { x0: r.x0 + 3, x1: r.x1 - 3, z0: r.z0 + 1.9, z1: r.z0 + 2.5 }], ['南', { x0: r.x0 + 3, x1: r.x1 - 3, z0: r.z1 - 2.5, z1: r.z1 - 1.9 }]]) assert.ok(o.ok(a) > 0.85, `${t.id} 犬の見回り道（${n}）${o.ok(a).toFixed(2)}`);
   }
 });

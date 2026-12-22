@@ -24,7 +24,7 @@ const BASE = -18 + 62;   // 空中の台の上面
       const h = await p.evaluate(() => { const H = window.__nrHome, X = window.__nrX; const mine = X.solids().filter((s) => s.nrHome);
         return { pos: H.pos, mine: mine.length, lo: Math.min(...mine.map((s) => s.y)), top: Math.max(...mine.map((s) => s.Y)), meshes: H.meshCount, elevated: H.elevated }; });
       assert.deepEqual(h.pos, { x: -10, z: -70 }, id + ' の置き場所'); assert.equal(h.lo, BASE - 3, id + ' 台の床の下面'); assert.ok(h.top > BASE + 4, id + ' 高さ');
-      assert.ok(h.mine >= 40 && h.mine <= 140, id + ' 固体 ' + h.mine); assert.ok(h.meshes >= 5 && h.meshes <= 15, id + ' 材質 ' + h.meshes); assert.equal(h.elevated, true);
+      assert.ok(h.mine >= 40 && h.mine <= 260, id + ' 固体 ' + h.mine); assert.ok(h.meshes >= 5 && h.meshes <= 70, id + ' 描画の組 ' + h.meshes); assert.equal(h.elevated, true);
       R[id] = JSON.stringify({ solids: h.mine, meshes: h.meshes });
     }
     // 2. 家に帰る: 台の上の玄関の前に着き、落ちない。台の下の道路は「家の中」ではない（UV の安全地帯ではない）
@@ -48,9 +48,9 @@ const BASE = -18 + 62;   // 空中の台の上面
     await p.evaluate((pd) => window.__nrG.player.p.set(pd.x + 3, 44.2, pd.z + 3), pad); await sleep(500);
     const d1 = await p.evaluate(() => window.__nrHome.goStreet()); assert.equal(d1.ok, true, JSON.stringify(d1)); await sleep(1500);
     assert.ok((await me()).y < 12, '地上へ降りた ' + (await me()).y); const d2 = await p.evaluate(() => window.__nrHome.goStreet()); assert.equal(d2.ok, false); R.down = 'ok';
-    // 5. 小さい家は今までどおり道路の上（空中ではない）
+    // 5. 小さい家も空中の台の上（前は道路の上で、あとから現れたビルと重なっていた）
     await ex({ cmd: 'home', tier: 's' }); await p.waitForFunction(() => window.__nrHome.built && window.__nrHome.tier === 's' && window.__nrHome.pos, null, { timeout: 60000 }); await sleep(500);
-    const sm = await p.evaluate(() => ({ elevated: window.__nrHome.elevated, lo: Math.min(...window.__nrX.solids().filter((s) => s.nrHome).map((s) => s.y)) })); assert.deepEqual(sm, { elevated: false, lo: -18 }); R.small = 'ok';
+    const sm = await p.evaluate(() => ({ elevated: window.__nrHome.elevated, lo: Math.min(...window.__nrX.solids().filter((s) => s.nrHome).map((s) => s.y)) })); assert.deepEqual(sm, { elevated: true, lo: BASE - 3 }); R.small = 'ok';
     // 6. yen の上限: 30 億円の家が買える。上限は 999 億 9999 万 9999
     await ex({ cmd: 'yen', set: 99999999999 }); assert.equal(await p.evaluate(() => window.__nrHome.yen.balance), 99999999999);
     await ex({ cmd: 'yen', add: 5 }); assert.equal(await p.evaluate(() => window.__nrHome.yen.balance), 99999999999, '上限');

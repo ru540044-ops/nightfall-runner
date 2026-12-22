@@ -325,17 +325,26 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 
 ## スマホ・自宅・ガレージ・yen（`addons/yen-core.js` `home-plan.js` `home-build.js` `home-main.js` `garage-logic.js` `phone-logic.js` `phone-ui.js` `phone-main.js`）
 - 画面下の 📱（44px）→ パネル 5 タブ（帰る・乗り物・地図/時刻・オンライン・ショップ）。家の端末の前では 🚗 でガレージ端末（武器・素材・包帯の預け入れ）。`?nophone` で全部止まる（家も建たない）。
-- 家は道路の高さ（`GROUND_Y` = -18）の上に、箱の InstancedMesh（材質 9 つ以下）で建てる。固体の箱は `X.solids()` に `nrHome:true` を付けて足す。置き場所は `findSpot`（集落 `G.sites` の長方形 +6 m を避け、他の建物と重ならない最も近い所）。街の建物は開始後に増えるため、開始 4 秒後に建て、3 秒ごとに `recheck()`。
+- 家は空中の台の上（`ESTATE`、下の「家の見た目」と「豪華な家」を参照）に、開始 4 秒後に建てる。固体の箱は `X.solids()` に `nrHome:true` を付けて足す。
 - 管理窓口（`admin-bridge`）に `yen`（add 1〜999,999,999 / set 0〜999,999,999）と `home`（go / tier s|m|l）を追加。コマンド: `/home` `/house` `/yen`。CMD パネルの追加分は `cmd-feat-home.js`（既存の 118 個には足さず、spawn 系と同じ「追加分」）。
 - 試験: `tests/{yen-core,home-plan,phone-logic}.test.mjs`、`cmd-slash` `admin-bridge` に追加、結合 `backend/tests/home-phone-local.cjs`。
 
-## 豪華な家（空中の邸宅）（`addons/home-tiers.js` `lux-layout.js` `lux-furnish.js` `lux-gen.js` + `home-plan.js` `home-build.js` `home-main.js`）
-- 家の段階は 6 つ（小・中・大 + タワマン・シェルター・セキュリティーハウス）。表は `home-tiers.js`、間取りは `lux-layout.js`（寝室 10・サウナ・発電所・大浴場・更衣室・食料庫・ロビー・ラウンジ）、家具は `lux-furnish.js`、箱の生成は `lux-gen.js`（壁・床・窓・戸口・ガレージ・塀・手すり・台）。
-- **豪華な家は空中の台の上**（`ELEV` = 62、台の上面 y=+44）。街の建物は近づくと読み込まれ、地上に大きな空き地を確かめられないため。`findSpot` は `ESTATE`（-10,-70）を返し、`blocked` は空中を常に false にする。`home-build` は `ground(id) = GROUND_Y + elevOf(id)`。
+## 家の見た目（`addons/home-surface.js` `home-mats.js` `home-models.js` `home-build.js` + `lux-frame.js` `lux-parts.js` `lux-parts2.js` `lux-shell.js` `lux-furnish.js` `lux-areas.js` `lux-yard.js` `basic-plan.js`、素材 `assets/home/`）
+- **箱**: `[x, 中心の y, z, 幅, 高さ, 奥行, 材質, 固体か]` の表を、材質の組（`BATCHES`、20 まで）ごとに InstancedMesh 1 つで描く。色は `MATS` の表から選ぶ。材質 `solid` は当たり判定だけで描かない。質感は世界座標で貼るので、箱の大きさに関係なく実寸になる。
+- **家具のモデル**: `assets/home/models.json`（Poly Haven CC0 を軽くした物 + 自作の木と生け垣）。種類ごとに InstancedMesh 1 つ。同じ階だけを近い順に、三角形の上限（スマホ 42,000・PC 90,000）まで並べる。
+- **いつも描く箱 / 近くだけの箱**: `tags` が階の番号の箱は、その階にいて 15 m（PC 24 m）以内のときだけ描く。70 m 以上離れたら建物だけ。
+- **光**: 家の範囲（`uLo..uHi`）とガレージ（`uLo2..uHi2`）の中だけ、空の光を弱めて灯りの色を足す（点光源は増やさない）。窓に近いほど明るい。発電所を切ると消える。影の範囲は patch.py の `NRSY` で、空中にいるときだけその高さへ動かす。
+- **真っ黒の画面を防ぐ**: 長さ 0 の法線が NaN になり、ブルームで画面全体に広がる。`safeNormals()` を箱と家具の両方に入れてある（外さないこと）。
+- 部屋を足す: `lux-layout.js` の表に種類を書き、`lux-furnish.js`（壁のある部屋）か `lux-areas.js`（広いリビングの区画）に関数を足す。家具の組み立ては `lux-parts*.js`。置く向きは `lux-frame.js` の枠（正面が +z）で決める。
+- 素材の作り直し: `tools/make_home_assets.mjs`（手動。ビルドでは動かない）。出典は `assets/home/LICENSE.txt`。
+- 試験: `tests/{home-surface,basic-home,lux-home}.test.mjs`（全部の部屋へ歩いて行けるか・犬の見回り道・家具の表）、結合 `backend/tests/home-rooms-local.cjs [tower|shelter|secure]`（全部屋を見て、真っ黒・エラーがないか、描く量）。
+
+## 家の段階と空中の台（`addons/home-tiers.js` `lux-layout.js` `lux-gen.js` + `home-plan.js` `home-build.js` `home-main.js`）
+- 家の段階は 6 つ（小・中・大 + タワマン・シェルター・セキュリティーハウス）。表は `home-tiers.js`、間取りは `lux-layout.js`（寝室 10・サウナ・発電所・大浴場・更衣室・食料庫・ロビー・ラウンジ）、`lux-gen.js` がまとめる入口。小・中・大は `basic-plan.js`。
+- **どの家も空中の台の上**（`ELEV` = 62、台の上面 y=+44、場所は `ESTATE` = (-10,-70)）。街の建物は近づくと読み込まれ、地上に建てると、あとから現れたビルと重なるため（2026-12-22 に小・中・大も移した。前の保存にある地上の場所は使わない）。`home-build` は `ground(id) = GROUND_Y + elevOf(id)`。
 - `home-main`: `baseY()` が基準の高さ。`homeInside(x,z,m,y)` は空中の家で y も見る（台の下の道路は安全地帯にしない）。エレベーター `liftInfo` / `useLift`、地上へ `goStreet()`（`warp start`）、台の上のガレージ（乗り物の y）。
-- スマホ: 「⬇ 地上へ降りる」ボタン（空中の家のとき）。命令: `/house tower|shelter|secure`、管理窓口 `home` の tier は `s,m,l,tower,shelter,secure`。yen の上限は 99,999,999,999。
-- 試験: `tests/lux-home.test.mjs`（部屋・幅・戸口・乗り場・台・手すり・箱の数・材質 15 以下）、`yen-core` `home-plan` `admin-bridge` `cmd-slash`。結合 `backend/tests/luxury-home-local.cjs`（台の上に建つ・帰る・エレベーター・地上へ降りる・yen の上限・命令・保存）。
-- 既知の不具合（小・中・大の家、本番）: 置き場所を開始時の読み込み済みの建物だけで決めるため、遠い場所に決まり、あとから現れた建物に重なる。「帰る」で押し出されることがある。`PROGRESS.md` の「発見」を参照。
+- スマホ: 「⬇ 地上へ降りる」ボタン。命令: `/house tower|shelter|secure`、管理窓口 `home` の tier は `s,m,l,tower,shelter,secure`。yen の上限は 99,999,999,999。
+- 試験: `tests/lux-home.test.mjs`（部屋・幅・戸口・乗り場・台・手すり・歩けるか）、`yen-core` `home-plan` `admin-bridge` `cmd-slash`。結合 `backend/tests/luxury-home-local.cjs`（台の上に建つ・帰る・エレベーター・地上へ降りる・yen の上限・命令・保存）。
 
 ## 家の暮らし（部屋の効果・デリバリー・犬）（`addons/life-state.js` `rooms-logic.js` `delivery-logic.js` `dogs-logic.js` `dogs-view.js` `dogs-main.js` `home-life.js` `phone-life.js`）
 - 純ロジックは `life-state`（保存 `nr-life`）・`rooms-logic`（どの部屋か・回復の速さ・寝てよいか）・`delivery-logic`（架空の 5 チェーン・注文・届く・受け取る・食べる）・`dogs-logic`（見回り・追う・噛む・ついてくる）。DOM・ゲームには触らない。

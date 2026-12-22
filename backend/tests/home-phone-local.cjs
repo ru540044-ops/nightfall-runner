@@ -19,13 +19,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const errs = []; co
     await p.waitForFunction(() => { const x = document.querySelector('.nrPhBtn'); return x && !x.hidden; }, null, { timeout: 30000 });
     const bt = await p.evaluate(() => { const r = document.querySelector('.nrPhBtn').getBoundingClientRect(); return { w: r.width, h: r.height }; });
     assert.ok(bt.w >= 44 && bt.h >= 44, '📱 は 44px 以上 ' + JSON.stringify(bt)); R.button = 'ok';
-    // 2. 家: 道路の上に建つ・集落の上ではない・他の建物と重ならない（建物が増えるので置き直しも通す）
-    await p.waitForFunction(() => window.__nrHome.built, null, { timeout: 60000 }); await p.evaluate(() => window.__nrHome.recheck()); await sleep(800);
-    const home = await p.evaluate(() => { const h = window.__nrHome, G = window.__nrG, X = window.__nrX; const mine = X.solids().filter((s) => s.nrHome);
-      const sites = G.sites.filter((a) => h.pos.x > a.x0 - 6 && h.pos.x < a.x1 + 6 && h.pos.z > a.z0 - 6 && h.pos.z < a.z1 + 6).map((a) => a.id);
-      const lo = Math.min(...mine.map((s) => s.y)), hi = Math.max(...mine.map((s) => s.Y)); return { built: h.built, mine: mine.length, lo, hi, sites, pos: h.pos, tier: h.tier }; });
-    assert.equal(home.built, true); assert.ok(home.mine >= 6, '固体の箱 ' + home.mine); assert.equal(home.lo, -18, '道路の高さに建つ'); assert.ok(home.hi < -18 + 6, '高さ ' + home.hi);
-    assert.deepEqual(home.sites, [], '集落の上ではない'); R.home = JSON.stringify(home);
+    // 2. 家: 空中の台の上に建つ（街のビルと重ならない高さ）。いつも同じ場所
+    await p.waitForFunction(() => window.__nrHome.built, null, { timeout: 60000 }); await sleep(800);
+    const home = await p.evaluate(() => { const h = window.__nrHome, S = window.__nrX.solids(), mine = S.filter((s) => s.nrHome), box = { x: Math.min(...mine.map((s) => s.x)), X: Math.max(...mine.map((s) => s.X)), z: Math.min(...mine.map((s) => s.z)), Z: Math.max(...mine.map((s) => s.Z)) };
+      const lo = Math.min(...mine.map((s) => s.y)), hi = Math.max(...mine.map((s) => s.Y)), hit = S.filter((s) => !s.nrHome && s.X > box.x && s.x < box.X && s.Z > box.z && s.z < box.Z && s.Y > lo && s.y < hi).length; return { built: h.built, mine: mine.length, lo, hi, hit, pos: h.pos, tier: h.tier }; });
+    assert.equal(home.built, true); assert.ok(home.mine >= 6, '固体の箱 ' + home.mine); assert.equal(home.lo, 41, '台の下面'); assert.ok(home.hi < 44 + 6, '高さ ' + home.hi); assert.equal(home.hit, 0, '街の建物と重ならない');
+    assert.deepEqual(home.pos, { x: -10, z: -70 }); R.home = JSON.stringify(home);
     // 3. 帰る: 命令（無料）で玄関の前へ。もう家にいれば断る。離れて帰ると通り、2 回目は待ち時間
     const near = () => p.evaluate(() => { const P = window.__nrG.player.p, t = window.__nrHome.point; return Math.hypot(P.x - t.x, P.z - t.z); });
     assert.equal((await ex({ cmd: 'home', go: true })).ok, true);
@@ -33,6 +32,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const errs = []; co
     const again = await p.evaluate(() => window.__nrHome.goHome()); assert.equal(again.ok, false); assert.match(again.msg, /もう家にいます/);
     const away = () => p.evaluate(() => { const t = window.__nrHome.point; window.__nrG.player.p.set(t.x + 120, t.y, t.z + 120); });
     await away(); await sleep(300); const g1 = await p.evaluate(() => window.__nrHome.goHome()); assert.equal(g1.ok, true, JSON.stringify(g1)); await sleep(2500);
+    const stand = await p.evaluate(() => { const P = window.__nrG.player.p, t = window.__nrHome.point; return { y: P.y, d: Math.hypot(P.x - t.x, P.z - t.z) }; }); assert.ok(stand.d < 1.5 && Math.abs(stand.y - 44) < 0.6, '帰っても押し出されない・落ちない ' + JSON.stringify(stand));
     await away(); await sleep(300); const g2 = await p.evaluate(() => window.__nrHome.goHome()); assert.equal(g2.ok, false); assert.match(g2.msg, /あと \d+ 秒/); R.go = 'ok';
     // 4. yen: 命令で増える・買う・足りなければ失敗して減らない・無料で家を変えられる・上限
     const bal = () => p.evaluate(() => window.__nrHome.yen.balance);
