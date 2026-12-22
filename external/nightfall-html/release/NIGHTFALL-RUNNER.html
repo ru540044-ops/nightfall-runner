@@ -10945,7 +10945,7 @@ function createMoneyUi({ money, yen, width = () => 360, height = () => 150 }) {
   function moneyBlocks() {
     if (view.money) return detail(view.money); const here = money.site(), b = [{ t: 'kv', k: '全財産（yen + 通貨 + 株）', v: y(yen.balance + w.total()) }, { t: 'kv', k: 'yen', v: y(yen.balance) }, { t: 'h', text: 'ほかの通貨（押すと両替）' }, ...CURRENCIES.map((c) => row(assetOf(c.id)))];
     b.push({ t: 'h', text: '通貨のまま使える町の品物' }, ...note()); for (const g of GOODS) { const c = assetOf(g.cur); b.push({ t: 'item', text: `${g.name}　${g.price} ${c.sym}　${money.siteName(g.at)}`, acts: [{ id: `m:good.${g.id}`, label: '買う', off: here !== g.at || w.have(g.cur) < g.price }] }); }
-    b.push({ t: 'p', text: '品物は、その町の中でだけ買えます。死ぬと yen は 1 割減りますが、ほかの通貨と株は減りません。' }); return b;
+    b.push({ t: 'p', text: '品物は、その町の中でだけ買えます。ほかの通貨と株は、死んでも減りません。' }); return b;
   }
   function stockBlocks() {
     if (view.stock) return detail(view.stock); const own = w.stocks(), b = [{ t: 'kv', k: '株の合計', v: y(own.reduce((t, c) => t + w.value(c.id), 0)) }, { t: 'kv', k: '売って出た もうけ', v: sign(w.profit) }, ...newsBlocks(), { t: 'h', text: '会社（押すと売り買い）' }];
