@@ -1,7 +1,7 @@
 // スカイ百貨店: 5 階建て。吹き抜けのエスカレーターで上がれる。屋上は小さな遊園地（配置だけ。純ロジック）
 import { seeded, shift } from './city-parts.js';
 import { stairs } from './city-kit.js';
-import { bed, chandelier, counter, pendant, plant, rug, shelf, sofa, table, walls } from './city-room.js';
+import { bed, chandelier, counter, plant, rug, shelf, sofa, table, walls } from './city-room.js';
 import { GOODS_C, clawBox, island, mannequin, parking, rack, rail, slab } from './city-shops.js';
 
 export function depart(W) {

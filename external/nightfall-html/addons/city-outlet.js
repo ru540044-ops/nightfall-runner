@@ -17,7 +17,7 @@ function boutique(P, x, z, f, k, rnd) {
 export function outlet(W) {
   const P = shift(W, 1536, 1586), rnd = seeded(5209); P.floor(0x77797a, 0, 0, 214, 180, 1).floor(0xc8b491, -22, 0, 132, 152, 2, 'stone'); for (let k = 0; k < 9; k++) P.floor(0xd9c7a4, -22, -68 + k * 17, 12, 1.2, 3, 'stone');
   let n = 0; for (const [x, f] of [[-74, 'x+'], [-40, 'x-'], [-4, 'x+'], [30, 'x-']]) for (const z of [-62, -44, -26, 26, 44, 62]) boutique(P, x, z, f, n++, rnd);
-  // 時計塔（中の階段で上がれる）
+  // 時計塔（外のはしごで上がれる）
   const X = -22, T = 24; P.block(0xd8cfbb, X, 0, 0, 9, 0.4, 9, { m: 'stone' }); walls(P, X - 3.6, X + 3.6, -3.6, 3.6, 0.4, T, 0xe3d3b4, [['s', 0, 2, 2.6]], 0.4); P.ladder(X + 4.25, 0, 1, 0, T + 0.4); P.block(0xb9ae94, X, T + 0.2, 0, 8.4, 0.24, 8.4, { m: 'stone' }); for (const [a, b] of [[0, 1], [0, -1], [1, 0], [-1, 0]]) { P.pipe(0xf4f0e4, 1.7, [X + a * 3.8, 20, b * 3.8], [X + a * 3.95, 20, b * 3.95], 'beacon').box(0x23272b, X + a * 4 + b * 0.02, 20.5, b * 4, a ? 0.06 : 0.16, 1.2, a ? 0.16 : 0.06, {}).box(0x23272b, X + a * 4 + (b ? 0.4 : 0), 20, b * 4 + (a ? 0.4 : 0), a ? 0.06 : 0.9, 0.16, a ? 0.9 : 0.06, {}); for (const y of [6, 11, 16]) P.box(0x35505e, X + a * 3.84, y, b * 3.84, a ? 0.1 : 1.2, 2, a ? 1.2 : 0.1, { m: 'glass' }); }
   for (const a of [-3.6, 3.6]) for (const b of [-3.6, 3.6]) P.box(0xb9ae94, X + a, T + 2, b, 0.6, 3.4, 0.6, { m: 'stone', s: 1 }); for (let q = 0; q < 6; q++) P.box(0x4f6b62, X, T + 4 + q * 1.1, 0, 9 * (1 - q / 6), 1.12, 9 * (1 - q / 6), { m: 'metal' }); P.pipe(0xc9a24a, 0.08, [X, T + 10, 0], [X, T + 13.4, 0]).drum(0xc9a24a, X, T + 2, 0, 0.8, 1.1, { m: 'metal' });
   // 広場: 噴水・日よけの席・ヤシ・売店ワゴン

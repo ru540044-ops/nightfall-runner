@@ -421,17 +421,21 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - 夜の窓は桟とカーテンのある窓、夜空に月と星。昼の道は乾いたまま。
 - **直した不具合**: `gfx-grade.js` の夜の色・粒子・周辺減光・DEV の色づくりが画面に届いていなかった（ShaderPass が値を複製するため）。今は `pass.uniforms` に書く。
 
-## 広い街（4 km 四方）・高速道路・新しい場所 15・道ばたの見どころ 60（`addons/city-*.js`、差し込み `patch_city.py`）
-- マスの範囲を |i|≤41・|j|≤38 から |i|≤83・|j|≤76 に広げた。**もとの街のマス 6,391 個と UV 拠点 95 か所（番号も）は 1 つも変わらない**。外側の拠点は後ろに足す（合計 193）。クリアの条件は、もとの 95 か所のまま（`NRCITY.secured`）。
+## 広い街（4 km 四方）・高速道路・新しい場所 23・道ばたの見どころ 60（`addons/city-*.js`、差し込み `patch_city.py`）
+- マスの範囲を |i|≤41・|j|≤38 から |i|≤83・|j|≤76 に広げた。**もとの街のマス 6,391 個と UV 拠点 95 か所（番号も）は 1 つも変わらない**。外側の拠点は後ろに足す（合計 201）。クリアの条件は、もとの 95 か所のまま（`NRCITY.secured`）。
 - `city-bounds.js` … 範囲・道・場所のマス・外側の拠点（純ロジック）。道と場所のマスには、ふつうの建物を置かない（`open`）。
 - `city-parts.js` … 部品（箱・筒・はしご・木・草・当たり判定）を並べる道具。長い物は区画ごとに切り分ける。**場所を足す** = `PLACES` に 1 行 + `city-<id>.js` に配置 + `city-build.js` の `MAKERS` に 1 行。
 - `city-road.js` … 車道 30 m（片側 3 車線）の環状 2 本と放射 4 本、案内板、外周の壁。`city-airport / port / factory / hospital / forest.js` … 場所の配置。
 - `city-build.js` … 区画（2×2 マス）が読み込まれる時に、本体の部品置き場へ渡す。形と材質は本体のものを使い回すので、描画の回数は今までの街より少ない。
-- `city-signs.js` … 看板を 1 枚の絵にまとめて 1 回で描く（ちがう文は最大 40 種。同じ文は使い回す）。`city-loot.js` … 物資箱 123 個（1 回だけ開く。保存 `nr-city-loot-v1`）。
+- `city-signs.js` … 看板を 1 枚の絵にまとめて 1 回で描く（ちがう文は最大 56 種。同じ文は使い回す）。`city-loot.js` … 物資箱 180 個（1 回だけ開く。保存 `nr-city-loot-v1`）。
 - `city-kit.js` … 場所どうしで使い回す形（階段・塀・切妻屋根・ドーム・鉄塔・監視塔・ヘリ・戦車）。`city-amuse / amuse2 / mall / school / stadium / prison / base / station / power / lab / grave.js` … 追加の場所 10。
+- `city-shops.js`（マネキン・ゲーム機・穴のあいた床などの部品）・`city-depart / outlet / arcade / aqua / hotel / cinema / zoo / onsen.js` … モールのような場所 8。
+- 材質 `neon` … 部品の色のまま光る（`beacon` は、どの色でも黄色く光る）。`tower` の `lit` で、灯りのついた窓の割合を決められる。
+- `city-lift.js` … エレベーター（`P.lift(下, 上, [名前, 名前])`）。
 - `city-spots.js` … 道ばたの見どころ 7 種（1 マスに収まる形を、道の向きに回して置く。置き場所は `city-bounds.js` の `spotCells()` で毎回同じ）。
 - `city-far.js` … 遠くの目印。区画が読み込まれる前（約 150 m より先）でも、観覧車・冷却塔・城などの大きな形だけが街並みの上に見える。近づいて本物が出た区画は消える。
 - **`PLACES` は後ろに足すだけにする**（順番を変えると、UV 拠点の番号＝セーブがずれる）。
+- **街や場所を足しても、道ばたの見どころは動かさない**（物資箱は位置で保存しているため）。`spotCells()` が、重なった分だけ同じ種類のまま別のマスへ移す。
 - 地図の下絵は 1 画素 2 m（iPhone のキャンバスの上限のため）。大きく拡大した時は、見えているマスだけ描き直す。
 - 確認: `tests/city-*.test.mjs`、`backend/tests/city-local.cjs`（walk = 到着・拠点・物資箱・街の端 / drive = 高速道路を 320 km/h / map = 地図）。
 
@@ -442,6 +446,14 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - 260 m 離れた集落は片付ける（住人は覚えておくので、戻ると同じ人がいる）。
 - **直した不具合**: 給水塔の屋根の形が、街の区画を読み直すたびに 1 個ずつ残っていた（前からの不具合）。1 つを使い回すようにした。
 - 確認: `tests/site-quests.test.mjs`・`tests/layout.test.mjs`、`backend/tests/sites-local.cjs`（a・b = 12 集落の門・広場・店の人の前まで歩けるか、片付くか / quest = 受ける → 渡す → お礼 → 開き直しても覚えている）。
+
+## 人が住む街 6（豪華 3・貧しい 3）・寄付・高級店（`addons/site-list2.js` `site-rich*.js` `site-poor*.js` `site-aid.js` `site-lux.js` `site-folk.js` `city-room.js`、差し込み `patch_sites.py`）
+- `site-list2.js` … 街の表 `HOODS`。`opt.area` = 家を置かない範囲、`opt.posts` = 建物の中に立つ人、`opt.spread` = 住人を広場・大通り・敷地に散らす、`opt.noFire / tidy` = たき火と木箱を置かない、`opt.extra` = 寄付 3 段階目で来る人。
+- `site-aid.js` … 寄付の段階・お礼・保存（`nr-aid-v1`）と、段階で増える物の形（`aidBoxes`）。段階が上がると、その場で街を組み直す（`__nrTownReset`。会話中はゲームの時間が止まっているため）。新しい壁の中になる住人は、近くの空いた所へ寄せる。
+- `site-lux.js` … 高級店の品（`LUX` に 1 行足すと増える）。武器は段階 6 まで。
+- `site-folk.js` … 服と、あいさつ・世間話。`city-room.js` … 家具（ソファ・ベッド・シャンデリア・プール・生け垣）。
+- 住人は `NRCITY.noGo(site)`（city の部品の当たり判定）を避けて歩く。
+- 確認: `tests/site-hoods.test.mjs`、`backend/tests/hoods-local.cjs`（walk = 門・店の人・埋まった住人 / aid = 寄付 3 段階 / lux = 高級店 / places = エレベーター 5 と新しい場所 8）。
 
 ## お金と株（`addons/market-*.js` `wallet-core.js` `phone-money.js` `phone-chart.js`、差し込み `patch_money.py`）
 - `market-data.js` … 通貨 4・会社 12・町の品物の表。**会社を足す** = ここに 1 行 + `market-news.js` に良い知らせ 3・悪い知らせ 3。
