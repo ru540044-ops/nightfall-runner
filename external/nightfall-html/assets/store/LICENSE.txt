@@ -1,0 +1,6 @@
+スーパーの果物と野菜の素材について
+
+出どころ: Poly Haven（https://polyhaven.com/）。利用条件: CC0 1.0（著作権を主張しない）。
+使った物: food_apple_01 / lemon / yellow_onion / sweet_potato / bananas / food_pomegranate_01 / croissant
+加工: 三角形を減らし、絵を小さくした（tools/make_home_assets.mjs の SET=food）。
+商品のパッケージ・看板・チラシの絵は自作（addons/store-print.js）。商品名は架空。

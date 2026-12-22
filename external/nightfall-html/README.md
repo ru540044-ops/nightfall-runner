@@ -359,3 +359,8 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - 歩く・話す・見回す・相手の方を向く動きは、骨を使わずシェーダーで付ける（影も同じ動き）。住人の動き回り方・会話・買い物は元のゲームのまま。
 - 重さ: 姿ごとに InstancedMesh。近い人（約 15 m・14 人、スマホは 10 m・7 人）だけ約 3,300 三角形、ほかは約 560。画面の外の人は描かない。
 - 作り直し: `tools/make_people_assets.mjs`（表は `tools/people_variants.mjs`）。`?nopeople` で元の人形に戻る。利用条件は `assets/people/LICENSE.txt`。
+
+## スーパーの見た目（`addons/store-plan.js` `store-goods.js` `store-print.js` `store-view.js` `box-batch.js`、当たり判定 `store3d.js`、素材 `assets/store/`）
+- `store-plan.js` が形と当たり判定をまとめて決め、`store3d.js` が当たり判定・店員の場所だけをゲームへ渡す（窓口・店員・入口の位置と、買い物の仕組みは前の版と同じ）。見た目は `store-view.js` が、いちばん近い 1 軒だけ組み立てる（150 m 以内）。
+- 商品・看板・札・チラシ・自動販売機は、`store-print.js` が 1024×1024 の 1 枚に描いた絵を使う（商品名は架空）。果物と野菜は Poly Haven（CC0、`tools/make_home_assets.mjs` を `SET=food` で動かすと作り直せる）。
+- 重さ: 近くで描画 約 20 回。商品は 30 m、果物は 14 m より近い時だけ。床や壁の質感は家と共有（`box-batch.js`）。

@@ -5,7 +5,8 @@
 import { planOf, GROUND_Y } from './home-plan.js';
 import { tierOf, elevOf, garageW, GH } from './home-tiers.js';
 import { BATCHES, matOf, HIDDEN } from './home-mats.js';
-import { bevelGeo, linRGB, patchSurface } from './home-surface.js';
+import { linRGB } from './home-surface.js';
+import { surfacesOf } from './box-batch.js';
 import { createModels, chooseItems } from './home-models.js';
 
 const NO_SHADOW = new Set(['glass', 'water', 'lamp', 'led']);
@@ -14,25 +15,11 @@ const GLOW = [1, 0.78, 0.55], NIGHT = 0.4, DAY = 0.3;
 
 export function createHomeBuild({ X, G, assets = null, doc = globalThis.document }) {
   let root = null, batches = {}, geos = [], mine = [], key = '', lit = true, plan = null, off = null, models = null, shown = {}, moved = null, tier = null, wait = 0;
-  const surf = {}, k = () => X.kit(), solids = () => X.solids();
+  const k = () => X.kit(), solids = () => X.solids();
   const ground = (id) => GROUND_Y + elevOf(id);   // 空中の台の上面
   const U = { uLo: { value: null }, uHi: { value: null }, uLo2: { value: null }, uHi2: { value: null }, uGlow: { value: null }, uWin: { value: 1 }, uTime: { value: 0 } };
 
-  function texture(name) {   // 写真の質感。1 度だけ読み込んで使い回す
-    if (surf[name] || !assets || !assets.surfaces[name] || !doc) return surf[name] || null;
-    const img = new doc.defaultView.Image(), t = new (k().Texture)(img); t.version = 0; t.wrapS = t.wrapT = 1000; t.anisotropy = 4; t.colorSpace = 'srgb';
-    img.onload = () => { t.needsUpdate = true; }; img.src = 'data:image/webp;base64,' + assets.surfaces[name]; return (surf[name] = t);
-  }
-  function geometry(kind) {
-    const kit = k(); if (geos[kind]) return geos[kind]; if (kind === 'plain') return (geos.plain = new kit.Box(1, 1, 1));
-    const g = bevelGeo(kind === 'soft'), o = new kit.Geometry(); o.setAttribute('position', new kit.Attribute(new Float32Array(g.pos), 3)); o.setAttribute('normal', new kit.Attribute(new Float32Array(g.nor), 3)); o.setAttribute('uv', new kit.Attribute(new Float32Array(g.face), 2)); o.setIndex(g.idx); return (geos[kind] = o);
-  }
-  function material(name) {
-    const b = BATCHES[name], kit = k(), map = b.tex ? texture(b.tex) : null, o = { roughness: b.r, metalness: b.m || 0 }; if (map) o.map = map; if (map && b.bump) { o.bumpMap = map; o.bumpScale = b.bump; }
-    if (b.glass) { o.transparent = true; o.opacity = b.glass; o.depthWrite = false; } if (b.warm) { o.emissive = 0xffcf90; o.emissiveIntensity = 1.3; }
-    const m = new kit.Std(o), own = patchSurface(m, U, { tileV: { x: (b.size || [1])[0], y: (b.size || [1, 1])[1] }, bev: b.bev, aoV: { x: (b.ao || [0])[0], y: (b.ao || [0, 0])[1] }, grain: b.grain, face: !!b.bev, water: b.water, light: b.light && !b.warm ? 1 : 0 });
-    return { m, own };
-  }
+  const surf = surfacesOf({ X, assets, doc }), geometry = (kind) => (geos[kind] ||= surf.geometry(kind)), material = (name) => surf.material(name, U);
   function remove() {
     if (root) { root.removeFromParent(); for (const q of Object.values(batches)) { q.im.dispose && q.im.dispose(); q.m.dispose(); } for (const g of Object.values(geos)) g.dispose(); if (models) models.dispose(); }
     const s = solids(); if (s && mine.length) { const set = new Set(mine); for (let i = s.length - 1; i >= 0; i--) if (set.has(s[i])) s.splice(i, 1); }
@@ -96,6 +83,6 @@ export function createHomeBuild({ X, G, assets = null, doc = globalThis.document
     setLights(on) { lit = !!on; if (root) light(0); wait = 0; },
     get lit() { return lit; },
     ground,
-    dispose() { remove(); for (const t of Object.values(surf)) t.dispose(); },
+    dispose() { remove(); surf.dispose(); },
   };
 }

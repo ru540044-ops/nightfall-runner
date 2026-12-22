@@ -28,6 +28,11 @@ export const MODELS = {
   fern: ['fern_02', 1500, 512, 'floor', 1, 0.8, 0, true], firepit: ['stone_fire_pit', 600, 256, 'floor', 1, 0.95, 0],
   bucket: ['wooden_bucket_01', 420, 256, 'floor', 0.8, 0.8, 0], pillow: ['throw_pillows_01', 460, 256, 'floor', 0.8, 0.95, 0],
 }
+// スーパーの果物と野菜（SET=food のときだけ作る。出力は foods.json）。最後の欄 = 元の glTF のうち使う部品の名前
+export const FOODS = {
+  apple: ['food_apple_01', 110, 64, 'floor', 1.05, 0.35, 0], lemon: ['lemon', 100, 64, 'floor', 1.05, 0.45, 0], onion: ['yellow_onion', 130, 64, 'floor', 1.05, 0.4, 0], potato: ['sweet_potato', 110, 64, 'floor', 1, 0.8, 0],
+  banana: ['bananas', 420, 128, 'floor', 1, 0.5, 0, false, 'bananas_bunch'], granada: ['food_pomegranate_01', 130, 64, 'floor', 1.05, 0.4, 0], bread: ['croissant', 180, 128, 'floor', 1.1, 0.7, 0],
+}
 // 名前: [ファイル, 大きさ, 平均の明るさに合わせるか（色を掛けて使う質感は 1 に近づける）, 彩度, WebP の質]
 export const SURFACES = {
   herring: ['herringbone_parquet', 512, 0.56, 0.9, 62], oakf: ['oak_wood_planks', 512, 0.62, 0.8, 62], veneer: ['walnut_veneer', 256, 0.8, 0.12, 60], veneer2: ['oak_veneer_01', 256, 0.8, 0.15, 60], plaster: ['white_stucco', 256, 0.9, 0, 60],
@@ -40,16 +45,16 @@ function trs(n) {
   if (n.matrix) return n.matrix; const [x, y, z, w] = n.rotation || [0, 0, 0, 1], [sx, sy, sz] = n.scale || [1, 1, 1], [tx, ty, tz] = n.translation || [0, 0, 0]
   return [(1 - 2 * (y * y + z * z)) * sx, 2 * (x * y + z * w) * sx, 2 * (x * z - y * w) * sx, 0, 2 * (x * y - z * w) * sy, (1 - 2 * (x * x + z * z)) * sy, 2 * (y * z + x * w) * sy, 0, 2 * (x * z + y * w) * sz, 2 * (y * z - x * w) * sz, (1 - 2 * (x * x + y * y)) * sz, 0, tx, ty, tz, 1]
 }
-function load(id) {
+function load(id, only) {
   const dir = path.join(GL, id), g = JSON.parse(fs.readFileSync(path.join(dir, `${id}.gltf`))), bufs = g.buffers.map((b) => fs.readFileSync(path.join(dir, decodeURIComponent(b.uri))))
   const acc = (i) => { const a = g.accessors[i], v = g.bufferViews[a.bufferView], n = NUM[a.type], T = COMP[a.componentType], st = v.byteStride || n * T.BYTES_PER_ELEMENT, B = bufs[v.buffer], o = new Float64Array(a.count * n), base = (v.byteOffset || 0) + (a.byteOffset || 0)
     for (let k = 0; k < a.count; k++) { const s = B.subarray(base + k * st, base + k * st + n * T.BYTES_PER_ELEMENT), t = new T(new Uint8Array(s).buffer); for (let j = 0; j < n; j++) o[k * n + j] = a.normalized ? t[j] / (T === Uint16Array ? 65535 : 255) : t[j] } return o }
-  const prims = [], walk = (i, M) => { const n = g.nodes[i], W = mulM(M, trs(n)); if (n.mesh !== undefined) for (const p of g.meshes[n.mesh].primitives) prims.push({ W, pos: acc(p.attributes.POSITION), nor: acc(p.attributes.NORMAL), uv: p.attributes.TEXCOORD_0 !== undefined ? acc(p.attributes.TEXCOORD_0) : null, idx: acc(p.indices), mat: p.material || 0 }); for (const c of n.children || []) walk(c, W) }
+  const prims = [], walk = (i, M) => { const n = g.nodes[i], W = mulM(M, trs(n)); if (n.mesh !== undefined && (!only || n.name === only)) for (const p of g.meshes[n.mesh].primitives) prims.push({ W, pos: acc(p.attributes.POSITION), nor: acc(p.attributes.NORMAL), uv: p.attributes.TEXCOORD_0 !== undefined ? acc(p.attributes.TEXCOORD_0) : null, idx: acc(p.indices), mat: p.material || 0 }); for (const c of n.children || []) walk(c, W) }
   for (const r of g.scenes[g.scene || 0].nodes) walk(r, [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1])
   return { g, dir, prims }
 }
-async function model(name, [id, target, size, anchor, scale, rough, metal, leaf]) {
-  const { g, dir, prims } = load(id), mats = [...new Set(prims.map((p) => p.mat))], cols = Math.ceil(Math.sqrt(mats.length)), rows = Math.ceil(mats.length / cols)
+async function model(name, [id, target, size, anchor, scale, rough, metal, leaf, node]) {
+  const { g, dir, prims } = load(id, node), mats = [...new Set(prims.map((p) => p.mat))], cols = Math.ceil(Math.sqrt(mats.length)), rows = Math.ceil(mats.length / cols)
   // 頂点を 1 本にまとめる（同じ位置・UV・法線は 1 つに）
   const P = [], N = [], U = [], I = [], seen = new Map()
   for (const p of prims) {
@@ -138,6 +143,7 @@ function foliage(kind) {
   return { id: '自作', n: P.length / 3, tris: I.length / 3, ext: +ext.toFixed(4), box: hi.map((h, k) => +(h - lo[k]).toFixed(3)), us: 1, r: 0.85, m: 0, a: 1, v: b64(Int16Array.from(P, (v) => Math.round((v / ext) * 32767))), t: b64(Uint16Array.from(U, (v) => Math.round(v * 65535))), nr: b64(Int8Array.from(N, (v) => Math.round(v * 127))), i: b64(Uint16Array.from(I)) }
 }
 await MeshoptSimplifier.ready
+if (process.env.SET === 'food') { const F = {}; for (const [k, v] of Object.entries(FOODS)) { F[k] = await model(k, v); console.log(k, F[k].tris, F[k].n, (JSON.stringify(F[k]).length / 1024).toFixed(0), 'KB', F[k].box.join('x')) } fs.writeFileSync(path.join(OUT, 'foods.json'), JSON.stringify(F)); process.exit(0) }
 const only = process.env.ONLY && process.env.ONLY.split(','), M = {}, S = {}; let total = 0
 for (const [k, v] of Object.entries(MODELS)) { if (only && !only.includes(k)) continue; try { M[k] = await model(k, v); const n = JSON.stringify(M[k]).length; total += n; console.log(k.padEnd(11), String(M[k].tris).padStart(5), 'tris', String(M[k].n).padStart(5), 'v', (n / 1024).toFixed(0).padStart(4), 'KB (絵', (M[k].tex.length / 1024).toFixed(0) + ')', M[k].box.join('x')) } catch (e) { console.log('NG', k, e.message) } }
 const lt = await leafTex(); for (const k of ['tree', 'hedge']) { M[k] = { ...foliage(k), tex: k === 'tree' ? lt : '@tree' }; total += JSON.stringify(M[k]).length; console.log(k, M[k].tris, 'tris', M[k].box.join('x')) }
