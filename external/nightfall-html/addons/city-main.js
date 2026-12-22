@@ -4,13 +4,16 @@ import { createBuilder } from './city-build.js';
 import { createFar } from './city-far.js';
 import { createSigns } from './city-signs.js';
 import { createLoot, createLootView } from './city-loot.js';
+import { createLifts } from './city-lift.js';
+
+const GRID = 6;
 
 export function createCity({ kit, doc, win }) {
   // kit は本体の three のクラス。使う時に読む（起動の順番に左右されない）
   let cls = null; const three = new Proxy({}, { get: (_, k) => (cls || (cls = kit()))[k] });
   const builder = createBuilder({ three });
   const far = createFar({ three, parts: () => builder.parts() });
-  let signs = null, loot = null, view = null, at = null, slow = 0, shapes = null, near = null; const seen = new Set();
+  let signs = null, loot = null, view = null, at = null, slow = 0, shapes = null, near = null, lifts = null; const seen = new Set();
   const outside = (x, z, m = 0) => Math.abs(x) > OLD.i * CX + 12 - m || Math.abs(z) > OLD.j * CZ + 13 - m;
   const api = {
     BOUNDS, NEW, OLD, PLACES, open, noStreet, outerPads, base: 95,
@@ -24,6 +27,15 @@ export function createCity({ kit, doc, win }) {
       if (!outside(x, (z0 + z1) / 2) || !open(Math.round(x / CX), Math.round((z0 + z1) / 2 / CZ))) return false;
       for (const s of solids) if (x > s.x - 1.6 && x < s.X + 1.6 && z1 > s.z - 1 && z0 < s.Z + 1 && s.Y > GY + 0.5 && s.y < GY + 1.8) return true;
       return false;
+    },
+    /** 人が住む街で、住人が入ってはいけない所（建物・壁・プール）を調べる関数。(x, z, 余白) → 当たっているか */
+    noGo(site) {
+      if (!site.cls) return () => false; const cells = new Map(), x0 = site.x0 - 2, x1 = site.x1 + 2, z0 = site.z0 - 2, z1 = site.z1 + 2;
+      for (const p of builder.parts().list) if (p.t === 'solid' && p.x > x0 && p.x < x1 && p.z > z0 && p.z < z1 && p.y - p.h / 2 < 1.7 && p.y + p.h / 2 > 0.3) {
+        const r = [p.x - p.w / 2, p.x + p.w / 2, p.z - p.d / 2, p.z + p.d / 2];
+        for (let i = Math.floor((r[0] - 1) / GRID); i <= Math.floor((r[1] + 1) / GRID); i++) for (let j = Math.floor((r[2] - 1) / GRID); j <= Math.floor((r[3] + 1) / GRID); j++) { const k = i + ',' + j; if (!cells.has(k)) cells.set(k, []); cells.get(k).push(r); }
+      }
+      return (x, z, m) => { const l = cells.get(Math.floor(x / GRID) + ',' + Math.floor(z / GRID)); return !!l && l.some((r) => x > r[0] - m && x < r[1] + m && z > r[2] - m && z < r[3] + m); };
     },
     /** 地図・ミニマップ: 場所の色と道。c は、世界の x・z がそのまま使える向きにしてあるもの */
     drawMap(c, all) {
@@ -49,7 +61,10 @@ export function createCity({ kit, doc, win }) {
         const out = outside(p.x, p.z, 200) && p.y < GY + 130;
         if (out && !signs) { signs = createSigns({ three, doc, scene, signs: builder.parts().signs }); view = createLootView({ three, scene, loot }); }
         if (signs) { signs.visible = out; view.show(out); } if (!out) { at = null; return; }
-        loot.step(p); near = placeAt(p.x, p.z, 110); const here = placeAt(p.x, p.z);
+        loot.step(p);
+        lifts = lifts || createLifts({ lifts: builder.parts().lifts, move(x, y, z) { p.set(x, y, z); if (G.player.v && G.player.v.set) G.player.v.set(0, 0, 0); G.sound(520, 780, 0.3, 0.12); } });
+        const to = G.driving ? null : lifts.step(p, 0.2); if (to) G.toast(`エレベーター: ${to}`);
+        near = placeAt(p.x, p.z, 110); const here = placeAt(p.x, p.z);
         if (here && here !== at) { if (!seen.has(here.id)) { seen.add(here.id); G.announce(here.name, here.en); } } at = here; if (here && win.__nrSiteQ) win.__nrSiteQ.visit(here.id);
       };
       return api;

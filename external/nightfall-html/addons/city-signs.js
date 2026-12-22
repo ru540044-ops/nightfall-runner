@@ -1,10 +1,10 @@
-// 看板: 全部を 1 枚の絵（4 列 × 10 段）にまとめて、1 回で描く。街の外側へ初めて出た時に 1 回だけ作る。
+// 看板: 全部を 1 枚の絵（4 列 × 14 段）にまとめて、1 回で描く。街の外側へ初めて出た時に 1 回だけ作る。
 import { GY } from './city-bounds.js';
 
-const COLS = 4, ROWS = 10;
+export const COLS = 4, ROWS = 14;
 /** 同じ文の看板は、絵の同じ所を使い回す。戻り値: { list: 絵に描く分, at: 看板ごとの絵の番号 } */
 export function signCells(signs) { const list = [], seen = new Map(), at = signs.map((s) => { const k = s.text + '|' + s.sub + '|' + s.bg; if (!seen.has(k)) { seen.set(k, list.length); list.push(s); } return seen.get(k); }); return { list, at }; }
-export function drawSigns(ctx, signs, W = 2048, H = 1440) {
+export function drawSigns(ctx, signs, W = 2048, H = 144 * ROWS) {
   const w = W / COLS, h = H / ROWS;
   signs.forEach((s, k) => {
     const x = (k % COLS) * w, y = Math.floor(k / COLS) * h; ctx.fillStyle = s.bg; ctx.fillRect(x, y, w, h);
@@ -21,7 +21,7 @@ export function signQuad(s, k) {
   return { pos: [P(-a, -b), P(a, -b), P(a, b), P(-a, b)], uv: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], n: [n, 0, c] };
 }
 export function createSigns({ three, doc, scene, signs }) {
-  const cv = doc.createElement('canvas'); cv.width = 2048; cv.height = 1440; const cells = signCells(signs); drawSigns(cv.getContext('2d'), cells.list);
+  const cv = doc.createElement('canvas'); cv.width = 2048; cv.height = 144 * ROWS; const cells = signCells(signs); drawSigns(cv.getContext('2d'), cells.list);
   const tex = new three.Texture(cv); tex.colorSpace = 'srgb'; tex.anisotropy = 4;
   const pos = [], uv = [], nor = [];
   signs.forEach((s, k) => { const q = signQuad(s, cells.at[k]); for (const i of [0, 1, 2, 0, 2, 3]) { pos.push(...q.pos[i]); uv.push(...q.uv[i]); nor.push(...q.n); } });

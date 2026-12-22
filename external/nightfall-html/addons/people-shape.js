@@ -4,6 +4,8 @@
 //  - inView: 画面に入らない人を描かない
 //  - pickNear: 近い人だけ細かい形にする（出入りがちらつかないように、境目に幅を持たせる）
 
+import { FOLK_LOOK } from './site-folk.js';
+
 const FEMALE = new Set('ハルカ ミオ サクラ ナツミ ユイ アヤ リン ヒナ カエデ ノゾミ スミレ チヒロ マドカ ツムギ アカネ ミサキ ホノカ シオリ メイ フミ サヤ モモ ナオ イオリ ミドリ ココ トモエ ワカバ ミナミ キョウ ウタ アオイ ハナ チエ ユヅキ ミホ イト'.split(' '));
 export const isFemale = (name) => FEMALE.has(String(name).replace(/(二号|三号|\d+)$/, ''));
 
@@ -22,9 +24,9 @@ const ROLE_BOT = { doctor: 0xb9b3a8, guard: 0x2f3329, grocer: 0x2b3440 };
 
 /** person: { name, role, seed, scale } / have: 使える姿の表（people.json のキー） → { kind, top, bot, hair, scale } */
 export function lookOf(p, have) {
-  const fem = isFemale(p.name), sd = Math.abs(p.seed | 0), list = (ROLE[p.role] || ROLE.resident)[fem ? 1 : 0].filter((k) => have[k]), kind = list[sd % (list.length || 1)] || Object.keys(have)[0];
+  const fem = isFemale(p.name), sd = Math.abs(p.seed | 0), F = p.site && FOLK_LOOK[p.site.cls], own = F && p.role === 'resident' ? [F.male, F.female] : ROLE[p.role] || ROLE.resident, list = own[fem ? 1 : 0].filter((k) => have[k]), kind = list[sd % (list.length || 1)] || Object.keys(have)[0];
   const old = kind === 'elder' || kind === 'ladyC', pick = (a, n) => a[Math.floor(sd / n) % a.length];
-  return { kind, top: ROLE_TOP[p.role] ?? pick(TOPS, 7), bot: ROLE_BOT[p.role] ?? pick(BOTS, 77), hair: old ? [0x948b80, 0x6f675e, 0xb8aea0][sd % 3] : pick(HAIRS, 11), scale: (p.scale || 1) / (p.role === 'child' ? 0.66 : 1) };
+  return { kind, top: ROLE_TOP[p.role] ?? pick(F ? F.tops : TOPS, 7), bot: ROLE_BOT[p.role] ?? pick(F ? F.bots : BOTS, 77), hair: old ? [0x948b80, 0x6f675e, 0xb8aea0][sd % 3] : pick(HAIRS, 11), scale: (p.scale || 1) / (p.role === 'child' ? 0.66 : 1) };
 }
 
 export function bytesOf(s64, atobFn = globalThis.atob) { const s = atobFn(s64), u = new Uint8Array(s.length); for (let i = 0; i < s.length; i++) u[i] = s.charCodeAt(i); return u; }

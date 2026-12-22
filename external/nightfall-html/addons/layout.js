@@ -50,9 +50,10 @@ export function generateLayout(s) {
 
   // 食料品店: 北側（z<0）の広場縁。ドアは南向き（広場側）。レーン外に寄せる
   const st = STORE[sz];
-  const store = st && { x: -(laneH + st.w / 2 + 3), z: -(plaza + st.d / 2 + 2), w: st.w, d: st.d, kind: 'store' };
+  const store = st && !o.noStore && { x: -(laneH + st.w / 2 + 3), z: -(plaza + st.d / 2 + 2), w: st.w, d: st.d, kind: 'store' };
   if (store) placed.push(store);
   const keep = (o.keep || []).map(([x, z, w, d, h]) => ({ x, z, w, d, h })); for (const k of keep) placed.push({ ...k, kind: 'keep' });
+  const area = (o.area || []).map(([x, z, w, d]) => ({ x, z, w, d })); for (const k of area) placed.push({ ...k, kind: 'keep' });
 
   const homes = [], stalls = [], tents = [], farms = [];
   const stallRoles = o.roles || (sz === 'T' ? ['merchant', 'cook'] : ['merchant', 'doctor', 'smith', 'cook']);
@@ -100,7 +101,7 @@ export function generateLayout(s) {
     const r = { x: (rand() * 2 - 1) * ux, z: (rand() * 2 - 1) * uz, w: 6.4, d: 5.6, kind: 'farm' };
     if (put(r)) farms.push([r.x, r.z]);
   }
-  return { wall: WALL[sz], homes, tents, stalls, farms, store: store ? { x: store.x, z: store.z, w: store.w, d: store.d } : null, keep, placed };
+  return { wall: o.wall ?? WALL[sz], homes, tents, stalls, farms, store: store ? { x: store.x, z: store.z, w: store.w, d: store.d } : null, keep, area, posts: o.posts || [], extra: o.extra || [], placed };
 }
 
 // 元の野営地（変更しない）
@@ -110,15 +111,14 @@ export function layouts() {
   const out = { camp: CAMP };
   for (const s of SITES) {
     if (s.id === 'camp') continue;
-    const { wall, homes, tents, stalls, farms, store, keep } = generateLayout(s);
-    out[s.id] = { wall, homes, tents, stalls, farms, store, keep };
+    const { placed, ...rest } = generateLayout(s); out[s.id] = rest;
   }
   return out;
 }
 
 // 食料品店の窓口の位置（ミニマップの印と案内用）
 export function storePositions() {
-  return SITES.filter((x) => STORE[x.size]).map((x) => {
+  return SITES.filter((x) => STORE[x.size] && !(x.opt && x.opt.noStore)).map((x) => {
     const b = siteBox(x), st = generateLayout(x).store;
     return { id: x.id, name: x.name, x: b.x + st.x + st.w / 4, z: b.z + st.z + st.d / 2 };
   });

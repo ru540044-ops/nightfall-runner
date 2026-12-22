@@ -14,7 +14,7 @@ function env(storage = mem()) {
 const has = (r, c) => r.buttons.some((b) => b[0] === c), TYPES = ['walker', 'runner', 'bloater', 'ripper', 'crawler', 'screamer', 'exploder', 'armored', 'spitter', 'leaper', 'shadow', 'giant']
 
 test('データ: 新しい集落 12 か所に 1 つずつ。行き先・敵は実在し、文は空でない', () => {
-  assert.deepEqual(SITE_QUESTS.map((q) => q.site).sort(), NEW_SITES.map((s) => s.id).sort())
+  assert.deepEqual(SITE_QUESTS.map((q) => q.site).sort(), NEW_SITES.filter((s) => !s.cls).map((s) => s.id).sort())
   for (const q of SITE_QUESTS) {
     for (const k of ['title', 'brief', 'todo', 'done']) assert.ok(q[k].length > 2, q.site + k); assert.ok(q.reward.screws > 0 && q.reward.exp > 0 && q.reward.yen > 0)
     if (q.goal.type === 'visit') assert.ok(PLACES.some((p) => p.id === q.goal.place), q.goal.place); else assert.ok(q.goal.n > 0); for (const t of q.goal.types || []) assert.ok(TYPES.includes(t), t)

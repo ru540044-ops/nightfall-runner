@@ -5,7 +5,7 @@ import json
 
 def people_script(add, wrap_many):
     """<script> の先頭に置く定義（NRPPL = 部品、NRPPLD = 形と絵のデータ）"""
-    mod = wrap_many(['home-surface.js', 'limb-shader.js', 'people-shape.js', 'people-view.js'], ['createPeople'])
+    mod = wrap_many(['home-surface.js', 'limb-shader.js', 'site-folk.js', 'people-shape.js', 'people-view.js'], ['createPeople'])
     data = (add.parent / 'assets' / 'people' / 'people.json').read_text(encoding='utf-8')
     return ',NRPPL=' + mod + ',NRPPLD=/nopeople/.test(location.search)?null:' + data
 

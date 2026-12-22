@@ -55,3 +55,10 @@ export function armor(P, x, z, c = 0x5a6643, turn = 0) {
 /** 地面の丸い線・四角い線（白線など） */
 export function ringLine(P, c, x, z, r, n = 28, w = 0.25, y = 0.13) { for (let k = 0; k < n; k++) { const a = ((k + 0.5) / n) * 6.2832; P.box(c, x + Math.cos(a) * r, y, z + Math.sin(a) * r, w, 0.03, (6.2832 * r) / n + 0.1, { r: [0, -a, 0] }); } return P; }
 export function rectLine(P, c, x, z, w, d, t = 0.2, y = 0.13) { for (const s of [-1, 1]) P.box(c, x, y, z + (s * d) / 2, w, 0.03, t, {}).box(c, x + (s * w) / 2, y, z, t, 0.03, d, {}); return P; }
+export function boat(P, x, z, L, W, c, cabin) {   // 船台に載せた漁船（z 向き）
+  for (const u of [-0.3, 0.3]) P.box(0x7a5b3c, x, 0.25, z + L * u, W * 1.1, 0.5, 0.4, {});
+  [[0.62, 0.72, 0.55], [0.84, 0.86, 0.95], [1, 0.96, 1.4]].forEach(([w, l, y], k) => P.box(k === 0 ? 0x7d2f28 : c, x, y, z, W * w, 0.46, L * l, { m: 'metal' }));
+  for (const s of [-1, 1]) { P.box(c, x + s * W * 0.26, 1.5, z - L * 0.5, W * 0.58, 0.7, 0.24, { m: 'metal', r: [0, s * 0.62, 0] }); P.box(0xe4dfd0, x + s * W * 0.49, 1.78, z, 0.12, 0.34, L * 0.94, {}); }
+  P.box(0x9b8460, x, 1.66, z, W * 0.92, 0.06, L * 0.92, {});
+  if (cabin) { P.box(0xe2e0d6, x, 2.5, z + L * 0.16, W * 0.66, 1.7, L * 0.24, {}).box(0x2c424c, x, 2.8, z + L * 0.036, W * 0.56, 0.6, 0.08, { m: 'glass' }).box(0x35596a, x, 3.42, z + L * 0.16, W * 0.78, 0.14, L * 0.3, {}); P.pipe(0x59626a, 0.05, [x, 3.4, z + L * 0.16], [x, 6.4, z + L * 0.16]).box(0xff6a4a, x, 6.45, z + L * 0.16, 0.16, 0.16, 0.16, { m: 'red' }); for (const u of [-0.3, 0.42]) P.pipe(0xa08a5e, 0.015, [x, 6.2, z + L * 0.16], [x, 1.9, z + L * u], 'plain'); }
+}

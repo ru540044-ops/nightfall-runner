@@ -4,9 +4,9 @@
 export const SPAN = 46; // これより長い箱・筒は、マスのまとまり（48 × 52 m）ごとに読み込めるように切り分ける
 
 export function createParts() {
-  const list = [], loot = [], signs = [];
+  const list = [], loot = [], signs = [], lifts = [];
   const P = {
-    list, loot, signs,
+    list, loot, signs, lifts,
     /** o: { m 材質, r 回転 [x,y,z], s 当たり判定を付ける } */
     box(c, x, y, z, w, h, d, o = {}) {
       if (!o.r && (w > SPAN || d > SPAN)) {
@@ -39,6 +39,8 @@ export function createParts() {
     /** 低い茂み（葉のかたまり）。当たり判定なし */
     bushes(x0, x1, z0, z1, n, rnd) { for (let k = 0; k < n; k++) list.push({ t: 'bush', x: x0 + rnd() * (x1 - x0), z: z0 + rnd() * (z1 - z0), h: 0.7 + rnd() * 1.1, seed: 1 + Math.floor(rnd() * 1e6) }); return P; },
     crate(x, y, z, rank = 1) { loot.push({ x, y, z, rank }); return P; },
+    /** エレベーター: 光る床 a [x, y, z] と b を行き来する。name = 着く所の名前 [a の名前, b の名前] */
+    lift(a, b, name) { lifts.push({ a, b, name }); for (const [x, y, z] of [a, b]) P.box(0xffe9b8, x, y + 0.05, z, 1.9, 0.1, 1.9, { m: 'beacon' }).box(0x2f3338, x, y + 0.03, z, 2.3, 0.06, 2.3, { m: 'metal' }); return P; },
     /** 看板（高さは幅の 1/3.6）。yaw 0 = 南（+z）向き、±π/2・π の 4 方向だけ */
     sign(text, sub, x, y, z, w, yaw, bg = '#0c5c3a') {
       signs.push({ text, sub, x, y, z, w, yaw, bg }); const s = Math.sin(yaw), c = Math.cos(yaw), side = Math.abs(s) > 0.5, h = w / 3.6;
@@ -95,7 +97,7 @@ export function shift(P, dx, dz) {
     drum(c, x, y, z, ...a) { P.drum(c, x + dx, y, z + dz, ...a); return Q; }, solid(x, y, z, ...a) { P.solid(x + dx, y, z + dz, ...a); return Q; },
     ladder(x, z, ...a) { P.ladder(x + dx, z + dz, ...a); return Q; }, tree(k, x, z, ...a) { P.tree(k, x + dx, z + dz, ...a); return Q; },
     weeds(x0, x1, z0, z1, ...a) { P.weeds(x0 + dx, x1 + dx, z0 + dz, z1 + dz, ...a); return Q; }, bushes(x0, x1, z0, z1, ...a) { P.bushes(x0 + dx, x1 + dx, z0 + dz, z1 + dz, ...a); return Q; },
-    crate(x, y, z, ...a) { P.crate(x + dx, y, z + dz, ...a); return Q; }, sign(t, s, x, y, z, ...a) { P.sign(t, s, x + dx, y, z + dz, ...a); return Q; },
+    crate(x, y, z, ...a) { P.crate(x + dx, y, z + dz, ...a); return Q; }, lift(a, b, n) { P.lift([a[0] + dx, a[1], a[2] + dz], [b[0] + dx, b[1], b[2] + dz], n); return Q; }, sign(t, s, x, y, z, ...a) { P.sign(t, s, x + dx, y, z + dz, ...a); return Q; },
     lamp(x, z, ...a) { P.lamp(x + dx, z + dz, ...a); return Q; }, car(c, x, z, ...a) { P.car(c, x + dx, z + dz, ...a); return Q; }, truck(c, x, z, ...a) { P.truck(c, x + dx, z + dz, ...a); return Q; },
     tower(c, x, z, ...a) { P.tower(c, x + dx, z + dz, ...a); return Q; }, fence(x0, z0, x1, z1, ...a) { P.fence(x0 + dx, z0 + dz, x1 + dx, z1 + dz, ...a); return Q; },
   };

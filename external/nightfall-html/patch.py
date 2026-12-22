@@ -92,7 +92,7 @@ def main(src, dst):
     html = sub_once(html, '// Two thumbs at once must not pinch-zoom the page: iOS ignores the viewport tag for that.',
                     'globalThis.NRTUNE=' + tuning + ';globalThis.NRT=NRTUNE.createTuning();try{NRT.mute=localStorage.getItem("nr-mute")==="1"}catch{}\n'
                     '// Two thumbs at once must not pinch-zoom the page: iOS ignores the viewport tag for that.', 'head NRT')
-    layout = wrap_many(['site-list.js', 'layout.js', 'site-quest-data.js', 'site-quests.js'], ['createSiteQuests', 'SITES', 'siteBox', 'generateLayout', 'layouts', 'STORE', 'storePositions', 'ABOUT'])
+    layout = wrap_many(['site-list2.js', 'site-list.js', 'layout.js', 'site-quest-data.js', 'site-quests.js', 'site-folk.js', 'site-aid.js', 'site-lux.js'], ['createAid', 'createLux', 'createSiteQuests', 'SITES', 'siteBox', 'generateLayout', 'layouts', 'STORE', 'storePositions', 'ABOUT'])
     store = wrap_many(['store-plan.js', 'store3d.js'], ['buildStore'])
     shop = wrap('shop-logic.js', ['PRICE', 'assortment', 'freshState', 'bucketOf', 'remaining', 'canBuy', 'recordSale', 'BUCKET_MS', 'BAG_CAP', 'MAX_GRADE', 'STOCK_MAX', 'sellable']) 
     shop_ui = wrap('shop-ui.js', ['createShop'])

@@ -1,17 +1,21 @@
 // 遠くの目印: 新しい場所の大きい物（観覧車・冷却塔・照明塔など）を、街の区画が描かれない距離からも見えるようにする。
 // 1 か所 = 描画 1 回。色と陰は頂点に焼き込み、霧で薄くかすんだ影のように見せる。本物の区画が出る距離では、同じ所を消して入れ替わる
 import { CX, CZ, GY, PLACES, placeAt } from './city-bounds.js';
+import { NEW_SITES } from './site-list.js';
 
 export const REACH = 1300, CAP = 640;   // 見える距離（m）・1 か所の部品の上限
+/** 遠くから見える所: 新しい場所の全部と、背の高い建物のある街 */
+export const FAR_SPOTS = [...PLACES, ...NEW_SITES.filter((s) => s.opt.far).map((s) => ({ id: s.id, x0: s.i0 * CX - 12, x1: s.i1 * CX + 12, z0: s.j0 * CZ - 13, z1: s.j1 * CZ + 13 }))];
+const farAt = (x, z) => placeAt(x, z) || FAR_SPOTS.find((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1);
 const GLOW = new Set(['beacon', 'red']);
 const top = (p) => (p.t === 'pipe' ? Math.max(p.a[1], p.b[1]) : p.y + p.h / 2);
 const size = (p) => (p.t === 'pipe' ? Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1], p.b[2] - p.a[2]) * Math.max(p.r * 2, 0.4) : p.w * p.h + p.h * p.d + p.w * p.d);
 /** 場所ごとに、遠くから見える部品だけを選ぶ（大きくて高い物から CAP 個まで） */
 export function farParts(list) {
-  const by = new Map(PLACES.map((p) => [p.id, []]));
+  const by = new Map(FAR_SPOTS.map((p) => [p.id, []]));
   for (const p of list) {
     if (p.t !== 'box' && p.t !== 'pipe') continue; const y = top(p); if (y < 8 || size(p) < (GLOW.has(p.m) ? 0.1 : 1) || p.m === 'glass' || p.m === 'lit' || (p.t === 'pipe' && p.r < 0.09 && y < 14)) continue;
-    const at = placeAt(p.x, p.z); if (at) by.get(at.id).push(p);
+    const at = farAt(p.x, p.z); if (at) by.get(at.id).push(p);
   }
   for (const [id, a] of by) if (a.length > CAP) by.set(id, a.sort((p, q) => size(q) * top(q) - size(p) * top(p)).slice(0, CAP));
   return by;
@@ -55,7 +59,7 @@ export function createFar({ three, parts }) {
       }
       F.value.x = Math.max(0.001, fog.density); F.value.y = 91 + 55 * day; F.value.z = 0.05 + 0.75 * day; F.value.w = 1.7 - 0.7 * day;
       if (slow-- > 0) return; slow = 6; by ||= farParts(parts().list); const high = eye.y > GY + 130; let one = false;
-      for (const [d, p] of PLACES.map((q) => [near(q, eye), q]).sort((a, b) => a[0] - b[0])) {
+      for (const [d, p] of FAR_SPOTS.map((q) => [near(q, eye), q]).sort((a, b) => a[0] - b[0])) {
         const on = !high && d < REACH; let m = made.get(p.id);
         if (on && !m && !one) { one = true; const q = farMesh(by.get(p.id)), g = new three.Geometry(); g.setAttribute('position', new three.Attribute(q.pos, 3)); g.setAttribute('color', new three.Attribute(q.col, 3)); g.setAttribute('nrMark', new three.Attribute(q.mark, 4)); m = new three.Mesh(g, mat); m.frustumCulled = false; m.name = 'nr-far-' + p.id; made.set(p.id, m); root.add(m); }
         if (m) m.visible = on;

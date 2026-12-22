@@ -1,17 +1,15 @@
 // 外側の集落の飾り（前半 6 か所と、共通の広場・街灯）。位置は集落の中心から。当たり判定は site-list.js の keep が受け持つ（同じ位置に置く）
 import { CX, CZ } from './city-bounds.js';
+import { boat } from './city-kit.js';
 import { seeded, shift } from './city-parts.js';
 import { NEW_SITES } from './site-list.js';
 import { STYLES2 } from './site-style2.js';
+import { starhill } from './site-rich.js';
+import { bayside, lakeside } from './site-rich2.js';
+import { riverside, tinrow } from './site-poor.js';
+import { danchi } from './site-poor2.js';
 
 const SILVER = 0xb9c2c6, ROPE = 0xa08a5e, WOOD = 0x7a5b3c, DARK = 0x2b2f33;
-function boat(P, x, z, L, W, c, cabin) {   // 船台に載せた漁船（z 向き）
-  for (const u of [-0.3, 0.3]) P.box(WOOD, x, 0.25, z + L * u, W * 1.1, 0.5, 0.4, {});
-  [[0.62, 0.72, 0.55], [0.84, 0.86, 0.95], [1, 0.96, 1.4]].forEach(([w, l, y], k) => P.box(k === 0 ? 0x7d2f28 : c, x, y, z, W * w, 0.46, L * l, { m: 'metal' }));
-  for (const s of [-1, 1]) { P.box(c, x + s * W * 0.26, 1.5, z - L * 0.5, W * 0.58, 0.7, 0.24, { m: 'metal', r: [0, s * 0.62, 0] }); P.box(0xe4dfd0, x + s * W * 0.49, 1.78, z, 0.12, 0.34, L * 0.94, {}); }
-  P.box(0x9b8460, x, 1.66, z, W * 0.92, 0.06, L * 0.92, {});
-  if (cabin) { P.box(0xe2e0d6, x, 2.5, z + L * 0.16, W * 0.66, 1.7, L * 0.24, {}).box(0x2c424c, x, 2.8, z + L * 0.036, W * 0.56, 0.6, 0.08, { m: 'glass' }).box(0x35596a, x, 3.42, z + L * 0.16, W * 0.78, 0.14, L * 0.3, {}); P.pipe(0x59626a, 0.05, [x, 3.4, z + L * 0.16], [x, 6.4, z + L * 0.16]).box(0xff6a4a, x, 6.45, z + L * 0.16, 0.16, 0.16, 0.16, { m: 'red' }); for (const u of [-0.3, 0.42]) P.pipe(ROPE, 0.015, [x, 6.2, z + L * 0.16], [x, 1.9, z + L * u], 'plain'); }
-}
 const STYLES1 = {
   fishers(P, rnd) {
     boat(P, 23, 23, 14, 4.6, 0x35596a, 1); boat(P, 13.5, 28, 9, 3.2, 0x8c8a82, 0);
@@ -66,14 +64,15 @@ const STYLES1 = {
   },
 };
 
-const GROUND = { fishers: 0x8d8470, runway: 0x6f7378, anvil: 0x5d5651, grove: 0x6b6a4a, clinic: 0x868a82, market: 0x5a5d62, farmland: 0x6d5a40, railtown: 0x77706a, schoolfort: 0xa08e6c, beacon: 0x8a8776, duststorm: 0x9a8864, whitenight: 0x74777a };
+const STYLES3 = { starhill, bayside, lakeside, tinrow, danchi, riverside };
+const GROUND = { starhill: 0x8d8a80, bayside: 0x8b8c8a, lakeside: 0x6b7a4a, tinrow: 0x6b5a46, danchi: 0x7f7a6c, riverside: 0x6d6450, fishers: 0x8d8470, runway: 0x6f7378, anvil: 0x5d5651, grove: 0x6b6a4a, clinic: 0x868a82, market: 0x5a5d62, farmland: 0x6d5a40, railtown: 0x77706a, schoolfort: 0xa08e6c, beacon: 0x8a8776, duststorm: 0x9a8864, whitenight: 0x74777a };
 /** 全部の集落の飾りを P に足す */
 export function siteStyles(P) {
   NEW_SITES.forEach((s, k) => {
     const Q = shift(P, ((s.i0 + s.i1) / 2) * CX, ((s.j0 + s.j1) / 2) * CZ), rnd = seeded(5101 + k * 977), hw = ((s.i1 - s.i0 + 1) * CX) / 2, hd = ((s.j1 - s.j0 + 1) * CZ) / 2, r = { T: 7, M: 9, L: 11, XL: 14 }[s.size], c = GROUND[s.id];
     Q.floor(c, 0, 0, hw * 2 - 2, hd * 2 - 2, 1, 'stone').floor(0x7d7f7c, 0, 0, 5, hd * 2 - 1, 2.6).floor(0x7d7f7c, 0, 0, hw * 2 - 1, 5, 2.2).drum(0x8b8d88, 0, 0, 0, r, 0.14, { m: 'concrete' });   // 土・十字の通り・丸い広場
-    for (const a of [-1, 1]) for (const b of [-1, 1]) Q.lamp(a * (hw - 3), b * (hd - 3), 6.5, -a, 0); Q.weeds(-hw + 2, hw - 2, -hd + 2, hd - 2, Math.round(hw * hd * 0.035), rnd);
-    (STYLES1[s.id] || STYLES2[s.id])(Q, rnd);
+    for (const a of [-1, 1]) for (const b of [-1, 1]) Q.lamp(a * (hw - 3), b * (hd - 3), 6.5, -a, 0); if (s.cls !== 'rich') Q.weeds(-hw + 2, hw - 2, -hd + 2, hd - 2, Math.round(hw * hd * (s.cls ? 0.02 : 0.035)), rnd);
+    (STYLES1[s.id] || STYLES2[s.id] || STYLES3[s.id])(Q, rnd);
   });
   return P;
 }

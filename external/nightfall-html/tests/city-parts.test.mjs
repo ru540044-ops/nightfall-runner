@@ -1,7 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { BOUNDS, GY, NEW, PLACES, open, placeAt, roadAt, spotAt, spotCells } from '../addons/city-bounds.js'
-import { farMesh, farParts, CAP } from '../addons/city-far.js'
+import { FAR_SPOTS, farMesh, farParts, CAP } from '../addons/city-far.js'
 import { NEW_SITES } from '../addons/site-list.js'
 import { SPAN, byChunk, createParts } from '../addons/city-parts.js'
 import { roadCell, wallCell } from '../addons/city-road.js'
@@ -85,7 +85,7 @@ test('見どころ: 60 か所とも、部品があって、歩いて入れる向
   }
 })
 test('遠くの目印: 場所ごとに上限まで。数はすべて有効で、高い物だけ。印（区画の中心・光・高さ）が付く', () => {
-  const by = farParts(P.list); assert.equal(by.size, PLACES.length); let tris = 0
+  const by = farParts(P.list); assert.equal(by.size, FAR_SPOTS.length); assert.ok(by.has('bayside') && by.has('danchi')); let tris = 0
   for (const [id, a] of by) {
     assert.ok(a.length > 0 && a.length <= CAP, id + ' ' + a.length); const m = farMesh(a); tris += m.tris; assert.equal(m.pos.length / 3, m.mark.length / 4); assert.equal(m.pos.length, m.col.length); assert.ok(m.pos.every(Number.isFinite) && m.col.every((v) => v >= 0 && v <= 1.1), id)
     for (let k = 0; k < m.mark.length; k += 4) { assert.ok(m.mark[k + 3] >= 8, id); assert.ok(Math.abs(m.mark[k] - m.pos[(k / 4) * 3]) < 60, id) }
