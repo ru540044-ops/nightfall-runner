@@ -83,7 +83,8 @@ const errs = []; const R = {};
     await until(() => !window.__t.bound, null, 60000);
     const scrap1 = await p.evaluate(() => window.__nrG.gear.data().scrap); assert.ok(scrap1 > scrap0, '報酬のネジ'); R.reward = scrap0 + '→' + scrap1;
     // 時間切れ: 縄が切れて暴れる
-    await front(6); await p.evaluate(() => { window.__nrRope.bindNearest(); window.__nrRope.binds[0].left = 0.05; }); await until(() => window.__t.bound === false, null, 60000);
+    await front(6); // 近くに来た別の敵を縛ってしまわないように、ほかの敵は遠くへ。縛れた相手が、見ている敵と同じかも確かめる
+    const mine = await p.evaluate(() => { for (const q of window.__nrX.agents()) if (q !== window.__t && Math.hypot(q.p.x - window.__t.p.x, q.p.z - window.__t.p.z) < 12) q.p.x += 900; const R = window.__nrRope; for (const x of [...R.binds]) if (x.agent !== window.__t) x.left = 0; const ok = R.bindNearest(), x = R.binds.find((y) => y.agent === window.__t); if (x) x.left = 0.05; return { ok, mine: !!x, n: R.binds.length }; }); assert.deepEqual([mine.ok, mine.mine], [true, true], '見ている敵を縛る ' + JSON.stringify(mine)); await until(() => window.__t.bound === false, null, 60000);
     assert.ok(await p.evaluate(() => window.__t.rage > 0), '縄が切れたら暴れる'); R.snap = true;
     // ボス級は縛れない / 縄がなければ縛れない
     await front(7); await p.evaluate(() => { window.__t.type = 'giant'; }); assert.equal(await p.evaluate(() => window.__nrRope.bindNearest()), false); await p.evaluate(() => { window.__t.type = 'walker'; localStorage.setItem('nr-rope', '0'); });
