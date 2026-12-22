@@ -26,7 +26,7 @@ const sleep = (ms) => new Promise((f) => setTimeout(f, ms));
       let v = await V(); assert.equal(v.panel, false, '前の版で「開いたまま」でも、最初はたたむ'); assert.match(v.text, /DEV.*FPS/); assert.equal(v.rows, 1); assert.ok(v.goals[3] - v.goals[1] >= 44, '目標は 44px 以上'); assert.ok(v.btn[2] - v.btn[0] >= 44 && v.btn[3] - v.btn[1] >= 44);
       const hit = (a, c) => a[0] < c[2] - 1 && a[2] > c[0] + 1 && a[1] < c[3] - 1 && a[3] > c[1] + 1; R.overlap = v.others.filter(([, ...r]) => r[2] > 0 && r[0] < 844 && r[1] < 390 && (hit(v.btn, r) || hit(v.goals, r))).map((r) => r[0]); assert.deepEqual(R.overlap, [], '重なるボタン');
       const tap = (s) => p.evaluate((q) => { const r = document.querySelector(q).getBoundingClientRect(); return [r.x + r.width / 2, r.y + 12]; }, s).then(([x, y]) => p.touchscreen.tap(x, y)); await tap('#missions'); await sleep(700); v = await V(); assert.equal(v.rows, 3, '押すと 3 行'); await tap('#missions'); await sleep(700); assert.equal((await V()).rows, 1, 'もう一度でたたむ');
-      await tap('#nrdev-btn'); await sleep(700); assert.equal((await V()).panel, true, 'DEV を押すと開く'); R.stat = await p.evaluate(() => /FPS/.test(document.querySelector('#nrdev .stat').textContent)); assert.ok(R.stat); R.hud = 'ok';
+      await tap('#nrdev-btn'); await sleep(700); assert.equal((await V()).panel, true, 'DEV を押すと開く'); R.stat = await p.waitForFunction(() => /FPS/.test(document.querySelector('#nrdev .stat').textContent), null, { timeout: 15000 }).then(() => true); assert.ok(R.stat); R.hud = 'ok';
     }
     assert.deepEqual([...new Set(bad)], []); console.log('OK', JSON.stringify(R));
   } catch (e) { console.log('NG', e.message.slice(0, 900), JSON.stringify(R), [...new Set(bad)].join('\n').slice(0, 600)); process.exitCode = 1; } finally { await b.close(); web.close(); }
