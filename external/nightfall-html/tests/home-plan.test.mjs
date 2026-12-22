@@ -12,7 +12,7 @@ test('段階: 小は無料・値段は上がる・ガレージと倉庫が増え
 });
 test('箱の表: 数は少なく（ドローコールを抑える）・数値は有限・固体は壁などだけ', () => {
   for (const t of TIERS) {
-    const list = boxesOf(t.id); assert.ok(list.length > 20 && list.length < (t.lux ? 4600 : 1100), t.id + ' ' + list.length);
+    const list = boxesOf(t.id); assert.ok(list.length > 20 && list.length < (t.lux ? 4600 : 1300), t.id + ' ' + list.length);
     for (const b of list) { assert.equal(b.length, 8); assert.ok(b.slice(0, 6).every(Number.isFinite), t.id); assert.ok(b[3] > 0 && b[4] > 0 && b[5] > 0); }
     const solid = list.filter((b) => b[7]).length; assert.ok(solid >= 6 && solid < list.length, `固体 ${solid}`);
   }

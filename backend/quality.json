@@ -1,0 +1,148 @@
+{
+ "start": {
+  "enabled": true,
+  "tier": 0,
+  "ao": true,
+  "grade": true,
+  "halo": true,
+  "redraw": 1,
+  "warm": 1,
+  "frozen": false,
+  "size": 1024
+ },
+ "tiers": {
+  "day0": {
+   "tier": 0,
+   "size": 1024,
+   "ao": true,
+   "warm": 1,
+   "frozen": false,
+   "callsMin": 430,
+   "callsMax": 860,
+   "tris": 2344388,
+   "ms": 287
+  },
+  "day1": {
+   "tier": 1,
+   "size": 1024,
+   "ao": true,
+   "warm": 1,
+   "frozen": false,
+   "callsMin": 430,
+   "callsMax": 860,
+   "tris": 2344388,
+   "ms": 341
+  },
+  "day2": {
+   "tier": 2,
+   "size": 1024,
+   "ao": true,
+   "warm": 0.6,
+   "frozen": false,
+   "callsMin": 430,
+   "callsMax": 860,
+   "tris": 2344388,
+   "ms": 281
+  },
+  "day3": {
+   "tier": 3,
+   "size": 1024,
+   "ao": false,
+   "warm": 0,
+   "frozen": false,
+   "callsMin": 826,
+   "callsMax": 826,
+   "tris": 2329696,
+   "ms": 291
+  },
+  "day4": {
+   "tier": 4,
+   "size": 1024,
+   "ao": false,
+   "warm": 0,
+   "frozen": true,
+   "callsMin": 413,
+   "callsMax": 826,
+   "tris": 2329696,
+   "ms": 270
+  },
+  "night0": {
+   "tier": 0,
+   "size": 1024,
+   "ao": true,
+   "warm": 1,
+   "frozen": false,
+   "callsMin": 307,
+   "callsMax": 614,
+   "tris": 1788816,
+   "ms": 219
+  },
+  "night1": {
+   "tier": 1,
+   "size": 1024,
+   "ao": true,
+   "warm": 1,
+   "frozen": false,
+   "callsMin": 614,
+   "callsMax": 614,
+   "tris": 1788816,
+   "ms": 239
+  },
+  "night2": {
+   "tier": 2,
+   "size": 1024,
+   "ao": true,
+   "warm": 0.6,
+   "frozen": false,
+   "callsMin": 307,
+   "callsMax": 614,
+   "tris": 1788816,
+   "ms": 261
+  },
+  "night3": {
+   "tier": 3,
+   "size": 1024,
+   "ao": false,
+   "warm": 0,
+   "frozen": false,
+   "callsMin": 576,
+   "callsMax": 576,
+   "tris": 1774104,
+   "ms": 216
+  },
+  "night4": {
+   "tier": 4,
+   "size": 1024,
+   "ao": false,
+   "warm": 0,
+   "frozen": true,
+   "callsMin": 288,
+   "callsMax": 576,
+   "tris": 1774104,
+   "ms": 224
+  }
+ },
+ "back": {
+  "enabled": true,
+  "tier": 0,
+  "ao": true,
+  "grade": true,
+  "halo": true,
+  "redraw": 1,
+  "warm": 1,
+  "frozen": false,
+  "size": 1024
+ },
+ "auto0": 0,
+ "auto": {
+  "enabled": true,
+  "tier": 2,
+  "ao": true,
+  "grade": true,
+  "halo": true,
+  "redraw": 1.8,
+  "warm": 0.6,
+  "frozen": false,
+  "size": 1024
+ }
+}

@@ -1,0 +1,116 @@
+{
+ "kitBuilt": true,
+ "day": {
+  "callsMin": 852,
+  "callsMed": 852,
+  "callsMax": 852,
+  "trisMin": 2345188,
+  "trisMax": 2345188,
+  "tex": 59,
+  "geo": 144,
+  "prog": 71
+ },
+ "ms_day": 260,
+ "night": {
+  "callsMin": 614,
+  "callsMed": 614,
+  "callsMax": 614,
+  "trisMin": 1789992,
+  "trisMax": 1789992,
+  "tex": 60,
+  "geo": 146,
+  "prog": 73
+ },
+ "ms_night": 225,
+ "nightGfx": {
+  "enabled": true,
+  "kit": {
+   "weapon": 17
+  },
+  "tex": {
+   "sets": 3,
+   "textures": 9,
+   "bytes": 790362
+  },
+  "lights": 2,
+  "warm": 799,
+  "halo": 10,
+  "grade": true,
+  "pools": 5,
+  "props": 12,
+  "placed": 1000
+ },
+ "camp": [
+  "camp",
+  48,
+  0
+ ],
+ "campGfx": {
+  "enabled": true,
+  "kit": {
+   "weapon": 17
+  },
+  "tex": {
+   "sets": 3,
+   "textures": 9,
+   "bytes": 790362
+  },
+  "lights": 2,
+  "warm": 748,
+  "halo": 10,
+  "grade": true,
+  "pools": 5,
+  "props": 16,
+  "placed": 1259
+ },
+ "campInfo": {
+  "callsMin": 594,
+  "callsMed": 594,
+  "callsMax": 594,
+  "trisMin": 1650836,
+  "trisMax": 1650836,
+  "tex": 63,
+  "geo": 162,
+  "prog": 76
+ },
+ "ms_camp": 190,
+ "campLights": [
+  [
+   19.2,
+   59.2,
+   -18,
+   2.8
+  ],
+  [
+   15,
+   59.2,
+   -14.4,
+   2.8
+  ]
+ ],
+ "mat": {
+  "std": 1067,
+  "basic": 1581,
+  "phong": 703,
+  "other": 28,
+  "mesh": 3379
+ },
+ "gfx": {
+  "enabled": true,
+  "kit": {
+   "weapon": 17
+  },
+  "tex": {
+   "sets": 3,
+   "textures": 9,
+   "bytes": 790362
+  },
+  "lights": 2,
+  "warm": 748,
+  "halo": 0,
+  "grade": true,
+  "pools": 0,
+  "props": 16,
+  "placed": 1259
+ }
+}
