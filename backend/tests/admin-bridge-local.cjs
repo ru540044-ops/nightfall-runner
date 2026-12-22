@@ -22,7 +22,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const errs = []; co
     await fr().evaluate(() => document.querySelector('button').click()); await sleep(1500);
     let a = await send({ cmd: 'ping' }); assert.equal(a.ok, true); R.ping = a.msg;
     await send({ cmd: 'snapshot' }); await p.waitForFunction(() => window.msgs.some((m) => m.nr === 'admin-state'), null, { timeout: 20000 });
-    const hello = await p.evaluate(() => window.msgs.find((m) => m.nr === 'admin-hello')); assert.ok(hello.spec.length >= 20 && hello.types.includes('walker') && hello.sites.length === 17 && hello.tiers.length === 8, JSON.stringify({ spec: hello.spec.length, t: hello.types.length, s: hello.sites.length, ti: hello.tiers.length })); R.spec = hello.spec.length;
+    const hello = await p.evaluate(() => window.msgs.find((m) => m.nr === 'admin-hello')); assert.ok(hello.spec.length >= 20 && hello.types.includes('walker') && hello.sites.length === 23 && hello.tiers.length === 8, JSON.stringify({ spec: hello.spec.length, t: hello.types.length, s: hello.sites.length, ti: hello.tiers.length })); R.spec = hello.spec.length;
     const st = await p.evaluate(() => window.msgs.filter((m) => m.nr === 'admin-state').pop()); assert.ok(st.pos && st.maxHp > 0); R.state = { fps: st.fps, calls: st.calls, tris: st.tris, heap: st.heap };
     // 調整値・チート
     a = await send({ cmd: 'set', key: 'run', value: 11 }); assert.equal(a.ok, true); assert.equal(await G(() => window.NRT && window.NRT.run), 11);
