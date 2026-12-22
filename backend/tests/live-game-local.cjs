@@ -30,7 +30,9 @@ const errs = []; const R = {};
     const snap = () => p.evaluate(() => ({ exp: window.__nrG.level.total + (window.__nrPace ? window.__nrPace.held : 0), scrap: window.__nrG.gear.data().scrap }));
     const gain = async () => { const s0 = await snap(); assert.ok(await kill()); await frames(2); const s1 = await snap(); return { exp: s1.exp - s0.exp, scrap: s1.scrap - s0.scrap }; };
     await p.evaluate(() => { window.__nrG.gear.gain(0); });
-    const g1 = await gain(); R.gain1 = g1;
+    // 基準の 1 体。たまに出る「ひらめき（経験値 ×3）」に当たったら測り直す（当たったままだと、2 倍と比べられない）
+    const plain = await p.evaluate(() => window.__nrX.ne().walker.exp * 2);
+    let g1 = await gain(); for (let i = 0; i < 3 && g1.exp > plain; i++) g1 = await gain(); R.gain1 = g1;
     await set({ exp: 2, screws: 3 });
     let g2 = null; for (let i = 0; i < 6 && !g2; i++) { const g = await gain(); if (g.scrap > 0) g2 = g; }
     R.gain2 = g2; assert.ok(g1.exp > 0, '経験値が増えない');
