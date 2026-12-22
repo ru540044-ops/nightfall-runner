@@ -1,0 +1,28 @@
+// 外側の集落の頼みごと 12 個（純データ）。1 つの集落に 1 つ。まとめ役から 1 回だけ受けられる。
+// 目標: deliver = 食材を n 個渡す / kill = 敵を n 体（types 省略で何でも） / visit = 新しい場所 place を見てくる / loot = 物資箱を n 個開ける
+export const SITE_QUESTS = [
+  { site: 'fishers', title: '魚のかわりに', goal: { type: 'deliver', n: 4 }, reward: { screws: 80, exp: 80, yen: 1500 },
+    brief: '毎日が魚でね、子供たちがもう食べてくれないんだ。魚じゃない食べ物を4つ、分けてもらえないか。', todo: 'しおかぜ漁村に食材を4つ届ける', done: 'おお、匂いからして違う！ 今夜は久しぶりに、残す子がいないだろうよ。' },
+  { site: 'runway', title: '最後の便', goal: { type: 'visit', place: 'airport' }, reward: { screws: 70, exp: 90, yen: 1500 },
+    brief: 'あの日、管制塔から「待て」と言われたきりなんだ。空港が今どうなってるか、誰かに見てきてほしい。', todo: '封鎖空港の様子を見て、滑走路キャンプに伝える', done: 'そうか……もう誰もいないか。いや、ありがとう。これでやっと荷ほどきができる。' },
+  { site: 'anvil', title: '火の番', goal: { type: 'kill', n: 20 }, reward: { screws: 160, exp: 140, yen: 2500 },
+    brief: '炉の音にゾンビが寄ってくる。20体ほど減らしてくれれば、火を大きくできるんだがな。', todo: 'ゾンビを20体倒して、かなとこ鍛冶町に戻る', done: '音で分かったよ、いい腕だ。今夜は炉を全開にする。町が明るくなるぞ。' },
+  { site: 'grove', title: '展望台の灯', goal: { type: 'visit', place: 'forest' }, reward: { screws: 70, exp: 90, yen: 1500 },
+    brief: '見晴らしの森の展望台に、昔は灯りがついてた。まだ立ってるか見てきておくれ。あれが目印だったんだ。', todo: '見晴らしの森を見て、木もれび村に伝える', done: 'まだ立ってたか！ それなら、いつかまた灯せる。良い知らせをありがとうよ。' },
+  { site: 'clinic', title: '叫びを止めて', goal: { type: 'kill', n: 3, types: ['screamer', 'spitter'] }, reward: { screws: 150, exp: 160, yen: 2800 },
+    brief: '叫び女と毒吐きのせいで、夜に患者が眠れません。どちらでもいいので、3体お願いできますか。', todo: '叫び女か毒吐きを3体倒して、白十字診療村に戻る', done: '昨夜は、全員が朝まで眠れました。あなたの傷も見せてください。お代はいりません。' },
+  { site: 'market', title: '出どころは聞くな', goal: { type: 'loot', n: 5 }, reward: { screws: 200, exp: 150, yen: 4000 },
+    brief: '仕入れの腕を見たい。街の外側で物資箱を5つ開けてきな。中身はお前のもんだ。場所の目利きができる奴が欲しくてね。', todo: '外側の街で物資箱を5つ開けて、高架下の闇市に戻る', done: 'ほう、早いな。気に入った。うちの店なら、いつでも顔を出していい。' },
+  { site: 'farmland', title: '畑を荒らす影', goal: { type: 'kill', n: 6, types: ['crawler', 'leaper', 'runner'] }, reward: { screws: 140, exp: 140, yen: 2500 },
+    brief: '夜中に畑を走り回るやつがいる。這いずり、跳びかかり、走るゾンビ、どれでもいいから6体頼む。芽が全滅しちまう。', todo: '這いずり・跳びかかり・走るゾンビを6体倒して、みのり農園に戻る', done: '今朝は足跡がひとつもなかった！ 来月には、街じゅうに野菜を配れるよ。' },
+  { site: 'railtown', title: '次は終点', goal: { type: 'visit', place: 'station' }, reward: { screws: 60, exp: 80, yen: 1200 },
+    brief: '北東駅の操車場に、まだ動く機関車があるって噂だ。ひとつ見てきてくれないか。', todo: '北東駅・操車場を見て、線路の町に伝える', done: 'あったか！ 油と根気があれば、いつか動く。切符の一枚目はあんたにやるよ。' },
+  { site: 'schoolfort', title: '忘れ物', goal: { type: 'visit', place: 'school' }, reward: { screws: 60, exp: 80, yen: 1200 },
+    brief: '子供たちが、学校がまだあるか知りたがってるの。先生は離れられないから、かわりに見てきてくれない？', todo: '第4中央学園を見て、学びの砦に伝える', done: '校舎はまだ立ってるのね。みんなに話すわ。明日の作文の題は、それで決まり。' },
+  { site: 'beacon', title: '灯台守の食事', goal: { type: 'deliver', n: 2 }, reward: { screws: 60, exp: 60, yen: 1200 },
+    brief: '夜番は腹が減る。二人分でいい、何か食べる物を分けてくれないか。', todo: '灯台の集いに食材を2つ届ける', done: 'ありがたい。今夜の灯りは、いつもより遠くまで届くぞ。上にある箱は、礼だと思ってくれ。' },
+  { site: 'duststorm', title: '道の掃除', goal: { type: 'kill', n: 2, types: ['armored', 'giant', 'bloater'] }, reward: { screws: 180, exp: 180, yen: 3500 },
+    brief: '荷車の前に、でかいのが居座って動けん。鎧、巨人、膨れたやつ。どれでも2体片づけてくれ。', todo: '鎧・巨人・膨れゾンビを2体倒して、砂嵐の野営地に戻る', done: '道が開いた。礼は弾むよ。次に会う時は、もっと遠くの話を聞かせてやる。' },
+  { site: 'whitenight', title: '白夜の守り', goal: { type: 'kill', n: 40 }, reward: { screws: 400, exp: 400, yen: 9000 },
+    brief: 'この都市の灯りは、一晩も落ちたことがない。だが壁の外は増える一方だ。40体。それだけ減れば、次の冬を越せる。', todo: 'ゾンビを40体倒して、白夜の城塞都市に戻る', done: '見張り台から全部見ていた。今日からあなたの名は、門の石に刻まれる。' },
+];

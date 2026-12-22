@@ -1,6 +1,7 @@
 // 広げた街の入口。本体（patch_city.py）からは、ここが返すものだけを使う。
-import { BOUNDS, CX, CZ, GY, NEW, OLD, PLACES, ROADS, open, outerPads, placeAt } from './city-bounds.js';
+import { BOUNDS, CX, CZ, GY, NEW, OLD, PLACES, ROADS, noStreet, open, outerPads, placeAt } from './city-bounds.js';
 import { createBuilder } from './city-build.js';
+import { createFar } from './city-far.js';
 import { createSigns } from './city-signs.js';
 import { createLoot, createLootView } from './city-loot.js';
 
@@ -8,13 +9,15 @@ export function createCity({ kit, doc, win }) {
   // kit は本体の three のクラス。使う時に読む（起動の順番に左右されない）
   let cls = null; const three = new Proxy({}, { get: (_, k) => (cls || (cls = kit()))[k] });
   const builder = createBuilder({ three });
+  const far = createFar({ three, parts: () => builder.parts() });
   let signs = null, loot = null, view = null, at = null, slow = 0, shapes = null, near = null; const seen = new Set();
   const outside = (x, z, m = 0) => Math.abs(x) > OLD.i * CX + 12 - m || Math.abs(z) > OLD.j * CZ + 13 - m;
   const api = {
-    BOUNDS, NEW, OLD, PLACES, open, outerPads, base: 95,
+    BOUNDS, NEW, OLD, PLACES, open, noStreet, outerPads, base: 95,
     /** もとの街の拠点を全部つけたか（クリアの条件は今までと同じ） */
     secured(lit) { let n = 0; for (const k of lit) if (k < api.base) n++; return n >= api.base; },
     chunk: (...a) => builder.chunk(...a),
+    far: (...a) => far.step(...a),
     placeAt, nameAt: (x, z) => { const p = placeAt(x, z); return p ? p.en : ''; },
     /** ゾンビの群れを置けない所か（新しい場所の、建物や壁の中）。x = 通りの線、z0..z1 = 歩く範囲 */
     blocked(solids, x, z0, z1) {
@@ -38,7 +41,7 @@ export function createCity({ kit, doc, win }) {
       const crates = builder.parts().loot;
       loot = createLoot({ crates, storage, give(p, c) {
         G.reward(p.screws, p.exp); const y = yen(); if (y) y.add(p.yen); if (p.chest) G.chest(); const n = loot.left();
-        G.toast(`物資箱を開けた！ ネジ +${p.screws}　¥${p.yen.toLocaleString('en-US')}${n ? `（残り ${n} 個）` : ''}`); G.sound(420, 880, 0.4, 0.18); if (view) view.refresh(); if (!n) G.announce('全部の物資箱を開けた！', '外側の街を制覇'); return c;
+        G.toast(`物資箱を開けた！ ネジ +${p.screws}　¥${p.yen.toLocaleString('en-US')}${n ? `（残り ${n} 個）` : ''}`); G.sound(420, 880, 0.4, 0.18); if (view) view.refresh(); if (win.__nrSiteQ) win.__nrSiteQ.loot(); if (!n) G.announce('全部の物資箱を開けた！', '外側の街を制覇'); return c;
       } });
       api.tick = (dt) => {
         if ((slow += dt) < 0.2) return; slow = 0; const p = G.player.p, scene = X.scene();
@@ -47,11 +50,11 @@ export function createCity({ kit, doc, win }) {
         if (out && !signs) { signs = createSigns({ three, doc, scene, signs: builder.parts().signs }); view = createLootView({ three, scene, loot }); }
         if (signs) { signs.visible = out; view.show(out); } if (!out) { at = null; return; }
         loot.step(p); near = placeAt(p.x, p.z, 110); const here = placeAt(p.x, p.z);
-        if (here && here !== at) { if (!seen.has(here.id)) { seen.add(here.id); G.announce(here.name, here.en); } } at = here;
+        if (here && here !== at) { if (!seen.has(here.id)) { seen.add(here.id); G.announce(here.name, here.en); } } at = here; if (here && win.__nrSiteQ) win.__nrSiteQ.visit(here.id);
       };
       return api;
     },
-    tick() {}, state: () => ({ signs: !!signs, left: loot ? loot.left() : null, at: at && at.id, parts: builder.parts().list.length }),
+    tick() {}, state: () => ({ signs: !!signs, left: loot ? loot.left() : null, at: at && at.id, parts: builder.parts().list.length, far: [...far.made].filter(([, m]) => m.visible).map(([k]) => k) }),
   };
   return api;
 }

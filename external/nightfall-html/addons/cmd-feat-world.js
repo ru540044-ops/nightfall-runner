@@ -16,7 +16,8 @@ export const MOVE_FEATURES = [
   mk('fwd-30', 2, '移動', '前へ 30 m', go(30)), mk('fwd-100', 4, '移動', '前へ 100 m', go(100)), mk('back-30', 2, '移動', '後ろへ 30 m', go(-30)),
   mk('warp-lynel', 8, '移動', 'ライネルの近くへ', m('warp', { to: 'lynel' })),
   // 広げた街の場所（座標は city-bounds.js の pad と同じ。単体テストで確かめる）
-  ...[['airport', '封鎖空港', 1236, -92], ['port', 'コンテナ港', 66, 1212], ['factory', '工場地帯', -1230, 40], ['hospital', '中央病院', -60, -1240], ['forest', '見晴らしの森', -1290, 1230]].map(([id, name, x, z]) => mk(`warp-${id}`, 2, '移動', `${name}へ`, m('warp', { x, y: -17.5, z }))),
+  ...[['airport', '封鎖空港', 1236, -92], ['port', 'コンテナ港', 66, 1212], ['factory', '工場地帯', -1230, 40], ['hospital', '中央病院', -60, -1240], ['forest', '見晴らしの森', -1290, 1230],
+    ['amuse', '夢の跡ランド', -40, 1430], ['mall', 'ヒカリ・モール', 60, -1340], ['school', '第4中央学園', 630, -1196], ['stadium', '第4スタジアム', -1070, -770], ['prison', '北西刑務所', -1725, -1385], ['base', '第4防衛基地', 1885, -1030], ['station', '北東駅・操車場', 1064, -1190], ['power', '第4発電所', 1350, 32], ['lab', '感染症研究所', 476, -1868], ['grave', '丘の墓地', -774, -1072]].map(([id, name, x, z]) => mk(`warp-${id}`, 2, '移動', `${name}へ`, m('warp', { x, y: -17.5, z }))),
 ];
 // 「調整を元に戻す」が触る値と既定値（tuning.js の DEFAULTS と同じであること。単体テストで確かめる）
 export const TUNE_RESET = Object.freeze({ walk: 5.8, run: 9.8, jump: 7.7, gravity: 21, stamina: 0.073, fogMul: 1, exposure: 1, bloom: 1, wet: 1, uvRange: 1, bob: 0.047 });

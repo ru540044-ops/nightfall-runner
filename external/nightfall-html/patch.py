@@ -18,6 +18,7 @@ from patch_rides import rides_script, patch_rides, BOOT as RIDE_BOOT  # noqa: E4
 from patch_street import street_script, patch_street  # noqa: E402
 from patch_sharp import WINDOW_GLSL, sharp_script, patch_sharp  # noqa: E402
 from patch_city import BOOT as CITY_BOOT, city_script, patch_city  # noqa: E402
+from patch_sites import patch_sites, patch_site_quests  # noqa: E402
 
 
 def wrap(name, exports, extra=''):
@@ -90,7 +91,7 @@ def main(src, dst):
     html = sub_once(html, '// Two thumbs at once must not pinch-zoom the page: iOS ignores the viewport tag for that.',
                     'globalThis.NRTUNE=' + tuning + ';globalThis.NRT=NRTUNE.createTuning();try{NRT.mute=localStorage.getItem("nr-mute")==="1"}catch{}\n'
                     '// Two thumbs at once must not pinch-zoom the page: iOS ignores the viewport tag for that.', 'head NRT')
-    layout = wrap('layout.js', ['SITES', 'siteBox', 'generateLayout', 'layouts', 'STORE', 'storePositions'])
+    layout = wrap_many(['site-list.js', 'layout.js', 'site-quest-data.js', 'site-quests.js'], ['createSiteQuests', 'SITES', 'siteBox', 'generateLayout', 'layouts', 'STORE', 'storePositions', 'ABOUT'])
     store = wrap_many(['store-plan.js', 'store3d.js'], ['buildStore'])
     shop = wrap('shop-logic.js', ['PRICE', 'assortment', 'freshState', 'bucketOf', 'remaining', 'canBuy', 'recordSale', 'BUCKET_MS', 'BAG_CAP', 'MAX_GRADE', 'STOCK_MAX', 'sellable']) 
     shop_ui = wrap('shop-ui.js', ['createShop'])
@@ -146,7 +147,7 @@ def main(src, dst):
         'deepOn(){return Gt.active},deepEnter(){Gt.enter()},deepExit(){wu()},deepApi(){return Gt},deepLayer(){return window.__nrLayers?window.__nrLayers.layer:1},'
         'harm(n,s){J0(n,s.isVector3?s:new W(s.x,s.y,s.z))},safeAt(t){t=t.isVector3?t:new W(t.x,t.y,t.z);return!!(pn.safe(t)||oe.safe(t)||es.safe(t))},'
         'hurt(a,d){return dn.hurt(a,d,new W(0,0,1),{knock:0,stun:0})},'
-        'solids(){return pe},solid(x,y,z){return pe.some(h=>!h.soft&&x>h.x-.3&&x<h.X+.3&&z>h.z-.3&&z<h.Z+.3&&h.Y>y+.5&&h.y<y+1.6)},sites(){return ro},'
+        'solids(){return pe},solid(x,y,z){return pe.some(h=>!h.soft&&x>h.x-.3&&x<h.X+.3&&z>h.z-.3&&z<h.Z+.3&&h.Y>y+.5&&h.y<y+1.6)},sites(){return ro},towns(){const q=[pn,oe,es].find(k=>k&&k.towns);return q?q.towns:[]},'
         'swinging(){return dn.swinging},weaponNow(){try{const w=$t.current(),s=$t.stats();return{type:w&&w.type,kind:s&&s.kind}}catch{return null}},'
         'tiers(t){return Object.keys(gi).filter(k=>gi[k].tier===t&&k!=="pipe")},dur(t,g){return Fo(t,g)},wname(t){return gi[t]?.name||t},tierName(n){return Cs[n-1]?.name||""},'
         'post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;'
@@ -155,13 +156,14 @@ def main(src, dst):
         ',NRQ=window.__nrQ=NRGFXM.createQuality({renderer:()=>hn,light:()=>xn,bloom:()=>jo,isTouch:()=>an,tune:NRT,getPs:()=>Ps,scalerActive:()=>NRT.dyn&&(NRT.dynAll||an),enabled:!/nogfx/.test(location.search)})' +
         ',NRPHOTO=window.__nrPhoto=(' + photo + ').createPhoto({Texture:fr,doc:document,data:' + json.dumps(photo_data) + ',targets:{road:(window.__nrPhR??={value:null}),wall:(window.__nrPhW??={value:null})},amountU:(window.__nrPhA??={value:0}),enabled:!/nogfx/.test(location.search)})' +
         ',NRXY=/nrdebug/.test(location.search)&&(window.__nrXy=n=>Xy(n,1)),NRST=' + story + ',NRGUIDE=' + guide + ',NRHUD=' + hud + ',NRS=' + store + ',NRSHOPL=' + shop + ',NRSHOP=globalThis.NRSHOP=' + shop_ui +
-        ',ro=NRL.SITES.map(s=>({id:s.id,name:s.name,kind:s.kind,pop:s.pop,i0:s.i0,i1:s.i1,j0:s.j0,j1:s.j1}))',
+        ',ro=NRL.SITES.map(s=>({id:s.id,name:s.name,kind:s.kind,pop:s.pop,i0:s.i0,i1:s.i1,j0:s.j0,j1:s.j1,kids:s.opt&&s.opt.kids}))',
         'ro')
     # 2) 配置表 V0（camp は元のまま、他は生成）
     html = slice_replace(html, 'const V0={camp:', ',Td="ケンジ', 'const V0=NRL.layouts()', 'V0')
     # 3) 集落の組み立て: 食料品店を追加
     html = sub_once(html, 'return{boxes:i,flames:s,stations:o,guards:r,gates:I}}function xy(',
                     't.store&&NRS.buildStore(h,o,e,t.store,a,l);return{boxes:i,flames:s,stations:o,guards:r,gates:I}}function xy(', 'gy return')
+    html = patch_sites(html, sub_once)   # 外側の集落（飾りの当たり判定・台詞・離れたら片付ける）
     # 4) 役割テーブル・会話
     html = sub_once(html, 'Hh={leader:"リーダー",', 'Hh={grocer:"食料品店",leader:"リーダー",', 'Hh')
     html = sub_once(html, 'my={merchant:12092975,', 'my={grocer:5999408,merchant:12092975,', 'my')
@@ -315,6 +317,7 @@ def main(src, dst):
     # 11) スーパーのミニマップ印
     html = sub_once(html, 'G.land.marks=()=>[...marks(),', 'G.land.marks=()=>[...marks(),...(window.__nrGuide?window.__nrGuide.marks():[]),', 'guide marks')
     html = sub_once(html, 'G.land.marks=()=>[...marks(),...(window.__nrGuide?window.__nrGuide.marks():[]),', 'G.land.marks=()=>[...marks(),...(window.__nrGuide?window.__nrGuide.marks():[]),...(window.__nrGate?window.__nrGate.marks():[]),', 'gate marks')
+    html = patch_site_quests(html, sub_once)
 
 
     # 12) DEV: 移動・Natural Movement の定数を NRT に（既定値は元と同じ）

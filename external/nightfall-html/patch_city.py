@@ -1,7 +1,8 @@
-"""街を 2 km 四方 → 4 km 四方に広げる差し込み（高速道路・新しい場所 5 つ・外側の UV 拠点・地図）。patch.py から呼ぶ。
+"""街を 2 km 四方 → 4 km 四方に広げる差し込み（高速道路・新しい場所 15・集落の周り・道ばたの見どころ・外側の UV 拠点・地図）。patch.py から呼ぶ。
 もとの街（|i|≤41・|j|≤38 のマス）の建物・集落・拠点の番号は変えない。拠点は後ろに足す（保存は番号なので、今までの記録がそのまま使える）。"""
-MODULES = ['city-bounds.js', 'city-parts.js', 'city-road.js', 'city-airport.js', 'city-port.js', 'city-factory.js', 'city-hospital.js', 'city-forest.js',
-           'city-build.js', 'city-signs.js', 'city-loot.js', 'city-main.js']
+MODULES = ['site-list.js', 'city-bounds.js', 'city-parts.js', 'city-road.js', 'city-airport.js', 'city-port.js', 'city-factory.js', 'city-hospital.js', 'city-forest.js',
+           'city-kit.js', 'city-spots.js', 'city-amuse2.js', 'city-amuse.js', 'city-mall.js', 'city-school.js', 'city-stadium.js', 'city-prison.js', 'city-base.js', 'city-station.js', 'city-power.js', 'city-lab.js', 'city-grave.js',
+           'site-style.js', 'site-style2.js', 'city-build.js', 'city-signs.js', 'city-far.js', 'city-loot.js', 'city-main.js']
 BOOT = 'if(!window.__nrCity.on&&window.__nrHome){window.__nrCity.on=!0;window.__nrCity.boot({G,X:window.__nrX,storage:localStorage,yen:()=>window.__nrHome&&window.__nrHome.yen})}window.__nrCity.tick(dt);'
 
 
@@ -22,9 +23,11 @@ def patch_city(html, sub_once):
     html = s(':{x:s.x,y:s.y,z:s.z})}let Sn;', ':{x:s.x,y:s.y,z:s.z})}for(const p of NRCITY.PLACES)pu.push({x:p.pad[0],y:Jt,z:p.pad[1]});let Sn;', 'place pads')
     # 区画の組み立て
     html = s('t*2*Vn-13,t*2*Vn+39);for(let o=n*2;', 't*2*Vn-13,t*2*Vn+39);NRCITY.chunk(Sn,n,t,{ladder:gl,ladders:e.ladders,uv:Wf});for(let o=n*2;', 'chunk')
-    html = s('ml(o*Rn+12,r*Vn,4)||mv(o,r,rr(o,r,2));', 'ml(o*Rn+12,r*Vn,4)||NRCITY.open(o,r)||mv(o,r,rr(o,r,2));', 'street')
+    html = s('ml(o*Rn+12,r*Vn,4)||mv(o,r,rr(o,r,2));', 'ml(o*Rn+12,r*Vn,4)||NRCITY.noStreet(o,r)||mv(o,r,rr(o,r,2));', 'street')
     html = s('new Pi(new Cn,new Pe({roughness:.9}),600)', 'new Pi(new Cn,new Pe({roughness:.9}),1100)', 'backdrop')
     html = s('for(let f=0;f<600;f++){const A=c(),p=f%4', 'for(let f=0;f<1100;f++){const A=c(),p=f%4', 'backdrop n')
+    # 遠くの目印（観覧車など）。地上を描くたびに、明るさと霧を渡す
+    html = s('const t=55+55*n;for(const u of El.children)', 'const t=55+55*n;NRCITY.far(n,$e.fog,El,ne.position);for(const u of El.children)', 'far')
     # うろつく群れ: 新しい場所の壁や建物の中には出さない
     html = s('!(ml(h,(u+f)/2,16)||', '!(ml(h,(u+f)/2,16)||NRCITY.blocked(pe,h,u,f)||', 'roam')
     # 表示: 今いる場所の名前・クリアの条件（もとの街の拠点を全部）
@@ -42,4 +45,7 @@ def patch_city(html, sub_once):
     html = s('for(let T=-5;T<=5;T++)for(let U=-5;U<=5;U++){const J=T*240-12', 'for(let T=-9;T<=9;T++)for(let U=-8;U<=8;U++){const J=T*240-12', 'map names')
     html = s('if(J<Ue.x0||J>Ue.x1||nt<Ue.z0||nt>Ue.z1||', 'if(J<Ue.x0||J>Ue.x1||nt<Ue.z0||nt>Ue.z1||NRCITY.placeAt(J,nt,40)||', 'map names in place')
     html = s('${T.name}　${T.pop}人`,gt(T.x)', '${T.name}${N<.25?"":`　${T.pop}人`}`,gt(T.x)', 'map town names')
-    return s('N>.5&&Tt("大穴",', 'NRCITY.PLACES.forEach(T=>Tt(T.name,gt(T.x),mt(T.z),4,"#c9e7ff"));N>.5&&Tt("大穴",', 'map places')
+    # 引いた地図では、名前が重なる分を出さない（文字の大きさ 9.9 = 入る所が無ければ省く印）。拡大すれば全部出る
+    html = s('[nt,ot]=U.find(J)||U[0];return st.push(', '[nt,ot]=U.find(J)||(R===9.9?[-999,-999]:U[0]);return st.push(', 'map label skip')
+    html = s('(T.z1-T.z0)*N/2+3),U?"#ff9b6b":"#ffe27a");rt.push', '(T.z1-T.z0)*N/2+3),U?"#ff9b6b":"#ffe27a",N<.25&&!U?9.9:void 0);rt.push', 'map town label')
+    return s('N>.5&&Tt("大穴",', 'NRCITY.PLACES.forEach(T=>Tt(T.name,gt(T.x),mt(T.z),4,"#c9e7ff",N<.4?9.9:void 0));N>.5&&Tt("大穴",', 'map places')

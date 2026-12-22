@@ -1,0 +1,44 @@
+// 結合テスト: 外側の集落 12（門から広場と店の人の前まで歩けるか・離れたら片付くか・まとめ役の頼みごと・地図の「行く」）。使い方: NODE_PATH=$(npm root -g) node backend/tests/sites-local.cjs [a|b|quest]
+const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), assert = require('node:assert/strict'); const { chromium } = require('playwright');
+const html = fs.readFileSync(process.env.PAGE || path.join(__dirname, '../../external/nightfall-html/release/NIGHTFALL-RUNNER.html')), part = process.argv[2] || 'all', R = {};
+const web = http.createServer((q, r) => { if (q.url.startsWith('/online-config')) { r.writeHead(200, { 'content-type': 'application/json' }); return r.end('{"api":""}'); } r.writeHead(200, { 'content-type': 'text/html' }); r.end(html); });
+const sleep = (ms) => new Promise((f) => setTimeout(f, ms));
+(async () => {
+  await new Promise((f) => web.listen(0, f)); const url = `http://127.0.0.1:${web.address().port}/?nrdebug`, b = await chromium.launch({ args: ['--use-angle=swiftshader', '--ignore-gpu-blocklist'] }), bad = [], ctx = await b.newContext({ viewport: { width: 667, height: 320 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 });
+  const open = async () => {
+    const p = await ctx.newPage(); p.on('pageerror', (e) => bad.push(String(e))); p.on('console', (m) => m.type() === 'error' && !/Failed to load/.test(m.text()) && bad.push(m.text()));
+    await p.goto(url); await p.waitForFunction(() => window.__nrG, null, { timeout: 40000 }); await p.evaluate(() => document.querySelector('button').click()); await p.waitForFunction(() => window.__nrHome && window.__nrCity.on && window.__nrX.agents() && window.__nrSiteQ, null, { timeout: 40000 });
+    await p.evaluate(() => { const k = document.querySelector('#intro .skip'); if (k) k.click(); const N = globalThis.NRT, G = window.__nrG; N.tierAuto = false; N.tierFix = 2; N.hour = 12; N.god = true; window.__go = null; G.onUpdate(() => { const q = window.__go; if (q) { G.player.p.set(q[0], q[1], q[2]); G.player.v.set(0, 0, 0); if (q[3] !== undefined) { G.player.yaw = q[3]; G.player.pitch = 0; } } window.__n = (window.__n || 0) + 1; }); }); return p;
+  };
+  const go = async (p, x, y, z, yaw, n = 3) => { await p.evaluate((q) => { window.__go = q; window.__n = 0; }, [x, y, z, yaw]); await p.waitForFunction((k) => window.__n >= k, n, { timeout: 30000 }); };
+  // 歩ける所を 0.5 m のマスで広げて調べる。体の太さ 0.32 m、足元 0.55 m までの段は上がれる
+  const check = (p, id) => p.evaluate((id) => {
+    const T = window.__nrX.towns().find((t) => t.site.id === id), s = T.site, S = [...window.__nrX.solids()].filter((q) => !q.soft && q.X > s.x0 - 14 && q.x < s.x1 + 14 && q.Z > s.z0 - 14 && q.z < s.z1 + 14 && q.Y > -17.45 && q.y < -16.3), W = Math.ceil((s.x1 - s.x0 + 24) * 2), H = Math.ceil((s.z1 - s.z0 + 24) * 2), X0 = s.x0 - 12, Z0 = s.z0 - 12, full = new Uint8Array(W * H), seen = new Uint8Array(W * H);
+    for (const q of S) for (let i = Math.max(0, Math.ceil((q.x - 0.32 - X0) * 2)); i <= Math.min(W - 1, Math.floor((q.X + 0.32 - X0) * 2)); i++) for (let j = Math.max(0, Math.ceil((q.z - 0.32 - Z0) * 2)); j <= Math.min(H - 1, Math.floor((q.Z + 0.32 - Z0) * 2)); j++) full[j * W + i] = 1;
+    const cell = (x, z) => Math.round((z - Z0) * 2) * W + Math.round((x - X0) * 2), start = cell(s.x, s.z1 + 1.8), q = [start]; seen[start] = 1; for (let h = 0; h < q.length; h++) { const c = q[h], i = c % W; for (const [d, ok] of [[1, i < W - 1], [-1, i > 0], [W, true], [-W, true]]) { const n = c + d; if (ok && n >= 0 && n < W * H && !full[n] && !seen[n]) { seen[n] = 1; q.push(n); } } }
+    const near = (x, z, r) => { for (let a = -r; a <= r; a += 0.5) for (let e = -r; e <= r; e += 0.5) if (Math.hypot(a, e) <= r && seen[cell(x + a, z + e)]) return true; return false; }, roles = T.people.filter((e) => e.tag);
+    return { solids: S.length, start: !full[start], gates: [[s.x, s.z1 - 4], [s.x, s.z0 + 4], [s.x1 - 4, s.z], [s.x0 + 4, s.z]].filter(([x, z]) => near(x, z, 1)).length, plaza: near(s.x + 3.5, s.z + 3.5, 2.5), people: T.people.length, roles: roles.length, cut: roles.filter((e) => !near(e.x, e.z, 2.6)).map((e) => e.role || e.kind || '?'), lost: T.people.filter((e) => !near(e.x, e.z, 2)).length, pop: s.pop };
+  }, id);
+  try {
+    const p = await open(), ids = await p.evaluate(() => window.__nrX.sites().slice(5).map((s) => [s.id, s.x, s.z1, s.z0])); assert.equal(ids.length, 12);
+    const mem = () => p.evaluate(() => { const m = window.__nrX.renderer().info.memory; return [m.geometries, m.textures]; });
+    if (part !== 'quest') {
+      const list = part === 'a' ? ids.slice(0, 6) : part === 'b' ? ids.slice(6) : ids; await go(p, 60, -17.9, 10, 0, 12); R.mem0 = await mem(); R.sites = {};
+      for (const [id, x, z1] of list) {
+        await go(p, x, -17.9, z1 + 1.8, 0, 4); await p.waitForFunction((k) => { const t = window.__nrX.towns().find((q) => q.site.id === k); return t.info && t.added && window.__n > 14; }, id, { timeout: 40000 });
+        const c = (R.sites[id] = await check(p, id)); assert.ok(c.start && c.solids > 15, id + JSON.stringify(c)); assert.equal(c.gates, 4, id + ' の門 ' + JSON.stringify(c)); assert.equal(c.plaza, true, id + ' の広場'); assert.deepEqual(c.cut, [], id + ' の店の人の前まで行ける'); assert.ok(c.roles >= 3, id); assert.ok(c.lost <= 1, id + ' の壁に埋まった人 ' + c.lost);
+      }
+      await go(p, 60, -17.9, 10, 0, 30); R.left = await p.evaluate(() => window.__nrX.towns().slice(5).filter((t) => t.group).length); R.mem1 = await mem(); assert.equal(R.left, 0, '離れた集落は片付く'); for (const [, x, z1] of list.slice(0, 2)) await go(p, x, -17.9, z1 + 1.8, 0, 12); await go(p, 60, -17.9, 10, 0, 24); R.mem2 = await mem(); assert.ok(R.mem2[0] - R.mem1[0] <= 4 && R.mem2[1] - R.mem1[1] <= 4, 'もう一度訪れても、物が増えない ' + R.mem1 + ' → ' + R.mem2);
+    }
+    if (part === 'quest' || part === 'all') {
+      const [, x, z1] = ids.find((q) => q[0] === 'beacon'); await go(p, x, -17.9, z1 - 4, 0, 6); await p.waitForFunction(() => { const t = window.__nrX.towns().find((q) => q.site.id === 'beacon'); return t.info && t.people; }, null, { timeout: 40000 });
+      const stand = async () => { const e = await p.evaluate(() => { const t = window.__nrX.towns().find((q) => q.site.id === 'beacon'), e = t.people.find((q) => (q.role || q.kind) === 'leader'); return e && { x: e.x, z: e.z, yaw: e.yaw || 0 }; }); assert.ok(e, 'まとめ役がいる'); for (const a of [0, 1.57, 3.14, 4.71, 0.8, 2.4, 4, 5.5]) { const q = [e.x + Math.sin(a) * 1.5, e.z + Math.cos(a) * 1.5]; if (!(await p.evaluate(([x, z]) => window.__nrX.solid(x, -17.9, z), q))) { await go(p, q[0], -17.9, q[1], a, 6); if (await p.evaluate(() => { const b = document.querySelector('#talkbtn'); return b && !b.hidden; })) return; } } throw new Error('話しかけるボタンが出ない'); };
+      const talk = async () => { await p.evaluate(() => { const e = document.querySelector('#talkbtn'); e.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true, pointerId: 5 })); e.dispatchEvent(new PointerEvent('pointerup', { bubbles: true, pointerId: 5 })); e.click(); }); await sleep(700); }, menu = () => p.evaluate(() => [...document.querySelectorAll('#talk button')].map((q) => q.textContent.trim())), press = async (re) => { const t = await p.evaluate((s) => { const e = [...document.querySelectorAll('#talk button')].find((q) => new RegExp(s).test(q.textContent)); if (e) e.click(); return e && e.textContent.trim(); }, re); assert.ok(t, re + ' が無い: ' + (await menu()).join('|')); await sleep(400); return p.evaluate(() => document.querySelector('#talk').textContent); };
+      await stand(); await talk(); R.menu = await menu(); R.say = (await press('町の頼みごと')).slice(0, 60); assert.match(R.say, /灯台守の食事/); await press('引き受ける'); assert.deepEqual(await p.evaluate(() => window.__nrSiteQ.state().beacon), { p: 0, done: false }); R.hud = await p.evaluate(() => window.__nrSiteQ.hud('', 0)); assert.match(R.hud, /灯台の集い/);
+      const y0 = await p.evaluate(() => { const K = window.__nrKitchen || window.__nrG.kitchen; K.bag[Object.keys(K.bag)[0] || 'apple'] = 3; return window.__nrHome.yen.balance; }); await press('ほかの話'); await press('町の頼みごと'); await press('報告する');
+      R.end = await p.evaluate(() => ({ st: window.__nrSiteQ.state().beacon, yen: window.__nrHome.yen.balance, saved: JSON.parse(localStorage.getItem('nr-site-quests-v1')).beacon, bag: Object.values((window.__nrKitchen || window.__nrG.kitchen).bag).reduce((a, n) => a + n, 0) })); assert.equal(R.end.st.done, true); assert.equal(R.end.yen - y0, 1200); assert.equal(R.end.saved.done, true); assert.equal(R.end.bag, 1);
+      const q = await open(); assert.equal(await q.evaluate(() => window.__nrSiteQ.state().beacon.done), true, '開き直しても覚えている'); await q.close();
+    }
+    assert.deepEqual([...new Set(bad)], []); console.log('OK', JSON.stringify(R));
+  } catch (e) { console.log('NG', e.message.slice(0, 900), JSON.stringify(R), [...new Set(bad)].join('\n').slice(0, 600)); process.exitCode = 1; } finally { await b.close(); web.close(); }
+})();

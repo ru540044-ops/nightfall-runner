@@ -8,12 +8,24 @@ import { port } from './city-port.js';
 import { factory } from './city-factory.js';
 import { hospital } from './city-hospital.js';
 import { forest } from './city-forest.js';
+import { amuse } from './city-amuse.js';
+import { mall } from './city-mall.js';
+import { school } from './city-school.js';
+import { stadium } from './city-stadium.js';
+import { prison } from './city-prison.js';
+import { base } from './city-base.js';
+import { station } from './city-station.js';
+import { power } from './city-power.js';
+import { lab } from './city-lab.js';
+import { grave } from './city-grave.js';
+import { siteStyles } from './site-style.js';
+import { roadSpots } from './city-spots.js';
 
-const MAKERS = { airport, port, factory, hospital, forest };
+const MAKERS = { airport, port, factory, hospital, forest, amuse, mall, school, stadium, prison, base, station, power, lab, grave };
 /** 全部の場所と案内板の部品。1 回だけ作って、区画ごとに分けておく */
 export function cityParts() {
   const P = createParts(); for (const p of PLACES) MAKERS[p.id](P);
-  gantries(P); return P;
+  gantries(P); siteStyles(P); roadSpots(P); return P;
 }
 
 // 錆びた金属の材質は、色が明るく出るので少し沈める

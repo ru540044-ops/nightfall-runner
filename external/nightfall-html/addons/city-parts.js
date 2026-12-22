@@ -86,3 +86,18 @@ export function byChunk(parts, cx = 24, cz = 26) {
   for (const p of parts) { const k = Math.floor((p.x + cx / 2) / (2 * cx)) + ',' + Math.floor((p.z + cz / 2) / (2 * cz)); if (!map.has(k)) map.set(k, []); map.get(k).push(p); }
   return map;
 }
+
+/** (dx, dz) だけずらして置く道具。集落の飾りや道ばたの見どころを、自分の中心からの位置で書けるようにする */
+export function shift(P, dx, dz) {
+  const Q = {
+    box(c, x, y, z, ...a) { P.box(c, x + dx, y, z + dz, ...a); return Q; }, block(c, x, y, z, ...a) { P.block(c, x + dx, y, z + dz, ...a); return Q; },
+    floor(c, x, z, ...a) { P.floor(c, x + dx, z + dz, ...a); return Q; }, pipe(c, r, a, b, m) { P.pipe(c, r, [a[0] + dx, a[1], a[2] + dz], [b[0] + dx, b[1], b[2] + dz], m); return Q; },
+    drum(c, x, y, z, ...a) { P.drum(c, x + dx, y, z + dz, ...a); return Q; }, solid(x, y, z, ...a) { P.solid(x + dx, y, z + dz, ...a); return Q; },
+    ladder(x, z, ...a) { P.ladder(x + dx, z + dz, ...a); return Q; }, tree(k, x, z, ...a) { P.tree(k, x + dx, z + dz, ...a); return Q; },
+    weeds(x0, x1, z0, z1, ...a) { P.weeds(x0 + dx, x1 + dx, z0 + dz, z1 + dz, ...a); return Q; }, bushes(x0, x1, z0, z1, ...a) { P.bushes(x0 + dx, x1 + dx, z0 + dz, z1 + dz, ...a); return Q; },
+    crate(x, y, z, ...a) { P.crate(x + dx, y, z + dz, ...a); return Q; }, sign(t, s, x, y, z, ...a) { P.sign(t, s, x + dx, y, z + dz, ...a); return Q; },
+    lamp(x, z, ...a) { P.lamp(x + dx, z + dz, ...a); return Q; }, car(c, x, z, ...a) { P.car(c, x + dx, z + dz, ...a); return Q; }, truck(c, x, z, ...a) { P.truck(c, x + dx, z + dz, ...a); return Q; },
+    tower(c, x, z, ...a) { P.tower(c, x + dx, z + dz, ...a); return Q; }, fence(x0, z0, x1, z1, ...a) { P.fence(x0 + dx, z0 + dz, x1 + dx, z1 + dz, ...a); return Q; },
+  };
+  return Q;
+}
