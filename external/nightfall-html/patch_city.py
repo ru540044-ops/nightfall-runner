@@ -1,0 +1,42 @@
+"""街を 2 km 四方 → 4 km 四方に広げる差し込み（高速道路・新しい場所 5 つ・外側の UV 拠点・地図）。patch.py から呼ぶ。
+もとの街（|i|≤41・|j|≤38 のマス）の建物・集落・拠点の番号は変えない。拠点は後ろに足す（保存は番号なので、今までの記録がそのまま使える）。"""
+MODULES = ['city-bounds.js', 'city-parts.js', 'city-road.js', 'city-airport.js', 'city-port.js', 'city-factory.js', 'city-hospital.js', 'city-forest.js',
+           'city-build.js', 'city-signs.js', 'city-loot.js', 'city-main.js']
+BOOT = 'if(!window.__nrCity.on&&window.__nrHome){window.__nrCity.on=!0;window.__nrCity.boot({G,X:window.__nrX,storage:localStorage,yen:()=>window.__nrHome&&window.__nrHome.yen})}window.__nrCity.tick(dt);'
+
+
+def city_script(wrap_many):
+    return ',NRCITY=window.__nrCity=' + wrap_many(MODULES, ['createCity']) + '.createCity({kit:()=>({...NRX.kit(),InstAttr:Cf}),doc:document,win:window})'
+
+
+def patch_city(html, sub_once):
+    s = lambda a, b, label: sub_once(html, a, b, 'city ' + label)
+    # 範囲
+    html = s('Ue={x0:-996,x1:996,z0:-1001,z1:1001}', 'Ue=NRCITY.BOUNDS', 'bounds')
+    html = s('zl=41,kl=38,', 'zl=NRCITY.NEW.i,kl=NRCITY.NEW.j,', 'cells')
+    html = s('R0=(n,t)=>uv(n,t)||(', 'R0=(n,t)=>NRCITY.open(n,t)||uv(n,t)||(', 'open cells')
+    # UV 拠点: もとの分は今までと同じ順番で決め、外側の分と、新しい場所の分を後ろに足す
+    html = s('if(Math.abs(i)>zl||Math.abs(s)>kl||R0(i,s)||Math.abs(i)<2&&s>-10&&s<3)continue;', 'if(Math.abs(i)>41||Math.abs(s)>38||R0(i,s)||Math.abs(i)<2&&s>-10&&s<3)continue;', 'old pads')
+    html = s('o<.55?"roof":o<.85?"street":"tall")}const Ec=new Map;',
+             'o<.55?"roof":o<.85?"street":"tall")}NRCITY.base=jr.size+3;for(const[n,t,e]of NRCITY.outerPads(rr,(i,j)=>jr.has(i+","+j)))jr.set(n+","+t,e);const Ec=new Map;', 'new pads')
+    html = s(':{x:s.x,y:s.y,z:s.z})}let Sn;', ':{x:s.x,y:s.y,z:s.z})}for(const p of NRCITY.PLACES)pu.push({x:p.pad[0],y:Jt,z:p.pad[1]});let Sn;', 'place pads')
+    # 区画の組み立て
+    html = s('t*2*Vn-13,t*2*Vn+39);for(let o=n*2;', 't*2*Vn-13,t*2*Vn+39);NRCITY.chunk(Sn,n,t,{ladder:gl,ladders:e.ladders,uv:Wf});for(let o=n*2;', 'chunk')
+    html = s('ml(o*Rn+12,r*Vn,4)||mv(o,r,rr(o,r,2));', 'ml(o*Rn+12,r*Vn,4)||NRCITY.open(o,r)||mv(o,r,rr(o,r,2));', 'street')
+    html = s('new Pi(new Cn,new Pe({roughness:.9}),600)', 'new Pi(new Cn,new Pe({roughness:.9}),1100)', 'backdrop')
+    html = s('for(let f=0;f<600;f++){const A=c(),p=f%4', 'for(let f=0;f<1100;f++){const A=c(),p=f%4', 'backdrop n')
+    # うろつく群れ: 新しい場所の壁や建物の中には出さない
+    html = s('!(ml(h,(u+f)/2,16)||', '!(ml(h,(u+f)/2,16)||NRCITY.blocked(pe,h,u,f)||', 'roam')
+    # 表示: 今いる場所の名前・クリアの条件（もとの街の拠点を全部）
+    html = s('textContent=Au(Ut.p.x,Ut.p.z).name+', 'textContent=(NRCITY.nameAt(Ut.p.x,Ut.p.z)||Au(Ut.p.x,Ut.p.z).name)+', 'name')
+    html = s('!_r&&Ln.size===ts.length&&(', '!_r&&NRCITY.secured(Ln)&&(', 'win')
+    # 地図: 下絵は 1 画素 2 m（iPhone の上限に収める）。大きく拡大した時は、見えているマスだけ描き直してくっきりさせる
+    html = s('l.translate(-D,-w);for(const T of eo.values())', 'l.translate(-D,-w);NRCITY.drawMap(l);for(const T of eo.values())', 'radar')
+    html = s('function L(){p=document.createElement("canvas"),p.width=d,p.height=C;const D=p.getContext("2d");D.translate(-B,-S),D.fillStyle="#1d2a36",D.fillRect(B,S,d,C);for(let w=-41;w<=41;w++)for(let O=-38;O<=38;O++){const X=no(w,O);',
+             'let nrC;function L(){p=document.createElement("canvas"),p.width=d/2,p.height=C/2;const D=p.getContext("2d");D.scale(.5,.5),D.translate(-B,-S),D.fillStyle="#1d2a36",D.fillRect(B,S,d,C),NRCITY.drawMap(D,!0);nrC=(D,x,y,e,f)=>{for(let w=x;w<=y;w++)for(let O=e;O<=f;O++){const X=no(w,O);', 'map cells')
+    html = s('X.w-6,X.d-6))}D.fillStyle=Zo[0].map;', 'X.w-6,X.d-6))}};nrC(D,-zl,zl,-kl,kl);D.fillStyle=Zo[0].map;', 'map cells end')
+    html = s('c.drawImage(p,gt(B),mt(S),d*N,C*N),N>.42&&N<2.2){',
+             'c.drawImage(p,gt(B),mt(S),d*N,C*N),N>1.1&&(c.save(),c.translate(gt(0),mt(0)),c.scale(N,N),nrC(c,Math.max(-zl,Math.floor((E-_/2/N)/Rn)),Math.min(zl,Math.ceil((E+_/2/N)/Rn)),Math.max(-kl,Math.floor((b-Y/2/N)/Vn)),Math.min(kl,Math.ceil((b+Y/2/N)/Vn))),c.restore()),N>.42&&N<2.2){', 'map sharp')
+    html = s('for(let T=-5;T<=5;T++)for(let U=-5;U<=5;U++){const J=T*240-12', 'for(let T=-9;T<=9;T++)for(let U=-8;U<=8;U++){const J=T*240-12', 'map names')
+    html = s('if(J<Ue.x0||J>Ue.x1||nt<Ue.z0||nt>Ue.z1||', 'if(J<Ue.x0||J>Ue.x1||nt<Ue.z0||nt>Ue.z1||NRCITY.placeAt(J,nt,40)||', 'map names in place')
+    return s('N>.5&&Tt("大穴",', 'NRCITY.PLACES.forEach(T=>Tt(T.name,gt(T.x),mt(T.z),4,"#c9e7ff"));N>.5&&Tt("大穴",', 'map places')

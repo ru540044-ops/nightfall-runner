@@ -1,0 +1,31 @@
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import { BOUNDS, NEW, OLD, PLACES, ROADS, open, outerPads, placeAt, placeCell, roadAt } from '../addons/city-bounds.js'
+
+// 本体の乱数（マスの番号から決まる）と同じ式
+const rr = (n, t, e = 0) => { let i = (Math.imul(n + 512, 73856093) ^ Math.imul(t + 512, 19349663) ^ Math.imul(e + 1, 83492791)) >>> 0; const s = () => { i = (i + 1831565813) >>> 0; let o = Math.imul(i ^ (i >>> 15), 1 | i); o ^= o + Math.imul(o ^ (o >>> 7), 61 | o); return ((o ^ (o >>> 14)) >>> 0) / 4294967296 }; s(); return s }
+
+test('広さ: 4 km 四方。もとの街（|i|≤41・|j|≤38）は 1 マスも空き地にしない', () => {
+  assert.deepEqual(BOUNDS, { x0: -2004, x1: 2004, z0: -1989, z1: 1989 })
+  for (let i = -OLD.i; i <= OLD.i; i++) for (let j = -OLD.j; j <= OLD.j; j++) { assert.equal(open(i, j), false); assert.equal(placeCell(i, j), null) }
+})
+test('道: 環状 2 本と放射 4 本がつながっている（どこからでも、全部の道のマスへ行ける）', () => {
+  const all = new Set(); for (let i = -NEW.i; i <= NEW.i; i++) for (let j = -NEW.j; j <= NEW.j; j++) if (roadAt(i, j)) all.add(i + ',' + j)
+  const seen = new Set(['42,0']), q = [[42, 0]]
+  while (q.length) { const [i, j] = q.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const k = (i + a) + ',' + (j + b); if (all.has(k) && !seen.has(k)) { seen.add(k); q.push([i + a, j + b]) } } }
+  assert.equal(seen.size, all.size); assert.ok(all.size > 1500)
+  for (const [x, z, w, d] of ROADS) assert.ok(x >= BOUNDS.x0 && z >= BOUNDS.z0 && x + w <= BOUNDS.x1 && z + d <= BOUNDS.z1 && Math.min(w, d) === 30)
+})
+test('場所: 5 つ。範囲の中にあり、道とも、たがいにも重ならず、道のすぐ隣にある', () => {
+  assert.equal(PLACES.length, 5)
+  for (const p of PLACES) {
+    let near = 9; assert.ok(Math.abs(p.i0) < NEW.i && Math.abs(p.i1) < NEW.i && Math.abs(p.j0) < NEW.j && Math.abs(p.j1) < NEW.j, p.id)
+    for (let i = p.i0 - 2; i <= p.i1 + 2; i++) for (let j = p.j0 - 2; j <= p.j1 + 2; j++) { const inside = i >= p.i0 && i <= p.i1 && j >= p.j0 && j <= p.j1; if (inside) { assert.equal(roadAt(i, j), null, p.id); assert.equal(placeCell(i, j).id, p.id) } else if (roadAt(i, j)) near = 1 }
+    assert.equal(near, 1, p.id + ' は道の隣'); assert.equal(placeAt(p.pad[0], p.pad[1], -6).id, p.id, '拠点は場所の中')
+  }
+})
+test('UV 拠点: 外側にだけ 60〜130 か所。空き地・もとの街には置かない。毎回同じ', () => {
+  const a = outerPads(rr, () => false); assert.ok(a.length >= 60 && a.length <= 130, String(a.length)); assert.deepEqual(a, outerPads(rr, () => false))
+  for (const [i, j] of a) { assert.ok(Math.abs(i) > OLD.i || Math.abs(j) > OLD.j); assert.equal(open(i, j), false); assert.ok(Math.abs(i) < NEW.i && Math.abs(j) < NEW.j) }
+  assert.equal(new Set(a.map((p) => p.slice(0, 2).join())).size, a.length)
+})

@@ -1,0 +1,54 @@
+// 広げた街の入口。本体（patch_city.py）からは、ここが返すものだけを使う。
+import { BOUNDS, CX, CZ, GY, NEW, OLD, PLACES, ROADS, open, outerPads, placeAt } from './city-bounds.js';
+import { createBuilder } from './city-build.js';
+import { createSigns } from './city-signs.js';
+import { createLoot, createLootView } from './city-loot.js';
+
+export function createCity({ kit, doc, win }) {
+  // kit は本体の three のクラス。使う時に読む（起動の順番に左右されない）
+  let cls = null; const three = new Proxy({}, { get: (_, k) => (cls || (cls = kit()))[k] });
+  const builder = createBuilder({ three });
+  let signs = null, loot = null, view = null, at = null, slow = 0, shape = null, near = false; const seen = new Set();
+  const outside = (x, z, m = 0) => Math.abs(x) > OLD.i * CX + 12 - m || Math.abs(z) > OLD.j * CZ + 13 - m;
+  const api = {
+    BOUNDS, NEW, OLD, PLACES, open, outerPads, base: 95,
+    /** もとの街の拠点を全部つけたか（クリアの条件は今までと同じ） */
+    secured(lit) { let n = 0; for (const k of lit) if (k < api.base) n++; return n >= api.base; },
+    chunk: (...a) => builder.chunk(...a),
+    placeAt, nameAt: (x, z) => { const p = placeAt(x, z); return p ? p.en : ''; },
+    /** ゾンビの群れを置けない所か（新しい場所の、建物や壁の中）。x = 通りの線、z0..z1 = 歩く範囲 */
+    blocked(solids, x, z0, z1) {
+      if (!outside(x, (z0 + z1) / 2) || !open(Math.round(x / CX), Math.round((z0 + z1) / 2 / CZ))) return false;
+      for (const s of solids) if (x > s.x - 1.6 && x < s.X + 1.6 && z1 > s.z - 1 && z0 < s.Z + 1 && s.Y > GY + 0.5 && s.y < GY + 1.8) return true;
+      return false;
+    },
+    /** 地図・ミニマップ: 場所の色と道。c は、世界の x・z がそのまま使える向きにしてあるもの */
+    drawMap(c, all) {
+      for (const p of PLACES) { c.fillStyle = p.map; c.fillRect(p.x0, p.z0, p.x1 - p.x0, p.z1 - p.z0); if (p.id === 'port') { c.fillStyle = '#1d4a60'; c.fillRect(p.x0, 1478, p.x1 - p.x0, p.z1 - 1478); } }
+      if (!shape) { shape = new win.Path2D(); for (const p of builder.parts().list) if (p.t === 'solid' && p.w * p.d > 14 && p.h > 1) shape.rect(p.x - p.w / 2, p.z - p.d / 2, p.w, p.d); }
+      if (all || near) { c.fillStyle = 'rgba(12,20,28,.5)'; c.fill(shape); }   // 建物や壁の形
+      c.fillStyle = '#8f979d'; for (const [x, z, w, d] of ROADS) c.fillRect(x, z, w, d);
+      c.fillStyle = '#d8b13a'; for (const [x, z, w, d] of ROADS) if (w < d) c.fillRect(x + w / 2 - 1, z, 2, d); else c.fillRect(x, z + d / 2 - 1, w, 2);
+      c.strokeStyle = '#d5d9d6'; c.lineWidth = 5; c.strokeRect(BOUNDS.x0, BOUNDS.z0, BOUNDS.x1 - BOUNDS.x0, BOUNDS.z1 - BOUNDS.z0);
+    },
+    boot({ G, X, storage, yen }) {
+      const crates = builder.parts().loot;
+      loot = createLoot({ crates, storage, give(p, c) {
+        G.reward(p.screws, p.exp); const y = yen(); if (y) y.add(p.yen); if (p.chest) G.chest(); const n = loot.left();
+        G.toast(`物資箱を開けた！ ネジ +${p.screws}　¥${p.yen.toLocaleString('en-US')}${n ? `（残り ${n} 個）` : ''}`); G.sound(420, 880, 0.4, 0.18); if (view) view.refresh(); if (!n) G.announce('全部の物資箱を開けた！', '外側の街を制覇'); return c;
+      } });
+      api.tick = (dt) => {
+        if ((slow += dt) < 0.2) return; slow = 0; const p = G.player.p, scene = X.scene();
+        if (!scene || X.deepOn()) { if (view) view.show(false); if (signs) signs.visible = false; at = null; return; }
+        const out = outside(p.x, p.z, 200) && p.y < GY + 130;
+        if (out && !signs) { signs = createSigns({ three, doc, scene, signs: builder.parts().signs }); view = createLootView({ three, scene, loot }); }
+        if (signs) { signs.visible = out; view.show(out); } if (!out) { at = null; return; }
+        loot.step(p); near = !!placeAt(p.x, p.z, 110); const here = placeAt(p.x, p.z);
+        if (here && here !== at) { if (!seen.has(here.id)) { seen.add(here.id); G.announce(here.name, here.en); } } at = here;
+      };
+      return api;
+    },
+    tick() {}, state: () => ({ signs: !!signs, left: loot ? loot.left() : null, at: at && at.id, parts: builder.parts().list.length }),
+  };
+  return api;
+}
