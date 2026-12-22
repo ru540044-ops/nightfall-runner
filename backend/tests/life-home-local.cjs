@@ -72,7 +72,7 @@ const BASE = -18 + 62;   // 空中の台の上面
     const before = await L(() => window.__nrHome.yen.balance); await p.evaluate(() => { [...document.querySelectorAll('.nrPnl.on .body button')].find((b) => b.textContent === '注文' && !b.disabled).click(); }); await sleep(300);
     assert.ok(await L(() => window.__nrHome.yen.balance) < before, '画面の注文ボタンで yen が減る'); await L(() => { window.__nrPhone.closeAll(); }); R.phone = 'ok';
     // 7. 犬 10 匹: 家の台の上を見回る。2 匹まで連れて行ける。連れた犬は街でもついてきて、敵に噛みつく
-    const dg = await L(() => ({ n: window.__nrLife.dogs.count, mesh: window.__nrLife.dogs.meshCount, d: window.__nrLife.dogs.dogs.map((d) => [d.x, d.y, d.z]) })); assert.equal(dg.n, 10); assert.equal(dg.mesh, 2, '犬のドローコール');
+    const dg = await L(() => ({ n: window.__nrLife.dogs.count, mesh: window.__nrLife.dogs.meshCount, d: window.__nrLife.dogs.dogs.map((d) => [d.x, d.y, d.z]) })); assert.equal(dg.n, 10); assert.ok(dg.mesh >= 1 && dg.mesh <= 2, `犬の描画は 1〜2 回（毛は近い犬だけ） ${dg.mesh}`);
     assert.ok(dg.d.every((a) => Math.abs(a[1] - BASE) < 0.01), '台の上');
     const f1 = await L(() => window.__nrLife.follow([0, 1, 2])); assert.deepEqual(f1.ids, [0, 1], '2 匹まで');
     await L(() => window.__nrHome.goStreet()); await sleep(2500); const pm = await me();
