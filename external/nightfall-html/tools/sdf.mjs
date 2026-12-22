@@ -64,7 +64,7 @@ export function splat(mesh, lo, hi, h, { band = 3, open = false } = {}) {
 }
 /** 外から届かない所を「中」にする（中の空洞をなくす） */
 export function fillInside(g, B) {
-  const [X, Y, Z] = g.n, seen = new Uint8Array(g.F.length), st = [0]; seen[0] = 1
+  const [X, Y, Z] = g.n, seen = new Uint8Array(g.F.length), top = (Y - 1) * X, back = X * Y * (Z - 1), st = [top, top + X - 1, back + top, back + top + X - 1]; st.forEach((a) => (seen[a] = 1))   // 上の 4 隅は必ず体の外（下の隅は肩の中のことがある）
   while (st.length) { const a = st.pop(), i = a % X, j = Math.floor(a / X) % Y, k = Math.floor(a / X / Y); for (const [q, ok] of [[a - 1, i > 0], [a + 1, i < X - 1], [a - X, j > 0], [a + X, j < Y - 1], [a - X * Y, k > 0], [a + X * Y, k < Z - 1]]) if (ok && !seen[q] && g.F[q] > 0) { seen[q] = 1; st.push(q) } }
   for (let a = 0; a < g.F.length; a++) if (!seen[a] && g.F[a] > 0) g.F[a] = -Math.min(g.F[a], B)
 }

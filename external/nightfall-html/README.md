@@ -375,3 +375,10 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - 左の「目標」3 行は、いちばん達成に近い 1 行だけにたたむ。押すと 3 行に開く（`nr-goals-open`）。中身はゲームの `#missions` のまま。
 - DEV は小さいボタンに FPS だけ出す。時計・地図・依頼の文字に重ならない。
 - 試験: `tests/hud-tidy.test.mjs`、結合 `backend/tests/town-local.cjs`（住人・店員から買う・犬・画面の重なり）。
+
+## 敵の見た目（`addons/zombie-shape.js` `zombie-rig.js` `zombie-skin.js` `zombie-corpse.js` `zombie-view.js`、素材 `assets/zombies/`、差し込み `patch_zombies.py`）
+- 円柱と球の人形をやめ、14 種すべてに専用の体を作った。裂けた頬・はみ出た腸（歩く）、骨と皮（走る）、膿の水ぶくれ（太った）、花のように裂けた頭（切り裂き）、腰から下がない（這う）、胸まで裂けたあご（叫ぶ）、光る腹（爆発）、肉に食い込んだ防具（装甲）、ふくれたのど（吐く）、長い腕と骨の爪（跳ぶ）、紫に光る血管（影）、盛り上がった筋肉（巨人）、皮のない筋肉（ハンター）、骨の冠（王）。
+- **見た目だけ**。体力・攻撃・速さ・大きさ・当たり判定・数・縄・セーブは変えていない。管理者ボス（`adm_*`）は新しい体を借りて、階級の色に染まる。ライネルは元のまま。
+- 描き方: 種類ごとに InstancedMesh 2 つ（近く 約 3,000〜4,000 三角形・遠く 約 640〜790）。動き（歩く・走る・殴る・のけぞる・縛られる）はシェーダー。死体は倒れる / 部位が取れる / ばらばら の 3 通り。
+- 作り直し: `tools/make_zombie_assets.mjs`（表は `tools/zombie_variants*.mjs`、粘土のような加工は `tools/sdf.mjs`）→ `tools/pack_zombies.mjs`（ゲームに入れる大きさに整える）。利用条件は `assets/zombies/LICENSE.txt`。
+- `?oldzombies` で元の人形に戻る。調べる窓口は `window.__nrZV`。試験: `tests/zombie-look.test.mjs`。

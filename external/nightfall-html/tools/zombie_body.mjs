@@ -59,5 +59,5 @@ export async function buildBody(o, DATA, TG) {
     const pos = e.ref_vIdxs.map((r, i) => [0, 1, 2].map((k) => r.reduce((a, v, j) => a + P[v][k] * e.weights[i][j], 0) + e.offsets[i][k] * ratio * (c.fat || 1))), w = e.ref_vIdxs.map((r, i) => GN.map((_, g) => r.reduce((a, v, j) => a + m.W[v][g] * e.weights[i][j], 0)))
     return { ...c, mesh: mesh(pos, w, null, facesOf(d), d.uvs[0]), tex: path.join(DATA, c.tex || `proxies/${c.id}/textures/${path.basename(c.id)}_diffuse.png`) }
   })
-  return { J, skin, cloth, S, h: o.h }
+  return { J, skin, cloth, S, h: o.h, headScale: o.headScale }
 }

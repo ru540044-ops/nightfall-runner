@@ -41,7 +41,7 @@ export const MATS = {
 export function shade(S, z, p, n, info, ao) {
   const mc = S.mouthC; if (mc && info.mat === 'skin' && p[2] < mc[2] - 0.013 && p[2] > mc[2] - 0.09 && Math.abs(p[0]) < 0.036 && Math.abs(p[1] - mc[1]) < 0.034 && ao < 0.75) info.mat = 'mouth'   // 口の中の裏側は肌色にしない
   const o = info.op, m = (o && o.paint) || MATS[info.mat] || MATS.skin; let r = m(p, n, S, z, o, info.ci); let { c, g, h = 0 } = r, a = r.a ?? 1; if (a < 0.3) return { c, g, a, h }
-  if (z.over) { const q = z.over(p, n, S, info, { c, g, a, h }); if (q) ({ c, g, a, h } = q) } if (a < 0.3) return { c, g, a, h }
-  const B = info.mat === 'eye' ? 0 : cl(S.blood(p) * (info.mat === 'skin' || info.mat === 'cloth' ? 1 : 0.3) + (z.smear ? z.smear(p, S) * (info.mat === 'tooth' || info.mat === 'bone' ? 0.35 : 1) : 0)); if (B > 0.02) { const t = B * ss(0.25, 0.6, fbm(p, 34, 3) + B * 0.45), bc = lerp(DRY, z.pal.blood || BLOOD, ss(0.4, 1, B)); c = lerp(c, bc, t * 0.9); g = mix(g, 0.85, t * 0.8); a = mix(a, 1, t); h += t * 0.15 }
+  if (z.over) { const q = z.over(p, n, S, info, { c, g, a, h }); if (q) ({ c, g, a = a, h = h } = q) } if (a < 0.3) return { c, g, a, h }
+  const B = info.mat === 'eye' || info.mat === 'mouth' ? 0 : cl(S.blood(p) * (info.mat === 'skin' || info.mat === 'cloth' ? 1 : 0.3) + (z.smear ? z.smear(p, S) * (info.mat === 'tooth' || info.mat === 'bone' ? 0.35 : 1) : 0)); if (B > 0.02) { const t = B * ss(0.25, 0.6, fbm(p, 34, 3) + B * 0.45), bc = lerp(DRY, z.pal.blood || BLOOD, ss(0.4, 1, B)); c = lerp(c, bc, t * 0.9); g = mix(g, 0.85, t * 0.8); a = mix(a, 1, t); h += t * 0.15 }
   const k = mix(0.3, 1.06, ao ** 1.1), warm = 1 - ao; return { c: [c[0] * mix(k, 1, warm * 0.12), c[1] * k, c[2] * k].map((v) => cl(v)), g: cl(g), a, h }
 }

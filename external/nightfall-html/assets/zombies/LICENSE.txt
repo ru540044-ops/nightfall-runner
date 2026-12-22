@@ -1,0 +1,7 @@
+敵（ゾンビ 14 種）の体・肌・服の素材について
+
+出どころ: MakeHuman プロジェクト公式の素材（住人と同じ物。くわしくは assets/people/LICENSE.txt）
+利用条件: CC0 1.0（著作権を主張しない）
+加工: 体の形を立体の粘土のように作り直し、傷・骨・歯・内臓・水ぶくれ・骨の冠などは、このリポジトリの道具で自作した。
+  作り方は tools/make_zombie_assets.mjs、tools/zombie_*.mjs、tools/sdf.mjs、tools/pack_zombies.mjs。
+  映画やほかのゲームの怪物の写真・3D・絵は使っていない。
