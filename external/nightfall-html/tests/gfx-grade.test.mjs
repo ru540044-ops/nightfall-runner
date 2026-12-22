@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { gradeParams, GRADE_FRAG, wetValue, rimValue, dayFill } from '../addons/gfx-grade.js'
+import { createGradePass, gradeParams, GRADE_FRAG, wetValue, rimValue, dayFill } from '../addons/gfx-grade.js'
 import { pickNearest } from '../addons/gfx-halo.js'
 
 test('色づくり: 既定は強さ 1。スマホはグレインなし・ビネット控えめ。夜だけ黒を持ち上げる', () => {
@@ -15,8 +15,14 @@ test('色づくり: 倍率 0 で何もしない。範囲外は丸める', () => 
   assert.equal(gradeParams({ night: -3, touch: false, grade: 1, lift: 1 }).lift, 0)
 })
 
+test('色づくり: 値は、画面を描くパスが実際に使う uniform に届く（ShaderPass は uniforms を複製する）', () => {
+  class ShaderPass { constructor(s) { this.uniforms = structuredClone(s.uniforms) } }
+  const g = createGradePass({ ShaderPass, vertexShader: '' }); g.set(gradeParams({ night: 1, touch: true, grade: 1, lift: 1 }), 3)
+  assert.equal(g.pass.uniforms.night.value, 1); assert.equal(g.pass.uniforms.lift.value, 1); assert.ok(g.pass.uniforms.sharp.value > 0); assert.equal(g.pass.uniforms.time.value, 3)
+})
+
 test('シェーダーは使う uniform を宣言している', () => {
-  for (const u of ['tDiffuse', 'amt', 'night', 'vig', 'grain', 'lift', 'time']) assert.ok(new RegExp('uniform [A-Za-z0-9]+ [^;]*\\b' + u + '\\b').test(GRADE_FRAG), u)
+  for (const u of ['tDiffuse', 'amt', 'night', 'vig', 'grain', 'lift', 'time', 'sharp']) assert.ok(new RegExp('uniform [A-Za-z0-9]+ [^;]*\\b' + u + '\\b').test(GRADE_FRAG), u)
   assert.ok(/gl_FragColor/.test(GRADE_FRAG))
 })
 

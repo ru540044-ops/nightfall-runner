@@ -5,7 +5,7 @@ export const DEFAULTS = {
   accelGround: 14, accelAir: 3.4, fovGain: 2.1, fovMax: 14, bob: 0.047, land: 0.024,
   climbTime: 0.43, mantleReach: 1.65, slideTime: 0.78, coyote: 0.2,
   hour: -1, tierAuto: true, tierFix: 0, fogMul: 1, exposure: 1, hemi: 1, uvRange: 1, bloom: 1, lampGlow: 1, grade: 1, nightLift: 1, halo: 1, wet: 1, photo: 1, rim: 1, win: 1, wound: 1, props: 1, deepLook: 1, dayFill: 1,
-  god: false, dyn: true, dynAll: false, slowMs: 43, psMin: 0.68, vol: 0.8, mute: false,
+  god: false, dyn: true, dynAll: true, slowMs: 43, resMs: 25, psMin: 0.5, vol: 0.8, mute: false,
 };
 
 // スライダー定義: [キー, 表示名, 最小, 最大, 刻み, グループ]

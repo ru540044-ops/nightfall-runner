@@ -26,23 +26,23 @@ export function settingsFor(tier, touch) {
   }
 }
 
-export function createTier({ tune, getPs, scalerActive, apply, psMin = () => tune.psMin }) {
+export function createTier({ tune, getPs, scalerActive, apply, psMin = () => tune.psMin, base = () => 0 }) {
   let tier = 0, slow = 0, fast = 0, cool = 0, wasFixed = false
   const set = (n) => { if (n === tier) return false; tier = n; slow = fast = 0; cool = COOL; apply(tier); return true }
   return {
     tier: () => tier,
-    // 段が 0 に戻るまで、解像度は上げさせない（先に重い機能を戻してから解像度を戻す）
-    canRaise: () => tier === 0,
+    // 段が底（ふだん 0。軽量モードでは 2）に戻るまで、解像度は上げさせない（先に重い機能を戻してから解像度を戻す）
+    canRaise: () => tier <= base(),
     step(ms) {
       if (!tune.tierAuto) { wasFixed = true; return set(clampTier(tune.tierFix)) }
-      if (wasFixed) { wasFixed = false; return set(0) }
+      if (wasFixed) { wasFixed = false; return set(clampTier(base())) }
       if (!(ms < HIDDEN_MS)) return false
       if (ms > tune.slowMs) { slow++; fast = 0 } else { slow = Math.max(0, slow - 2); fast = ms < FAST_MS ? fast + 1 : 0 }
       if (cool > 0) { cool--; slow = 0 }
       if (slow >= DROP_AT && tier < TIERS - 1 && (!scalerActive() || getPs() <= psMin() + 0.001)) return set(tier + 1)
-      if (fast >= RISE_AT && tier > 0) return set(tier - 1)
+      if (fast >= RISE_AT && tier > base()) return set(tier - 1)
       return false
     },
-    reset() { slow = fast = cool = 0; wasFixed = false; if (tier !== 0) { tier = 0; apply(0) } },
+    reset() { slow = fast = cool = 0; wasFixed = false; const b = clampTier(base()); if (tier !== b) { tier = b; apply(b) } },
   }
 }

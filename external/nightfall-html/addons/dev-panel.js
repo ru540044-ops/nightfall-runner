@@ -62,7 +62,7 @@ export function createDevPanel({ doc = document, tune, TU, G, X, audio, scaler, 
   const gfx = section('描画・動的解像度・オーディオ');
   const dyn = (k) => (v) => { tune[k] = v; if (k === 'dyn' && !v) scaler.reset(); };
   gfx.append(tg(gfx, '動的解像度', () => tune.dyn, dyn('dyn')), tg(gfx, 'PC でも動的解像度', () => tune.dynAll, dyn('dynAll')));
-  for (const s of [['slowMs', '遅いと判断(ms)', 20, 100, 1], ['psMin', '解像度の下限', 0.4, 1, 0.02]]) { const r = slider(doc, tune, s); refreshers.push(r.refresh); gfx.append(r); }
+  for (const s of [['slowMs', '遅いと判断(ms)', 20, 100, 1], ['resMs', '解像度を下げ始める(ms)', 17, 100, 1], ['psMin', '解像度の下限', 0.4, 1, 0.02]]) { const r = slider(doc, tune, s); refreshers.push(r.refresh); gfx.append(r); }
   // 品質の段（0 全部 / 1 解像度 / 2 影を軽く / 3 ブルーム・AO 切 / 4 影を止める）。自動のときは重いと落ち、軽いと戻る
   gfx.append(tg(gfx, '品質を自動で落とす', () => tune.tierAuto, (v) => { tune.tierAuto = v; }));
   { const r = slider(doc, tune, ['tierFix', '品質の段（自動オフのとき固定）', 0, 4, 1]); refreshers.push(r.refresh); gfx.append(r); }

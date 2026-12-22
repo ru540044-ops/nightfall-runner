@@ -6,11 +6,11 @@
 import { createTier, settingsFor } from './gfx-tier.js'
 
 // renderer / light は値でも、取り出す関数でもよい（本体の初期化の途中で作られるため、最初の 1 フレームまで取り出しを遅らせる）
-export function createQuality({ renderer: rIn, light: lIn, bloom, isTouch, tune, getPs, scalerActive, enabled = true }) {
+export function createQuality({ renderer: rIn, light: lIn, bloom, isTouch, tune, getPs, scalerActive, base = () => 0, enabled = true }) {
   let renderer = null, light = null, ready = false, drawn = null
   const init = () => {
     if (ready) return true
-    try { renderer = typeof rIn === 'function' ? rIn() : rIn; light = typeof lIn === 'function' ? lIn() : lIn; if (!renderer) return false; ready = true; apply(0) } catch (e) { console.warn('[gfx] 品質の初期化に失敗', e); ready = false; enabledNow = false }
+    try { renderer = typeof rIn === 'function' ? rIn() : rIn; light = typeof lIn === 'function' ? lIn() : lIn; if (!renderer) return false; ready = true; tier.reset(); apply(tier.tier()) } catch (e) { console.warn('[gfx] 品質の初期化に失敗', e); ready = false; enabledNow = false }
     return ready
   }
   let enabledNow = enabled
@@ -28,7 +28,7 @@ export function createQuality({ renderer: rIn, light: lIn, bloom, isTouch, tune,
     setShadowSize(s.shadowSize)
     const b = bloom(); if (b) b.enabled = s.bloom
   }
-  const tier = createTier({ tune, getPs, scalerActive, apply })
+  const tier = createTier({ tune, getPs, scalerActive, apply, base })
   return {
     state,
     tier: () => tier.tier(),
