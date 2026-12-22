@@ -353,3 +353,9 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - 犬の描画は InstancedMesh 2 つ（毛 8 部品・濃い色 3 部品）。影・点光源なし。`?nophone` で全部止まる。
 - 注意: 更衣室は部屋だけ（ゲームに見た目を変える仕組みがない）。食料庫はデリバリーの料理用。台の上の犬は、高さの違う街の敵を追わない（試験で見つけた不具合の修正）。
 - 試験: `tests/life-home.test.mjs`（単体 9 件）。結合 `backend/tests/life-home-local.cjs`（部屋・回復・電気・寝る・注文〜食べる・スマホのタブ・犬が街で噛む・命令・保存・`?nophone`）。
+
+## 街の住人の見た目（`addons/people-shape.js` `people-view.js` `limb-shader.js`、素材 `assets/people/`、差し込み `patch_town.py`）
+- 箱 10 個の人形をやめ、MakeHuman 公式の素材（CC0）から作った 10 種の人（男 5・女 3・子供 2）にした。名前と役割で姿が決まり、服・ズボン・髪の色は人ごとに変わる（同じ人はいつも同じ姿）。
+- 歩く・話す・見回す・相手の方を向く動きは、骨を使わずシェーダーで付ける（影も同じ動き）。住人の動き回り方・会話・買い物は元のゲームのまま。
+- 重さ: 姿ごとに InstancedMesh。近い人（約 15 m・14 人、スマホは 10 m・7 人）だけ約 3,300 三角形、ほかは約 560。画面の外の人は描かない。
+- 作り直し: `tools/make_people_assets.mjs`（表は `tools/people_variants.mjs`）。`?nopeople` で元の人形に戻る。利用条件は `assets/people/LICENSE.txt`。

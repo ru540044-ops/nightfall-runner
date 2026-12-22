@@ -10,6 +10,8 @@ import json, re, sys, pathlib
 
 HERE = pathlib.Path(__file__).resolve().parent
 ADD = HERE / 'addons'
+sys.path.insert(0, str(HERE))
+from patch_town import people_script, patch_people  # noqa: E402
 
 
 def wrap(name, exports, extra=''):
@@ -130,7 +132,7 @@ def main(src, dst):
     html = slice_replace(
         html, 'const ro=[{id:"camp"', '.map(n=>{const t=n.i0*24-12',
         'const NRL=' + layout + ',NRRD=' + rank + ',NRDF=' + diff + ',NRTR=' + travel + ',NRTRASH=' + trash +
-         ',NRLYN=' + lynel + ',NRAB=' + abm + ',NRDUEL=' + duelm + ',NRPOWER=' + powerm + ',NRCMD=' + cmdm + ',NRHOMEA=' + home_assets + ',NRHOME=' + homem + ',NRPACEC=/classiclevel/.test(location.search),NRPACE=' + lvpace + ',NRPX=(n,b)=>window.__nrPace?window.__nrPace.exp(n,b):b' + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRLIVE=' + live + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRPROG=' + progress + ',NRPRES=' + presence + ',NRANIM=' + anim + ',NRDIS=' + dis +
+         ',NRLYN=' + lynel + ',NRAB=' + abm + ',NRDUEL=' + duelm + ',NRPOWER=' + powerm + ',NRCMD=' + cmdm + people_script(ADD, wrap_many) + ',NRHOMEA=' + home_assets + ',NRHOME=' + homem + ',NRPACEC=/classiclevel/.test(location.search),NRPACE=' + lvpace + ',NRPX=(n,b)=>window.__nrPace?window.__nrPace.exp(n,b):b' + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRLIVE=' + live + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRPROG=' + progress + ',NRPRES=' + presence + ',NRANIM=' + anim + ',NRDIS=' + dis +
         ',NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT,canRaise:()=>window.__nrQ?window.__nrQ.canRaise():true})' +
         ',NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,'
         'agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},'
@@ -395,6 +397,7 @@ def main(src, dst):
     html = sub_once(html, 'n&&(qs??=new n,qs.resume())', 'n&&(qs??=new n,qs.resume(),window.__nrAudioInit&&window.__nrAudioInit(qs))', 'audio init')
     html = sub_once(html, '||es.safe(t)||pn.safe(t)', '||es.safe(t)||pn.safe(t)||(window.__nrCustom&&window.__nrCustom.safe(t))', 'custom uv safe')
 
+    html = patch_people(html, sub_once)
     pathlib.Path(dst).write_text(html, encoding='utf-8')
     print(f'[patch] OK -> {dst} ({len(html)/1e6:.2f} MB)')
 

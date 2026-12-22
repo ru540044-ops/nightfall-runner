@@ -12,3 +12,4 @@ backend/**/.wrangler/
 .dev.vars
 backend/.state/
 backend/**/.dev.vars
+__pycache__/

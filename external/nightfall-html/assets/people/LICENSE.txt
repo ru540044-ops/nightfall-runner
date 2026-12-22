@@ -1,0 +1,11 @@
+住人の体・肌・服・髪・目・眉の素材について
+
+出どころ: MakeHuman プロジェクト公式の素材（作者: Manuel Bastioni / Jonas Hauquier / Thomas Larsson ほか MakeHuman team）
+  - 体の形・肌・服・髪: npm の makehuman-data 0.0.2（MakeHuman 公式の物を three.js 用に変換した包み）
+  - 年齢と性別の変形: https://github.com/makehumancommunity/makehuman の data/targets/macrodetails
+利用条件: CC0 1.0（著作権を主張しない）。MakeHuman の LICENSE.md（C 節）と LICENSE.ASSETS.md に、
+  体の形・変形・絵・服・姿勢などの素材は CC0 で出すと書かれている。
+注意: npm の包みの中のファイルには、CC0 になる前の古い表記（AGPL3）が残っている。
+  利用者が投稿した服や髪（CC-BY / AGPL など）は使っていない。使ってよいのは公式の物だけ。
+加工: 体に年齢の変形を足し、服を合わせ、腕と足を自然な向きにして、三角形を減らし、絵を 1 枚にまとめた。
+  胸のロゴは同じ布の無地の所を重ねて消した。作り方は tools/make_people_assets.mjs と tools/people_variants.mjs。
