@@ -2,10 +2,10 @@
 // ボタンは 44px 以上、safe-area 対応、タッチはゲームへ渡さない、動きは使わない。開いている間はゲームを止める（呼び出し側が isOpen を見る）。
 //   ブロック: { t:'h', text } 見出し / { t:'p', text } 説明 / { t:'kv', k, v } 項目 / { t:'btn', id, label, sub, off } ボタン / { t:'item', text, acts:[{ id, label, off }] } 1 行 + ボタン
 const CSS = `.nrPnl{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:91;display:none;flex-direction:column;background:#04090ef5;color:#e6f3ff;font:14px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);touch-action:manipulation;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-.nrPnl.on{display:flex}.nrPnl header{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #5fe8ff66}.nrPnl h2{margin:0;font-size:16px;letter-spacing:.1em;flex:1}.nrPnl .chip{font:700 14px ui-monospace,Menlo,monospace;color:#ffe45e}
-.nrPnl nav{display:flex;gap:6px;padding:6px 14px;overflow-x:auto;border-bottom:1px solid #5fe8ff33;-webkit-overflow-scrolling:touch}
+.nrPnl.on{display:flex}.nrHd{display:flex;align-items:center;gap:10px;padding:8px 14px;border-bottom:1px solid #5fe8ff66}.nrPnl h2{margin:0;font-size:16px;letter-spacing:.1em;flex:1}.nrPnl .chip{font:700 14px ui-monospace,Menlo,monospace;color:#ffe45e}
+.nrTabs{display:flex;gap:6px;padding:6px 14px;overflow-x:auto;border-bottom:1px solid #5fe8ff33;-webkit-overflow-scrolling:touch}
 .nrPnl button{min-height:44px;padding:0 12px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118;color:#e6f3ff;font:600 13px system-ui,sans-serif;touch-action:manipulation}
-.nrPnl nav button{flex:none}.nrPnl nav button.on{background:#5fe8ff;color:#04121a}.nrPnl button[disabled]{opacity:.45}.nrPnl button.close{min-width:44px;border-color:#ffe45e88;color:#ffe45e}
+.nrTabs button{flex:none}.nrTabs button.on{background:#5fe8ff;color:#04121a}.nrPnl button[disabled]{opacity:.45}.nrPnl button.close{min-width:44px;border-color:#ffe45e88;color:#ffe45e}
 .nrPnl .body{flex:1;overflow:auto;padding:10px 14px;-webkit-overflow-scrolling:touch}.nrPnl h3{margin:14px 0 6px;font-size:12px;letter-spacing:.14em;color:#5fe8ff}.nrPnl p{margin:6px 0;color:#9db4c4;font-size:12px}
 .nrPnl .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #ffffff14}.nrPnl .kv b{color:#ffe45e;font-weight:600;text-align:right}
 .nrPnl .big{display:block;width:100%;margin:8px 0;text-align:left;padding:8px 12px}.nrPnl .big small{display:block;color:#9db4c4;font-weight:400;font-size:11px}
@@ -23,8 +23,9 @@ export function createPanel({ doc, label, onTab, onAct, onClose }) {
   const el = doc.createElement('div'); el.className = 'nrPnl'; el.setAttribute('role', 'dialog'); el.setAttribute('aria-label', label);
   const h2 = doc.createElement('h2'), chip = doc.createElement('span'); chip.className = 'chip';
   const close = doc.createElement('button'); close.type = 'button'; close.className = 'close'; close.textContent = '閉じる';
-  const head = doc.createElement('header'); head.append(h2, chip, close);
-  const nav = doc.createElement('nav'), body = doc.createElement('div'); body.className = 'body'; el.append(head, nav, body); doc.body.append(el); stopTouch(el);
+  const head = doc.createElement('div'); head.className = 'nrHd'; head.append(h2, chip, close);
+  // <header> と <nav> は使わない（元のゲームがその名前の部品を画面の左上や操作ボタンの場所に固定するため、文字とタブが重なる）
+  const nav = doc.createElement('div'), body = doc.createElement('div'); body.className = 'body'; nav.className = 'nrTabs'; el.append(head, nav, body); doc.body.append(el); stopTouch(el);
   const txt = (tag, t, cls) => { const n = doc.createElement(tag); n.textContent = t; if (cls) n.className = cls; return n; };
   const btn = (b, cls) => { const x = doc.createElement('button'); x.type = 'button'; x.textContent = b.label; if (cls) x.className = cls; if (b.off) x.disabled = true; x.addEventListener('click', () => { if (!x.disabled) onAct(b.id); }); return x; };
   function render({ title, chip: c = '', tabs = [], tab, blocks = [] }) {

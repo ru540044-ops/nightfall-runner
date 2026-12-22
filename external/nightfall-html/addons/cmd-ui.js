@@ -4,7 +4,7 @@ import { byGroup } from './cmd-core.js';
 const CSS = `#nrCmdBtn{position:fixed;left:calc(50% - 92px);bottom:calc(env(safe-area-inset-bottom,0px) + 4px);min-width:44px;min-height:44px;padding:0 10px;border:1px solid #ffe45ecc;border-radius:6px;background:#1a1606e6;color:#ffe45e;font:700 12px/1 system-ui,sans-serif;letter-spacing:.08em;z-index:60;touch-action:manipulation}
 body.driving #nrCmdBtn,body.building #nrCmdBtn{display:none}
 #nrCmd{position:fixed;left:0;right:0;top:0;height:100vh;height:100dvh;z-index:90;display:none;flex-direction:column;background:#05080cf5;color:#e6f3ff;font:14px/1.5 system-ui,sans-serif;padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);touch-action:pan-y;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
-#nrCmd.on{display:flex}#nrCmd header{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #ffe45e55}#nrCmd h2{margin:0;font-size:16px;letter-spacing:.1em;flex:1}
+#nrCmd.on{display:flex}#nrCmd .nrCmdHd{display:flex;align-items:center;gap:10px;padding:10px 14px;border-bottom:1px solid #ffe45e55}#nrCmd h2{margin:0;font-size:16px;letter-spacing:.1em;flex:1}
 #nrCmd .body{flex:1;overflow:auto;padding:10px 14px;-webkit-overflow-scrolling:touch}#nrCmd h3{margin:14px 0 6px;font-size:12px;letter-spacing:.14em;color:#ffe45e}
 #nrCmd .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 #nrCmd button{min-height:44px;padding:0 10px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118;color:#e6f3ff;font:600 13px system-ui,sans-serif;touch-action:manipulation}
@@ -16,7 +16,8 @@ export function createCmdUi({ doc, onRun, onClose, onSlash }) {
   const btn = doc.createElement('button'); btn.id = 'nrCmdBtn'; btn.type = 'button'; btn.textContent = 'CMD'; btn.hidden = true; btn.setAttribute('aria-label', 'コマンドセンターを開く');
   const panel = doc.createElement('div'); panel.id = 'nrCmd'; panel.setAttribute('role', 'dialog'); panel.setAttribute('aria-label', 'コマンドセンター');
   const title = doc.createElement('h2'); const closeBtn = doc.createElement('button'); closeBtn.type = 'button'; closeBtn.className = 'close'; closeBtn.textContent = '閉じる';
-  const head = doc.createElement('header'); head.append(title, closeBtn);
+  const head = doc.createElement('div'); head.className = 'nrCmdHd';   // <header> は元のゲームが画面の左上に固定するので使わない
+  head.append(title, closeBtn);
   const form = doc.createElement('form'); form.autocomplete = 'off'; const input = doc.createElement('input'); input.type = 'text'; input.placeholder = '/help'; input.setAttribute('aria-label', 'コマンド入力（/ で始める）');
   input.autocapitalize = 'off'; input.autocomplete = 'off'; input.spellcheck = false; input.enterKeyHint = 'send'; input.setAttribute('autocorrect', 'off'); input.maxLength = 200;
   const go = doc.createElement('button'); go.type = 'submit'; go.textContent = '実行'; form.append(input, go);

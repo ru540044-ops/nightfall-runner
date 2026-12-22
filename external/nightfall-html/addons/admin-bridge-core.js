@@ -60,6 +60,7 @@ export function validate(msg, spec = []) {
       if (typeof msg.meal === 'string' && /^[a-z]{2,12}\.[a-z0-9]{2,12}$/.test(msg.meal)) { const n = int(msg.n === undefined ? 1 : msg.n, 1, 50); return n === null ? no('個数は 1〜50') : yes({ type: 'life', meal: msg.meal, n }); }
       return no('暮らしの命令は sleep・power・dogs・meal');
     }
+    case 'ride': return ['super', 'fort', 'jet'].includes(msg.kind) ? yes({ type: 'ride', kind: msg.kind }) : no('乗り物は super・fort・jet');   // 特別な乗り物を無料で出す
     case 'hitbox': return yes({ type: 'hitbox', on: !!msg.on });
     case 'warp': {
       if (typeof msg.to === 'string') { const to = name(msg.to); return to ? yes({ type: 'warp', to }) : no('行き先が不正です'); }

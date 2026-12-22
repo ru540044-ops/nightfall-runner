@@ -36,6 +36,11 @@ export function dayAt(h) {
   if (h < 17) return 1;
   return 1 - smooth(17, 20, h);
 }
+// ゲームの時計（1 日 = 380 秒: 昼 150・日没 40・夜 150・夜明け 40）→ 時刻(0〜24h)。dayAt と同じ区切り
+export function hourOf(sec) {
+  const K = [[0, 7], [150, 17], [190, 20], [340, 29], [380, 31]], s = ((sec % 380) + 380) % 380; let i = 0; while (s >= K[i + 1][0]) i++;
+  return (K[i][1] + ((s - K[i][0]) / (K[i + 1][0] - K[i][0])) * (K[i + 1][1] - K[i][1])) % 24;
+}
 export const hourLabel = (h) => (h < 0 ? 'AUTO' : `${String(Math.floor(h)).padStart(2, '0')}:${String(Math.round((h % 1) * 60) % 60).padStart(2, '0')}`);
 
 // 既定値から変えたものだけ（または全部）を書き出す

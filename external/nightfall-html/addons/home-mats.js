@@ -26,7 +26,7 @@ export const MATS = {
   rugW: ['rug', 0xf6efe4], rugG: ['rug', 0xb3b0ab], rugN: ['rug', 0x5a6c86], rugT: ['rug', 0xc99a7a], tile: ['tile', 0xffffff], mosaic: ['mosaic', 0xffffff],
   metal: ['metal', 0xb9bec4], steel: ['metal', 0xd4d7da], chrome: ['metal', 0xf0f2f4], brass: ['metal', 0xd0a45c], iron: ['metal', 0x3b3f45], mirror: ['metal', 0xffffff],
   glass: ['glass', 0xcfe6ea], water: ['water', 0x5fb7cf],
-  warm: ['lamp', 0xffd9a0], lampW: ['lamp', 0xffdca8], strip: ['led', 0xffc98a], term: ['led', 0x66e6ff], ledW: ['led', 0xf2f6ff], ledR: ['led', 0xff5a4a], ledG: ['led', 0x6dff9a], sky: ['led', 0xbfe0ff], winlit: ['led', 0xffd9a0], tv: ['led', 0x5f8fd0],
+  warm: ['lamp', 0xffd9a0], lampW: ['lamp', 0xffdca8], strip: ['led', 0xffc98a], term: ['led', 0x66e6ff], ledW: ['led', 0xf2f6ff], ledR: ['led', 0xff5a4a], ledG: ['led', 0x6dff9a], uvL: ['led', 0xa77bff], sky: ['led', 0xbfe0ff], winlit: ['led', 0xffd9a0], tv: ['led', 0x5f8fd0],
 };
 // 描かない（当たり判定だけの）材質
 export const HIDDEN = 'solid';

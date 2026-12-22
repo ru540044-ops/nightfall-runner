@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { DEFAULTS, SPEC, createTuning, dayAt, hourLabel, toJson, toJs, applyJson, resetTuning } from '../addons/tuning.js';
+import { DEFAULTS, SPEC, createTuning, dayAt, hourOf, hourLabel, toJson, toJs, applyJson, resetTuning } from '../addons/tuning.js';
 import { createFps, loadOf, fmtLoad } from '../addons/fps-monitor.js';
 import { createScaler } from '../addons/dyn-scale.js';
 import { validate, SAMPLE, LIMITS, emptyMap } from '../addons/map-schema.js';
@@ -78,4 +78,9 @@ test('オーディオのミックス: 夜は低音が増え、近いと緊張→
   assert.equal(mixTargets({ night: 0, deep: true, nearest: 99 }).night, 1);
   assert.ok(Math.abs(heartPeriod(60) - 1) < 1e-9); assert.equal(heartPeriod(0), 2);
   for (const s of [day, night, near, safe]) for (const v of Object.values(s)) assert.ok(Number.isFinite(v));
+});
+
+test('時計: ゲームの秒 → 時刻。進み続け（逆に進まない）、明るさの区切りと合う', () => {
+  assert.equal(hourOf(0), 7); assert.equal(hourOf(150), 17); assert.equal(hourOf(190), 20); assert.equal(hourOf(340), 5); assert.equal(hourOf(380), 7); assert.ok(Math.abs(hourOf(360) - 6) < 1e-9, '寝て起きたら朝 6 時'); assert.equal(hourOf(-380), 7);
+  let prev = 7; for (let s = 1; s < 380; s++) { let h = hourOf(s); if (h < 7) h += 24; assert.ok(h > prev); prev = h; } for (const [s, day] of [[80, 1], [250, 0]]) assert.equal(dayAt(hourOf(s)), day);
 });

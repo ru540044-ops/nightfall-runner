@@ -80,6 +80,7 @@ export function createAdminBridge({ G, X, tune, TU, audio, win, lynel = () => nu
         if (c.power !== undefined) { const r = l.setPower(c.power, { free: true }); if (!r.ok) throw new Error(r.msg); return r.msg; }
         if (c.dogs) { const r = l.follow(c.dogs); return `ついてくる犬: ${r.ids.length} 匹`; }
         const r = l.stock(c.meal, c.n); if (!r.ok) throw new Error(r.msg); return `食料庫へ入れた（${c.meal} ×${c.n}）`; }
+      case 'ride': { const R = win.__nrRides; if (!R) throw new Error('乗り物の機能がありません'); const r = R.buy(c.kind, { free: true }); if (!r.ok) throw new Error(r.msg); return r.msg; }
       case 'spawn': return spawn(c);
       case 'clear': { let n = 0; for (const a of X.agents() || []) if (!a.dead && !a.gone) { a.dead = a.gone = true; a.hp = 0; n++; } return `敵を ${n} 体消した`; }
       case 'anim': { const a = win.__nrAnim; if (!a) throw new Error('攻撃アニメの機能がありません'); const id = a.play(c.index); return `攻撃アニメ ${c.index + 1}/120: ${id}`; }

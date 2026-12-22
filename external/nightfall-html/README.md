@@ -391,3 +391,14 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - 描き方: 種類ごとに InstancedMesh 2 つ（近く 約 3,000〜4,000 三角形・遠く 約 640〜790）。動き（歩く・走る・殴る・のけぞる・縛られる）はシェーダー。死体は倒れる / 部位が取れる / ばらばら の 3 通り。
 - 作り直し: `tools/make_zombie_assets.mjs`（表は `tools/zombie_variants*.mjs`、粘土のような加工は `tools/sdf.mjs`）→ `tools/pack_zombies.mjs`（ゲームに入れる大きさに整える）。利用条件は `assets/zombies/LICENSE.txt`。
 - `?oldzombies` で元の人形に戻る。調べる窓口は `window.__nrZV`。試験: `tests/zombie-look.test.mjs`。
+
+## 新しい乗り物 3 台（`addons/ride-*.js`、差し込み `patch_rides.py`）
+赤いスーパーカー `super`・移動要塞トラック `fort`・プライベートジェット `jet`。値段と速さは `docs/GAME_DESIGN.md`。元のゲームの乗り物の仕組み（運転・呼ぶ・降りる・保存）をそのまま使い、表 `Bi` に 3 行足して、形だけ自作に差し替える。
+
+- **数字と規則**: `ride-table.js`（速さ・値段・ボタンの出る条件・どこまで広がるか `fit`）。ゲームに触らないので単体で試せる。
+- **形**: 道具は `ride-forge.js`（輪切りをつなぐ `hull`・車輪 `wheel`）、車は `ride-car.js`、要塞は `ride-fort.js`、ジェットは `ride-jet.js`。`ride-view.js` が材質ごとにまとめて 1 台 約 10〜20 回の描画にする。三角形は 約 1.5 万 / 2.6 万（広げると 3 万）/ 1.2 万。
+- **中の部屋**: `ride-cabin-plan.js`（間取り）と `ride-cabin.js`（組み立て・出入り）。車の真上 130 m に作り、入った時だけ当たり判定を足して、出たら消す。家の質感と家具（`home-*.js`）を使い回すので、素材は増えない。
+- **つなぎ**: `ride-main.js`（`window.__nrRides`）、ボタンは `ride-ui.js`（画面の下の真ん中、44px 以上）。
+- **命令**: `/ride super|fort|jet`、CMD パネル、管理サイトの `ride`。どれも無料で、階級のある人だけ。
+- **気をつける事**: 自作の画面に `<nav>` `<header>` `<footer>` `<aside>` `<section>` を使わない（元のゲームの CSS が、その名前の部品を画面に固定する）。
+- **試験**: `tests/ride-new.test.mjs`、ゲーム内は `backend/tests/ride-local.cjs`（`buy` `fort` `jet` `car`）。

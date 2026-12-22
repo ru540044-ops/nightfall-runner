@@ -36,6 +36,7 @@ const LOCAL = {
   surface: { min: 2, usage: '/surface', desc: '地上へ戻る', build: () => [m('deep', { on: false })] },
   home: { min: 1, usage: '/home', desc: '家に帰る（待ち時間なし）', build: () => [m('home', { go: true })] },
   house: { min: 1, usage: '/house s|m|l|tower|shelter|secure', desc: '家の種類を無料で変える（tower=タワマン / shelter=地下シェルター / secure=セキュリティーハウス）', build: (a) => (['s', 'm', 'l', 'tower', 'shelter', 'secure'].includes(a[0]) && a.length === 1 ? [m('home', { tier: a[0] })] : bad('/house s / m / l / tower / shelter / secure')) },
+  ride: { min: 1, usage: '/ride super|fort|jet', desc: '特別な乗り物を無料で出す（スーパーカー・移動要塞・ジェット）', build: (a) => (['super', 'fort', 'jet'].includes(a[0]) && a.length === 1 ? [m('ride', { kind: a[0] })] : bad('/ride super・/ride fort・/ride jet')) },
   sleep: { min: 1, usage: '/sleep', desc: '夜明けまで寝る（夕方〜夜だけ・どこでも）', build: () => [m('life', { sleep: true })] },
   power: { min: 1, usage: '/power on|off', desc: '家の発電所を入れる・切る（豪華な家）', build: (a) => (['on', 'off'].includes(a[0]) && a.length === 1 ? [m('life', { power: a[0] === 'on' })] : bad('/power on または /power off')) },
   dogs: { min: 1, usage: '/dogs 番号 [番号]（0〜9・最大 2 匹 / 何も付けないと家に戻す）', desc: '犬をついてこさせる（豪華な家）', build: (a) => { const ids = a.map((x) => intIn(x, 0, 9)); return ids.length <= 2 && ids.every((n) => n !== null) ? [m('life', { dogs: ids })] : bad('/dogs 0〜9 を 2 匹まで'); } },

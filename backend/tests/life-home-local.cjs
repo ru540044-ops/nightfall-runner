@@ -65,7 +65,7 @@ const BASE = -18 + 62;   // 空中の台の上面
     assert.equal((await L(() => window.__nrLife.eat('ramen.zen'))).ok, false, '持っていない料理'); R.delivery = 'ok';
     // 6. スマホの「おうち」「注文」タブ: 押せる大きさ・中身・ボタンで操作
     await L(() => window.__nrPhone.openPhone()); await sleep(300);
-    const tab = async (name) => { await p.evaluate((name) => { [...document.querySelectorAll('.nrPnl.on nav button')].find((b) => b.textContent === name).click(); }, name); await sleep(300); };
+    const tab = async (name) => { await p.evaluate((name) => { [...document.querySelectorAll('.nrPnl.on .nrTabs button')].find((b) => b.textContent === name).click(); }, name); await sleep(300); };
     await tab('おうち'); const t1 = await L(() => document.querySelector('.nrPnl.on .body').textContent); assert.ok(/発電所/.test(t1) && /食料庫/.test(t1) && /ルーク/.test(t1) && /マル/.test(t1), 'おうちタブの中身');
     await tab('注文'); const t2 = await L(() => document.querySelector('.nrPnl.on .body').textContent); for (const n of ['ビッグバーガー', 'チキンハウス', 'ピザ・ポルト', 'カフェ・ノクターン', '麺屋 夜明け']) assert.ok(t2.includes(n), n);
     const small = await L(() => [...document.querySelectorAll('.nrPnl.on button')].filter((b) => b.getBoundingClientRect().height < 43.5 && b.getBoundingClientRect().height > 0).length); assert.equal(small, 0, '44px 未満のボタン');

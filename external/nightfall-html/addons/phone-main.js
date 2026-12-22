@@ -8,7 +8,7 @@ import { lifeBlocks, orderBlocks } from './phone-life.js';
 
 const wName = (G, w) => { try { return (window.__nrX && window.__nrX.wname ? window.__nrX.wname(w.type) : w.type) + (w.grade ? `（${w.grade}）` : ''); } catch { return w.type; } };
 
-export function createPhone({ G, X, home, life = null, doc, getOnline = () => null, enabled = () => true }) {
+export function createPhone({ G, X, home, life = null, doc, getOnline = () => null, getRides = () => (typeof window === 'undefined' ? null : window.__nrRides), enabled = () => true }) {
   let tab = 'home', me = null, clockEl = null, t4 = 0, t1 = 0, msg = '';
   const phone = createPanel({ doc, label: 'スマホ', onTab: (id) => { tab = id; if (id === 'online') loadMe(); paint(); }, onAct: (id) => { act(id); paint(); } });
   const garage = createPanel({ doc, label: 'ガレージ端末', onTab: () => {}, onAct: (id) => { gact(id); paintG(); } });
@@ -39,6 +39,7 @@ export function createPhone({ G, X, home, life = null, doc, getOnline = () => nu
     const list = home.rides(), parked = new Set(home.store.parked), b = [{ t: 'h', text: '乗り物' }];
     if (!list.length) b.push({ t: 'p', text: '乗り物を持っていません。画面の「乗る」から作れます（ネジ）。' });
     for (const r of list) { const k = `${r.type}.${r.grade}`; b.push({ t: 'item', text: `${r.label}${parked.has(k) ? '（ガレージ）' : ''}`, acts: [{ id: `call:${k}`, label: '呼ぶ' }, { id: `park:${k}`, label: '車庫へ', off: !home.atHome() }] }); }
+    const R = getRides(); if (R) { b.push({ t: 'h', text: 'yen で買う（特別な乗り物）' }, { t: 'kv', k: '持っている yen', v: fmt(home.yen.balance) }); for (const r of R.info()) b.push({ t: 'item', text: `${r.name}　最高 時速 ${r.kmh} km　${r.owned ? '持っている' : fmt(r.yen)}　${r.text}`, acts: [{ id: `buyride:${r.type}`, label: '買う', off: r.owned || home.yen.balance < r.yen }] }); }
     b.push({ t: 'p', text: '「車庫へ」は家の敷地の中で押すと、ガレージに停めます。台数は家の大きさで決まります。' });
     return b;
   }
@@ -76,7 +77,7 @@ export function createPhone({ G, X, home, life = null, doc, getOnline = () => nu
   function act(id) {
     msg = ''; const [k, v] = id.split(':'); let r = null;
     if (k === 'go') { r = home.goHome(); if (r.ok) phone.close(); } else if (k === 'down') { r = home.goStreet(); if (r.ok) phone.close(); } else if (k === 'sethome') r = home.setHomeHere(); else if (k === 'clearhome') r = home.clearCustomHome();
-    else if (k === 'call') { r = home.callRide(v); if (r.ok) phone.close(); } else if (k === 'park') r = home.parkRide(v);
+    else if (k === 'call') { r = home.callRide(v); if (r.ok) phone.close(); } else if (k === 'park') r = home.parkRide(v); else if (k === 'buyride') { const R = getRides(); if (R) r = R.buy(v); }
     else if (k === 'tier') r = home.buyTier(v); else if (k === 'item') r = home.buyItem(v);
     else if (life && k === 'sleep') { r = life.sleep(); if (r.ok) phone.close(); } else if (life && k === 'power') r = life.setPower(v === 'on');
     else if (life && k === 'eat') r = life.eat(v); else if (life && k === 'pick') r = life.pickup(+v); else if (life && k === 'order') r = life.order(v);
@@ -110,7 +111,7 @@ export function createPhone({ G, X, home, life = null, doc, getOnline = () => nu
       const li = on && !phone.isOpen && !garage.isOpen ? home.liftInfo() : null; ui.showLift(!!li, li ? `🛗 ${li.floor + 1} 階 → ${li.next + 1} 階` : '');
       if (!on && (phone.isOpen || garage.isOpen)) { phone.close(); garage.close(); }
     },
-    get open() { return phone.isOpen || garage.isOpen; }, openPhone() { phone.open(); paint(); }, closeAll() { phone.close(); garage.close(); },
+    get open() { return phone.isOpen || garage.isOpen; }, openPhone() { phone.open(); paint(); }, openGarage() { msg = ''; garage.open(); paintG(); }, closeAll() { phone.close(); garage.close(); },
     dispose() { ui.dispose(); phone.dispose(); garage.dispose(); },
   };
 }

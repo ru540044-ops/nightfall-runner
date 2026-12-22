@@ -123,11 +123,13 @@ export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), 
     rides: () => { try { return rideList(X.rides().data(), X.rideTypes()); } catch { return []; } },
     callRide(key) {
       const [type, grade] = String(key).split('.'); if (X.deepOn()) return { ok: false, msg: '地下では呼べません' };
+      if (window.__nrRides && window.__nrRides.inside) return { ok: false, msg: '乗り物の中です。外に出てから呼んでください' };
       const ok = X.rides().call(type, grade); if (ok) { store = setParked(store, key, false); saveStore(); } return { ok: !!ok, msg: ok ? '呼びました' : '呼べませんでした' };
     },
     parkRide(key) {
       if (!api.atHome()) return { ok: false, msg: '家の敷地の中で押してください' };
-      const [type, grade] = String(key).split('.'), list = bays(st.tier), parked = store.parked.filter((k) => k !== key);
+      const [type, grade] = String(key).split('.'), list = bays(st.tier), parked = store.parked.filter((k) => k !== key), size = (X.rideTypes()[type] || {}).len;
+      if (size && size[1] > 9.2) return { ok: false, msg: '大きすぎて車庫に入りません。「呼ぶ」でいつでも来ます' };
       if (parked.length >= list.length) return { ok: false, msg: 'ガレージがいっぱいです' };
       if (!X.rides().garage.get(key)) quiet(() => X.rides().call(type, grade));
       store = setParked(store, key, true); saveStore(); placed.delete(key); api.placeParked(); return { ok: true, msg: 'ガレージに入れました' };
