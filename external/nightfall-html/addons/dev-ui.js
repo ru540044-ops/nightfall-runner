@@ -19,6 +19,7 @@ export function el(doc, tag, props = {}, ...kids) {
 }
 export const CSS = `
 #nrdev-btn{position:fixed;right:max(6px,env(safe-area-inset-right));top:42%;z-index:60;min-width:44px;min-height:44px;border-radius:12px;border:1px solid #7fe7ffcc;background:#0b2a3af2;color:#d8fbff;font:700 13px/1 system-ui,sans-serif;letter-spacing:.08em;opacity:1;touch-action:manipulation;box-shadow:0 0 0 1px #000a}
+#nrdev-btn small{display:block;margin-top:4px;font:600 9px/1 system-ui,sans-serif;letter-spacing:0;color:#9fe;font-variant-numeric:tabular-nums}
 #nrdev-btn.on{opacity:1;background:#0b2a3acc}
 #nrdev{position:fixed;right:calc(max(6px,env(safe-area-inset-right)) + 56px);top:max(6px,env(safe-area-inset-top));max-height:calc(100dvh - 12px - env(safe-area-inset-top) - env(safe-area-inset-bottom));z-index:59;width:min(88vw,300px);overflow-y:auto;-webkit-overflow-scrolling:touch;overscroll-behavior:contain;touch-action:pan-y;padding:8px 10px 14px;border-radius:12px;background:#06101acc;border:1px solid #7fe7ff55;color:#dff7ff;font:12px/1.4 system-ui,sans-serif;-webkit-user-select:none;user-select:none}
 #nrdev[hidden]{display:none}

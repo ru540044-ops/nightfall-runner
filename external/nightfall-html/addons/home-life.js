@@ -7,9 +7,9 @@ import { createDogs } from './dogs-main.js';
 import { GROUND_Y } from './home-plan.js';
 import { elevOf } from './home-tiers.js';
 
-export function createLife({ G, X, home, doc, storage, now = () => Date.now(), enabled = () => true }) {
+export function createLife({ G, X, home, doc, storage, now = () => Date.now(), enabled = () => true, dogModel = null }) {
   let life = loadLife(storage), room = null, acc = 0, fade = null, wasPower = true;
-  const dogs = createDogs({ G, X, home, enabled }), P = () => G.player.p;
+  const dogs = createDogs({ G, X, home, enabled, model: dogModel }), P = () => G.player.p;
   const save = () => saveLife(storage, life), toast = (m) => { try { G.toast(m); } catch { /* 無視 */ } };
   const night = () => { try { return X.ls() < 0.45; } catch { return false; } };
   const baseY = () => GROUND_Y + elevOf(home.tier), lux = () => !!home.tierInfo.lux && !!home.pos;

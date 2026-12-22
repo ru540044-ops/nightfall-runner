@@ -1,5 +1,5 @@
 // DEV パネル: 画面右端の「DEV」ボタンで開閉。値は window.NRT に直接書くので、移動・環境・描画の変更はリアルタイムに反映される。
-// 開発中は最初から展開（閉じた状態は nr-dev-open に保存。?dev=0 で非表示、?dev=1 で強制展開）。タッチは isolate() でゲームに渡さない。
+// ふだんは「DEV + FPS」の小さいボタンだけ。押すと開く（開閉は nr-dev-open2 に保存。?dev=0 でたたむ、?dev=1 で開く）。タッチは isolate() でゲームに渡さない。
 import { el, isolate, slider, toggle, button, copyText, CSS } from './dev-ui.js';
 import { fmtLoad, loadOf } from './fps-monitor.js';
 
@@ -94,16 +94,17 @@ export function createDevPanel({ doc = document, tune, TU, G, X, audio, scaler, 
 
   // --- 開閉・更新 ---
   const setOpen = (v) => { open = v; X.renderer().info.autoReset = !v; panel.hidden = !v; btn.classList.toggle('on', v); if (v) fill(); };
-  const KEY = 'nr-dev-open';
+  const KEY = 'nr-dev-open2';   // 2 = たたんだ形が既定になった版（前の版の「開いたまま」は引き継がない）
   const saved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
   const remember = (v) => { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch { /* 保存できなくても動く */ } };
   btn.addEventListener('click', () => { setOpen(!open); remember(open); });
   const q = location.search;
   if (/[?&]dev=1/.test(q)) setOpen(true);
   else if (/[?&]dev=0/.test(q)) setOpen(false);
-  else setOpen(saved() !== '0');   // 既定は展開。ユーザーが閉じたら次回も閉じたまま
+  else setOpen(saved() === '1');   // 既定はたたむ（ボタンに FPS だけ出す）。開いたら次回も開いたまま
+  let fa = 1; const fpsEl = el(doc, 'small', { text: '--' }); btn.append(fpsEl);
   G.onUpdate((dt) => {
-    const s = fps.tick(dt);
+    const s = fps.tick(dt); if ((fa += dt) > 0.5) { fa = 0; fpsEl.textContent = s.fps.toFixed(0) + ' FPS'; }
     if (!open) return;
     const r = X.renderer(); load = loadOf(r.info); r.info.reset();   // 開いている間は 1 フレーム分ずつ集計（描画は Wy の後に行われる）
     if ((acc += dt) < 0.3) return; acc = 0;

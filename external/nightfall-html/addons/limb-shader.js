@@ -8,7 +8,7 @@ const ROT = `
   void nrRz(inout vec3 p, inout vec3 n, vec3 c, float a){ float s=sin(a), k=cos(a); vec2 q=p.xy-c.xy; p.xy=c.xy+vec2(q.x*k-q.y*s, q.x*s+q.y*k); n.xy=vec2(n.x*k-n.y*s, n.x*s+n.y*k); }
 `;
 // 人: aW = 脚(±左右) すね 腕(±左右) 前腕 / aK = 頭 種類 / iA = 歩きの位相 歩く強さ(ラジアン) 首の向き 身ぶり
-export const PERSON = {
+export const PERSON_RIG = {
   attrs: 'attribute vec4 aW; attribute vec2 aK; attribute vec4 iA; uniform vec3 uHip; uniform vec3 uKnee; uniform vec3 uSh; uniform vec3 uEl; uniform vec3 uNeck; uniform float uClock;',
   pose: `void nrPose(inout vec3 p, inout vec3 n){
     float ls = aW.x < 0. ? -1. : 1., lw = abs(aW.x), as = aW.z < 0. ? -1. : 1., aw = abs(aW.z), S = sin(iA.x), C = cos(iA.x), mv = iA.y, go = min(1., mv * 4.), t = uClock + iA.x * .37 + instanceMatrix[3].x;
@@ -22,16 +22,17 @@ export const PERSON = {
     float up = smoothstep(uHip.y - .1, uSh.y, p.y); p.y += mv * .06 * (abs(C) - .6); p.z += up * (sin(t * 1.6) * .006 + mv * .06); p.x += up * sin(t * .5) * .012 * (1. - go);
   }`,
 };
-// 犬: aW = 前脚(±左右) 後ろ脚(±左右) 膝 しっぽ / aK = 頭 種類 / iA = 位相 歩く強さ 首の上下 しっぽの速さ
-export const DOG = {
-  attrs: 'attribute vec4 aW; attribute vec2 aK; attribute vec4 iA; uniform vec3 uFront; uniform vec3 uBack; uniform vec3 uTail; uniform vec3 uNeck; uniform float uClock;',
+// 犬: aW = 前脚(±左右) 後ろ脚(±左右) 膝 しっぽ / aK = 頭 濃い毛 薄い毛 つや / iA = 位相 歩く強さ 首の上下 しっぽの速さ
+export const DOG_RIG = {
+  attrs: 'attribute vec4 aW; attribute vec4 aK; attribute vec4 iA; uniform vec3 uFront; uniform vec3 uBack; uniform vec3 uTail; uniform vec3 uNeck; uniform float uClock;',
   pose: `void nrPose(inout vec3 p, inout vec3 n){
-    float S = sin(iA.x), C = cos(iA.x), mv = iA.y, t = uClock + instanceMatrix[3].x;
-    float fs = aW.x < 0. ? -1. : 1., bs = aW.y < 0. ? -1. : 1.;
-    nrRx(p, n, uNeck, aK.x * (iA.z + sin(t * 1.4) * .04)); nrRy(p, n, uNeck, aK.x * sin(t * .6) * .16 * (1. - min(1., mv * 3.)));
-    nrRx(p, n, vec3(0., .2, uFront.z), aW.z * abs(aW.x) * mv * max(0., C * fs) * 1.5); nrRx(p, n, vec3(0., .2, uBack.z), aW.z * abs(aW.y) * mv * max(0., -C * bs) * 1.2);
+    float mv = iA.y, t = uClock + iA.x * .1 + instanceMatrix[3].x, go = min(1., mv * 3.);
+    float fs = aW.x < 0. ? -1. : 1., bs = aW.y < 0. ? -1. : 1., S = sin(iA.x), C = cos(iA.x);
+    nrRx(p, n, uNeck, aK.x * (iA.z + sin(t * 1.4) * .04)); nrRy(p, n, uNeck, aK.x * sin(t * .6) * .22 * (1. - go));
+    nrRx(p, n, vec3(0., .4, uFront.z), aW.z * abs(aW.x) * mv * max(0., C * fs) * 2.); nrRx(p, n, vec3(0., .46, uBack.z), aW.z * abs(aW.y) * mv * max(0., -C * bs) * 1.4);
     nrRx(p, n, uFront, -abs(aW.x) * mv * S * fs); nrRx(p, n, uBack, abs(aW.y) * mv * S * bs);
-    nrRy(p, n, uTail, aW.w * sin(t * iA.w) * .55); p.y += mv * .05 * abs(C) + sin(t * 2.2) * .004 * step(.35, p.y);
+    nrRy(p, n, uTail, aW.w * sin(t * iA.w) * .5);
+    float up = smoothstep(.3, .7, p.y); p.y += up * (mv * .06 * abs(C) + sin(t * 2.4) * .006); n = normalize(n + vec3(0., 1e-5, 0.));
   }`,
 };
 

@@ -1,7 +1,7 @@
 // 街の住人を描く。姿（種類）ごとに InstancedMesh 2 つ（近い人用の細かい形・遠い人用の軽い形）。
 // ゲーム側は、町ごとに town(人の一覧) を呼び、最後に commit() を呼ぶ。歩く・立ち話の動きはシェーダーで付ける。
 import { linRGB } from './home-surface.js';
-import { PERSON, patchLimbs, depthMaterial } from './limb-shader.js';
+import { PERSON_RIG, patchLimbs, depthMaterial } from './limb-shader.js';
 import { decodePerson, lookOf, pickNear, inView } from './people-shape.js';
 
 const FAR_MAX = 120, CAP_FAR = 80;
@@ -21,8 +21,8 @@ export function createPeople({ X, data, doc = globalThis.document }) {
     img.onload = () => { t.needsUpdate = true; q.on = true; }; img.src = 'data:image/webp;base64,' + e.tex;
     const U = { uHip: { value: V(e.piv.hip) }, uKnee: { value: V(e.piv.knee) }, uSh: { value: V(e.piv.sh) }, uEl: { value: V(e.piv.el) }, uNeck: { value: V(e.piv.neck) }, uMean: { value: V([e.mean.top, e.mean.bot, e.mean.hair]) }, uClock };
     const mat = new kit.Std({ map: t, roughness: 0.82, metalness: 0, alphaTest: 0.38, side: 2 }), vary = 'varying float vK; varying vec3 vTc; varying vec3 vBc; varying vec3 vHc;\n';
-    patchLimbs(mat, { attrs: PERSON.attrs + 'attribute vec3 iT; attribute vec3 iB; attribute vec3 iH;', pose: PERSON.pose }, U, { vary, varyMain: ' vK = aK.y; vTc = iT; vBc = iB; vHc = iH;\n', fragHead: 'uniform vec3 uMean;\n', frag: FRAG, key: 'person' });
-    const depth = depthMaterial(kit, PERSON, U, 'person'), at = (a, n) => new kit.Attribute(a, n), shared = { position: at(d.pos, 3), normal: at(d.nor, 3), uv: at(d.uv, 2), aW: at(d.w, 4), aK: at(d.k, 2) };
+    patchLimbs(mat, { attrs: PERSON_RIG.attrs + 'attribute vec3 iT; attribute vec3 iB; attribute vec3 iH;', pose: PERSON_RIG.pose }, U, { vary, varyMain: ' vK = aK.y; vTc = iT; vBc = iB; vHc = iH;\n', fragHead: 'uniform vec3 uMean;\n', frag: FRAG, key: 'person' });
+    const depth = depthMaterial(kit, PERSON_RIG, U, 'person'), at = (a, n) => new kit.Attribute(a, n), shared = { position: at(d.pos, 3), normal: at(d.nor, 3), uv: at(d.uv, 2), aW: at(d.w, 4), aK: at(d.k, 2) };
     for (const [idx, cap] of [[d.near, NEAR.max], [d.far, CAP_FAR]]) {
       const g = new kit.Geometry(); for (const [n, a] of Object.entries(shared)) g.setAttribute(n, a); g.setIndex(Array.from(idx));
       const im = new kit.Inst(g, mat, cap), IA = im.instanceMatrix.constructor; for (const [n, k] of [['iA', 4], ['iT', 3], ['iB', 3], ['iH', 3]]) g.setAttribute(n, new IA(new Float32Array(cap * k), k));

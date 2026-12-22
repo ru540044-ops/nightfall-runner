@@ -6,8 +6,8 @@ import { GROUND_Y } from './home-plan.js';
 import { makeDogs, stepDog, pickFollowers, biteDmg, ringPoint } from './dogs-logic.js';
 import { createDogView } from './dogs-view.js';
 
-export function createDogs({ G, X, home, enabled = () => true }) {
-  const view = createDogView({ X }); let dogs = [], key = '', ids = [], bites = 0;
+export function createDogs({ G, X, home, enabled = () => true, model = null }) {
+  const view = createDogView({ X, data: model }); let dogs = [], key = '', ids = [], bites = 0;
   const baseY = () => GROUND_Y + elevOf(home.tier);
   const lux = () => !!home.tierInfo.lux && !!home.pos;
   function rebuild() {
