@@ -157,7 +157,7 @@ def main(src, dst):
         ',NRQ=window.__nrQ=NRGFXM.createQuality({renderer:()=>hn,light:()=>xn,bloom:()=>jo,isTouch:()=>an,tune:NRT,getPs:()=>Ps,scalerActive:()=>NRT.dyn&&(NRT.dynAll||an),enabled:!/nogfx/.test(location.search)})' +
         ',NRPHOTO=window.__nrPhoto=(' + photo + ').createPhoto({Texture:fr,doc:document,data:' + json.dumps(photo_data) + ',targets:{road:(window.__nrPhR??={value:null}),wall:(window.__nrPhW??={value:null})},amountU:(window.__nrPhA??={value:0}),enabled:!/nogfx/.test(location.search)})' +
         ',NRXY=/nrdebug/.test(location.search)&&(window.__nrXy=n=>Xy(n,1)),NRST=' + story + ',NRGUIDE=' + guide + ',NRHUD=' + hud + ',NRS=' + store + ',NRSHOPL=' + shop + ',NRSHOP=globalThis.NRSHOP=' + shop_ui +
-        ',ro=NRL.SITES.map(s=>({id:s.id,name:s.name,kind:s.kind,pop:s.pop,i0:s.i0,i1:s.i1,j0:s.j0,j1:s.j1,kids:s.opt&&s.opt.kids}))',
+        ',ro=NRL.SITES.map(s=>({id:s.id,name:s.name,kind:s.kind,pop:s.pop,i0:s.i0,i1:s.i1,j0:s.j0,j1:s.j1,kids:s.opt&&s.opt.kids,opt:s.opt}))',
         'ro')
     # 2) 配置表 V0（camp は元のまま、他は生成）
     html = slice_replace(html, 'const V0={camp:', ',Td="ケンジ', 'const V0=NRL.layouts()', 'V0')

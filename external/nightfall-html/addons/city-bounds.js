@@ -54,14 +54,22 @@ export const SPOTS = [['gas', 10, 1], ['shop', 10, 1], ['bus', 8, 1], ['crash', 
 const mod = (a, n) => ((a % n) + n) % n, padCell = (i, j) => mod(i - 2, 9) < 5 && mod(j - 2, 8) < 4;
 const mix = (i, j) => { let h = (Math.imul(i + 911, 0x9e3779b1) ^ Math.imul(j + 733, 0x85ebca6b)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0xc2b2ae35) >>> 0; return (h ^ (h >>> 13)) >>> 0; };
 let spots = null;
+/** 見どころを最初に決めた時の「置けないマス」（場所 15・集落 17 まで） */
+const noStreet0 = (i, j) => { const p = PLACES.indexOf(placeCell(i, j)), s = newSiteCell(i, j, 1); return roadAt(i, j) || (p >= 0 && p < 15) || !!(s && !s.cls); };
 export function spotCells() {
   if (spots) return spots; const all = [], got = []; spots = new Map();
-  for (let i = -NEW.i + 1; i < NEW.i; i++) for (let j = -NEW.j + 1; j < NEW.j; j++) if (outer(i, j) && !(Math.abs(i) <= OLD.i + 1 && Math.abs(j) <= OLD.j + 1) && !noStreet(i, j) && !newSiteCell(i, j, 1) && !padCell(i, j)) all.push([i, j]);
+  for (let i = -NEW.i + 1; i < NEW.i; i++) for (let j = -NEW.j + 1; j < NEW.j; j++) if (outer(i, j) && !(Math.abs(i) <= OLD.i + 1 && Math.abs(j) <= OLD.j + 1) && !noStreet0(i, j) && !padCell(i, j)) all.push([i, j]);
   all.sort((a, b) => mix(...a) - mix(...b));
   const road = ([i, j]) => [[1, 0], [-1, 0], [0, 1], [0, -1]].findIndex(([a, b]) => roadAt(i + a, j + b));
   for (const [type, n, near] of SPOTS) for (let k = 0, m = 0; k < all.length && m < n; k++) {
     const c = all[k], side = road(c); if ((near ? side < 0 : side >= 0) || got.some((g) => Math.abs(g[0] - c[0]) < 5 && Math.abs(g[1] - c[1]) < 5)) continue;
     got.push(c); m++; spots.set(c.join(), { type, i: c[0], j: c[1], side: Math.max(0, side), seed: mix(c[1], c[0]) });   // side = 道のある向き（東・西・南・北）
+  }
+  // あとからできた街や場所と重なった分だけ、同じ種類のまま別のマスへ移す（ほかは最初に公開した時のまま）
+  const busy = (i, j) => noStreet(i, j) || !!newSiteCell(i, j, 1);
+  for (const [key, s] of [...spots]) {
+    if (!busy(s.i, s.j)) continue; const by = SPOTS.find((q) => q[0] === s.type)[2], at = got.findIndex((g) => g[0] === s.i && g[1] === s.j); spots.delete(key); got.splice(at, 1);
+    const c = all.find((q) => !busy(...q) && (by ? road(q) >= 0 : road(q) < 0) && !got.some((g) => Math.abs(g[0] - q[0]) < 5 && Math.abs(g[1] - q[1]) < 5)); got.push(c); spots.set(c.join(), { type: s.type, i: c[0], j: c[1], side: Math.max(0, road(c)), seed: mix(c[1], c[0]) });
   }
   return spots;
 }

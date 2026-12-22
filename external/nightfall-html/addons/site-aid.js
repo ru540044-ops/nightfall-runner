@@ -64,6 +64,8 @@ export function createAid({ G, kitchen, yen = () => null, coin = () => null, res
       const list = (site.opt && site.opt.extra) || []; if (!(site.id in sum) || stage(site.id) < 3) return; list.forEach(([role, x, z, yaw], k) => { const key = `${site.id}:aid:${k}`; if (people.some((p) => p.id === key)) return;
         people.push({ id: key, site, role, name: ['ミサキ', 'タイガ'][k] || 'ハル', still: true, x: site.x + x, z: site.z + z, yaw, face: yaw, target: null, wait: 1, phase: k, seed: 4100 + k * 37 + site.i0, scale: 1, shirt: role === 'doctor' ? 0xe8e4dc : 0x4a3f38, pants: 0x33373d, hair: 0x2a1b12, skin: 0xe0b08a, talks: 0, moving: false }); });
     },
+    /** 3 段階目の診療所・店の建物の中か（カウンターの奥に、歩く住人が入らないように） */
+    inside(site, x, z, m = 0) { if (!(site.id in sum) || stage(site.id) < 3) return false; const [px, pz, pw, pd] = PLOTS[site.id]; return Math.abs(x - site.x - px) < pw / 2 + m && Math.abs(z - site.z - pz + 1) < pd / 2 - 1 + m; },
     admin(id, n) { if (!(id in sum)) return null; sum[id] = n ? AID_STAGES[Math.min(3, n) - 1].need : 0; save(); reset(id); return stage(id); },
   };
   return api;

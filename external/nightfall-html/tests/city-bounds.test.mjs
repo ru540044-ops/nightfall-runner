@@ -43,3 +43,8 @@ test('道ばたの見どころ: 60 か所・7 種。外側だけ。道・場所�
     assert.ok(!SITES.some((q) => p.i >= q.i0 && p.i <= q.i1 && p.j >= q.j0 && p.j <= q.j1), '集落の中'); assert.ok(!s.some((q) => q !== p && Math.abs(q.i - p.i) < 2 && Math.abs(q.j - p.j) < 2), 'となり合う')
   }
 })
+// 見つけた物資箱は位置で保存しているので、街を足しても、重ならない見どころは動かさない
+const KEEP57 = 'gas-19,-41 gas68,-72 gas-82,19 gas79,-38 gas-79,25 gas7,75 gas44,32 gas17,72 gas79,-2 shop79,-28 shop44,-4 shop-37,72 shop0,-75 shop70,75 shop-75,-2 shop82,37 shop2,72 shop36,-72 shop-79,39 bus7,-41 bus51,72 bus-53,-2 bus-79,6 bus-13,41 bus-1,41 bus-44,18 bus-82,-43 crash63,47 crash56,40 crash-39,54 crash16,-48 crash-76,-17 crash-44,-42 crash-71,18 crash57,25 heli-35,45 heli-19,61 heli26,-69 heli-73,-65 heli77,40 heli-74,23 tower-4,63 tower-63,-18 tower63,-57 tower32,-57 tower-53,-71 tower-47,3 tower-44,47 camp-62,-60 camp25,-55 camp27,45 camp42,-71 camp-62,19 camp-63,-68 camp47,8 camp46,67 camp76,24';
+test('道ばたの見どころ: 人が住む街と新しい場所を足しても、重ならない 57 か所は種類も位置もそのまま', () => {
+  const now = new Set([...spotCells().values()].map((s) => s.type + s.i + ',' + s.j)), old = KEEP57.split(' '); assert.equal(old.length, 57); assert.deepEqual(old.filter((k) => !now.has(k)), []);
+});

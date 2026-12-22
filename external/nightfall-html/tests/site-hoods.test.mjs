@@ -43,6 +43,7 @@ test('寄付: 段階は 3 つ。お礼は 1 回だけ。yen と食材で進み�
   assert.equal(make(store).stage('danchi'), 1, '読み直しても残る'); yen = 1e9; for (let k = 0; k < 4; k++) A.step('aid:y.100000', 'danchi'); assert.equal(A.stage('danchi'), 3); assert.equal(A.sum('danchi'), 120000); assert.equal(1e9 - yen, 120000 - 10900, '余分には受け取らない'); assert.equal(got.length, 3); assert.equal(chests, 1); assert.equal(A.step('aid', 'danchi').buttons.length, 1);
   for (const v of ['', '{', 'null', '[]', '{"danchi":"x","tinrow":-4,"riverside":1e99}']) { const B = make(mem({ [AID_KEY]: v })); assert.equal(B.stage('danchi'), 0); assert.ok(B.stage('riverside') <= 3); }
   const people = []; A.staff(of('danchi'), people); A.staff(of('danchi'), people); assert.deepEqual(people.map((p) => p.role), ['doctor', 'smith'], '2 回呼んでも増えない'); A.staff(of('tinrow'), people); assert.equal(people.length, 2);
+  const D = { ...of('danchi'), x: 100, z: -50 }, T0 = { ...of('tinrow'), x: 0, z: 0 }, [px, pz] = PLOTS.danchi; assert.equal(A.inside(D, D.x + px, D.z + pz), true, '診療所の中には歩いて入らない'); assert.equal(A.inside(D, D.x, D.z), false); assert.equal(A.inside(T0, T0.x + PLOTS.tinrow[0], T0.z + PLOTS.tinrow[1]), false, '建つ前は通れる');
 });
 
 test('寄付で増える物: 材質は本体にある物だけ。門前の道をふさがない。数は軽い範囲', () => {

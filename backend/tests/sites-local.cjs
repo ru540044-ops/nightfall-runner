@@ -20,7 +20,7 @@ const sleep = (ms) => new Promise((f) => setTimeout(f, ms));
     return { solids: S.length, start: !full[start], gates: [[s.x, s.z1 - 4], [s.x, s.z0 + 4], [s.x1 - 4, s.z], [s.x0 + 4, s.z]].filter(([x, z]) => near(x, z, 1)).length, plaza: near(s.x + 3.5, s.z + 3.5, 2.5), people: T.people.length, roles: roles.length, cut: roles.filter((e) => !near(e.x, e.z, 2.6)).map((e) => e.role || e.kind || '?'), lost: T.people.filter((e) => !near(e.x, e.z, 2)).length, pop: s.pop };
   }, id);
   try {
-    const p = await open(), ids = await p.evaluate(() => window.__nrX.sites().slice(5).map((s) => [s.id, s.x, s.z1, s.z0])); assert.equal(ids.length, 12);
+    const p = await open(), ids = await p.evaluate(() => window.__nrX.sites().slice(5, 17).map((s) => [s.id, s.x, s.z1, s.z0])); assert.equal(ids.length, 12);
     const mem = () => p.evaluate(() => { const m = window.__nrX.renderer().info.memory; return [m.geometries, m.textures]; });
     if (part !== 'quest') {
       const list = part === 'a' ? ids.slice(0, 6) : part === 'b' ? ids.slice(6) : ids; await go(p, 60, -17.9, 10, 0, 12); R.mem0 = await mem(); R.sites = {};
