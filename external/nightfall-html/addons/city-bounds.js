@@ -23,6 +23,14 @@ export const PLACES = [
   { id: 'power', name: '第4発電所', en: 'POWER PLANT', i0: 56, i1: 65, j0: 1, j1: 10, map: '#7f8a93', pad: [1350, 32] },
   { id: 'lab', name: '感染症研究所', en: 'BIO LAB', i0: 14, i1: 20, j0: -72, j1: -67, map: '#93a7a4', pad: [476, -1868] },
   { id: 'grave', name: '丘の墓地', en: 'HILL CEMETERY', i0: -38, i1: -32, j0: -47, j1: -41, map: '#5b6b58', pad: [-774, -1072] },
+  { id: 'depart', name: 'スカイ百貨店', en: 'SKY DEPARTMENT', i0: 70, i1: 75, j0: 40, j1: 45, map: '#a8565a', pad: [1764, 1136] },
+  { id: 'outlet', name: '青空アウトレット', en: 'BLUE SKY OUTLET', i0: 60, i1: 68, j0: 58, j1: 64, map: '#c08a5a', pad: [1514, 1650] },
+  { id: 'arcade', name: 'ひまわり商店街', en: 'SUNFLOWER ARCADE', i0: -51, i1: -47, j0: 21, j1: 29, map: '#c4a03a', pad: [-1206, 640] },
+  { id: 'aqua', name: 'しおさい水族館', en: 'SHIOSAI AQUARIUM', i0: 28, i1: 34, j0: 46, j1: 51, map: '#3a86a8', pad: [706, 1290] },
+  { id: 'hotel', name: 'ホテル・グランドスター', en: 'GRAND STAR HOTEL', i0: 34, i1: 40, j0: -60, j1: -54, map: '#a88a4a', pad: [888, -1408] },
+  { id: 'cinema', name: 'シネマ・ギャラクシー', en: 'CINEMA GALAXY', i0: -30, i1: -25, j0: -56, j1: -52, map: '#6a5a9a', pad: [-679, -1362] },
+  { id: 'zoo', name: 'どうぶつの丘', en: 'ANIMAL HILL ZOO', i0: -75, i1: -67, j0: -22, j1: -13, map: '#5f8a4a', pad: [-1668, -405] },
+  { id: 'onsen', name: '月見温泉街', en: 'TSUKIMI HOT SPRINGS', i0: -66, i1: -60, j0: -67, j1: -62, map: '#8a5a4a', pad: [-1537, -1607] },
 ].map((p) => { const x0 = p.i0 * CX - 12, x1 = p.i1 * CX + 12, z0 = p.j0 * CZ - 13, z1 = p.j1 * CZ + 13; return { ...p, x0, x1, z0, z1, x: (x0 + x1) / 2, z: (z0 + z1) / 2 }; });
 
 const inA = (v, a, b) => v >= a && v <= b;

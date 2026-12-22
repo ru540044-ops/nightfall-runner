@@ -32,14 +32,14 @@ test('すべての機能の命令は、ゲームの窓口の検証を通る（�
     for (const msg of list) assert.equal(validate({ nr: 'admin', ...msg }, SPEC).ok, true, `${f.id}: ${JSON.stringify(msg)}`);
   }
 });
-test('追加の 115 個: 数・重複なし・グループ・階級（1〜9）', () => {
-  const added = FEATURES.slice(18); assert.equal(added.length, 115); assert.equal(FEATURES.length, 133);
+test('追加の 123 個: 数・重複なし・グループ・階級（1〜9）', () => {
+  const added = FEATURES.slice(18); assert.equal(added.length, 123); assert.equal(FEATURES.length, 141);
   assert.equal(new Set(FEATURES.map((f) => f.id)).size, FEATURES.length, 'id は重ならない'); assert.equal(new Set(FEATURES.map((f) => f.label)).size, FEATURES.length, '表示名も重ならない');
   const by = {}; for (const f of added) by[f.group] = (by[f.group] || 0) + 1;
-  assert.deepEqual(by, { 時刻: 13, 体力: 18, 持ち物: 8, 武器: 24, 敵: 12, 移動: 22, 調整: 14, 見た目: 4 });
+  assert.deepEqual(by, { 時刻: 13, 体力: 18, 持ち物: 8, 武器: 24, 敵: 12, '移動': 30, 調整: 14, 見た目: 4 });
   for (const f of FEATURES) { assert.ok(f.min >= 1 && f.min <= 9, f.id); assert.ok(GROUPS.includes(f.group), f.id); }
   for (const t of TIER_ORDER) assert.ok(featuresFor(t).length > 0, t);
-  assert.ok(featuresFor('petit').length >= 10 && featuresFor('creator').length === 133);
+  assert.ok(featuresFor('petit').length >= 10 && featuresFor('creator').length === 141);
 });
 test('管理者武器 16 種は階級 5 以上。ゲームに実在する武器だけ', () => {
   const known = new Set([...JSON.parse(readFileSync(new URL('../addons/weapons-extra.json', import.meta.url))).map((w) => w.key), ...JSON.parse(readFileSync(new URL('../addons/admin-boss-weapon.json', import.meta.url))).map((w) => w.key)]);

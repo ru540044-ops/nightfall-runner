@@ -1,5 +1,5 @@
 // 新しい場所の部品を集める道具（純ロジック）。座標は世界の x・z と「地面からの高さ」y。部品は 1 個ずつ小さな配列で持ち、近くに来た時だけ city-build.js が形にする。
-//   box  … 箱（中心）。m: plain 塗装 / concrete 窓のあるビルの壁 / metal 錆びた金属 / glass 窓 / lit 夜に光る窓 / street 舗装 / beacon 電灯 / red 赤い灯 / water 水面 / stone 石・窓のない壁（小さくて傾いた物は岩の形）
+//   box  … 箱（中心）。m: plain 塗装 / concrete 窓のあるビルの壁 / metal 錆びた金属 / glass 窓 / lit 夜に光る窓 / street 舗装 / beacon 電灯（黄色く光る） / neon 部品の色で光る / red 赤い灯 / water 水面 / stone 石・窓のない壁（小さくて傾いた物は岩の形）
 //   pipe … 丸い棒・筒（a から b へ、半径 r）。solid … 当たり判定だけ。ladder … 登れるはしご。tree … 木。weed … 草。bush … 茂み
 export const SPAN = 46; // これより長い箱・筒は、マスのまとまり（48 × 52 m）ごとに読み込めるように切り分ける
 
@@ -60,13 +60,14 @@ export function createParts() {
       for (const a of [-1.05, 1.05]) for (const b of [-3.1, 1.2, 2.8]) put(0x111114, a, 0.5, b, 0.34, 1, 1, 'plain');
       const [e, f] = sw ? [8.6, 2.5] : [2.5, 8.6]; P.solid(x, 1.65, z, e, 3.3, f); return P;
     },
-    /** 窓の並んだ建物（当たり判定つき）。fl = 1 階の高さ */
+    /** 窓の並んだ建物（当たり判定つき）。fl = 1 階の高さ、lit = 灯りのついた窓の割合 */
     tower(c, x, z, w, h, d, o = {}) {
-      const fl = o.fl || 3.4, y0 = o.y || 0, pitch = o.pitch || 3, rnd = o.rnd || (() => 0.5);
+      const fl = o.fl || 3.4, y0 = o.y || 0, pitch = o.pitch || 3, rnd = o.rnd || (() => 0.5), lit = o.lit || 0.1;
+      const pane = (X, Y, Z, W, D) => { const c = rnd() < 0.5 ? 0x3a4a55 : 0x55666e, on = rnd() < lit; P.box(on && o.lit ? 0xffe2b4 : c, X, Y, Z, W, 1.7, D, { m: on ? 'lit' : 'glass' }); };   // lit を決めた建物だけ、灯りを暖かい色にする
       P.box(c, x, y0 + h / 2, z, w, h, d, { m: 'concrete' }).solid(x, y0 + h / 2, z, w, h, d); P.box(0x5b5f63, x, y0 + h - 0.12, z, w + 0.5, 0.4, d + 0.5, {});
       for (let y = y0 + 1.9; y < y0 + h - 1.1; y += fl) for (const s of [-1, 1]) {
-        for (let u = -w / 2 + pitch * 0.7; u < w / 2 - 1; u += pitch) P.box(rnd() < 0.5 ? 0x3a4a55 : 0x55666e, x + u, y, z + s * (d / 2 + 0.02), pitch * 0.62, 1.7, 0.14, { m: rnd() < 0.1 ? 'lit' : 'glass' });
-        for (let u = -d / 2 + pitch * 0.7; u < d / 2 - 1; u += pitch) P.box(rnd() < 0.5 ? 0x3a4a55 : 0x55666e, x + s * (w / 2 + 0.02), y, z + u, 0.14, 1.7, pitch * 0.62, { m: rnd() < 0.1 ? 'lit' : 'glass' });
+        for (let u = -w / 2 + pitch * 0.7; u < w / 2 - 1; u += pitch) pane(x + u, y, z + s * (d / 2 + 0.02), pitch * 0.62, 0.14);
+        for (let u = -d / 2 + pitch * 0.7; u < d / 2 - 1; u += pitch) pane(x + s * (w / 2 + 0.02), y, z + u, 0.14, pitch * 0.62);
       }
       return P;
     },

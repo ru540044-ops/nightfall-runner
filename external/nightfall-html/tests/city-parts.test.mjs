@@ -6,11 +6,11 @@ import { NEW_SITES } from '../addons/site-list.js'
 import { SPAN, byChunk, createParts } from '../addons/city-parts.js'
 import { roadCell, wallCell } from '../addons/city-road.js'
 import { cityParts, createBuilder } from '../addons/city-build.js'
-import { signCells, signQuad } from '../addons/city-signs.js'
+import { COLS, ROWS, signCells, signQuad } from '../addons/city-signs.js'
 import { LOOT_KEY, PRIZE, createLoot, lootId } from '../addons/city-loot.js'
 import { createCity } from '../addons/city-main.js'
 
-const P = cityParts(), solids = P.list.filter((p) => p.t === 'solid'), MATS = ['plain', 'concrete', 'metal', 'glass', 'lit', 'street', 'beacon', 'red', 'water', 'stone']
+const P = cityParts(), solids = P.list.filter((p) => p.t === 'solid'), MATS = ['plain', 'concrete', 'metal', 'glass', 'lit', 'street', 'beacon', 'red', 'water', 'stone', 'neon']
 // 集落の飾りの当たり判定は、集落と一緒に本体が作る（site-list.js の keep）
 const keeps = NEW_SITES.flatMap((s) => { const cx = ((s.i0 + s.i1) / 2) * 24, cz = ((s.j0 + s.j1) / 2) * 26; return (s.opt.keep || []).map(([x, z, w, d, h]) => ({ x: cx + x, z: cz + z, y: h / 2, w, h, d })) }), base = [...solids, ...keeps]
 const inSite = (x, z, m = 0) => NEW_SITES.some((s) => x > s.i0 * 24 - 12 - m && x < s.i1 * 24 + 12 + m && z > s.j0 * 26 - 13 - m && z < s.j1 * 26 + 13 + m)
@@ -35,7 +35,7 @@ test('部品の当たり判定は、場所・集落・見どころのマスの�
 })
 test('UV 拠点と物資箱: 壁の中に埋まっていない。箱は地面か、何かの上に載っている', () => {
   for (const p of PLACES) { const [x, z] = p.pad; assert.ok(!solids.some((s) => over(s, x, z, 3) && s.y - s.h / 2 < 3 && s.y + s.h / 2 > 0.3), p.id) }
-  assert.ok(P.loot.length >= 110, String(P.loot.length)); assert.equal(new Set(P.loot.map(lootId)).size, P.loot.length, '番号（場所）が重なる箱はない')
+  assert.ok(P.loot.length >= 170, String(P.loot.length)); assert.equal(new Set(P.loot.map(lootId)).size, P.loot.length, '番号（場所）が重なる箱はない')
   for (const [x, z] of [[1804, -326], [-1583, 1527]]) assert.ok(P.loot.some((c) => lootId(c) === x + ',' + z), '前からの箱の番号は変えない')
   for (const c of P.loot) {
     assert.ok(!base.some((s) => over(s, c.x, c.z, 0.2) && s.y - s.h / 2 < c.y + 0.7 && s.y + s.h / 2 > c.y + 0.3), 'うまっている ' + lootId(c))
@@ -64,8 +64,8 @@ test('組み立て: もとの街の区画には何も置かない。外側は、
   assert.ok(run(21, 5) > 20); for (const c of calls) for (const v of c.slice(4)) if (typeof v === 'number') assert.ok(Number.isFinite(v))
   for (const p of PLACES) run(Math.floor((p.pad[0] + 12) / 48), Math.floor((p.pad[1] + 13) / 52)); assert.equal(uv.length, PLACES.length); assert.equal(uv[0][1], GY)
 })
-test('看板: 絵の種類は 40 まで（1 枚に入る数）。同じ文は使い回す。どの向きも、向いている側が表', () => {
-  const cells = signCells(P.signs); assert.ok(cells.list.length <= 40 && cells.list.length < P.signs.length, String(cells.list.length)); P.signs.forEach((s, k) => assert.equal(cells.list[cells.at[k]].text, s.text))
+test('看板: 絵の種類は 56 まで（1 枚に入る数）。同じ文は使い回す。どの向きも、向いている側が表', () => {
+  const cells = signCells(P.signs); assert.ok(cells.list.length <= COLS * ROWS && cells.list.length < P.signs.length, String(cells.list.length)); P.signs.forEach((s, k) => assert.equal(cells.list[cells.at[k]].text, s.text))
   P.signs.forEach((s, k) => { const q = signQuad(s, cells.at[k]), [a, b, , d] = q.pos, u = b.map((v, i) => v - a[i]), v = d.map((w, i) => w - a[i]), n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]]; assert.ok(n[0] * q.n[0] + n[2] * q.n[2] > 0); for (const [x, y] of q.uv) assert.ok(x >= 0 && x <= 1 && y >= 0 && y <= 1) })
 })
 test('物資箱: 近づくと 1 回だけ開く。保存され、壊れた保存でも動く', () => {

@@ -17,7 +17,7 @@ export function condo(P, x, z, H, c, name, f, k, rnd) {
   P.box(c, x, (H + L) / 2, z, w, H - L, w, { m: 'stone' }).solid(x, (H + L) / 2, z, w, H - L, w); for (const s of [-1, 1]) for (const u of [-6.2, 6.2]) P.box(0x4d6470, x + u, (H + L) / 2, z + s * (w / 2 + 0.03), 9.6, H - L - 0.6, 0.12, { m: 'glass' }).box(0x4d6470, x + s * (w / 2 + 0.03), (H + L) / 2, z + u, 0.12, H - L - 0.6, 9.6, { m: 'glass' });
   for (let q = 0; q < n; q++) {
     const y = L + q * fl; P.box(q % 6 ? 0xecebe4 : 0x8d8a82, x, y + 0.12, z, w + 1, 0.3, w + 1, { m: 'stone' }); const b = q % 2 ? 1 : -1; for (const s of [-1, 1]) P.box(0xb4d0d6, x + b * 6.2, y + 0.75, z + s * (w / 2 + 1.35), 9.6, 1, 0.05, { m: 'glass' }).box(0xe2e0d8, x + b * 6.2, y + 0.16, z + s * (w / 2 + 0.7), 9.8, 0.2, 1.5, { m: 'stone' });
-    for (let g = 0; g < 3; g++) if (rnd() < 0.62) { const s = rnd() < 0.5 ? -1 : 1, u = (rnd() < 0.5 ? -1 : 1) * 6.2 + (rnd() - 0.5) * 6; if (g % 2) P.box(0xffe2b4, x + u, y + 1.75, z + s * (w / 2 + 0.1), 2.6, 2.3, 0.08, { m: 'lit' }); else P.box(0xffe2b4, x + s * (w / 2 + 0.1), y + 1.75, z + u, 0.08, 2.3, 2.6, { m: 'lit' }); }
+    for (let g = 0; g < 5; g++) if (rnd() < 0.62) { const s = rnd() < 0.5 ? -1 : 1, u = (rnd() < 0.5 ? -1 : 1) * 6.2 + (rnd() - 0.5) * 6; if (g % 2) P.box(0xffe2b4, x + u, y + 1.75, z + s * (w / 2 + 0.1), 2.6, 2.3, 0.08, { m: 'lit' }); else P.box(0xffe2b4, x + s * (w / 2 + 0.1), y + 1.75, z + u, 0.08, 2.3, 2.6, { m: 'lit' }); }
   }
   for (const a of [-1, 1]) for (const b of [-1, 1]) P.box(0x6d675d, x + a * (w / 2 + 0.2), (H + L) / 2, z + b * (w / 2 + 0.2), 0.9, H - L, 0.9, { m: 'stone' });
   // 屋上

@@ -1,5 +1,5 @@
 // 広げた街を画面に出す: 区画（2 × 2 マス）が読み込まれる時に、道・外周の壁・新しい場所の部品を、本体の部品置き場（kit）へ渡す。
-// 形と材質は本体のものを使い回す（まとめて描けるので、描画の回数が増えない）。水面と赤い灯だけ、材質を 1 つずつ足す。
+// 形と材質は本体のものを使い回す（まとめて描けるので、描画の回数が増えない）。水面・赤い灯・色つきの光（neon）だけ、材質を 1 つずつ足す。
 import { CX, CZ, GY, NEW, PLACES, open, roadAt } from './city-bounds.js';
 import { byChunk, createParts, seeded } from './city-parts.js';
 import { gantries, roadCell, wallCell } from './city-road.js';
@@ -18,10 +18,18 @@ import { station } from './city-station.js';
 import { power } from './city-power.js';
 import { lab } from './city-lab.js';
 import { grave } from './city-grave.js';
+import { depart } from './city-depart.js';
+import { outlet } from './city-outlet.js';
+import { arcade } from './city-arcade.js';
+import { aqua } from './city-aqua.js';
+import { hotel } from './city-hotel.js';
+import { cinema } from './city-cinema.js';
+import { zoo } from './city-zoo.js';
+import { onsen } from './city-onsen.js';
 import { siteStyles } from './site-style.js';
 import { roadSpots } from './city-spots.js';
 
-const MAKERS = { airport, port, factory, hospital, forest, amuse, mall, school, stadium, prison, base, station, power, lab, grave };
+const MAKERS = { airport, port, factory, hospital, forest, amuse, mall, school, stadium, prison, base, station, power, lab, grave, depart, outlet, arcade, aqua, hotel, cinema, zoo, onsen };
 /** 全部の場所と案内板の部品。1 回だけ作って、区画ごとに分けておく */
 export function cityParts() {
   const P = createParts(); for (const p of PLACES) MAKERS[p.id](P);
@@ -31,11 +39,15 @@ export function cityParts() {
 // 錆びた金属の材質は、色が明るく出るので少し沈める
 const tone = (c, m) => (m !== 'metal' ? c : (((c >> 16) * 0.76) << 16) | ((((c >> 8) & 255) * 0.76) << 8) | ((c & 255) * 0.76));
 
+/** 部品の色のまま光る材質（本体の電灯は、どの色でも黄色く光るため） */
+function neonMat(m) { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance += vColor.rgb * 1.25;\n#endif'); }; m.customProgramCacheKey = () => 'nr-neon'; return m; }
+
 export function createBuilder({ three }) {
   let all = null, chunks = null, own = null;
   const parts = () => { if (!all) { all = cityParts(); chunks = byChunk(all.list, CX, CZ); } return all; };
   const mats = () => own || (own = {
     water: new three.Std({ color: 0xffffff, roughness: 0.16, metalness: 0.55 }), red: new three.Std({ color: 0xff6a4a, emissive: 0xff2a10, emissiveIntensity: 3.2 }),
+    neon: neonMat(new three.Std({ color: 0xffffff, roughness: 0.5 })),
     cyl: new three.Cyl(1, 1, 1, 14), cone: new three.Cone(1, 1, 7),
   });
   const pipeRot = (a, b) => {   // y 軸を a→b へ向ける回転（Euler XYZ）
@@ -53,7 +65,7 @@ export function createBuilder({ three }) {
     for (let k = 0; k < 26; k++) { const a = r() * 6.28, q = Math.sqrt(r()) * h * 0.26; put(...kit.twig, [0x57713a, 0x788f47, 0x4a6638][k % 3], t.x + Math.cos(a) * q, y + h * (0.55 + r() * 0.42), t.z + Math.sin(a) * q, 1.15, 1.2, 1.15, [r() * 3, k, 0]); }
   }
   function place(kit, list, ladder, ladders) {
-    const o = mats(), { put, box, solid, tuft } = kit, M = { plain: kit.plain, concrete: kit.concrete, metal: kit.rust, glass: kit.glass, lit: kit.lit, street: kit.street, beacon: kit.beacon, stone: kit.plain, red: o.red, water: o.water };
+    const o = mats(), { put, box, solid, tuft } = kit, M = { plain: kit.plain, concrete: kit.concrete, metal: kit.rust, glass: kit.glass, lit: kit.lit, street: kit.street, beacon: kit.beacon, stone: kit.plain, red: o.red, water: o.water, neon: o.neon };
     for (const p of list) {
       if (p.t === 'box' && p.m === 'stone' && p.r && p.w < 3) put(kit.stone, M.stone, p.c, p.x, GY + p.y, p.z, p.w / 2, p.h / 2, p.d / 2, p.r);   // 岩
       else if (p.t === 'box') put(box, M[p.m], tone(p.c, p.m), p.x, GY + p.y, p.z, p.w, p.h, p.d, p.r || undefined);
