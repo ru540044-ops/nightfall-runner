@@ -8538,7 +8538,7 @@ function createDevPanel({ doc = document, tune, TU, G, X, audio, scaler, fps, cu
       button(doc, '既定値に戻す', () => { TU.resetTuning(tune); refreshers.forEach((f) => f()); audio.applyMaster(); rerender(); say('既定値に戻しました'); }, 'warn')), io);
 
   // --- 開閉・更新 ---
-  const setOpen = (v) => { open = v; X.renderer().info.autoReset = !v; panel.hidden = !v; btn.classList.toggle('on', v); if (v) fill(); };
+  const setOpen = (v) => { open = v; panel.hidden = !v; btn.classList.toggle('on', v); if (v) fill(); };
   const KEY = 'nr-dev-open2';   // 2 = たたんだ形が既定になった版（前の版の「開いたまま」は引き継がない）
   const saved = () => { try { return localStorage.getItem(KEY); } catch { return null; } };
   const remember = (v) => { try { localStorage.setItem(KEY, v ? '1' : '0'); } catch { /* 保存できなくても動く */ } };
@@ -8550,8 +8550,8 @@ function createDevPanel({ doc = document, tune, TU, G, X, audio, scaler, fps, cu
   let fa = 1; const fpsEl = el(doc, 'small', { text: '--' }); btn.append(fpsEl);
   G.onUpdate((dt) => {
     const s = fps.tick(dt); if ((fa += dt) > 0.5) { fa = 0; fpsEl.textContent = s.fps.toFixed(0) + ' FPS'; }
+    const r = X.renderer(); r.info.autoReset = false; load = loadOf(r.info); r.info.reset();   // 表をたたんでいても 1 フレーム分ずつ集計する（管理サイトの「描画の重さ」もこの数字を使う）
     if (!open) return;
-    const r = X.renderer(); load = loadOf(r.info); r.info.reset();   // 開いている間は 1 フレーム分ずつ集計（描画は Wy の後に行われる）
     if ((acc += dt) < 0.3) return; acc = 0;
     const l = fmtLoad(load);
     stat.textContent = `${s.fps.toFixed(0)} FPS  ${s.ms.toFixed(1)} ms  (最悪 ${s.worst.toFixed(0)} ms)\n${l}\n解像度 ×${X.ps().toFixed(2)}  pixelRatio ${r.getPixelRatio().toFixed(2)}\n座標 ${pos()}`;
