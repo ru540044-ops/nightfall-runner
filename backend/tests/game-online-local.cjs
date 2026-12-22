@@ -107,5 +107,5 @@ const T0 = Date.now(); const log = (m) => console.log(`[${((Date.now() - T0) / 1
     await p2.waitForFunction(() => window.__nrG && window.__nrG.gear, null, { timeout: 120000 }); await sleep(2000);
     assert.equal(await p2.evaluate(() => !!(window.__nrOnline && window.__nrOnline.enabled)), false); assert.equal(await p2.evaluate(() => !!document.getElementById('nr-on-btn')), false, '機能オフ時はボタンが無い');
     assert.deepEqual(errs, [], 'コンソールエラー'); console.log('\n全項目 合格');
-  } catch (e) { console.error('失敗:', e.message, errs.slice(0, 3)); process.exitCode = 1; } finally { stop(); }
+  } catch (e) { console.error('失敗:', e.message, errs.slice(0, 3)); process.exitCode = 1; } finally { stop(); setTimeout(() => process.exit(), 1500); }   // ブラウザが残っていても終わる
 })();
