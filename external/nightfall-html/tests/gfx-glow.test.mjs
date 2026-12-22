@@ -1,7 +1,7 @@
 // 発光: 暖色の光源だけを拾う・ブルームの倍率・夜の強さ
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { isWarm, collectWarm, bloomMul, nightK } from '../addons/gfx-glow.js'
+import { isWarm, collectWarm, nightK } from '../addons/gfx-glow.js'
 
 test('isWarm: ランプ・炎・窓の明かりは暖色。ゾンビの目・青白い光・赤いテールランプ・暗い色は違う', () => {
   assert.equal(isWarm(3, 1.4, 0.2), true, 'ランプ'); assert.equal(isWarm(7, 2.4, 0.3), true, '炎'); assert.equal(isWarm(2.1, 0.6, 0.1), true, '窓')
@@ -40,11 +40,6 @@ test('collectWarm: 上限・out の要素の使い回し（毎回の生成をし
   assert.equal(collectWarm(sceneOf(list), out, 10), 10)
   const first = out[0]; assert.equal(collectWarm(sceneOf(list), out, 10), 10); assert.equal(out[0], first, '同じ要素を使い回す')
   assert.equal(collectWarm(sceneOf([]), out), 0)
-})
-
-test('bloomMul: 夜は昼より強く、DEV の倍率が効く。0 で消える', () => {
-  assert.ok(bloomMul(1) > bloomMul(0)); assert.ok(bloomMul(0) < 1 && bloomMul(1) > 1)
-  assert.ok(Math.abs(bloomMul(1, 2) - 2 * bloomMul(1)) < 1e-9); assert.equal(bloomMul(1, 0), 0); assert.ok(bloomMul(1, 1, true) < bloomMul(1, 1, false))
 })
 
 test('nightK: 昼 0・夜 1・夕暮れでなめらか', () => {

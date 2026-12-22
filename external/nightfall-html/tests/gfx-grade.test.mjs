@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { gradeParams, GRADE_FRAG, wetValue, fogTint, rimValue } from '../addons/gfx-grade.js'
+import { gradeParams, GRADE_FRAG, wetValue, rimValue, dayFill } from '../addons/gfx-grade.js'
 import { pickNearest } from '../addons/gfx-halo.js'
 
 test('色づくり: 既定は強さ 1。スマホはグレインなし・ビネット控えめ。夜だけ黒を持ち上げる', () => {
@@ -20,14 +20,14 @@ test('シェーダーは使う uniform を宣言している', () => {
   assert.ok(/gl_FragColor/.test(GRADE_FRAG))
 })
 
-test('濡れた路面: 夜ほど広く、倍率 0 なら 0', () => {
-  assert.equal(wetValue(1, 0), 0); assert.ok(wetValue(1, 1) > wetValue(0, 1) && wetValue(0, 1) > 0); assert.ok(wetValue(1, 9) <= wetValue(1, 3) * 1.0001)
+test('濡れた路面: 夜は今までどおり、昼は乾く。1 より上げれば昼も濡れる', () => {
+  assert.equal(wetValue(1, 0), 0); assert.ok(Math.abs(wetValue(1, 1) - 0.012) < 1e-9, '夜の値は変えない'); assert.ok(wetValue(1, 9) <= wetValue(1, 3) * 1.0001)
+  assert.ok(wetValue(0, 1) <= -0.069, '昼は水たまりが 0 になる値'); assert.ok(wetValue(0, 2) > 0); let prev = -1; for (let n = 0; n <= 1.001; n += 0.05) { assert.ok(wetValue(n, 1) >= prev - 1e-9); prev = wetValue(n, 1) }
 })
 
-test('夜の霧: 夜だけ青紫に寄せる。倍率 0 なら元の色', () => {
-  const c = { r: 0.1, g: 0.2, b: 0.3 }; fogTint(c, 0, 1); assert.deepEqual(c, { r: 0.1, g: 0.2, b: 0.3 })
-  fogTint(c, 1, 0); assert.deepEqual(c, { r: 0.1, g: 0.2, b: 0.3 })
-  fogTint(c, 1, 1); assert.ok(c.b > 0.3 && c.g < 0.2 + 0.05)
+test('昼の日陰: 夜は 1 倍（元のまま）、昼だけ明るい。部屋の中と倍率 0 では足さない', () => {
+  for (const f of [dayFill(1, 1), dayFill(0, 0), dayFill(0, 1, 1)]) { assert.deepEqual([f.hemi, f.env, f.exposure], [1, 1, 1]); const c = { r: 0.3, g: 0.5, b: 1 }; f.tint(c); assert.deepEqual(c, { r: 0.3, g: 0.5, b: 1 }) }
+  const d = dayFill(0, 1); assert.ok(d.hemi > 1.5 && d.env > 1 && d.exposure > 1 && d.exposure < 1.2); assert.ok(dayFill(0.5, 1).hemi < d.hemi)
 })
 
 test('ハロ: 近い順に最大 max 個、範囲内だけ。out を使い回す', () => {

@@ -14,7 +14,8 @@ sys.path.insert(0, str(HERE))
 from patch_town import people_script, patch_people  # noqa: E402
 from patch_zombies import zombies_script, patch_zombies  # noqa: E402
 from patch_weapons import weapons_script, patch_weapons  # noqa: E402
-from patch_rides import rides_script, patch_rides, BOOT as RIDE_BOOT
+from patch_rides import rides_script, patch_rides, BOOT as RIDE_BOOT  # noqa: E402
+from patch_street import street_script, patch_street  # noqa: E402
 
 
 def wrap(name, exports, extra=''):
@@ -113,7 +114,7 @@ def main(src, dst):
     abm = wrap_many(['lynel-spawn.js', 'admin-boss-data.js', 'admin-boss-ui.js', 'admin-boss-view.js', 'admin-boss-main.js'], ['createAdminBoss', 'defineTiers', 'TIERS'])
     arms = wrap_many(['arms-logic.js', 'arms-extra.js', 'arms-fx.js', 'arms-heavy.js', 'admin-arms2.js', 'admin-arms.js'], ['createArms', 'ARMS', 'passives'])
     wmodel = wrap('weapons-model.js', ['createModelFor'])
-    lynel = wrap_many(['level-scale.js', 'lynel-data.js', 'lynel-brain.js', 'lynel-model.js', 'lynel-arrows.js', 'lynel-spawn.js', 'lynel-main.js'], ['createLynel', 'define', 'createScaler', 'hpMul', 'dmgMul', 'LYNEL'])
+    lynel = wrap_many(['level-scale.js', 'lynel-data.js', 'lynel-brain.js', 'lynel-body.js', 'lynel-model.js', 'lynel-arrows.js', 'lynel-spawn.js', 'lynel-main.js'], ['createLynel', 'define', 'createScaler', 'hpMul', 'dmgMul', 'LYNEL'])
     adm = wrap_many(['admin-bridge-core.js', 'admin-bridge-stats.js', 'admin-bridge-hitbox.js', 'admin-bridge.js'], ['createAdminBridge', 'validate', 'originAllowed'])
     deep = wrap_many(['deep-sync.js', 'deep-gate.js', 'deep-look.js', 'deep-zones.js', 'deep-layer.js'], ['createDeepSync', 'createGates', 'createDeepLook', 'createZones', 'zoneAt', 'floraPlan', 'gatePlan', 'packRoots', 'unpackRoots', 'pickFollowers', 'ring', 'nearGate', 'createLayers', 'layerPlan2', 'planProblems', 'syncFacade', 'LAYER2'])
     presence = wrap_many(['presence-core.js', 'outfit-core.js', 'outfit-view.js', 'presence-main.js'], ['createPresence', 'createOutfit', 'partsOf', 'partsFor'])
@@ -135,11 +136,11 @@ def main(src, dst):
     html = slice_replace(
         html, 'const ro=[{id:"camp"', '.map(n=>{const t=n.i0*24-12',
         'const NRL=' + layout + ',NRRD=' + rank + ',NRDF=' + diff + ',NRTR=' + travel + ',NRTRASH=' + trash +
-         ',NRLYN=' + lynel + ',NRAB=' + abm + ',NRDUEL=' + duelm + ',NRPOWER=' + powerm + ',NRCMD=' + cmdm + people_script(ADD, wrap_many) + zombies_script(ADD, wrap_many) + weapons_script(ADD, lambda names: wrap_many(names, ['createWeapons'])) + rides_script(ADD, lambda names: wrap_many(names, ['createRides', 'TABLE', 'isNew'])) + ',NRDOG=' + (HERE / 'assets' / 'dog' / 'dog.json').read_text(encoding='utf-8').strip() + ',NRFOOD=' + (HERE / 'assets' / 'store' / 'foods.json').read_text(encoding='utf-8').strip() + ',NRHOMEA=' + home_assets + ',NRHOME=' + homem + ',NRPACEC=/classiclevel/.test(location.search),NRPACE=' + lvpace + ',NRPX=(n,b)=>window.__nrPace?window.__nrPace.exp(n,b):b' + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRLIVE=' + live + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRPROG=' + progress + ',NRPRES=' + presence + ',NRANIM=' + anim + ',NRDIS=' + dis +
+         ',NRLYN=' + lynel + ',NRAB=' + abm + ',NRDUEL=' + duelm + ',NRPOWER=' + powerm + ',NRCMD=' + cmdm + people_script(ADD, wrap_many) + zombies_script(ADD, wrap_many) + weapons_script(ADD, lambda names: wrap_many(names, ['createWeapons'])) + rides_script(ADD, lambda names: wrap_many(names, ['createRides', 'TABLE', 'isNew'])) + street_script(wrap_many) + ',NRDOG=' + (HERE / 'assets' / 'dog' / 'dog.json').read_text(encoding='utf-8').strip() + ',NRFOOD=' + (HERE / 'assets' / 'store' / 'foods.json').read_text(encoding='utf-8').strip() + ',NRHOMEA=' + home_assets + ',NRHOME=' + homem + ',NRPACEC=/classiclevel/.test(location.search),NRPACE=' + lvpace + ',NRPX=(n,b)=>window.__nrPace?window.__nrPace.exp(n,b):b' + ',NRARMS=' + arms + ',NRWD=' + json.dumps(extra, ensure_ascii=False) + ',NRWX=(' + wmodel + ').createModelFor(NRWD),NRDEVM=' + devm + ',NRSC=' + scale + ',NRAUM=' + audm + ',NRMAPM=' + mapm + ',NRLIVE=' + live + ',NRONL=' + onl + ',NRADM=' + adm + ',NRDEEP=' + deep + ',NRPROG=' + progress + ',NRPRES=' + presence + ',NRANIM=' + anim + ',NRDIS=' + dis +
         ',NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT,canRaise:()=>window.__nrQ?window.__nrQ.canRaise():true})' +
         ',NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,'
         'agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},'
-        'player(){return Ut},clock(v){if(typeof v==="number"&&Number.isFinite(v))_o=v;return _o},lv(){return Le.lv},active(){return we},kit(){return{Group:he,Mesh:ie,Box:Cn,Basic:We,Std:Pe,Cyl:Hn,Cone:uo,Sphere:_n,Inst:Pi,Vec3:de,Texture:fr,Geometry:ze,Attribute:ge}},deepGround(x,z){return si(x,z)},rides(){return Se},rideTypes(){return Bi},camera(){return ne},'
+        'player(){return Ut},clock(v){if(typeof v==="number"&&Number.isFinite(v))_o=v;return _o},lv(){return Le.lv},active(){return we},kit(){return{Group:he,Mesh:ie,Box:Cn,Basic:We,Std:Pe,Cyl:Hn,Cone:uo,Sphere:_n,Inst:Pi,Vec3:de,Texture:fr,Geometry:ze,Attribute:ge,noise:NRSTN.value}},deepGround(x,z){return si(x,z)},rides(){return Se},rideTypes(){return Bi},camera(){return ne},'
         'deepOn(){return Gt.active},deepEnter(){Gt.enter()},deepExit(){wu()},deepApi(){return Gt},deepLayer(){return window.__nrLayers?window.__nrLayers.layer:1},'
         'harm(n,s){J0(n,s.isVector3?s:new W(s.x,s.y,s.z))},safeAt(t){t=t.isVector3?t:new W(t.x,t.y,t.z);return!!(pn.safe(t)||oe.safe(t)||es.safe(t))},'
         'hurt(a,d){return dn.hurt(a,d,new W(0,0,1),{knock:0,stun:0})},'
@@ -148,7 +149,7 @@ def main(src, dst):
         'tiers(t){return Object.keys(gi).filter(k=>gi[k].tier===t&&k!=="pipe")},dur(t,g){return Fo(t,g)},wname(t){return gi[t]?.name||t},tierName(n){return Cs[n-1]?.name||""},'
         'post(){const t=NRT,r=hn;$e.fog.density*=t.fogMul;r.toneMappingExposure*=t.exposure;Sl.intensity*=t.hemi;'
         'if(t.uvRange!==1||NRX.uv){zs.distance=23*t.uvRange;NRX.uv=t.uvRange!==1}NRGFX.post();window.__nrQ&&window.__nrQ.post();NRPHOTO.update(NRT)}}' +
-        ',NRGFXM=(' + gfx + '),NRGFX=window.__nrGfx=NRGFXM.createGfx({Canvas:fr,PointLight:Lh,doc:document,X:NRX,tune:NRT,isTouch:()=>an,day:()=>ls(),bloom:()=>jo,warmMul:()=>window.__nrQ?window.__nrQ.state.warm:1,quality:()=>window.__nrQ?window.__nrQ.state:null,composer:()=>Cl,propsData:' + props_json + ',three:()=>({ShaderPass:Oh,Points:x0,Geometry:ze,Attribute:ge,Material:cn,Additive:qn,PoolMesh:Pi,PoolPlane:ho,PoolMaterial:We,StdMaterial:Pe,Attr:ge,Texture:fr,vertexShader:qf.vertexShader}),enabled:!/nogfx/.test(location.search)})' +
+        ',NRGFXM=(' + gfx + '),NRGFX=window.__nrGfx=NRGFXM.createGfx({Canvas:fr,PointLight:Lh,doc:document,X:NRX,tune:NRT,isTouch:()=>an,day:()=>ls(),hemi:()=>Sl,inside:()=>{const h=window.__nrHome,r=window.__nrRides;return!!(r&&r.inside)||!!(h&&h.elevated&&h.atHome())},bloom:()=>jo,warmMul:()=>window.__nrQ?window.__nrQ.state.warm:1,quality:()=>window.__nrQ?window.__nrQ.state:null,composer:()=>Cl,propsData:' + props_json + ',three:()=>({ShaderPass:Oh,Points:x0,Geometry:ze,Attribute:ge,Material:cn,Additive:qn,PoolMesh:Pi,PoolPlane:ho,PoolMaterial:We,StdMaterial:Pe,Attr:ge,Texture:fr,vertexShader:qf.vertexShader}),enabled:!/nogfx/.test(location.search)})' +
         ',NRQ=window.__nrQ=NRGFXM.createQuality({renderer:()=>hn,light:()=>xn,bloom:()=>jo,isTouch:()=>an,tune:NRT,getPs:()=>Ps,scalerActive:()=>NRT.dyn&&(NRT.dynAll||an),enabled:!/nogfx/.test(location.search)})' +
         ',NRPHOTO=window.__nrPhoto=(' + photo + ').createPhoto({Texture:fr,doc:document,data:' + json.dumps(photo_data) + ',targets:{road:(window.__nrPhR??={value:null}),wall:(window.__nrPhW??={value:null})},amountU:(window.__nrPhA??={value:0}),enabled:!/nogfx/.test(location.search)})' +
         ',NRXY=/nrdebug/.test(location.search)&&(window.__nrXy=n=>Xy(n,1)),NRST=' + story + ',NRGUIDE=' + guide + ',NRHUD=' + hud + ',NRS=' + store + ',NRSHOPL=' + shop + ',NRSHOP=globalThis.NRSHOP=' + shop_ui +
@@ -337,8 +338,10 @@ def main(src, dst):
     # 14) 無敵モード（体力・免疫タイマーが尽きても死なない）
     html = sub_once(html, 'if((Oe<=0||ri<=0)&&lo(!0),tp()', 'if(window.__nrArms&&window.__nrArms.god()&&(Oe=Le.maxHp,ri<=0&&(ri=ao)),NRT.god&&(Oe<=0&&(Oe=Le.maxHp),ri<=0&&(ri=ao)),(Oe<=0||ri<=0)&&lo(!0),tp()', 'god')
     html = apply_extra_weapons(html, extra)
-    # 15) 光・霧・露出・Hemisphere・UV 距離の倍率（na() の直後）と動的解像度
-    html = sub_once(html, 'na(ls()),qo(n,we&&!Gt.active),we&&requestAnimationFrame(_0)', 'na(ls()),NRX.post(),qo(n,we&&!Gt.active),we&&requestAnimationFrame(_0)', 'post hook')
+    # 15) 光・霧・露出・Hemisphere・UV 距離の倍率（光を決めた後・描く前）と動的解像度
+    #     画面を描くのは na() の最後（Ud）なので、その直前に入れる（na() の後に入れると、描き終わった後の計算になって何も変わらない）
+    html = sub_once(html, 'Xt("#sun").textContent="↓",Ud(', 'Xt("#sun").textContent="↓",NRX.post(),Ud(', 'post hook deep')
+    html = sub_once(html, 'Xt("#sun").textContent=n>.1?"☀︎":"☾",Ud(', 'Xt("#sun").textContent=n>.1?"☀︎":"☾",NRX.post(),Ud(', 'post hook')
     html = sub_once(html, 'an&&Ps>.68&&(zr=t>43?zr+1:Math.max(0,zr-2),zr>=10&&(Ps=Math.max(.68,Ps-.16),xu(),zr=0));', 'NRSCALER.step(t);window.__nrQ.step(t);', 'dyn scale')
     # 15b) 品質の段（gfx-quality）: 影の描き直しの間引きと、AO パスの切り替え
     html = sub_once(html, 'Math.abs(xn.target.position.z-ne.position.z+9)>3||Math.abs(xn.target.position.x-ne.position.x)>4||Math.abs(xn.target.position.y-Math.min(0,ne.position.y-2))>3',
@@ -405,6 +408,7 @@ def main(src, dst):
     html = patch_zombies(html, sub_once)
     html = patch_weapons(html, sub_once)
     html = patch_rides(html, sub_once)
+    html = patch_street(html, sub_once)
     pathlib.Path(dst).write_text(html, encoding='utf-8')
     print(f'[patch] OK -> {dst} ({len(html)/1e6:.2f} MB)')
 

@@ -100,3 +100,15 @@ test('矢: 3 方向に広がり、進み、寿命で消え、体に当たる', (
   assert.equal(hitsPlayer({ x: 0.5, y: 1, z: 0 }, { x: 0, y: 0, z: 0 }, 0.95), true); assert.equal(hitsPlayer({ x: 2, y: 1, z: 0 }, { x: 0, y: 0, z: 0 }, 0.95), false);
   assert.equal(hitsPlayer({ x: 0, y: 3, z: 0 }, { x: 0, y: 0, z: 0 }, 0.95), false, '頭の上は外れる');
 });
+
+// 体の形
+import { trunk, leg, tail, horns, bow } from '../addons/lynel-body.js'; import { safeNormals } from '../addons/lynel-model.js';
+test('体の形: 数はすべて有限、つぶれた面が無い、足は地面に着く、重すぎない', () => {
+  const L = [leg(true, false), leg(false, true)], parts = { trunk: trunk(), tail: tail(), horns: horns(), bow: bow(), fu: L[0].up, fl: L[0].low, ru: L[1].up, rl: L[1].low }; let tris = 0;
+  for (const [k, d] of Object.entries(parts)) {
+    assert.ok([...d.pos, ...d.col, ...d.uv].every(Number.isFinite), k); assert.equal(d.pos.length, d.col.length); assert.ok(Math.max(...d.idx) < d.pos.length / 3); tris += d.idx.length / 3 * (/^[fr]/.test(k) ? 2 : 1); let flat = 0;
+    for (let i = 0; i < d.idx.length; i += 3) { const [a, b, c] = [0, 1, 2].map((q) => d.pos.slice(d.idx[i + q] * 3, d.idx[i + q] * 3 + 3)), u = b.map((v, q) => v - a[q]), w = c.map((v, q) => v - a[q]); if (Math.hypot(u[1] * w[2] - u[2] * w[1], u[2] * w[0] - u[0] * w[2], u[0] * w[1] - u[1] * w[0]) < 1e-9) flat++; } assert.equal(flat, 0, k + ' つぶれた面 ' + flat);
+  }
+  assert.ok(tris < 9500, String(tris)); for (const [d, hip, knee] of [[L[0], 1.45, L[0].knee], [L[1], 1.48, L[1].knee]]) { let low = 9; for (let i = 1; i < d.low.pos.length; i += 3) low = Math.min(low, d.low.pos[i]); assert.ok(Math.abs(hip + knee[1] + low) < 0.03, String(hip + knee[1] + low)); }
+  assert.deepEqual([...safeNormals([0, 0, 0, NaN, 0, 0, 0, 0, 1])], [0, 1, 0, 0, 1, 0, 0, 0, 1]);
+});

@@ -1,10 +1,12 @@
 // 敵の「どの体を使うか・何色か」と、形のデータの読み方（three に依存しない純ロジック）。
-//  - shapeOf: 敵の種類 → 体の種類（管理者ボスは、強さの近い体を借りる）
+//  - shapeOf: 敵の種類 → 体の種類（管理者ボスとライネルは、近い体を借りる）
 //  - tintOf : 1 体ごとの肌・服・目の色。同じ敵はいつも同じ色
 //  - decodeZombie: assets/zombies/*.json（base64）→ 位置・法線・UV・重み・添字・部位の中心
 import { bytesOf } from './people-shape.js';
 
-const BORROW = { adm_petit: 'ripper', adm_normal: 'armored', adm_full: 'hunter', adm_head: 'king' };
+const BORROW = { adm_petit: 'ripper', adm_normal: 'armored', adm_full: 'hunter', adm_head: 'king', lynel: 'giant' };
+/** もう無い部位。ライネルの脚は馬の体が代わり（いつも描かない） */
+export const lostOf = (it) => (it.type === 'lynel' ? { ...it.lost, 3: true, 5: true } : it.lost);
 export const shapeOf = (type, have) => { const t = type || 'walker', k = have[t] ? t : BORROW[t]; return k && have[k] ? k : null; };
 
 const lin = (c) => (c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4), rgb = (h) => [lin((h >> 16) / 255), lin(((h >> 8) & 255) / 255), lin((h & 255) / 255)];

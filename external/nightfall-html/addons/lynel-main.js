@@ -70,7 +70,7 @@ export function createLynel({ X, G, storage, rnd = Math.random }) {
     if (!ready) { try { ready = setup(); } catch (e) { failed = true; console.error('[lynel]', e); } if (!ready) return; }
     clock += dt; const a = agent;
     if (a.dead) {
-      model.update({ visible: false }); arrows.update(dt); arrows.hideLines();
+      model.fall(dt); arrows.update(dt); arrows.hideLines();
       if (deadAt == null) { deadAt = clock; Ne.lynel.speed = C.speed; brain.reset(); }
       else if (clock - deadAt >= (globalThis.__nrLive ? globalThis.__nrLive.lynelRespawn(C.respawnSec) : C.respawnSec)) relocate();
       return;

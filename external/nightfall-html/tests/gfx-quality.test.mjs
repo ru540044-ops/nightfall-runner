@@ -6,7 +6,7 @@ import { createScaler } from '../addons/dyn-scale.js'
 const fakes = (over = {}) => {
   const renderer = { shadowMap: { needsUpdate: false } }
   const disposed = []
-  const light = { shadow: { mapSize: { x: 2048, y: 2048, set(a, b) { this.x = a; this.y = b } }, map: { dispose: () => disposed.push(1) } } }
+  const light = { target: { position: { x: 0, y: 0, z: 0 } }, shadow: { mapSize: { x: 2048, y: 2048, set(a, b) { this.x = a; this.y = b } }, map: { dispose: () => disposed.push(1) } } }
   const b = { enabled: true }
   const tune = { tierAuto: true, tierFix: 0, slowMs: 43, psMin: 0.68 }
   let ps = 0.68
@@ -32,9 +32,11 @@ test('段 3: ブルームと AO を切る。段 0 に戻せば元通り', () => 
   fix(f, 0); assert.equal(f.b.enabled, true); assert.equal(f.q.state.ao, true); assert.equal(f.q.state.warm, 1); assert.equal(f.light.shadow.mapSize.x, 2048)
 })
 
-test('段 4: 影を描き直さない（post で needsUpdate を取り消す）。段 3 までは触らない', () => {
+test('段 4: 影の描き直しを減らす。遠くへ動くか時間がたてば描き直す（影が無くならない）。段 3 までは触らない', () => {
   const f = fakes(); fix(f, 3); f.renderer.shadowMap.needsUpdate = true; f.q.post(); assert.equal(f.renderer.shadowMap.needsUpdate, true)
-  fix(f, 4); f.renderer.shadowMap.needsUpdate = true; f.q.post(); assert.equal(f.renderer.shadowMap.needsUpdate, false)
+  const want = (now) => { f.renderer.shadowMap.needsUpdate = true; f.q.post(now); return f.renderer.shadowMap.needsUpdate }, p = f.light.target.position
+  fix(f, 4); f.light.shadow.map = null; assert.equal(want(0), true, 'まだ影の絵が無い'); f.light.shadow.map = { dispose() {} }; assert.equal(want(100), false)
+  p.x = 10; assert.equal(want(200), false); p.x = 15; assert.equal(want(300), true, '14 m 動いた'); assert.equal(want(400), false); assert.equal(want(4400), true, '4 秒たった')
 })
 
 test('?nogfx（enabled=false）のときは何も変えない', () => {

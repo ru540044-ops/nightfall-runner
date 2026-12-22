@@ -6,17 +6,17 @@
 import { createTextures } from './gfx-textures.js'
 import { applyKit, PLAN, PLAN_WEAPON } from './gfx-materials.js'
 import { createLightPool } from './gfx-lights.js'
-import { collectWarm, bloomMul, nightK } from './gfx-glow.js'
-import { gradeParams, createGradePass, wetValue, fogTint, rimValue } from './gfx-grade.js'
+import { collectWarm, nightK } from './gfx-glow.js'
+import { gradeParams, createGradePass, wetValue, rimValue, dayFill } from './gfx-grade.js'
 import { createHalo } from './gfx-halo.js'
 import { winValue, woundValue, createPools } from './gfx-city.js'
 import { createProps, scatter, collectBuildings } from './gfx-props.js'
 
-export function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloom, warmMul = () => 1, three = null, composer = null, quality = () => null, propsData = null, enabled = true }) {
+export function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloom, warmMul = () => 1, three = null, composer = null, hemi = () => null, inside = () => false, quality = () => null, propsData = null, enabled = true }) {
   let tex = null, pool = null, halo = null, pools = null, props = null, placed = null, propsTry = 0, propsScan = 0, bAll = [], bKnown = new Set(), grade = null, T = null, lastKit = {}, kitCount = {}
   const warm = [], cam = { x: 0, y: 0, z: 0 }
   let warmN = 0
-  let scanT = 0, planT = 0
+  let scanT = 0, planT = 0, room = 0
   // 材質は本体の初期化の途中（isTouch の定数がまだ無い時点）で作られるので、その間は画面の判定で代用する
   const coarse = (() => { try { return !!doc.defaultView.matchMedia('(pointer: coarse)').matches } catch { return false } })()
   const q = () => quality() || { grade: true, halo: true }
@@ -62,14 +62,16 @@ export function createGfx({ Canvas, PointLight, doc, X, tune, isTouch, day, bloo
     },
     post() {
       if (!enabled) return
-      const b = bloom(); if (b) b.strength *= bloomMul(nightK(day()), tune.bloom, touch())
+      const b = bloom(); if (b) b.strength *= Math.max(0, tune.bloom)   // DEV の倍率だけ。昼夜の強さは元のゲームの値のまま
       const night = nightK(day()), t3 = T3()
       ;(doc.defaultView.__nrWetU ??= { value: 0 }).value = wetValue(night, tune.wet)
       ;(doc.defaultView.__nrRimU ??= { value: 0 }).value = rimValue(night, tune.rim)
       ;(doc.defaultView.__nrWinU ??= { value: 0 }).value = winValue(night, tune.win, q().halo)
       ;(doc.defaultView.__nrWinG ??= { value: 0 }).value = Math.min(1, Math.max(0, tune.win))
       ;(doc.defaultView.__nrWoundU ??= { value: 0 }).value = woundValue(tune.wound)
-      const sc = X.scene(); if (sc && sc.fog) fogTint(sc.fog.color, night, tune.nightLift)
+      // 昼の日陰を明るくする（元のゲームが毎コマ書き直す値への掛け算。夜は 1 倍）。部屋の中は元のまま（家の明かりは別に調整済み）
+      room += ((inside() ? 1 : 0) - room) * 0.15; const fill = dayFill(night, tune.dayFill, room), hl = hemi(), sc0 = X.scene()
+      if (hl && !(X.deepOn && X.deepOn())) { hl.intensity *= fill.hemi; fill.tint(hl.color); if (sc0) sc0.environmentIntensity *= fill.env; X.renderer().toneMappingExposure *= fill.exposure }
       const comp = composer && composer()
       if (t3 && comp) {
         if (!grade) { grade = createGradePass(t3); comp.addPass(grade.pass) }

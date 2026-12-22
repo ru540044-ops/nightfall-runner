@@ -1,7 +1,7 @@
 // 敵を描く。種類ごとに InstancedMesh 2 つ（近い敵の細かい形・遠い敵の軽い形）。生きている敵も死体も同じ物で描く（描画は 1 種類 2 回まで）。
 // ゲーム側は draw(近い順の敵の一覧…) を毎フレーム呼ぶ。絵の用意ができていない種類だけを返すので、それは元の描き方で描かれる。
 import { depthMaterial } from './limb-shader.js';
-import { shapeOf, tintOf, decodeZombie, maskOf } from './zombie-shape.js';
+import { shapeOf, tintOf, decodeZombie, maskOf, lostOf } from './zombie-shape.js';
 import { ZOMBIE_RIG, gaitOf, gaitArray, beat } from './zombie-rig.js';
 import { zombieMaterial } from './zombie-skin.js';
 import { split, makePieces, stepCorpse, fadeOf, MAX } from './zombie-corpse.js';
@@ -60,7 +60,7 @@ export function createZombies({ X, data, table = {}, doc = globalThis.document, 
         if (it.hp < m.hp) m.hurt = 1; m.hp = it.hp; m.hurt = Math.max(0, m.hurt - dt * 4.5);
         const hit = it.stun ? 0 : it.leap > 0 ? 1 : d < 3 + (R.reach || 0) ? 0.97 : 0.15; m.v += (hit - m.v) * k; m.near = nearN < LOD.max && d < LOD.range + (m.near ? 2 : 0); if (m.near) nearN++;
         const T = et + it.phase, st = it.stun || 0, yaw = Math.atan2(P.x - it.p.x, P.z - it.p.z), A = beat(s.pace, T, m.v); if (st || m.hurt) A[3] += Math.sin(T * 47) * Math.max(m.hurt * 0.5, Math.min(1, st) * 0.35);
-        put(s, m.near, place(it, yaw, -0.45 * Math.min(1, st * 2) - m.hurt * 0.14, 0.28 * Math.min(1, st * 3) + m.hurt * 0.08 * Math.sin(it.phase)), A, [T % 1000, maskOf(it.lost), 0, m.mv], m.tint, 1 - St * 0.93);
+        put(s, m.near, place(it, yaw, -0.45 * Math.min(1, st * 2) - m.hurt * 0.14, 0.28 * Math.min(1, st * 3) + m.hurt * 0.08 * Math.sin(it.phase)), A, [T % 1000, maskOf(lostOf(it)), 0, m.mv], m.tint, 1 - St * 0.93);
       }
       corpses(dt); stat = { near: nearN, far: all - nearN, tris: 0, draws: 0, dead: dead.length };
       for (const s of Object.values(sets)) for (const m of s.meshes) { m.im.count = m.n; m.im.visible = m.n > 0; if (!m.n) continue; m.im.instanceMatrix.needsUpdate = true; for (const [n] of VEC) m.g.attributes[n].needsUpdate = true; stat.draws++; stat.tris += m.n * m.tris; }
@@ -70,7 +70,7 @@ export function createZombies({ X, data, table = {}, doc = globalThis.document, 
     die(it, kind, dir, force, et, P, blood) {
       if (!ready() || !root) return false; const s = setOf(it.type); if (!s || !s.on) return false; const m = self(it), world = place({ p: it.p, phase: it.phase, mutant: it.mutant, type: it.type }, Math.atan2(P.x - it.p.x, P.z - it.p.z)).clone(), l = Math.hypot(dir.x, dir.z) || 1, D = { x: dir.x / l, z: dir.z / l }, V = tmp.position.constructor;
       const mid = (g) => { const c = s.mid[g] || [0, 1, 0], v = new V(...c).applyMatrix4(world); return { x: v.x, y: v.y, z: v.z }; }, green = it.type === 'bloater' || it.type === 'spitter' ? 4147720 : 3998982, splash = (p, r) => blood(p, r, green);
-      const pieces = makePieces({ groups: split(kind, it.phase, it.lost, (g) => !!s.mid[g]), kind, feet: { x: it.p.x, y: it.p.y, z: it.p.z }, dir: D, force, mid }); dead.push({ set: s, tint: m.tint, world, pieces, floor: it.p.y, age: 0, at: { x: it.p.x, z: it.p.z }, T: (et + it.phase) % 1000, v: m.v, splash }); if (dead.length > MAX) dead.shift();
+      const pieces = makePieces({ groups: split(kind, it.phase, lostOf(it), (g) => !!s.mid[g]), kind, feet: { x: it.p.x, y: it.p.y, z: it.p.z }, dir: D, force, mid }); dead.push({ set: s, tint: m.tint, world, pieces, floor: it.p.y, age: 0, at: { x: it.p.x, z: it.p.z }, T: (et + it.phase) % 1000, v: m.v, splash }); if (dead.length > MAX) dead.shift();
       splash(it.p, it.type === 'bloater' ? 3.4 : 2 * (row(it).size || 1)); if (kind !== 'topple') for (let i = 0; i < 3; i++) splash({ x: it.p.x + D.x * (1 + i) + Math.random() - 0.5, y: it.p.y, z: it.p.z + D.z * (1 + i) + Math.random() - 0.5 }, 0.5 + Math.random()); memo.delete(it); return true;
     },
     /** 生きている敵から 1 か所だけ取れて飛ぶ */
