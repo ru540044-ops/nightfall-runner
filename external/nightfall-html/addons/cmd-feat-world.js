@@ -1,4 +1,4 @@
-// コマンドセンターの機能表（3/3）: 敵 12・移動 7・調整 14・見た目 4
+// コマンドセンターの機能表（3/3）: 敵 12・移動 12・調整 14・見た目 4
 import { m, cheat, tuneSet, mk } from './cmd-build.js';
 
 const sp = (kind, n, min, label) => mk(`spawn${n}-${kind}`, min, '敵', label, m('spawn', { kind, n }));
@@ -15,6 +15,8 @@ export const MOVE_FEATURES = [
   mk('up-10', 1, '移動', '上へ +10 m', up(10)), mk('up-30', 2, '移動', '上へ +30 m', up(30)), mk('up-100', 4, '移動', '上へ +100 m', up(100)),
   mk('fwd-30', 2, '移動', '前へ 30 m', go(30)), mk('fwd-100', 4, '移動', '前へ 100 m', go(100)), mk('back-30', 2, '移動', '後ろへ 30 m', go(-30)),
   mk('warp-lynel', 8, '移動', 'ライネルの近くへ', m('warp', { to: 'lynel' })),
+  // 広げた街の場所（座標は city-bounds.js の pad と同じ。単体テストで確かめる）
+  ...[['airport', '封鎖空港', 1236, -92], ['port', 'コンテナ港', 66, 1212], ['factory', '工場地帯', -1230, 40], ['hospital', '中央病院', -60, -1240], ['forest', '見晴らしの森', -1290, 1230]].map(([id, name, x, z]) => mk(`warp-${id}`, 2, '移動', `${name}へ`, m('warp', { x, y: -17.5, z }))),
 ];
 // 「調整を元に戻す」が触る値と既定値（tuning.js の DEFAULTS と同じであること。単体テストで確かめる）
 export const TUNE_RESET = Object.freeze({ walk: 5.8, run: 9.8, jump: 7.7, gravity: 21, stamina: 0.073, fogMul: 1, exposure: 1, bloom: 1, wet: 1, uvRange: 1, bob: 0.047 });

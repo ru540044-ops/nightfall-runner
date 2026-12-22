@@ -26,9 +26,15 @@ export function hospital(P) {
   P.sign('この先 立入禁止', 'QUARANTINE - NO ENTRY', -212, 8.4, -1203, 22, 0, '#8a1d1d'); for (const s of [-1, 1]) P.pipe(0x4b525a, 0.2, [-212 + s * 10.4, 0, -1203.3], [-212 + s * 10.4, 11, -1203.3]);
   for (let k = 0; k < 40; k++) { const a = k % 20, r = Math.floor(k / 20); P.box(0x8a7c5a, -250 + a * 0.95 + (a > 9 ? 58 : 0), 0.24 + r * 0.42, -1196, 0.9, 0.42, 0.6, { m: 'stone' }); } P.solid(-245, 0.5, -1196, 10, 1, 0.8).solid(-178, 0.5, -1196, 10, 1, 0.8);
   // 仮設テントの村・救急車・軍のトラック
-  for (let a = 0; a < 4; a++) for (let b = 0; b < 3; b++) { tent(P, -380 + a * 22 + (a > 1 ? 240 : 0), -1400 + b * 38, (a + b) % 3 ? 0x55634a : 0xd2d3cb, (a + b) % 3 === 0); }
+  for (const side of [-1, 1]) for (let a = 0; a < 5; a++) for (let b = 0; b < 6; b++) {   // 中央の道の両側に 5 × 6 張り。ところどころ空けて、中庭にする
+    if ((a * 7 + b * 5 + (side > 0 ? 3 : 0)) % 6 === 0) continue; const q = (a + b) % 3 === 0; tent(P, -210 + side * (28 + a * 15.5), -1428 + b * 27, q ? 0xd2d3cb : 0x55634a, q);
+  }
+  for (const side of [-1, 1]) for (let k = 0; k < 9; k++) { const x = -210 + side * 11.4, z = -1440 + k * 21; P.block(0xa3a49e, x, 0, z, 0.6, 1, 5, { m: 'stone' }); if (k % 2) P.lamp(x + side * 1.4, z + 8, 7, -side, 0); }
+  for (let k = 0; k < 26; k++) { const side = k % 2 ? 1 : -1, x = -210 + side * (112 + (k % 3) * 9), z = -1440 + Math.floor(k / 2) * 14.5 + rnd() * 3; if (Math.abs(z + 1240) < 14 || Math.abs(x + 118) < 7 && z > -1370 && z < -1354) continue; P.car([0x7d3b34, 0x39566a, 0x8c8a82, 0x6d6951, 0x2e3033][k % 5], x, z, rnd() < 0.6 ? 'z' : 'x'); }
+  for (let k = 0; k < 70; k++) { const x = -400 + rnd() * 370, z = -1450 + rnd() * 190; P.box([0xcfcfc6, 0x5b6b48, 0x7f6040][k % 3], x, 0.12, z, 0.5 + rnd() * 0.9, 0.24, 0.4 + rnd() * 0.8, { r: [0, rnd() * 3, 0] }); }
   for (const [x, z] of [[-190, -1430], [-182, -1424], [-236, -1416], [-160, -1330]]) { P.car(0xdfe0da, x, z, 'z', { len: 5.4 }); P.box(0xdfe0da, x, 1.9, z + 0.7, 1.9, 1.1, 3.4, { m: 'metal' }).box(0xc8372f, x, 1.6, z + 0.7, 1.96, 0.26, 3.5, {}).box(0xff5a3a, x, 2.55, z - 0.6, 1.2, 0.18, 0.3, { m: 'red' }); }
   for (let k = 0; k < 6; k++) P.truck(0x53644c, -300 + k * 9 + (k > 2 ? 130 : 0), -1262, 'z', 0x4d5b45); for (let k = 0; k < 18; k++) P.block([0x5b6b48, 0x7f6040, 0x59646a][k % 3], -330 + (k % 6) * 3, Math.floor(k / 12) * 1.2, -1290 + (Math.floor(k / 6) % 2) * 3, 2, 1.2, 1.4, { m: 'plain' });
   for (let x = -400; x < -20; x += 48) P.lamp(x, -1252, 10, 0, 1).lamp(x, -1450, 9, 0, 1); for (const s of [-1, 1]) P.fence(-216 + s * 200, -1610, -216 + s * 200, -1240); P.fence(-416, -1610, -16, -1610);
-  P.crate(H.x + 14, 41.7, H.z + 4, 3).crate(-380, 0, -1400, 1).crate(-118, 0, -1362, 2).crate(H.x + 62, 21, H.z + 14, 2).crate(-304, 9.15, -1232, 1);
+  P.weeds(-412, -16, -1620, -1190, 900, rnd).bushes(-412, -16, -1618, -1530, 90, rnd).bushes(-412, -340, -1450, -1200, 40, rnd).bushes(-90, -16, -1450, -1200, 40, rnd); for (let k = 0; k < 26; k++) P.tree('leaf', (k % 2 ? -400 : -28) + rnd() * 10, -1600 + k * 13.6, 6 + rnd() * 4, Math.floor(rnd() * 1e6));
+  P.crate(H.x + 14, 41.7, H.z + 4, 3).crate(-238, 0, -1364.6, 1).crate(-118, 0, -1362, 2).crate(H.x + 62, 21, H.z + 14, 2).crate(-304, 9.15, -1232, 1);
 }

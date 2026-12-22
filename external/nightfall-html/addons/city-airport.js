@@ -25,6 +25,7 @@ export function airport(P) {
   P.floor(0x3f4349, 1500, RZ, 690, 46, 2); P.floor(0x4a4e54, 1500, TZ, 690, 20, 2); for (const x of [1180, 1500, 1820]) P.floor(0x4a4e54, x, (RZ + TZ) / 2, 22, 70, 3);
   for (let x = 1190; x < 1820; x += 30) P.floor(0xd8d6cc, x, RZ, 15, 0.9, 4); for (const s of [-1, 1]) { P.floor(0xd8d6cc, 1500, RZ + s * 21.6, 690, 0.5, 4); P.floor(0xc7a02c, 1500, TZ, 690, 0.24, 4); for (let k = 0; k < 10; k++) P.floor(0xd8d6cc, 1500 + s * 334, RZ - 18 + k * 4, 16, 1.8, 4); }
   for (let x = 1160; x <= 1840; x += 40) for (const s of [-1, 1]) P.box(0xddd7be, x, 0.2, RZ + s * 24.4, 0.34, 0.4, 0.34, { m: 'beacon' });
+  P.floor(0x5d6b3c, 1500, -391, 690, 50, 1, 'concrete').floor(0x5d6b3c, 1500, -497, 690, 62, 1, 'concrete').floor(0x5d6b3c, 1174, -262, 60, 150, 1, 'concrete');
   P.floor(0x74777a, 1510, -262, 560, 130, 2, 'concrete'); for (let x = 1290; x <= 1700; x += 60) P.floor(0xc7a02c, x, -262, 0.24, 110, 5);
   // ターミナル（屋上に上がれる）
   const T = { x: 1500, z: -160, w: 340, d: 46, h: 13 };
@@ -49,5 +50,12 @@ export function airport(P) {
   P.floor(0x5a5e63, 1500, -88, 420, 58, 2); for (let k = 0; k < 40; k++) { const x = 1300 + k * 10; for (const z of [-104, -74]) { P.floor(0xd0cec4, x, z, 0.14, 6, 4); if (rnd() < 0.34) P.car([0x7d3b34, 0x39566a, 0x8c8a82, 0x2e3033][k % 4], x + 5, z, 'z'); } }
   for (let k = 0; k < 9; k++) P.block(0xc7a02c, 1420 + k * 22, 0, -232 + (k % 3) * 5, 3, 1, 1.6, { m: 'metal' }); for (let x = 1300; x <= 1700; x += 80) P.lamp(x, -118, 10, 0, 1).lamp(x, -196, 12, 0, -1);
   P.fence(1150, -520, 1850, -520).fence(1850, -520, 1850, -400); P.truck(0x53644c, 1690, -210, 'x', 0x4d5b45).truck(0x53644c, 1705, -214, 'x', 0x4d5b45);
+  for (const [x, z] of [[1330, -232], [1560, -226], [1660, -236], [1440, -262]]) { P.block(0xc7a02c, x, 0, z, 2, 1.5, 3, { m: 'metal' }); for (let k = 1; k < 5; k++) { P.block(0x5d6468, x, 0.3, z + k * 3.6, 1.9, 0.5, 2.8, { m: 'metal' }); for (let q = 0; q < 3; q++) P.box([0x7a3f3a, 0x35506a, 0x3a3a3c, 0x6d5a38][(k + q) % 4], x - 0.5 + (q % 2), 1.05 + (q > 1 ? 0.45 : 0), z + k * 3.6 - 0.6 + q * 0.5, 0.8, 0.5, 0.6, { r: [0, rnd(), 0] }); } }
+  for (const [x, z, c] of [[1410, -276, 0xb9bfc2], [1650, -288, 0x9c4a36], [1300, -300, 0xb9bfc2], [1720, -250, 0xb9bfc2]]) P.truck(0xb0b4b2, x, z, 'x', c);
+  for (const [x, z] of [[1345, -246], [1585, -254]]) { for (let k = 0; k < 9; k++) P.block(0x9aa0a2, x, 0, z + 9 + k * 0.62, 2, 3 - k * 0.32, 0.62, { m: 'metal' }); }   // 階段車（上がれる）
+  for (let k = 0; k < 60; k++) { const x = 1290 + rnd() * 440, z = -322 + rnd() * 116; P.box([0x7a3f3a, 0x35506a, 0x3a3a3c, 0x8a8a84][k % 4], x, 0.26, z, 0.8, 0.5, 0.36, { r: [0, rnd() * 3, 0] }); }
+  for (let k = 0; k < 24; k++) P.block(0xa3a49e, 1290 + k * 18.4, 0, -331, 5, 1, 0.6, { m: 'stone' });
+  P.bushes(1145, 1855, -414, -368, 150, rnd).bushes(1145, 1855, -528, -470, 130, rnd).bushes(1146, 1200, -335, -190, 40, rnd);
+  P.weeds(1145, 1855, -530, -466, 420, rnd).weeds(1145, 1855, -416, -364, 420, rnd).weeds(1145, 1855, -340, -45, 700, rnd);
   P.crate(C[0] - 4.6, 32.7, C[1] + 4.6, 3).crate(1804, 0, -326, 2).crate(1816, 0, -262, 2).crate(1500, T.h + 0.65, -158, 2).crate(1494, 0, -306, 1);
 }

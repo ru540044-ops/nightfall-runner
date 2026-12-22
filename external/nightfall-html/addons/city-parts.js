@@ -1,6 +1,6 @@
 // 新しい場所の部品を集める道具（純ロジック）。座標は世界の x・z と「地面からの高さ」y。部品は 1 個ずつ小さな配列で持ち、近くに来た時だけ city-build.js が形にする。
 //   box  … 箱（中心）。m: plain 塗装 / concrete 窓のあるビルの壁 / metal 錆びた金属 / glass 窓 / lit 夜に光る窓 / street 舗装 / beacon 電灯 / red 赤い灯 / water 水面 / stone 石・窓のない壁（小さくて傾いた物は岩の形）
-//   pipe … 丸い棒・筒（a から b へ、半径 r）。solid … 当たり判定だけ。ladder … 登れるはしご。tree … 木
+//   pipe … 丸い棒・筒（a から b へ、半径 r）。solid … 当たり判定だけ。ladder … 登れるはしご。tree … 木。weed … 草。bush … 茂み
 export const SPAN = 46; // これより長い箱・筒は、マスのまとまり（48 × 52 m）ごとに読み込めるように切り分ける
 
 export function createParts() {
@@ -34,6 +34,10 @@ export function createParts() {
     },
     ladder(x, z, nx, nz, top) { list.push({ t: 'ladder', x, z, nx, nz, top }); return P; },
     tree(kind, x, z, h, seed) { list.push({ t: 'tree', kind, x, z, h, seed }); P.solid(x, h * 0.4, z, 0.5, h * 0.8, 0.5); return P; },
+    /** 地面に生えた草。範囲 (x0..x1, z0..z1) に n 株 */
+    weeds(x0, x1, z0, z1, n, rnd) { for (let k = 0; k < n; k++) list.push({ t: 'weed', x: x0 + rnd() * (x1 - x0), z: z0 + rnd() * (z1 - z0), h: 0.6 + rnd() * rnd() * 1.4, a: rnd() }); return P; },
+    /** 低い茂み（葉のかたまり）。当たり判定なし */
+    bushes(x0, x1, z0, z1, n, rnd) { for (let k = 0; k < n; k++) list.push({ t: 'bush', x: x0 + rnd() * (x1 - x0), z: z0 + rnd() * (z1 - z0), h: 0.7 + rnd() * 1.1, seed: 1 + Math.floor(rnd() * 1e6) }); return P; },
     crate(x, y, z, rank = 1) { loot.push({ x, y, z, rank }); return P; },
     /** 看板（高さは幅の 1/3.6）。yaw 0 = 南（+z）向き、±π/2・π の 4 方向だけ */
     sign(text, sub, x, y, z, w, yaw, bg = '#0c5c3a') {

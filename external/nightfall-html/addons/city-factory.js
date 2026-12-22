@@ -45,5 +45,6 @@ export function factory(P) {
   for (let k = 0; k < 14; k++) { const x = -1430 + (k % 7) * 24 - (k > 6 ? 250 : 0), z = k > 6 ? 262 + (k % 3) * 40 : 226 + (k % 2) * 90, c = [0x9a5a3a, 0x7f8a8c, 0x5e7467][k % 3]; for (let r = 0; r < 3; r++) for (let q = 0; q < 4 - r; q++) P.pipe(c, 0.55, [x - 4.5, 0.55 + r * 0.95, z + (q + r / 2) * 1.12], [x + 4.5, 0.55 + r * 0.95, z + (q + r / 2) * 1.12]); P.solid(x, 1.3, z + 1.7, 9, 2.6, 4.2); }
   for (let k = 0; k < 90; k++) { const x = -1810 + rnd() * 590, z = 190 + rnd() * 240, w = 0.7 + rnd() * 1.8; P.box([0x4a4540, 0x6b4a36, 0x59605f][k % 3], x, w * 0.24, z, w * 1.5, w * 0.5, w, { m: 'metal', r: [rnd() * 0.5, rnd() * 3, rnd() * 0.4] }); }
   P.sign('鉄錆工場地帯', 'IRONWORKS DISTRICT', -1500, 11.6, 180.6, 26, 0, '#5a2d18'); P.truck(0x6a5038, -1440, 210, 'x', 0x50483c).truck(0x6a5038, -1560, 104, 'z', 0x50483c);
+  P.weeds(-1830, -1192, 16, 450, 1100, rnd).bushes(-1830, -1192, 16, 450, 260, rnd); for (let k = 0; k < 16; k++) P.block([0x7a4a38, 0x4f5f56, 0x5a6672, 0x8a6a3a][k % 4], -1640 + (k % 8) * 13.4, Math.floor(k / 8) * 2.6, 118 - Math.floor(k / 8) * 0.4, 12, 2.6, 2.5, { m: 'metal' });
   P.crate(-1500, M.h + 0.15, 174, 2).crate(-1270, 12.3, 316, 2).crate(-1384, 18, 120, 3).crate(-1620, 0, 230, 1);
 }

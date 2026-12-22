@@ -1,5 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import { FEATURES } from '../addons/cmd-core.js'
 import { BOUNDS, NEW, OLD, PLACES, ROADS, open, outerPads, placeAt, placeCell, roadAt } from '../addons/city-bounds.js'
 
 // 本体の乱数（マスの番号から決まる）と同じ式
@@ -28,4 +29,7 @@ test('UV 拠点: 外側にだけ 60〜130 か所。空き地・もとの街に�
   const a = outerPads(rr, () => false); assert.ok(a.length >= 60 && a.length <= 130, String(a.length)); assert.deepEqual(a, outerPads(rr, () => false))
   for (const [i, j] of a) { assert.ok(Math.abs(i) > OLD.i || Math.abs(j) > OLD.j); assert.equal(open(i, j), false); assert.ok(Math.abs(i) < NEW.i && Math.abs(j) < NEW.j) }
   assert.equal(new Set(a.map((p) => p.slice(0, 2).join())).size, a.length)
+})
+test('管理者のワープ先は、5 つの場所の UV 拠点と同じ座標', () => {
+  for (const p of PLACES) { const f = FEATURES.find((q) => q.id === 'warp-' + p.id); assert.ok(f, p.id); const g = [].concat(typeof f.msg === 'function' ? f.msg({ x: 0, y: 0, z: 0, yaw: 0 }) : f.msg)[0]; assert.deepEqual([g.x, g.z], p.pad) }
 })

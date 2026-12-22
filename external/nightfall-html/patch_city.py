@@ -34,9 +34,12 @@ def patch_city(html, sub_once):
     html = s('l.translate(-D,-w);for(const T of eo.values())', 'l.translate(-D,-w);NRCITY.drawMap(l);for(const T of eo.values())', 'radar')
     html = s('function L(){p=document.createElement("canvas"),p.width=d,p.height=C;const D=p.getContext("2d");D.translate(-B,-S),D.fillStyle="#1d2a36",D.fillRect(B,S,d,C);for(let w=-41;w<=41;w++)for(let O=-38;O<=38;O++){const X=no(w,O);',
              'let nrC;function L(){p=document.createElement("canvas"),p.width=d/2,p.height=C/2;const D=p.getContext("2d");D.scale(.5,.5),D.translate(-B,-S),D.fillStyle="#1d2a36",D.fillRect(B,S,d,C),NRCITY.drawMap(D,!0);nrC=(D,x,y,e,f)=>{for(let w=x;w<=y;w++)for(let O=e;O<=f;O++){const X=no(w,O);', 'map cells')
-    html = s('X.w-6,X.d-6))}D.fillStyle=Zo[0].map;', 'X.w-6,X.d-6))}};nrC(D,-zl,zl,-kl,kl);D.fillStyle=Zo[0].map;', 'map cells end')
+    html = s('D.arc(0,24,9,0,7),D.fill()}let E=0', 'D.arc(0,24,9,0,7),D.fill()};nrC(D,-zl,zl,-kl,kl)}let E=0', 'map cells end')
     html = s('c.drawImage(p,gt(B),mt(S),d*N,C*N),N>.42&&N<2.2){',
-             'c.drawImage(p,gt(B),mt(S),d*N,C*N),N>1.1&&(c.save(),c.translate(gt(0),mt(0)),c.scale(N,N),nrC(c,Math.max(-zl,Math.floor((E-_/2/N)/Rn)),Math.min(zl,Math.ceil((E+_/2/N)/Rn)),Math.max(-kl,Math.floor((b-Y/2/N)/Vn)),Math.min(kl,Math.ceil((b+Y/2/N)/Vn))),c.restore()),N>.42&&N<2.2){', 'map sharp')
+             '(N>.8?(c.save(),c.translate(gt(0),mt(0)),c.scale(N,N),c.fillStyle="#1d2a36",c.fillRect(B,S,d,C),NRCITY.drawMap(c,!0),nrC(c,Math.max(-zl,Math.floor((E-_/2/N)/Rn)),Math.min(zl,Math.ceil((E+_/2/N)/Rn)),Math.max(-kl,Math.floor((b-Y/2/N)/Vn)),Math.min(kl,Math.ceil((b+Y/2/N)/Vn))),c.restore()):c.drawImage(p,gt(B),mt(S),d*N,C*N)),N>.42&&N<2.2){', 'map sharp')
+    html = s('const O=Math.max(3,Math.min(10,N*7));', 'const O=Math.max(N<.3?1.7:3,Math.min(10,N*7));', 'map pads')
+    html = s('</style></head>', 'body.mapping #nrPgBtn,body.mapping #nrdev-btn{display:none!important}\n</style></head>', 'map buttons')
     html = s('for(let T=-5;T<=5;T++)for(let U=-5;U<=5;U++){const J=T*240-12', 'for(let T=-9;T<=9;T++)for(let U=-8;U<=8;U++){const J=T*240-12', 'map names')
     html = s('if(J<Ue.x0||J>Ue.x1||nt<Ue.z0||nt>Ue.z1||', 'if(J<Ue.x0||J>Ue.x1||nt<Ue.z0||nt>Ue.z1||NRCITY.placeAt(J,nt,40)||', 'map names in place')
+    html = s('${T.name}　${T.pop}人`,gt(T.x)', '${T.name}${N<.25?"":`　${T.pop}人`}`,gt(T.x)', 'map town names')
     return s('N>.5&&Tt("大穴",', 'NRCITY.PLACES.forEach(T=>Tt(T.name,gt(T.x),mt(T.z),4,"#c9e7ff"));N>.5&&Tt("大穴",', 'map places')

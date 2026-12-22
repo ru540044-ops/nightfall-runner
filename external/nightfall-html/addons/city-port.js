@@ -47,5 +47,6 @@ export function port(P) {
   P.block(0x70777b, L[0] + 3.7, 1.6, L[1], 1, 22, 1.4, { m: 'metal' }); P.ladder(L[0] + 4.2, L[1], 1, 0, 23.6);
   for (let x = 90; x < 620; x += 66) P.lamp(x, 1448, 12, 0, 1).lamp(x, 1206, 10, 0, 1); P.sign('第4コンテナ港', 'CONTAINER PORT No.4', 46, 7, 1330, 26, -Math.PI / 2, '#123d55'); for (const z of [1320, 1340]) P.pipe(0x4b525a, 0.2, [46.4, 0, z], [46.4, 10, z]);
   for (let k = 0; k < 6; k++) P.truck(COL[k], 134, 1216 + k * 44, 'z', COL[(k + 3) % 7]);
+  P.weeds(42, 630, 1186, 1470, 700, rnd).bushes(42, 630, 1186, 1216, 60, rnd);
   P.crate(90, 0, 1250, 1).crate(330, 31.15, Q - 20, 3).crate(L[0] - 2.4, 23.6, L[1] + 2.4, 2).crate(470, 0, 1440, 1);
 }

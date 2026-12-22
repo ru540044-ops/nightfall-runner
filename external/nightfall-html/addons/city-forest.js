@@ -24,5 +24,6 @@ export function forest(P) {
   cabin(P, -1720, 1330, 1, rnd); cabin(P, -1450, 1330, 1, rnd); cabin(P, -1790, 1700, -1, rnd); cabin(P, -1600, 1780, -1, rnd);
   P.floor(0x16323c, pond[0], pond[1], 50, 40, 4, 'water'); P.floor(0x16323c, pond[0], pond[1], 34, 54, 5, 'water'); for (let k = 0; k < 40; k++) { const a = k * 0.157, r = 0.6 + rnd() * 1.3; P.box(0x77756b, pond[0] + Math.cos(a) * 29, r * 0.3, pond[1] + Math.sin(a) * 28, r * 1.3, r, r, { m: 'stone', r: [rnd(), rnd() * 3, rnd()] }); } P.box(0x6e573f, pond[0] - 24, 0.4, pond[1], 16, 0.2, 2.4, { s: 1 });
   for (const [x, z] of [[-1442, 1344], [-1712, 1344]]) { for (let k = 0; k < 8; k++) P.box(0x77756b, x + Math.cos(k * 0.785) * 0.9, 0.12, z + Math.sin(k * 0.785) * 0.9, 0.36, 0.3, 0.36, { m: 'stone' }); P.box(0x3a2a1e, x, 0.2, z, 1, 0.2, 0.2, { r: [0, 0.6, 0] }).box(0x3a2a1e, x, 0.2, z, 0.2, 0.2, 1, { r: [0, 0.4, 0] }).box(0xffb45a, x, 0.42, z, 0.4, 0.5, 0.4, { m: 'beacon', r: [0.3, 0.6, 0.2] }); for (const s of [-1, 1]) P.pipe(0x5b4430, 0.22, [x + s * 2.2, 0.24, z - 1.2], [x + s * 2.2, 0.24, z + 1.2], 'plain'); }
+  P.weeds(-1900, -1240, 1190, 1880, 2400, rnd).bushes(-1900, -1240, 1190, 1880, 700, rnd);
   P.crate(C[0] - 3, T + 0.18, C[1] - 3, 3).crate(-1720, 0, 1331.2, 1).crate(-1790, 0, 1698.8, 2).crate(-1600, 0, 1778.8, 1).crate(pond[0] - 18, 0.5, pond[1], 1);
 }
