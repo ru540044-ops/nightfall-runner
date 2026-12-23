@@ -6,6 +6,8 @@ export const LITS = [0xffe2b4, 0xffd08a, 0xdcecff, 0xfff0cc], DARK = 0x33454f, A
 export function plot(P, [x0, x1, z0, z1], dir) { const w = x1 - x0, d = z1 - z0, odd = dir % 2; return { T: turned(P, (x0 + x1) / 2, (z0 + z1) / 2, dir), W: odd ? d : w, D: odd ? w : d }; }
 /** 看板を選んで貼る関数。set = 使う横長の番号 */
 export const artist = (r, set = null) => (T, kind, x, y, z, w, yaw = 0, n = null) => { if (kind === 'h') T.art('h' + (set ? pickOf(set, r) : Math.floor(r() * 32)), x, y, z, w, w / 4, yaw); else if (kind === 'v') T.art('v' + (n === null ? Math.floor(r() * 16) : Math.abs(n) % 16), x, y, z, w, w * 4, yaw); };
+/** 板の付いた大きな名前。id = art.js の b0〜。長さ w に合わせて高さが決まる（k = 幅 ÷ 高さ） */
+export function board(P, id, x, y, z, w, yaw = 0, k = 8, c = 0x23282c) { const s = Math.sin(yaw), q = Math.cos(yaw), h = w / k; P.box(c, x, y, z, Math.abs(q) * (w + 0.3) + Math.abs(s) * 0.24, h + 0.3, Math.abs(s) * (w + 0.3) + Math.abs(q) * 0.24, { m: 'metal' }).art(id, x + s * 0.15, y, z + q * 0.15, w, h, yaw); }
 /** 屋上: 手すり壁・階段の小屋・室外機・水おけ */
 export function roofUs(T, w, d, y, c, r, o = {}) {
   T.box(0x4c4a47, 0, y + 0.04, 0, w - 0.5, 0.08, d - 0.5, { m: 'roadold' }); for (const s of [-1, 1]) T.box(c, 0, y + 0.45, s * (d / 2 - 0.16), w, 0.9, 0.32, { s: 1, m: o.m || 'plain' }).box(c, s * (w / 2 - 0.16), y + 0.45, 0, 0.32, 0.9, d - 0.64, { s: 1, m: o.m || 'plain' });

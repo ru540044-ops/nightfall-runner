@@ -1,5 +1,7 @@
 // 日本の看板の絵: 横長 32・たて長 16・大きな絵 4 を 1 枚（2048 × 2048）にまとめる。店・会社の名前は、全部この世界の架空のもの。
-export const JP_ART = 2048;
+export const JP_ART = 2048, JP_TALLNESS = 2432;
+/** 駅・お城・空港などの名前（512 × 142） */
+export const JP_NAMES = [['月影城', 'TSUKIKAGE CASTLE', '#2b2a33'], ['夕凪寺', 'YUNAGI TEMPLE', '#3a2a22'], ['みさき朝市', 'MISAKI MARKET', '#14406a'], ['星 渡 駅', 'HOSHIWATARI STATION', '#14305a'], ['日の出電波塔', 'SUNRISE TOWER', '#a02818'], ['あさひ空港', 'ASAHI INTERNATIONAL', '#b02a2a'], ['ようこそ、日本へ', 'WELCOME TO JAPAN', '#b02a2a']];
 /** 横長 512 × 128: [文字, 小さい字, 地の色, 字の色] */
 export const JP_WIDE = [
   ['居酒屋 とり提灯', '炭火やきとり', '#7a1a14', '#fff2d0'], ['麺屋 いかずち', 'らーめん・つけめん', '#c8261c', '#fff'], ['カラオケ 歌の森', '24時間 フリータイム', '#5a1f8a', '#ffe14a'], ['くすり 白はと堂', '薬・化粧品・日用品', '#f4f6f2', '#d0202a'], ['喫茶 こはく', 'COFFEE & 軽食', '#3a2418', '#f0c27a'], ['牛めし うしどん', '早い・うまい', '#d8741c', '#fff'], ['すし処 なみ花', '本日のおすすめ', '#17345c', '#fff'], ['ゲーセン QUEST', 'クレーン・対戦・音ゲー', '#1a1a4a', '#4affe0'],
@@ -10,14 +12,16 @@ export const JP_WIDE = [
 /** たて長 128 × 512 */
 export const JP_TALL = [['居酒屋', '#8a1a14', '#fff2d0'], ['ラーメン', '#d8261c', '#ffe14a'], ['カラオケ', '#5a1f8a', '#fff'], ['ゲーム', '#1a1a5a', '#4affe0'], ['薬局', '#f4f6f2', '#d0202a'], ['焼肉', '#1a0a08', '#ff7a2a'], ['ホテル', '#2a1a5a', '#ffc0e0'], ['寿司', '#17345c', '#fff'], ['電機', '#f2d21c', '#b01818'], ['酒場', '#24180f', '#ffb84a'], ['まんが', '#f08a1c', '#1a0a04'], ['麻雀', '#0f4a34', '#ffe9a0'], ['喫茶', '#3a2418', '#f0c27a'], ['美容室', '#f0e8f4', '#7a2a8a'], ['中華', '#a01414', '#ffe14a'], ['質', '#101a3a', '#fff']];
 const BIG = ['screen0', 'screen1', 'big', 'marks'];
-const pack = (x, y, w, h) => [x / JP_ART, 1 - (y + h) / JP_ART, w / JP_ART, h / JP_ART];
+const pack = (x, y, w, h) => [x / JP_ART, 1 - (y + h) / JP_TALLNESS, w / JP_ART, h / JP_TALLNESS];
 /** 絵の場所 [u, v, 幅, 高さ]（v は下から）。id: 'h12' 'v3' 'screen0' 'screen1' 'big' と、小さな印（mart・mart2・park・stop・arrow） */
 export function jpRect(id) {
+  if (id[0] === 'n') { const n = +id.slice(1); return pack((n % 4) * 512, 2048 + Math.floor(n / 4) * 142, 512, 142); }
   if (id[0] === 'h') { const n = +id.slice(1) % 32; return pack((n % 4) * 512, Math.floor(n / 4) * 128, 512, 128); } if (id[0] === 'v') { const n = +id.slice(1) % 16; return pack(n * 128, 1024, 128, 512); }
   const k = BIG.indexOf(id); if (k >= 0 && k < 3) return pack(k * 512, 1536, 512, 512); return { mart: pack(1536, 1536, 512, 128), mart2: pack(1536, 1664, 192, 192), park: pack(1728, 1664, 192, 192), stop: pack(1536, 1856, 80, 192), ramen: pack(1624, 1864, 180, 180) }[id] || pack(1536, 1664, 192, 192);
 }
 export function drawJpArt(c) {
-  c.clearRect(0, 0, JP_ART, JP_ART); c.textBaseline = 'middle'; c.textAlign = 'center'; const F = (px, w = 900) => `${w} ${px}px "Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif`, fit = (t, px, max) => { let f = px; do { c.font = F(f); f -= 3; } while (f > 16 && c.measureText(t).width > max); };
+  c.clearRect(0, 0, JP_ART, JP_TALLNESS); c.textBaseline = 'middle'; c.textAlign = 'center'; const F = (px, w = 900) => `${w} ${px}px "Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif`, fit = (t, px, max) => { let f = px; do { c.font = F(f); f -= 3; } while (f > 16 && c.measureText(t).width > max); };
+  JP_NAMES.forEach(([t, s, bg], n) => { const x = (n % 4) * 512, y = 2048 + Math.floor(n / 4) * 142; c.fillStyle = bg; c.fillRect(x, y, 512, 142); c.strokeStyle = 'rgba(255,255,255,.75)'; c.lineWidth = 3; c.strokeRect(x + 8, y + 8, 496, 126); c.fillStyle = '#fff'; fit(t, 74, 450); c.fillText(t, x + 256, y + 58); c.font = F(25, 700); c.fillText(s, x + 256, y + 113); });
   JP_WIDE.forEach(([t, s, bg, fg], n) => {
     const x = (n % 4) * 512, y = Math.floor(n / 4) * 128; c.fillStyle = bg; c.fillRect(x, y, 512, 128); const g = c.createLinearGradient(0, y, 0, y + 128); g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.24)'); c.fillStyle = g; c.fillRect(x, y, 512, 128);
     c.strokeStyle = fg; c.lineWidth = 4; c.strokeRect(x + 7, y + 7, 498, 114); c.fillStyle = fg; fit(t, 66, 470); c.fillText(t, x + 256, y + 52); c.font = F(24, 700); c.fillText(s, x + 256, y + 101); if (n % 3 === 0) for (const q of [26, 486]) { c.beginPath(); c.arc(x + q, y + 100, 9, 0, 7); c.fill(); }

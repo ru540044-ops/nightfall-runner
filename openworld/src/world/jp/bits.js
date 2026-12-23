@@ -1,4 +1,5 @@
 // 日本の街で使い回す小物と、部品を置く道具（純ロジック）。座標は日本の中の (u, 高さ, v)。
+import { JP_NAMES } from './art.js';
 import { createParts, shift } from './city-parts.js';
 import { GY } from './grid.js';
 import { JX, JZ } from './plan.js';
@@ -9,6 +10,8 @@ export function jpKit() {
   const W = createParts(), Q = shift(W, JX, JZ); Q.out = W; Q.arts = []; Q.zones = [];
   /** 絵 id を、中心 (u, y, v)・幅 w・高さ h・向き yaw（0 = 南向き）で貼る。flat = 地面に寝かせる */
   Q.art = (id, u, y, v, w, h, yaw = 0, flat = 0) => { Q.arts.push([id, u + JX, y + GY, v + JZ, w, h, yaw, flat]); return Q; };
+  /** 建物の名前。板は city-parts、文字は看板の絵の 1 枚 */
+  const plate = Q.sign; Q.sign = (text, sub, u, y, v, w, yaw = 0, bg) => { plate(text, sub, u, y, v, w, yaw, bg); const n = JP_NAMES.findIndex((q) => q[0] === text); if (n >= 0) Q.art('n' + n, u + Math.sin(yaw) * 0.02, y, v + Math.cos(yaw) * 0.02, w, w / 3.6, yaw); return Q; };
   // 車と街灯は、細かい形の時は jp-props.js の形で描く
   const car = Q.car, lamp = Q.lamp; Q.car = (c, u, v, along = 'z', o = {}) => { const L = o.len || 4, s = Math.abs(Math.round(u * 3 + v * 5)); Q.mesh('car', u, 0, v, { c, len: L, kind: L < 3.6 ? 'kei' : s % 5 < 2 ? 'van' : s % 5 === 2 ? 'kei' : 'sedan' }, (along === 'x' ? Math.PI / 2 : 0) + (s % 2 ? Math.PI : 0)); return Q.low(() => car(c, u, v, along, o)); };
   Q.lamp = (u, v, h = 8, dx = 1, dz = 0) => { if (h < 5) Q.mesh('scan', u, 0, v, { id: 'lampA', s: h / 3.9 }).mesh('glow', u, h * 0.86, v, { w: 0.2, h: 0.26 }); else Q.mesh('lamp', u, 0, v, { h }, Math.atan2(-dz, dx)); return Q.low(() => lamp(u, v, h, dx, dz)); };

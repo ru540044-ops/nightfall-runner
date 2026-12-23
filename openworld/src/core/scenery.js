@@ -1,12 +1,12 @@
 // 国ごとに入れ替える物: 看板の絵・回る大きな物・海
-import { JP_ART, drawJpArt, jpRect } from '../world/jp/art.js';
+import { JP_ART, JP_TALLNESS, drawJpArt, jpRect } from '../world/jp/art.js';
 import { VEND_ART, drawVendArt, vendRect } from '../world/jp/vend-art.js';
 import { vendPrints } from '../world/jp/vend.js';
-import { US_ART, US_DIM, drawUsArt, usRect } from '../world/us/art.js';
+import { US_ART, US_DIM, US_TALLNESS, drawUsArt, usRect } from '../world/us/art.js';
 import { createSigns } from '../render/signs.js';
 import { createSpins } from '../render/spin.js';
 
-const SHEET = { jp: () => ({ size: JP_ART, draw: drawJpArt, rect: jpRect, cap: 1800, dim: 0 }), us: () => ({ size: US_ART, draw: drawUsArt, rect: usRect, cap: 2200, dim: 0, k: 0.85, box: US_DIM }) };
+const SHEET = { jp: () => ({ size: JP_ART, tall: JP_TALLNESS, draw: drawJpArt, rect: jpRect, cap: 1800, dim: 0 }), us: () => ({ size: US_ART, tall: US_TALLNESS, draw: drawUsArt, rect: usRect, cap: 2200, dim: 0, k: 0.85, box: US_DIM }) };
 export function createScenery(scene, surface) {
   const prints = createSigns(scene, { size: VEND_ART, draw: drawVendArt, rect: vendRect, cap: 700, dim: 0.25 }, 'vend'); let signs = null, spins = null;
   return {
