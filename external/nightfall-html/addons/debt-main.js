@@ -3,7 +3,7 @@ import { LINES, REPO, TUNE, createTimer, farAgent, lineOf, spotNear } from './de
 import { createPanel } from './phone-ui.js';
 import { fmt } from './yen-core.js';
 
-const WEAR = { top: 0x0b0b0e, bot: 0x0a0a0c }, KINDS = ['jacket', 'manA'];
+const WEAR = { top: 0x0b0b0e, bot: 0x0a0a0c }, KINDS = ['suit', 'suit'];
 export function createDebt({ G, X, bank, home, doc, scaler = () => null, busy = () => false, random = Math.random }) {
   const timer = createTimer(); let phase = 'none', crew = [], looks = [], count = 0, lost = 0, text = '', now = 0;
   const say = (m) => { try { G.toast(m); } catch { /* 無視 */ } }, P = () => G.player.p, flat = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -27,7 +27,7 @@ export function createDebt({ G, X, bank, home, doc, scaler = () => null, busy = 
   function away(retry) { for (const l of looks) if (l.st === 'live') { l.st = 'bye'; l.age = 0; l.dir = Math.atan2(l.E.x - P().x, l.E.z - P().z); } for (const a of crew) giveBack(a); crew = []; phase = 'none'; if (retry) timer.retry(); else timer.reset(); }
   function paint() {
     const wait = bank.canWait, have = Math.min(bank.debt, home.yen.balance + bank.balance);
-    panel.render({ title: '🕴 借金取り', chip: `借金 ${fmt(bank.debt)}`, blocks: [{ t: 'p', text: `「${text}」` }, { t: 'kv', k: '手持ちの yen', v: fmt(home.yen.balance) }, { t: 'kv', k: '銀行の預金', v: fmt(bank.balance) },
+    panel.render({ title: '🕴 借金取り', chip: `借金 ${fmt(bank.debt)}`, blocks: [{ t: 'p', text: `「${text}」`, lead: 1 }, { t: 'kv', k: '手持ちの yen', v: fmt(home.yen.balance) }, { t: 'kv', k: '銀行の預金', v: fmt(bank.balance) },
       { t: 'btn', id: 'pay', label: have >= bank.debt ? `${fmt(have)} を返す` : `あるだけ返す（${fmt(have)}）`, sub: have >= bank.debt ? '借金はなくなり、もう来ません' : '足りない分は残ります。今日は帰ります', off: have < 1 },
       { t: 'btn', id: 'wait', label: '1 日だけ待ってもらう', sub: wait ? '1 回の借金につき 1 度だけ' : 'もう使いました', off: !wait }, { t: 'btn', id: 'no', label: '断る（戦う）', sub: 'なぐられると、手持ちの yen を取られます。取られた分だけ、借金は減ります' }] });
   }

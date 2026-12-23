@@ -9,6 +9,7 @@ const CSS = `.nrPnl{position:fixed;left:0;right:0;top:0;height:100vh;height:100d
 .nrPnl button{min-height:44px;padding:0 12px;border:1px solid #5fe8ff88;border-radius:6px;background:#0b1118;color:#e6f3ff;font:600 13px system-ui,sans-serif;touch-action:manipulation}
 .nrTabs button{flex:none;min-width:48px}.nrTabs button.on{background:#5fe8ff;color:#04121a}.nrPnl button[disabled]{opacity:.45}.nrPnl button.close{min-width:44px;border-color:#ffe45e88;color:#ffe45e}
 .nrPnl .body{flex:1;overflow:auto;padding:10px 14px;-webkit-overflow-scrolling:touch}.nrPnl h3{margin:14px 0 6px;font-size:12px;letter-spacing:.14em;color:#5fe8ff}.nrPnl p{margin:6px 0;color:#9db4c4;font-size:12px}
+.nrPnl p.lead{font-size:15px;line-height:1.7;color:#e6f3ff}.nrTabs[hidden]{display:none}
 .nrPnl .kv{display:flex;justify-content:space-between;gap:10px;padding:6px 0;border-bottom:1px solid #ffffff14}.nrPnl .kv b{color:#ffe45e;font-weight:600;text-align:right}
 .nrPnl .big{display:block;width:100%;margin:8px 0;text-align:left;padding:8px 12px}.nrPnl .big small{display:block;color:#9db4c4;font-weight:400;font-size:11px}
 .nrPnl .item{display:flex;align-items:center;gap:8px;padding:4px 0;border-bottom:1px solid #ffffff14}.nrPnl .item span{flex:1;min-width:0;overflow-wrap:anywhere}
@@ -36,7 +37,7 @@ export function createPanel({ doc, label, onTab, onAct, onClose }) {
     nav.scrollLeft = nx; const top = body.scrollTop; body.replaceChildren(); for (const b of blocks) put(body, b); body.scrollTop = top;
   }
   function put(body, b) {
-    if (b.t === 'h') body.append(txt('h3', b.text)); else if (b.t === 'p') body.append(txt('p', b.text));
+    if (b.t === 'h') body.append(txt('h3', b.text)); else if (b.t === 'p') body.append(txt('p', b.text, b.lead ? 'lead' : ''));
     else if (b.t === 'kv') { const r = doc.createElement('div'); r.className = 'kv'; r.append(txt('span', b.k), txt('b', b.v)); body.append(r); }
     else if (b.t === 'btn') { const x = btn(b, 'big'); if (b.sub) x.append(txt('small', b.sub)); body.append(x); }
     else if (b.t === 'icons') { const r = doc.createElement('div'); r.className = 'nrIco'; for (const a of b.list) { const x = btn({ id: a.id, label: '' }), i = txt('i', a.icon); i.setAttribute('aria-hidden', 'true'); x.append(i, txt('span', a.label), txt('small', a.sub || '')); if (a.badge) x.append(txt('em', String(a.badge))); r.append(x); } body.append(r); }

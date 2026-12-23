@@ -14,7 +14,7 @@ def patch_pc(html, sub_once):
     html = s('function Mu(){(Gt.active||!pn.kick())&&dn.request()}', 'function Mu(){if(window.__nrPc&&window.__nrPc.use())return;(Gt.active||!pn.kick())&&dn.request()}', 'strike')
     html = s('const F=i.climb||i.ride||i.tumble||i.cling||V,H=o.stats()', 'const F=window.__nrPc&&window.__nrPc.held||i.climb||i.ride||i.tumble||i.cling||V,H=o.stats()', 'no attack')
     html = s('&&!o.busy();a(o.weapon()),r(h,M&&(', '&&!o.busy();window.__nrPc&&window.__nrPc.draw(t,M,i.stride);a(o.weapon()),r(h,M&&!(window.__nrPc&&window.__nrPc.held)&&(', 'draw')
-    html = s('t=$t.stats().name+(n.dur===1/0?"":" "+n.dur);', 't=window.__nrPc&&window.__nrPc.held?"💻 ノートPC":$t.stats().name+(n.dur===1/0?"":" "+n.dur);', 'name')
+    html = s('t=$t.stats().name+(n.dur===1/0?"":" "+n.dur);', 't=window.__nrPc&&window.__nrPc.held?"💻 PC":$t.stats().name+(n.dur===1/0?"":" "+n.dur);', 'name')
     html = s('window.__nrBank.tick(dt),', 'window.__nrBank.tick(dt),window.__nrPc.tick(dt),', 'tick')
     # 持ち物の画面からも持てる
     html = s('+st("包帯 × "+r,', '+st("💻 ノートパソコン","銀行・株・お金・跡地・メール　落とさない",window.__nrPc&&window.__nrPc.held?"<i>手に持っている</i>":j("pc:1","手に持つ"))+st("包帯 × "+r,', 'bag')

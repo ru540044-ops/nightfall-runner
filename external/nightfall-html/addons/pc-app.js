@@ -21,12 +21,13 @@ export function createPc({ G, home, bank, money, mail, ruin = () => null, doc, o
   const size = { width: () => (root.clientWidth || 390) - 28, height: () => (root.clientHeight < 480 ? 130 : 170) }, safe = createBankUi({ bank, yen: home.yen }), cash = createMoneyUi({ money, yen: home.yen, ...size });
   let late = false; const fresh = () => { late = false; if (!panel.isOpen || (app !== 'money' && app !== 'stock')) return; if (panel.busy) { late = true; setTimeout(() => late && fresh(), 600); } else paint(); }; money.onTick(fresh);
   const sub = { bank: () => fmt(bank.balance), stock: () => `${money.wallet.stocks().length} 社`, money: () => fmt(home.yen.balance), ruin: () => { const R = ruin(); return R ? `${R.core.taken().length} / ${R.core.total}` : ''; }, mail: () => (mail.unread ? `未読 ${mail.unread}` : '未読なし'), map: () => '街の地図' };
+  const badge = (id) => (id === 'mail' ? mail.unread : id === 'bank' && bank.crew() ? '!' : 0);
   function mails() {
-    if (letter != null) { const m = mail.open(letter); if (m) return [{ t: 'row', acts: [{ id: 'x:back', label: '← メールの一覧へ' }] }, { t: 'h', text: m.title }, { t: 'kv', k: '差出人', v: m.from }, { t: 'p', text: m.text }]; letter = null; }
+    if (letter != null) { const m = mail.open(letter); if (m) return [{ t: 'row', acts: [{ id: 'x:back', label: '← メールの一覧へ' }] }, { t: 'h', text: m.title }, { t: 'kv', k: '差出人', v: m.from }, { t: 'p', text: m.text, lead: 1 }]; letter = null; }
     const l = mail.list(); return [...(l.length ? l.map((m) => ({ t: 'btn', id: `x:mail.${m.id}`, label: `${m.read ? '' : '● '}${m.title}`, sub: m.from })) : [{ t: 'p', text: 'メールはありません。' }]), { t: 'btn', id: 'x:clean', label: '読んだメールを消す', off: !l.some((m) => m.read) }];
   }
   function blocks() {
-    if (!app) return [{ t: 'icons', list: APPS.map(([id, icon, label]) => ({ id: `x:app.${id}`, icon, label, sub: sub[id](), badge: id === 'mail' ? mail.unread : id === 'bank' && bank.crew() ? '!' : 0 })) }, { t: 'p', text: '持ち替えで「ノートパソコン」を選ぶと、手に持てます。📱 の「PC」からも、いつでも開けます。' }];
+    if (!app) return [{ t: 'icons', list: APPS.map(([id, icon, label]) => ({ id: `x:app.${id}`, icon, label, sub: sub[id](), badge: badge(id) })) }, { t: 'p', text: '持ち替えで「ノートパソコン」を選ぶと、手に持てます。📱 の「PC」からも、いつでも開けます。' }];
     if (app === 'bank') return safe.blocks(); if (app === 'mail') return mails(); if (app === 'ruin') { const R = ruin(); return R ? ruinBlocks(R.list(), G.player.p) : [{ t: 'p', text: '跡地の情報がありません。' }]; } return cash.blocks(app);
   }
   function paint() { panel.render({ title: '💻 パソコン', chip: fmt(home.yen.balance), tabs: app ? [['top', '⌂ 最初の画面'], ...APPS.map(([id, , label]) => [id, label])] : [], tab: app, blocks: blocks() }); }
@@ -38,7 +39,7 @@ export function createPc({ G, home, bank, money, mail, ruin = () => null, doc, o
   }
   return {
     open(id = null) { app = APPS.some((a) => a[0] === id) ? id : null; letter = null; safe.home(); if (app === 'money' || app === 'stock') cash.home(app); paint(); panel.open(); panel.top(); }, close() { panel.close(); }, get isOpen() { return panel.isOpen; }, get app() { return app; },
-    /** 手に持っている時の、小さな画面に出す文字 */
-    lines: () => APPS.map(([id, icon, label]) => ({ icon, label, sub: sub[id]() })), dispose() { panel.dispose(); css.remove(); },
+    /** 手に持っている時の、小さな画面に出す物 */
+    lines: () => APPS.map(([id, icon, label]) => ({ icon, label, badge: badge(id) })), dispose() { panel.dispose(); css.remove(); },
   };
 }
