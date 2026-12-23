@@ -39,7 +39,7 @@ export function createFlight(X, P) {
     },
     descend() { P.fade('まもなく着陸します', 'シートベルトを お締めください', 1.4, () => { prop.hide(); G.seat = null; clock.hour = h0; R.drop(); stage = 'air'; X.veil.set(true, 'まもなく着陸します', ''); TV.cross(); }); dive = 1; },
     /** 着いた時 */
-    arrive() { const T = trip, n = T.arrive(); trip = null; stage = ''; save.ticket = 0; up(n); save.food = Math.max(6, save.food - (T.served ? 6 : 34)); save.stats.fly = (save.stats.fly || 0) + 1; return n < -20 ? '長い時間すわっていたので、体が重いです。少し休みましょう。' : n < -4 ? '少し疲れましたが、元気に着きました。' : 'ぐっすり眠れて、すっきり着きました。'; },
+    arrive() { const T = trip, n = T.arrive(); trip = null; P.sns.event('arrive'); stage = ''; save.ticket = 0; up(n); save.food = Math.max(6, save.food - (T.served ? 6 : 34)); save.stats.fly = (save.stats.fly || 0) + 1; return n < -20 ? '長い時間すわっていたので、体が重いです。少し休みましょう。' : n < -4 ? '少し疲れましたが、元気に着きました。' : 'ぐっすり眠れて、すっきり着きました。'; },
     stop() { trip = null; stage = ''; save.ticket = 0; crew = []; pax = []; G.seat = null; prop.hide(); },
     people(people, D) { for (const p of crew) people.add(p, D(p), p.from); for (const p of pax) people.add(p, D(p)); },
     step(dt) {

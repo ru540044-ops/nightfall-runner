@@ -7,6 +7,7 @@ import { createInterior } from '../render/interior.js';
 import { createLeaves } from '../render/leaves.js';
 import { createLightmap } from '../render/lightmap.js';
 import { createRain } from '../render/rain.js';
+import { createStudio } from '../render/studio.js';
 import { createSky } from '../render/sky.js';
 import { createSurface } from '../render/surface.js';
 import { createView } from '../render/view.js';
@@ -20,6 +21,7 @@ import { createGauge } from '../ui/gauge.js';
 import { createMap } from '../ui/map.js';
 import { createPhone } from '../ui/phone.js';
 import { createTouch } from '../ui/touch.js';
+import { createViewfinder } from '../ui/viewfinder.js';
 import { createVeil } from '../ui/veil.js';
 import { LANDS } from '../world/lands.js';
 import { createStreamer } from '../world/streamer.js';
@@ -30,7 +32,8 @@ import { money } from './money.js';
 import { TIERS, createScaler, pickTier } from './quality.js';
 import { load, store, wipe } from './save.js';
 import { createScenery } from './scenery.js';
-import { takePhoto } from './photo.js';
+import { savePhoto } from './photo.js';
+import { placeOf } from './place.js';
 import { createTravel } from './travel.js';
 
 const BASE = import.meta.env.BASE_URL;
@@ -43,22 +46,21 @@ export async function boot() {
   const [scans] = await Promise.all([fetch(BASE + 'props.json').then((r) => r.json()), surface.load()]); prog(0.35);
   const veil = createVeil(ui), dialog = createDialog(ui, I), scenery = createScenery(scene, surface); let dirty = true;
   const G = createGame({ view, surface, clock, tier, base: BASE, save, input: I, hud, sound }), first = LANDS[q.get('land')] ? q.get('land') : LANDS[save.land] ? save.land : 'jp', at = q.get('at') ? q.get('at').split(',').map(Number) : first === save.land ? save.at : null;
-  G.dialog = dialog; const phone = createPhone(ui), gauge = createGauge(ui, I); let gone = false; const town = createStreamer({ scene, surface, leaves, scans, tier, onNear: (c) => { dirty = true; G.addChunk(c); }, onDrop: (c) => { dirty = true; G.dropChunk(c); }, onFar: (f) => { if (f.arts.length) dirty = true; } }), visit = (id, p = null) => { G.go(id, p); town.go(id); map.setLand(G.land); scenery.go(G.land); dirty = true; G.play?.go(); }; visit(first, at); const travel = (G.travel = createTravel({ G, scene, surface, camera, clock, save, hud, dialog, veil, visit, busy: () => town.busy > 0 })); G.play = createPlay({ G, interior, prop: createProp(scene, surface), scenery, save, hud, dialog, clock, sound, veil, map, phone, gauge, I, tier, scene, beacon: createBeacon(scene), busy: () => town.busy, keep: () => keep(), reset: () => { gone = true; wipe(); location.search = ''; }, photo: () => takePhoto({ ui, view, hud, sound }) }); G.play.go(); await G.load().then(() => prog(0.6));
+  const studio = createStudio({ view, G, surface, interior, light: () => daylight(clock.hour, clock.w), frames: tier.id === 'low' ? 6 : 9, every: tier.id === 'low' ? 8 : 4 }), finder = createViewfinder(ui); G.dialog = dialog; const phone = createPhone(ui), gauge = createGauge(ui, I); let gone = false; const town = createStreamer({ scene, surface, leaves, scans, tier, onNear: (c) => { dirty = true; G.addChunk(c); }, onDrop: (c) => { dirty = true; G.dropChunk(c); }, onFar: (f) => { if (f.arts.length) dirty = true; } }), visit = (id, p = null) => { G.go(id, p); town.go(id); map.setLand(G.land); scenery.go(G.land); dirty = true; G.play?.go(); }; visit(first, at); const travel = (G.travel = createTravel({ G, scene, surface, camera, clock, save, hud, dialog, veil, visit, busy: () => town.busy > 0 })); G.play = createPlay({ G, interior, prop: createProp(scene, surface), scenery, save, hud, dialog, clock, sound, veil, map, phone, gauge, I, tier, scene, beacon: createBeacon(scene), busy: () => town.busy, keep: () => keep(), reset: () => { gone = true; wipe(); location.search = ''; }, studio, finder, savePhoto }); G.play.go(); await G.load().then(() => prog(0.6));
   const relight = (dt, now) => { const L = daylight(clock.hour, clock.w); view.light(L); sky.update(L, dt, now); view.room = interior.update(L, G.room?.lamp ?? 1, tier.id === 'low' ? 30 : tier.id === 'mid' ? 10 : 4, frame++); G.lamps = L.lamps; G.dayK = L.day; }; relight(0.016, true); sky.onCloud(() => sky.refresh());
   const scaler = createScaler(), timer = new THREE.Timer(); let playing = false, saveIn = 12, area = '', free = null, held = 0;
-  const D = (window.__ow = { view, sky, town, scene, visit, travel, camera, THREE, G, clock, map, hud, save, input: I, set(h, x) { clock.hour = h; if (x) { if (x.is) clock.set(x.is, true); Object.assign(clock.w, x); } relight(0.016, true); }, go(x, y, z, a, b) { free = [x, y, z, a || 0, b || 0]; }, unfree() { free = null; }, get busy() { return town.busy; }, frames: 0, play: () => start(), step: (dt) => G.step(dt) });
+  const D = (window.__ow = { view, studio, sky, town, scene, visit, travel, camera, THREE, G, clock, map, hud, save, input: I, set(h, x) { clock.hour = h; if (x) { if (x.is) clock.set(x.is, true); Object.assign(clock.w, x); } relight(0.016, true); }, go(x, y, z, a, b) { free = [x, y, z, a || 0, b || 0]; }, unfree() { free = null; }, get busy() { return town.busy; }, frames: 0, play: () => start(), step: (dt) => G.step(dt) });
   const start = () => { if (playing) return; playing = true; sound.start(); gate.style.opacity = 0; setTimeout(() => gate.remove(), 500); G.cam.snap(); hud.say(I.touch ? '左で歩く・右をなぞって見回す' : 'WASD で歩く・Shift で走る・E で乗る / 話す・M で地図', 6); }; go.addEventListener('click', start); if (q.has('play')) start();
   const keep = () => { const m = G.me; if (gone || !playing || G.mode === 'train' || G.mode === 'fly') return; save.land = G.land.id; save.at = G.room ? [...(G.room.out || G.land.start)] : [m.x, m.y + 0.1, m.z, m.yaw]; save.hour = clock.hour; save.day = clock.day; save.weather = clock.weather; store(save); }; addEventListener('pagehide', keep); document.addEventListener('visibilitychange', () => { if (document.hidden) { keep(); sound.pause(); } else sound.resume(); });
-  const place = (m) => { for (const z of G.land.areas) if (z.name && m.x > z.x0 && m.x < z.x1 && m.z > z.z0 && m.z < z.z1) return z.name; return G.land.name; };
   renderer.setAnimationLoop((now) => {
     timer.update(now); const dt = Math.min(0.05, timer.getDelta()), m = G.me, p = camera.position; clock.step(playing ? dt : 0); relight(dt);
     if (I.take('phone') && playing && !(G.play.hold > 0)) phone.toggle(); if (I.take('map')) map.toggle(); if (!map.open || !playing) { G.step(playing ? dt : Math.min(dt, 0.033)); } else { I.read(); I.end(); }
     if (free) { p.set(free[0], free[1], free[2]); camera.rotation.set(free[4], free[3], 0); } else if (!playing) { const t = now / 1000; const s = G.land.start; p.set(s[0] - 43 + Math.sin(t * 0.05) * 6, 9.5, s[2] + 12); camera.rotation.set(-0.08, -0.72 + Math.sin(t * 0.04) * 0.1, 0); } camera.updateMatrixWorld(); town.update(p.x, p.z);
     if (dirty) { dirty = false; scenery.lay(town.near.values(), p, town.signs()); G.play.signs([...town.near.values()].flatMap((c) => c.arts)); lamps.touch(); } scenery.update(now / 1000);
-    lamps.update(p.x, p.z, [...town.near.values()].map((c) => c.lights)); rain.update(G.room ? eyeAt.set(...interior.eye) : p, now / 1000, clock.w.rain, G.dayK); G.draw(); const r = G.ride; view.draw(dt, r && !free ? Math.max(0, (Math.hypot(r.vx, r.vz) - 24) / 40) : 0); D.frames++;
+    lamps.update(p.x, p.z, [...town.near.values()].map((c) => c.lights)); rain.update(G.room ? eyeAt.set(...interior.eye) : p, now / 1000, clock.w.rain, G.dayK); studio.run(); G.draw(); const r = G.ride; view.draw(dt, r && !free ? Math.max(0, (Math.hypot(r.vx, r.vz) - 24) / 40) : 0); studio.after(); D.frames++;
     if (!playing) { const k = town.near.size / Math.max(1, town.near.size + town.busy); prog(0.6 + 0.4 * k); if (go.disabled && (k > 0.9 || (held += dt) > 12)) { go.disabled = false; go.textContent = 'はじめる'; } return; }
     hud.tick(now / 1000, clock, money(save.yen, G.land)); map.pins = G.pins || []; map.update(dt, m.x, m.z, G.cam.yaw, m.yaw, r ? 0.72 : 1); const n = G.land.roads.nearest(m.x, m.z), s = n.sig && Math.hypot(n.x - m.x, n.z - m.z) < 22 ? signalState(n.a, n.b, G.traffic.time, n.all) : null; let td = 1e9; if (G.rail) for (const t of G.rail.trains) if (t.v > 1) for (const c of t.cars) td = Math.min(td, Math.hypot(c.x - m.x, c.z - m.z));
     sound.update(dt, { car: r ? { v: Math.hypot(r.vx, r.vz), top: r.model.speed / 3.6, gas: I.gas, slip: r.slip || 0, bike: r.model.bike } : null, speed: m.speed || 0, steps: m.steps, ground: m.on && G.mode === 'walk', busy: (G.room ? 0.12 : 1) * bustle(clock.hour) * (G.land.busy?.(m.x, m.z) ?? 1), rain: clock.w.rain * (G.room ? 0.25 : 1), train: G.room ? 1e9 : td, siren: G.play.cops.level >= 1 ? Math.max(0, 1 - G.play.cops.near / 150) : 0, us: G.land.id === 'us', walk: s && (s.pv === 'g' || s.ph === 'g') ? 1 : 0 }); if (I.take('horn')) sound.horn();
-    const w = place(m); if (w !== area) { area = w; hud.spot(w); } saveIn -= dt; if (saveIn < 0) { saveIn = 12; keep(); } if (!document.hidden && !q.has('fix') && scaler.step(timer.getDelta())) view.setScale(scaler.scale);
+    const w = placeOf(G.land, m); if (w !== area) { area = w; hud.spot(w); } saveIn -= dt; if (saveIn < 0) { saveIn = 12; keep(); } if (!document.hidden && !q.has('fix') && scaler.step(timer.getDelta())) view.setScale(scaler.scale);
   });
 }

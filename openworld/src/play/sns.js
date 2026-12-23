@@ -1,0 +1,40 @@
+// SNS「hitokoma」を街とつなぐ: 写真を撮る・投稿する・お知らせ・街で起きたこと。写真は端末の中だけに保存する
+import { placeOf } from '../core/place.js';
+import { BRANDS } from '../world/shop/brands.js';
+import { createFeed, freshSns } from '../sns/feed.js';
+import { scoreOf } from '../sns/fame.js';
+import { phoneOf, nameOf } from './devices.js';
+import { chicOf } from './goods.js';
+import { createSnsUi } from '../ui/sns.js';
+
+const KEY = 'ow-sns-v1', POSE = ['idle', 'wave', 'talk', 'listen', 'bow'];
+export function createSns(X, P) {
+  let ui = null;
+  const { G, save, hud, clock, sound, studio, finder } = X, S = (save.sns = { ...freshSns(), time: 0, ...save.sns }); let photos = {}, quiet = 0, land = '', pose = 0; try { photos = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { photos = {}; }
+  const F = createFeed(S, { now: () => S.time, land: () => G.land.id, hour: () => clock.hour, rain: () => clock.w.rain, friends: () => save.friends }), cache = new Map(), night = () => (clock.hour < 5.6 || clock.hour > 18.6 ? 1 : 0);
+  const store = () => { for (let k = 0; k < 6; k++) try { localStorage.setItem(KEY, JSON.stringify(photos)); return true; } catch { const old = Object.keys(photos).sort((a, b) => a - b)[0]; if (!old) return false; delete photos[old]; } return false; };
+  const keep = (id, make) => { let v = cache.get(id); if (v) { cache.delete(id); cache.set(id, v); return v; } v = make(); cache.set(id, v); v.then((u) => { if (!u) cache.delete(id); }); if (cache.size > 90) cache.delete(cache.keys().next().value); return v; }, body = (id) => (id === 'me' ? { kind: save.who, look: { top: save.wear.top, low: save.wear.low, hair: save.wear.hair } } : F.known(id));
+  const near = () => (P.store.id || (G.room ? '' : P.store.doors.find((d) => Math.hypot(d.x - G.me.x, d.z - G.me.z) < 24)?.id) || ''), here = () => (P.store.id ? BRANDS[P.store.id].name : P.flight.stage === 'fly' || P.flight.stage === 'cabin' ? '飛行機の中' : P.flight.stage === 'lounge' ? '空港のラウンジ' : G.room ? (P.flight.on ? G.land.air.name : 'おうち') : near() ? BRANDS[near()].name + 'の前' : placeOf(G.land, G.me).split('・').pop());
+  const N = {
+    /** スマホの画面 */
+    page() { ui ||= createSnsUi(N); N.open = true; ui.draw(); return { el: ui.el, back: () => ui.back(), stop: () => { N.open = false; ui.stop(); studio.clear(); } }; }, shot() { X.phone.toggle(false); N.camera(); }, save: (u) => X.savePhoto(u),
+    F, S, chic: () => chicOf(save), open: false, photo: (id) => photos[id] || null, me: () => ({ id: 'me', name: S.name, at: S.at, fans: S.fans }),
+    /** 投稿の写真・顔の写真（1 度撮ったら、とっておく） */
+    pic(q) { if (q.img) return Promise.resolve(photos[q.img] || null); const s = q.shot, p = s.who ? body(s.who) : null; return keep(q.id, () => studio.ask(s.k === 'poster' ? { k: 'poster', n: s.n } : s.k === 'clip' ? { k: 'clip', what: s.what, dish: s.dish, p, seed: s.seed, w: 270, h: 480 } : { k: s.k, dish: s.what, item: s.k === 'item' ? s.what : null, p, seed: s.seed })); },
+    face(id) { const p = body(id); if (!p) return Promise.resolve(null); if (p.brand) return keep('face:' + id, () => studio.ask({ k: 'poster', part: 'e', n: p.art })); return p.kind ? keep('face:' + id + (id === 'me' ? JSON.stringify(p.look) + p.kind : ''), () => studio.ask({ k: 'face', p, seed: (p.at || 'me').length / 24, w: 132, h: 132 }, true)) : Promise.resolve(null); },
+    /** カメラを開く */
+    camera() {
+      if (save.dev.batt <= 0) return hud.say('電話の電池が切れています。家か車で充電すると、また撮れます。', 3.5); if (G.mode === 'fly' || G.dialog.open) return; const D = phoneOf(save), first = G.cam.first, walk = G.mode === 'walk'; pose = 0;
+      finder.show({ zoom: D.zoom, self: walk, name: nameOf(save.dev.phone), onLens(l) { G.lens = { ...l }; if (walk) { G.cam.first = !l.self; if (l.self) { G.me.play(POSE[pose], 1e6); G.cam.pitch = 0; } else if (!G.seat) G.me.act = null; } G.cam.snap(); }, onPose() { pose = (pose + 1) % POSE.length; G.me.play(POSE[pose], 1e6); },
+        async onShot() { sound.blip(1); const self = !!G.lens.self, kind = self ? 'self' : P.flight.on && G.room ? (X.prop.on ? 'food' : 'plane') : G.room ? 'home' : night() ? 'night' : G.rides.some((r) => Math.hypot(r.x - G.me.x, r.z - G.me.z) < 9) ? 'car' : 'city', place = here(), brand = near(), k = Math.min(1.6, D.px), s = await studio.now(Math.round(720 * k), Math.round(900 * k), D.cam < 3 ? (night() ? 2 : 0.5) * (3 - D.cam) : 0); return { ...s, kind, place, brand, score: scoreOf({ cam: D.cam, chic: chicOf(save), night: night(), self, fresh: !S.places.includes(place), hour: clock.hour, kind }) }; },
+        onClose() { if (G.lens?.self) G.me.yaw = G.cam.yaw + Math.PI; G.lens = null; if (!G.seat) { G.me.act = null; G.cam.first = G.room && P.flight.on && P.flight.stage !== 'gate' && P.flight.stage !== 'lounge' ? true : first; } G.cam.snap(); }, tags: () => ['#' + here().replace(/[・の\s].*$/, ''), ...(clock.hour > 16 && clock.hour < 19 ? ['#夕焼け'] : night() ? ['#夜の街'] : ['#いい天気'].filter(() => clock.w.rain < 0.3)), ...(clock.w.rain > 0.4 ? ['#雨の日'] : []), '#今日の 1 枚'].map((t) => t.replace(/ /g, '')), onPost: (s, t) => N.post(s, t), onStory: (s, t) => { N.start(); F.story(s.small, t); hud.say('ストーリーにのせました。24 時間で消えます。', 3); }, onSave: (url) => X.savePhoto(url) });
+    },
+    start(name = '', at = '') { if (S.on) return; const tail = String(Math.floor(Math.random() * 9000) + 1000); if (!F.list.length) F.fill(); F.join(name.trim().slice(0, 16) || 'わたし', at.trim().toLowerCase().replace(/[^a-z0-9._]/g, '').slice(0, 20) || 'hoshi_' + tail); },
+    post(s, text) { N.start(); const id = S.next; photos[id] = s.small; const { paid, gone } = F.post({ img: id, text, place: s.place, kind: s.kind, score: s.score, brand: s.brand }); for (const g of gone) delete photos[g]; store(); if (paid) P.earn(paid, 'お店からの報酬'); else hud.say('投稿しました！ 「hitokoma」のアプリで、反応を見られます。', 3.5); sound.blip(1); }, erase(id) { const i = F.erase(id); if (i) { delete photos[i]; store(); } },
+    event: (k) => F.event(k), badge: () => (S.unread > 0 ? Math.min(99, S.unread) : ''),
+    /** 国が変わった時・初めて開いた時 */
+    fresh() { if (land === G.land.id && F.list.length) return; land = G.land.id; studio.clear(); F.fill(); },
+    step(dt, hours) { quiet -= dt; if (hours > 0) S.time += hours; if (!S.on) return; if (land !== G.land.id && F.list.length) N.fresh(); F.step(Math.max(0, hours), N.open); }, day: () => F.day(),
+  };
+  F.onTell = (k, who, text) => { if (N.open) return N.onNote?.(); if (quiet > 0 || save.dev.batt <= 0 || G.mode === 'fly') return; quiet = 40; const p = F.known(who); hud.say(`［hitokoma］${p ? p.name : ''}${text}`, 3.5); sound.blip(1); }; return N;
+}

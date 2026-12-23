@@ -14,6 +14,7 @@ import { createDesk } from './desk.js';
 import { createRooms } from './room.js';
 import { createStore } from './store.js';
 import { createFlight } from './flight.js';
+import { createSns } from './sns.js';
 import { drain } from './devices.js';
 import { BRANDS } from '../world/shop/brands.js';
 import { createShopUi, TITLE } from './shopui.js';
@@ -45,22 +46,22 @@ export function createPlay(X) {
     sleep(to = 7, text = '朝になりました') { const next = to <= clock.hour; veil.set(true, 'おやすみなさい', ''); P.hold = 2.6; P.after = () => { if (next) clock.addDays(1); if (!clock.real) clock.hour = to; save.mood = 100; save.food = Math.max(12, save.food - 22); clock.set(clock.weather); veil.set(false); hud.say(text, 3); X.keep(); }; },
     /** タクシーで移動 */
     ride(s, y, d, name) { if (!P.pay(y)) return; if (P.work.job) P.work.quit(); veil.set(true, 'タクシー', `${name}まで`); P.hold = 2.8; P.after = () => { clock.pass(Math.min(1.5, d / 30000 * 1.6 + 0.08)); G.place([s.x, 0.2, s.z, 0]); P.wait = 1; }; },
-    photo() { X.photo(); },
+    photo() { P.sns.camera(); },
     /** 国が変わった時 */
     go() { mark = null; signs = []; target = null; P.pals.lost(); P.cops.go(); P.home.lay(); P.store.lay(); P.fish.stop(); if (P.work.job) P.work.quit(); P.pins(); },
     onTalk(p) { chat(G, p, { clock, dialog, picks: P.pals.picks }); if (p.pal && save.friends[p.pal]) save.mood = Math.min(100, save.mood + 1); },
-    onSteal: (kind) => P.cops.steal(kind), onHurt: (p, v) => P.cops.hurt(v), onCrash(r) { if (r.hitCar?.police) P.cops.crash({ police: 1 }); r.hitCar = null; P.work.crash(); }, onExit() { P.pins(); },
+    onSteal: (kind) => P.cops.steal(kind), onHurt: (p, v) => { P.cops.hurt(v); if (v > 3.5) P.sns.event('hurt'); }, onCrash(r) { if (r.hitCar?.police) P.cops.crash({ police: 1 }); r.hitCar = null; P.work.crash(); }, onExit() { P.pins(); },
     step(dt) {
-      const m = G.me; if (P.hold > 0 && (P.hold -= dt) <= 0) { const f = P.after; P.after = null; f?.(); } if (P.wait && !(X.busy() > 0) && (P.wait -= dt * 0.8) <= 0) { P.wait = 0; veil.set(false); }
+      const m = G.me; if (X.I.take('camera') && !(P.hold > 0)) P.photo(); if (P.hold > 0 && (P.hold -= dt) <= 0) { const f = P.after; P.after = null; f?.(); } if (P.wait && !(X.busy() > 0) && (P.wait -= dt * 0.8) <= 0) { P.wait = 0; veil.set(false); }
       live(save, dt, m.speed > 3 ? 1.7 : 1); m.fit = vigor(save); hungry -= dt; if (hungry < 0) { hungry = 100; if (save.food < 16) hud.say('おなかがすきました。何か食べましょう。', 3); else if (save.mood < 16) hud.say('疲れました。コーヒーを飲むか、寝ると元気が出ます。', 3); }
-      if (clock.day !== day) { day = clock.day; const s = settle(save); P.cars.day(); if (s.due && s.paid) hud.say(`${day} 日目。家の支払い −${P.$(s.due)}`, 4); else if (s.lost.length) { hud.say('支払いが続けて止まったので、家を手ばなしました…。', 6); P.home.lay(); P.pins(); } else if (s.due) hud.say(`家の支払い（${P.$(s.due)}）が足りません。あと ${4 - save.miss} 日で、家を失います。`, 6); }
+      if (clock.day !== day) { day = clock.day; const s = settle(save); P.cars.day(); P.sns.day(); if (s.due && s.paid) hud.say(`${day} 日目。家の支払い −${P.$(s.due)}`, 4); else if (s.lost.length) { hud.say('支払いが続けて止まったので、家を手ばなしました…。', 6); P.home.lay(); P.pins(); } else if (s.due) hud.say(`家の支払い（${P.$(s.due)}）が足りません。あと ${4 - save.miss} 日で、家を失います。`, 6); }
       look -= dt; if (look < 0) { look = 0.18; target = G.mode === 'walk' ? nearShop(G.land.id, signs, m.x, m.z, m.y) : null; water = G.mode === 'walk' && waterAhead(G.land, m); hud.life(save.food, save.mood); if (P.cops.units.length !== P.units) P.pins(); } if (mark && Math.hypot(mark.x - m.x, mark.z - m.z) < 7) { hud.say(`「${mark.name}」に着きました。`, 3); P.unmark(); }
       route -= dt; if (route < 0) { route = 1.6; const j = P.work.job, g = j ? goalOf(j) : mark; map.route = g && G.mode !== 'train' ? [[m.x, m.z], ...findRoute(G.land.roads, m.x, m.z, g.x, g.z, 900).slice(1, -1).map((n) => [n.x, n.z]), [g.x, g.z]] : null; }
-      if (P.again && (P.again.t -= dt) < 0) P.again = null; gauge.step(dt); P.rooms.step(dt); { const t = clock.day * 24 + clock.hour, d = t - hours; hours = t; if (d > 0 && d < 30) { const was = save.dev.batt, b = drain(save, d, (G.room && !P.store.id) || G.mode === 'car'); if (was > 15 && b <= 15) hud.say('電話の電池が、残り少なくなりました。家か車で充電できます。', 4); } } P.fish.step(dt); P.work.step(dt); P.cops.step(dt); P.pals.step(dt);
+      if (P.again && (P.again.t -= dt) < 0) P.again = null; gauge.step(dt); P.rooms.step(dt); { const t = clock.day * 24 + clock.hour, d = t - hours; hours = t; P.sns.step(dt, d > 0 && d < 30 ? d : 0); if (d > 0 && d < 30) { const was = save.dev.batt, b = drain(save, d, (G.room && !P.store.id) || G.mode === 'car'); if (was > 15 && b <= 15) hud.say('電話の電池が、残り少なくなりました。家か車で充電できます。', 4); } } P.fish.step(dt); P.work.step(dt); P.cops.step(dt); P.pals.step(dt);
     },
     draw(cars, D, see) { P.cops.draw(cars, null, D, see); beacon.begin(); P.work.draw(beacon); if (mark && !P.work.job) beacon.add(mark.x, 0.1, mark.z, 1.6, 34, 0xd8e6f4); for (const q of P.home.spots) if (!G.room && Math.hypot(q.x - G.me.x, q.z - G.me.z) < 90) beacon.add(q.x, 0.1, q.z, 0.8, 1.6, 0x4a9fe0); beacon.end(); }, people(people, D) { P.cops.people(people, D); P.rooms.people(people, D); },
     /** 画面を暗くして、場面を切り替える */
     fade(title, text, sec, f) { dialog.close(); veil.set(true, title, text); P.hold = sec; P.after = () => { f(); veil.set(false); }; },
   }; let water = false, hours = clock.day * 24 + clock.hour; const act = (label, f) => ({ what: 'act', label, f });
-  P.cops = createCrime(X, P); P.work = createWork(X, P); P.pals = createPals(X, P); P.fish = createFishing(X, P); P.cars = createGarage(X, P); P.home = createHomeUi(X); P.rooms = createRooms(X); P.house = createHouse(X, P); P.store = createStore(X, P); P.desk = createDesk(X, P); P.flight = createFlight(X, P); P.shop = createShopUi(X, P); setupPhone({ ...X, phone }, P); void eat; return P;
+  P.cops = createCrime(X, P); P.work = createWork(X, P); P.pals = createPals(X, P); P.fish = createFishing(X, P); P.cars = createGarage(X, P); P.home = createHomeUi(X); P.rooms = createRooms(X); P.house = createHouse(X, P); P.store = createStore(X, P); P.desk = createDesk(X, P); P.flight = createFlight(X, P); P.shop = createShopUi(X, P); P.sns = createSns(X, P); setupPhone({ ...X, phone }, P); void eat; return P;
 }

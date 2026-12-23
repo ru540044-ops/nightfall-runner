@@ -31,6 +31,8 @@ export function createInterior({ scene, renderer, camera, surface, clouds = null
       const all = quick > 0; if (all) { quick--; for (const i of faces) { rt.texture.generateMipmaps = i === faces[faces.length - 1]; shoot(i); } } else if (tick % (home.sky ? 2 : every) === 0) { next = (next + 1) % faces.length; rt.texture.generateMipmaps = home.sky || next === faces.length - 1; shoot(faces[next]); }
       return { expo: 1.5 + 0.8 * day * (1 - lit * 0.3), env: 0.06 + 0.1 * day };
     },
+    /** 部屋にいる間に、外の街を外の明かりで描く（SNS の写真） */
+    outside(f) { if (!home) return f(); const r = U.uRoom.value, w = U.uWet.value, a = U.uAir.value.x; U.uRoom.value = 0; U.uWet.value = home.wet; U.uAir.value.x = home.air; const v = f(); U.uRoom.value = r; U.uWet.value = w; U.uAir.value.x = a; return v; },
     again() { quick = 2; },
     /** 空の上: 進んだ道のり（m）に合わせて、雲を後ろへ流す */
     fly(miles) { if (home?.sky) clouds?.at(...eye, miles); },
