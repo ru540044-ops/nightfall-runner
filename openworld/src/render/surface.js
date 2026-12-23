@@ -24,7 +24,12 @@ vec3 room(vec3 wp, vec3 n, vec3 v, float shop, out float on, out float veil) {
   else if (tm == k.y) c = s.y > .5 ? vec3(.86) : mix(vec3(.4, .28, .18), vec3(.5, .48, .45), r3); else c = wall * .82;
   if (shop > .5) {
     vec3 m = h * size; float t0 = .42 / d.z; vec2 q = (f + d.xy * t0) * size.xy;
-    if (r2 < .62) { if (tm == tz) c = m.y < 2.15 ? goods(m.xy, r1 * 50.) : wall; else if (tm == k.x) c = m.y < 2.15 ? goods(m.zy, r3 * 50.) : wall; else if (s.y < .5) c = vec3(.62, .6, .56) * (1. - .12 * step(.97, max(fract(m.x / .6), fract(m.z / .6)))); if (t0 < tm && q.y < 1.32 && abs(q.x - 2.7) < 1.9) { c = goods(q, r1 * 90. + 5.); ao = .92; } }
+    if (shop > 1.5) {
+      vec2 b = tm == tz ? m.xy : m.zy; if (tm == k.y) { if (s.y < .5) c = vec3(.74, .71, .66) * (1. - .1 * step(.985, max(fract(m.x / .9), fract(m.z / .9)))); }
+      else if (shop < 2.5) { vec2 g = vec2(fract(b.x / .9) - .5, fract((b.y - .5) / .72)), o = vec2(g.x * .9, g.y * .72); c = mix(vec3(.8, .76, .68), vPt, .3) * .85; if (b.y > .5 && b.y < 2.66 && abs(g.x) < .43 && g.y < .93) { float w = hh(floor(vec2(b.x / .9, (b.y - .5) / .72)) + id); c = vec3(1.25, 1.02, .74) * (.7 + .35 * g.y); if ((abs(o.x) < .17 && o.y < .23) || (o.y >= .23 && abs(length(vec2(o.x, o.y - .23)) - .085) < .012)) c = w < .34 ? vec3(.2, .1, .05) : w < .6 ? vec3(.04) : w < .8 ? vec3(.45, .05, .05) : vec3(.66, .5, .3); } }
+      else { c = vec3(.82, .8, .75); for (float r = 0.; r < 2.; r++) { float y = b.y - r * 1.15; if (y > .5 && y < 1.36 - .12 * hh(vec2(floor(b.x / .34), r))) { float w = hh(vec2(floor(b.x / .34) + r * 9., id.x)); c = (w < .2 ? vec3(.85, .82, .74) : w < .4 ? vec3(.06, .08, .15) : w < .55 ? vec3(.4, .5, .62) : w < .7 ? vec3(.55, .42, .26) : w < .85 ? vec3(.05) : vec3(.42, .07, .07)) * (.72 + .28 * abs(sin(b.x * 46.))); } if (abs(y - 1.42) < .02) c = vec3(.12); } }
+      if (t0 < tm && shop < 2.5) { vec2 o = vec2(q.x - 2.7, q.y - .8); if (abs(o.x) < .4 && o.y < 0.) { c = vec3(.8, .77, .7); ao = .92; } }
+    } else if (r2 < .62) { if (tm == tz) c = m.y < 2.15 ? goods(m.xy, r1 * 50.) : wall; else if (tm == k.x) c = m.y < 2.15 ? goods(m.zy, r3 * 50.) : wall; else if (s.y < .5) c = vec3(.62, .6, .56) * (1. - .12 * step(.97, max(fract(m.x / .6), fract(m.z / .6)))); if (t0 < tm && q.y < 1.32 && abs(q.x - 2.7) < 1.9) { c = goods(q, r1 * 90. + 5.); ao = .92; } }
     else { vec3 wood = mix(vec3(.3, .17, .09), vec3(.46, .3, .18), r1); if (tm == tz) c = m.y < 1.05 ? wood * (.8 + .2 * step(.06, fract(m.x / .3))) : abs(fract(m.x / 1.8) - .5) < .22 && abs(m.y - 1.75) < .32 ? mix(vec3(.2, .3, .34), vec3(.7, .5, .3), hh(floor(m.xx / 1.8) + id)) : vec3(.78, .68, .52); else if (tm == k.y && s.y < .5) c = wood * .9 * (.8 + .2 * step(.05, fract(m.x / .18))); float tx = abs(fract(q.x / 1.8) - .5) * 1.8; if (t0 < tm && ((abs(q.y - .73) < .03 && tx < .46) || (q.y < .73 && tx < .035) || (q.y < .92 && abs(tx - .66) < .035) || (abs(q.y - .46) < .025 && abs(tx - .52) < .15))) { c = wood * .7; ao = .9; } if (t0 < tm && length(vec2(tx, (q.y - 2.15) * 1.2)) < .16) { c = vec3(3.2, 2.3, 1.2); ao = 1.; } }
   }
   float lampSpot = smoothstep(.32, .0, length(vec2(h.x - .5, (h.z - .45) * 1.2))) * step(.93, h.y); on = shop > .5 ? 1. : step(r1, .1 + .42 * uNight) ; vec3 lc = r3 < .55 ? vec3(1., .74, .43) : r3 < .85 ? vec3(1., .92, .78) : vec3(.78, .9, 1.);
@@ -41,7 +46,7 @@ if (pon > .5) {
   diffuseColor.rgb *= vPt; float k = pL - 60.;
   if (k < .5) pRough = .3; else if (k < 1.5) { pEm = vPt * mix(.4, 1.9, uNight); diffuseColor.rgb *= .5; } else if (k < 2.5) pRough = .86;
   else if (k < 3.5 || k > 7.5) {
-    float shop = step(7.5, k), on, veil; vec3 v = normalize(vFogW - cameraPosition); if (abs(pWn.y) < .5) {
+    float shop = max(0., floor(k - 6.5)), on, veil; vec3 v = normalize(vFogW - cameraPosition); if (abs(pWn.y) < .5) {
       vec3 rc = room(vFogW, pWn, v, shop, on, veil); float fr = pow(1. - max(dot(-v, pWn), 0.), 4.); pEm = rc * mix(1., 0., fr * .8) * (shop > .5 ? mix(vec3(.8), vPt * vec3(1.35), uNight) : mix(vec3(1.), vec3(1.15), uNight)); }
     diffuseColor.rgb = vPt * .06; pRough = .05; pn = vec2(vn(vFogW.xy * .55 + vFogW.zz * .5) - .5, vn(vFogW.zy * .55 + 9.) - .5) * .035; }
   else if (k < 4.5) { pEm = vPt * mix(.12, 5.5, uNight); pRough = .4; } else if (k < 5.5) { pEm = vPt * mix(.35, 3.6, uNight); pRough = .4; }

@@ -4,7 +4,7 @@ import { createMesher } from './jp/mesh.js';
 import { card } from './jp/trees.js';
 import { CHUNK_D, CHUNK_W, chunkCenter } from './jp/grid.js';
 
-const L = Object.fromEntries(['mikage', 'ishidatami', 'kusa', 'jari', 'road', 'roadold', 'concrete', 'stain', 'paint', 'pave', 'paver', 'metal', 'tile', 'granite', 'shikkui', 'gloss', 'glow', 'flat', 'window', 'lamp', 'neon', 'water', 'shop'].map((k) => [k, layerOf(k)]));
+const L = Object.fromEntries(['mikage', 'ishidatami', 'kusa', 'jari', 'road', 'roadold', 'concrete', 'stain', 'paint', 'pave', 'paver', 'metal', 'tile', 'granite', 'shikkui', 'gloss', 'glow', 'flat', 'window', 'lamp', 'neon', 'water', 'shop', 'boutique', 'clothes'].map((k) => [k, layerOf(k)]));
 const lum = (c) => ((c >> 16) * 0.3 + ((c >> 8) & 255) * 0.59 + (c & 255) * 0.11) / 255, hash = (p) => Math.abs(Math.floor(p.x * 0.31 + p.z * 0.17 + p.c * 0.001)) % 7;
 /** 箱の材質の名前と大きさ → 質感の番号 */
 export function layerFor(p) {
@@ -14,14 +14,14 @@ export function layerFor(p) {
     case 'concrete': return p.h < 0.35 && p.y < 1 ? (p.h < 0.1 ? L.paver : L.concrete) : s[1] < 0.5 ? L.flat : hash(p) < 1 ? L.stain : L.concrete;
     case 'shikkui': return p.h > 7 ? [L.tile, L.tile, L.paint, L.shikkui, L.tile, L.paint, L.concrete][hash(p)] : L.shikkui;
     case 'metal': return s[1] > 1.1 ? L.metal : L.gloss;
-    case 'street': return L.road; case 'glass': return L.window; case 'lit': return p.y < 4.2 ? L.shop : L.window; case 'beacon': return L.lamp; case 'neon': return L.neon; case 'red': return L.neon; case 'water': return L.water; case 'stone': return p.h < 0.3 ? L.ishidatami : L.mikage;
+    case 'street': return L.road; case 'glass': return L.window; case 'lit': return p.y < 4.2 ? L.shop : L.window; case 'boutique': return p.y < 4.2 ? L.boutique : L.window; case 'clothes': return p.y < 4.2 ? L.clothes : L.window; case 'beacon': return L.lamp; case 'neon': return L.neon; case 'red': return L.neon; case 'water': return L.water; case 'stone': return p.h < 0.3 ? L.ishidatami : L.mikage;
     default: { const k = layerOf(m); return k < 0 ? L.flat : k; }
   }
 }
 const FARKIND = new Set(['roof', 'gable', 'thatch', 'torii', 'slope', 'corner', 'tokyo', 'ugable', 'uhip', 'dome', 'jet', 'tank', 'bun', 'terra']), SMALL = new Set(['koma', 'glow', 'rope', 'bike', 'vend', 'hydrant', 'meter', 'mailbox', 'basket']), PLANT = new Set(['tree', 'bush', 'weed', 'hill']), GROUND = new Set(['jari', 'kusa', 'ishidatami']);
 /** 遠くでは描かない、小さい物か */
 const isSmall = (p) => p.t === 'weed' || (p.t === 'mesh' && (SMALL.has(p.kind) || (p.kind === 'scan' && p.o.id !== 'lampA'))) || (p.t === 'pipe' && p.r < 0.05) || (p.t === 'box' && Math.max(p.w, p.h, p.d) < 0.75);
-const THIN = new Set(['glass', 'lit']);
+const THIN = new Set(['glass', 'lit', 'boutique', 'clothes']);
 /** 影を落とす大きさの物か（薄い板・細い線・壁に貼った窓は、影に出ても見えない） */
 const castsShadow = (p) => { if (p.t === 'bush') return false; if (p.t === 'pipe') return p.r > 0.045; if (p.t !== 'box') return true; if (THIN.has(p.m) && Math.min(p.w, p.d) < 0.3) return false; const s = [p.w, p.h, p.d].sort((a, b) => b - a); return s[1] > 0.34 && s[2] > 0.05 && !(p.h < 0.16 && p.y < 0.3); };
 const rankOf = (p) => (isSmall(p) ? 2 : castsShadow(p) ? 0 : 1);
@@ -70,7 +70,7 @@ export function lightsOf(list, arts) {
   for (const p of list) {
     if (p.low) continue;
     if (p.t === 'mesh') { const C = Math.cos(p.yaw || 0), S = Math.sin(p.yaw || 0); if (p.kind === 'lamp') add(p.x + C * 1.4, p.z - S * 1.4, WARM, 1.1, p.o.h > 6.5 ? 19 : 12); else if (p.kind === 'scan' && p.o.id === 'lampA') add(p.x, p.z, WARM, 0.7, 7); else if (p.kind === 'vend') add(p.x + S * 0.9, p.z + C * 0.9, COOL, 0.6, 3.6); else if (p.kind === 'toro') add(p.x, p.z, WARM, 0.5, 3.4); }
-    else if (p.t === 'box' && p.y < 9) { const big = Math.max(p.w, p.d); if (p.m === 'lit' && p.y < 3.4 && big > 1.2) add(p.x, p.z, rgb(p.c), 0.6, 3.6 + big * 0.55); else if (p.m === 'neon' || p.m === 'red') add(p.x, p.z, rgb(p.c), 0.5, 4 + big * 0.5); else if (p.m === 'beacon') add(p.x, p.z, WARM, 0.6, 6); }
+    else if (p.t === 'box' && p.y < 9) { const big = Math.max(p.w, p.d); if (THIN.has(p.m) && p.m !== 'glass' && p.y < 3.4 && big > 1.2) add(p.x, p.z, rgb(p.c), 0.6, 3.6 + big * 0.55); else if (p.m === 'neon' || p.m === 'red') add(p.x, p.z, rgb(p.c), 0.5, 4 + big * 0.5); else if (p.m === 'beacon') add(p.x, p.z, WARM, 0.6, 6); }
   }
   for (const s of arts) if (s[2] < 11 && !s[7]) { const id = s[0], S = Math.sin(s[6]), C = Math.cos(s[6]); if (id === 'stop' || id === 'speed' || id === 'park' || id === 'menu' || id[0] === 's' && id[1] === 't') continue; const h = (id.charCodeAt(1) * 7 + (id.charCodeAt(2) || 3) * 5) % 5, c = [[1, 0.35, 0.3], [0.4, 0.75, 1], [1, 0.75, 0.4], [1, 0.45, 0.8], [0.6, 1, 0.8]][h], big = Math.max(s[4], s[5]); add(s[1] + S * 1.5, s[3] + C * 1.5, c, id.startsWith('screen') ? 0.8 : 0.42, 3 + big * 0.9); }
   return Float32Array.from(out);

@@ -10,8 +10,8 @@ export const LAYERS = {
   cloth: { size: [0.9, 0.9], bump: 0.7 }, wool: { size: [0.8, 0.8], bump: 1.1 }, tatami: { size: [1.82, 1.82], bump: 0.8 }, oak: { size: [1.7, 1.7], bump: 0.4, rough: 0.7, grain: 1 }, marble: { size: [2.6, 2.6], bump: 0.4, rough: 0.35 },
 };
 export const LAYER_NAMES = Object.keys(LAYERS);
-// 絵を使わない質感: gloss 塗った金属・つやのある物／glow いつもその色で光る／flat つや消し／window 部屋の見える窓／lamp 夜だけ光る灯り／neon 夜に強く光る看板／water 水面
-export const PLAIN = { gloss: 60, glow: 61, flat: 62, window: 63, lamp: 64, neon: 65, water: 66, chrome: 67 };
+// 絵を使わない質感: gloss 塗った金属・つやのある物／glow いつもその色で光る／flat つや消し／window 部屋の見える窓／lamp 夜だけ光る灯り／neon 夜に強く光る看板／water 水面／boutique・clothes 高級店・服の店の中が見える窓
+export const PLAIN = { gloss: 60, glow: 61, flat: 62, window: 63, lamp: 64, neon: 65, water: 66, chrome: 67, boutique: 69, clothes: 70 };
 export const layerOf = (name) => PLAIN[name] ?? LAYER_NAMES.indexOf(name);
 const OLD = new Set(LAYER_NAMES.slice(0, 10));
 /** 日本の細かい形（shapes.js）が受け持つ材質か */

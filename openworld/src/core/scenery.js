@@ -9,7 +9,7 @@ import { createSpins } from '../render/spin.js';
 
 const SHEET = { jp: () => ({ size: JP_ART, tall: JP_TALLNESS, draw: drawJpArt, rect: jpRect, cap: 1800, dim: 0 }), us: () => ({ size: US_ART, tall: US_TALLNESS, draw: drawUsArt, rect: usRect, cap: 2200, dim: 0, k: 0.85, box: US_DIM }) };
 export function createScenery(scene, surface) {
-  const prints = createSigns(scene, { size: VEND_ART, draw: drawVendArt, rect: vendRect, cap: 700, dim: 0.25 }, 'vend'), sheet = { size: Q_ART, draw: drawBrandArt, rect: brandRect, cap: 260, dim: 0, k: 1.1 }, brand = createSigns(scene, sheet, 'brand'); let indoor = null; let signs = null, spins = null;
+  const prints = createSigns(scene, { size: VEND_ART, draw: drawVendArt, rect: vendRect, cap: 700, dim: 0.25 }, 'vend'), sheet = { size: Q_ART, draw: drawBrandArt, rect: brandRect, cap: 260, dim: 0, k: 0.5 }, brand = createSigns(scene, sheet, 'brand'); let indoor = null; let signs = null, spins = null;
   return {
     go(land) { signs?.dispose(); spins?.dispose(); signs = createSigns(scene, SHEET[land.id](), land.id); spins = land.spins || land.ocean ? createSpins(scene, surface, land) : null; },
     /** 近くの区画の看板と、自販機の絵を並べ直す */

@@ -9,8 +9,8 @@ export const BRANDS = {
   helvion: { n: 2, name: 'ヘルヴィオン', en: 'HELVION', rank: 'lux', bag: [0x14284a, 0xdcc48a, 0xdcc48a, 1], hi: 'お待ちしておりました。時計は、すべて手作りです。' },
   celiane: { n: 3, name: 'セリアーヌ', en: 'Céliane', rank: 'lux', bag: [0x101012, 0xf4f2ec, 0xf4f2ec, 1], hi: 'ボンジュール。新しい香りが届いています。' },
   serra: { n: 4, name: 'ヴィットリオ・セラ', en: 'VITTORIO SERRA', rank: 'lux', bag: [0x5a1626, 0xf0dfc0, 0xf0dfc0, 1], hi: 'ようこそ。革は、使うほど美しくなります。' },
-  kinari: { n: 5, name: 'キナリ', en: 'KINARI', rank: 'norm', bag: [0xf6f2e8, 0x2f4a7a, 0xb8a888, 0], hi: 'いらっしゃいませ。毎日の服、そろっています。' },
-  patto: { n: 6, name: 'パット', en: 'PATTO!', rank: 'low', bag: [0xb98c58, 0xf2c417, 0x8a6236, 2], hi: 'いらっしゃいませー！ 全品、お買い得です！' },
+  kinari: { n: 5, name: 'キナリ', en: 'KINARI', rank: 'norm', wear: 1, bag: [0xf6f2e8, 0x2f4a7a, 0xb8a888, 0], hi: 'いらっしゃいませ。毎日の服、そろっています。' },
+  patto: { n: 6, name: 'パット', en: 'PATTO!', rank: 'low', wear: 1, bag: [0xb98c58, 0xf2c417, 0x8a6236, 2], hi: 'いらっしゃいませー！ 全品、お買い得です！' },
 };
 export const BRAND_IDS = Object.keys(BRANDS);
 /** 日本: マス (a, b) → 店。アメリカ: 街区 (i, j) → 4 つの土地の店 */

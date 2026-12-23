@@ -1,3 +1,5 @@
+import { LUXE } from './goods.js';
+
 // 店の表（純データ）: 看板の絵の番号 → 店の種類。種類 → 売り物・できる事。値段は円（アメリカではドルに直して見せる）
 export const KIND_OF = {
   jp: ['izakaya', 'ramen', 'karaoke', 'drug', 'cafe', 'gyudon', 'sushi', 'arcade', 'electro', 'books', 'yakiniku', 'clinic', 'mahjong', 'rest', 'hotel', 'estate', 'takoyaki', 'variety', 'phone', 'fortune', 'grocery', 'fish', 'bakery', 'laundry', 'bath', 'chinese', 'soba', 'electro', 'cafe', 'toys', 'curry', 'tutor'],
@@ -31,7 +33,7 @@ export const SHOP = {
   gym: { hi: 'NO EXCUSES!', items: [], play: 'gym' }, barber: { hi: 'どうします？', items: [], hair: 1 }, tattoo: { hi: '予約はある？', items: [g('ステッカー', 600, 'sticker')] }, pawn: { hi: '何でも買うよ。', items: [g('古いギター', 18000, 'guitar')], sell: 'any' }, hardware: { hi: '工具なら任せな。', items: [g('工具セット', 5400, 'tools')] }, auto: { hi: 'どこの部品だい？', items: [], paint: 1 },
 };
 /** 持ち物の名前と、売った時の値段 */
-export const GOODS = { bento: ['手作りのお弁当', 400], bread: ['食パン', 100], donuts: ['ドーナツ 1 ダース', 500], snack: ['お菓子の袋', 80], fruit: ['果物の盛り合わせ', 700], phones: ['ワイヤレスイヤホン', 4900], console: ['ゲーム機', 20000], case: ['スマホケース', 600], novel: ['小説', 200], photo: ['旅の写真集', 900], robot: ['ロボットの模型', 2200], plush: ['ぬいぐるみ', 700], record: ['ジャズのレコード', 1500], rose: ['バラの花束', 900], sunflower: ['ひまわり', 300], party: ['パーティーセット', 500], shades: ['サングラス', 1600], sticker: ['ステッカー', 100], guitar: ['古いギター', 11000], tools: ['工具セット', 2400], aji: ['アジ', 600], tai: ['タイ', 3800], hirame: ['ヒラメ', 6500], maguro: ['マグロ', 48000], boot: ['古い長靴', 10] };
+export const GOODS = { ...LUXE, bento: ['手作りのお弁当', 400], bread: ['食パン', 100], donuts: ['ドーナツ 1 ダース', 500], snack: ['お菓子の袋', 80], fruit: ['果物の盛り合わせ', 700], phones: ['ワイヤレスイヤホン', 4900], console: ['ゲーム機', 20000], case: ['スマホケース', 600], novel: ['小説', 200], photo: ['旅の写真集', 900], robot: ['ロボットの模型', 2200], plush: ['ぬいぐるみ', 700], record: ['ジャズのレコード', 1500], rose: ['バラの花束', 900], sunflower: ['ひまわり', 300], party: ['パーティーセット', 500], shades: ['サングラス', 1600], sticker: ['ステッカー', 100], guitar: ['古いギター', 11000], tools: ['工具セット', 2400], aji: ['アジ', 600], tai: ['タイ', 3800], hirame: ['ヒラメ', 6500], maguro: ['マグロ', 48000], boot: ['古い長靴', 10] };
 export const FISH = ['aji', 'tai', 'hirame', 'maguro', 'boot'];
 /** 看板 id → 店の種類（店でなければ null） */
 export function shopOf(land, id) { if (id === 'mart' || id === 'mart2') return 'mart'; if (id[0] !== 'h' || id.length > 3) return null; return KIND_OF[land]?.[+id.slice(1)] || null; }

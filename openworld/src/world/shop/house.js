@@ -15,8 +15,8 @@ export function flagship(T, W, D, id) {
   T.block(L.wall, 0, 0, -0.2, w, H, d, { m: L.m }).box(L.trim, 0, H + 0.12, -0.2, w + 0.5, 0.24, d + 0.5, { m: lux ? 'mikage' : 'plain' }).box(0x4c4a47, 0, H + 0.26, -0.2, w - 0.4, 0.06, d - 0.4, { m: 'roadold' }).box(L.trim, 0, L.h - 0.2, f + 0.04, w + 0.1, 0.3, 0.3, {});
   // 1 階: 飾り窓と入口
   for (let i = 0; i < bays; i++) {
-    const x = -w / 2 + q * (i + 0.5), mid = i === (bays - 1) / 2; if (mid) { T.box(L.lit, x, 1.55, f + 0.03, q - 0.5, 3.1, 0.06, { m: 'lit' }); for (const s of [-1, 1]) T.box(L.trim, x + s * (q / 2 - 0.22), 1.6, f + 0.1, 0.16, 3.2, 0.24, {}).box(0xd8dcde, x + s * 0.14, 1.15, f + 0.14, 0.04, 0.9, 0.06, { m: 'chrome' }); T.box(L.trim, x, 3.18, f + 0.1, q - 0.3, 0.14, 0.24, {}).box(0x2a2c2e, x, 0.03, f + 0.9, q - 0.4, 0.05, 1.5, {}); continue; }
-    T.box(L.lit, x, L.glass ? L.h / 2 : 1.95, f + 0.03, q - (L.glass ? 0.12 : 0.6), L.glass ? L.h - 0.7 : 2.9, 0.06, { m: 'lit' }); if (!L.glass) T.box(L.trim, x, 0.42, f + 0.08, q - 0.4, 0.14, 0.2, {}).box(L.trim, x, 3.46, f + 0.08, q - 0.4, 0.12, 0.2, {}); T.art('qp' + ((n + 0) % 7), x, 1.72, f + 0.09, 1.2, 1.6, 0);
+    const x = -w / 2 + q * (i + 0.5), mid = i === (bays - 1) / 2; if (mid) { T.box(L.lit, x, 1.55, f + 0.03, q - 0.5, 3.1, 0.06, { m: BRANDS[id].wear ? 'clothes' : 'boutique' }); for (const s of [-1, 1]) T.box(L.trim, x + s * (q / 2 - 0.22), 1.6, f + 0.1, 0.16, 3.2, 0.24, {}).box(0xd8dcde, x + s * 0.14, 1.15, f + 0.14, 0.04, 0.9, 0.06, { m: 'chrome' }); T.box(L.trim, x, 3.18, f + 0.1, q - 0.3, 0.14, 0.24, {}).box(0x2a2c2e, x, 0.03, f + 0.9, q - 0.4, 0.05, 1.5, {}); continue; }
+    T.box(L.lit, x, L.glass ? L.h / 2 : 1.95, f + 0.03, q - (L.glass ? 0.12 : 0.6), L.glass ? L.h - 0.7 : 2.9, 0.06, { m: BRANDS[id].wear ? 'clothes' : 'boutique' }); if (!L.glass) T.box(L.trim, x, 0.42, f + 0.08, q - 0.4, 0.14, 0.2, {}).box(L.trim, x, 3.46, f + 0.08, q - 0.4, 0.12, 0.2, {}); T.art('qp' + ((n + 0) % 7), x, 1.72, f + 0.09, 1.2, 1.6, 0);
     if (L.awn) T.box(L.awn, x, 3.55, f + 0.55, q - 0.35, 0.06, 1.05, { r: [0.42, 0, 0] }).box(L.awn, x, 3.2, f + 1.02, q - 0.35, 0.24, 0.03, {});
   }
   // 上の階の窓
