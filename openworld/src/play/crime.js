@@ -18,7 +18,7 @@ export function createCrime(X, P) {
     people(people, D) { if (!C) return; for (const u of C.units) if (u.man) people.add({ kind: 'suit', x: u.man.x, y: u.man.y, z: u.man.z, yaw: u.man.yaw, clip: u.man.clip, t: u.man.t, fromT: 0, blend: 1, top: NAVY, low: DARK, hair: null, cap: 1 }, D(u.man)); }, near: 1e9,
   };
   function bust(n) {
-    const f = fine(n, save.yen), hot = G.ride && !G.ride.owned; P.work.quit('仕事は、とりやめになりました。'); X.dialog.close(); X.gauge.stop(); veil.set(true, 'つかまりました', `罰金 ${P.$(f)} を払って、反省しました。`); G.mode === 'car' && G.exit(); if (hot) G.rides = G.rides.filter((r) => r.owned); P.hold = 3.4; P.after = () => { save.yen -= f; clock.pass(3); const s = spotAround(G.land, Math.random, G.me.x, G.me.z, 120, 260); G.place([s.x, 0.2, s.z, 0]); veil.set(false); hud.say('警察署から出てきました。車は、持ち主に返されました。', 5); };
+    const f = fine(n, save.yen), hot = G.ride && !G.ride.owned; P.work.quit('仕事は、とりやめになりました。'); X.dialog.close(); X.gauge.stop(); P.basket.stop(); veil.set(true, 'つかまりました', `罰金 ${P.$(f)} を払って、反省しました。`); G.mode === 'car' && G.exit(); if (hot) G.rides = G.rides.filter((r) => r.owned); P.hold = 3.4; P.after = () => { save.yen -= f; clock.pass(3); const s = spotAround(G.land, Math.random, G.me.x, G.me.z, 120, 260); G.place([s.x, 0.2, s.z, 0]); veil.set(false); hud.say('警察署から出てきました。車は、持ち主に返されました。', 5); };
   }
   return S;
 }

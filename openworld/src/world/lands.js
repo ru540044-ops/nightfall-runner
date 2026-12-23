@@ -3,7 +3,7 @@ import { createRoads } from '../life/roads.js';
 import { createLoop } from '../life/rail.js';
 import { CX, CZ } from './jp/grid.js';
 import { JP_ROADS } from './jp/land.js';
-import { A0, A1, B0, B1, BANK, BED, RING, ZONES, isRiver, quarter, streetV } from './jp/plan.js';
+import { A0, A1, B0, B1, BANK, BED, RING, ZONES, isRiver, quarter, streetV, zoneAt } from './jp/plan.js';
 import { DECK } from './jp/road.js';
 import { MILLS } from './us/desert.js';
 import { US_ROADS } from './us/land.js';
@@ -19,6 +19,7 @@ const jp = () => { const roads = createRoads(JP_ROADS); return {
   ring, rail: createLoop(ring, 0), railY: DECK + 0.39, stations: [[0, -195, '星渡駅']],
   /** 固い箱が無い所の、地面の高さ */ floor: (x, z) => (isRiver(Math.floor(z / CZ)) && z > BANK[0] && z < BANK[1] && !streetV(Math.round(x / CX), Math.floor(z / CZ)) ? BED : 0),
   busy: (x, z) => ({ downtown: 1, denki: 1, yoko: 1, inner: 0.62, outer: 0.4 })[quarter(Math.floor(x / CX), Math.floor(z / CZ))],
+  /** 木や草の多さ 0..1（鳥や虫の声に使う） */ green: (x, z) => ({ shrine: 1, bamboo: 1, village: 0.9, castle: 0.75, tower: 0.7, temple: 0.6, danchi: 0.5, port: 0.25, station: 0.05, airport: 0.35 })[zoneAt(x, z)?.id] ?? { downtown: 0.08, denki: 0.05, yoko: 0.1, inner: 0.3 }[quarter(Math.floor(x / CX), Math.floor(z / CZ))] ?? 0.55,
 }; };
 /** アメリカ */
 function usAreas() {
@@ -32,6 +33,7 @@ const usa = () => { const roads = createRoads(US_ROADS), { BW, BD, I0, I1, J0, J
   flow: { x: FWY.x, y: FWY.top, off: [2.8, 6.4, 10], z0: FWY.z0, z1: FWY.z1 }, ways: [{ color: '#f0a23a', w: 9, pts: [[FWY.x, FWY.z0], [FWY.x, FWY.z1]] }], spins, ocean: { x1: -1070, y: us.BEACH.sea },
   floor: us.floorY, rescue: (x, z) => [us.BEACH.x1 + 10, 0.3, Math.max(J0 * BD + 60, Math.min(J1 * BD, z))],
   busy: (x, z) => ({ downtown: 1, brick: 0.85, strip: 0.75, coast: 0.75, beach: 0.75, freeway: 0.6, desert: 0.14, zone: 0.55 })[us.quarter(Math.floor(x / BW), Math.floor(z / BD))] ?? 0.42,
+  green: (x, z) => ({ hills: 1, park: 0.95, school: 0.5, stadium: 0.3, airport: 0.35, port: 0.1 })[us.zoneOf(Math.floor(x / BW), Math.floor(z / BD))?.id] ?? { downtown: 0.08, brick: 0.25, strip: 0.2, suburb: 0.65, desert: 0.4, coast: 0.3, beach: 0.12, freeway: 0.05 }[us.quarter(Math.floor(x / BW), Math.floor(z / BD))] ?? 0.4,
 }; };
 export const LANDS = { jp, us: usa };
 /** 歩道の段 */

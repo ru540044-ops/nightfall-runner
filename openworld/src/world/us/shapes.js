@@ -1,4 +1,5 @@
 // アメリカの街の細かい形（純ロジック）。M = mesh.js の道具。原点 = 足もとのまん中、正面 = +z。
+import { hoop } from '../hoop.js';
 import { hillY } from './plan.js';
 import { noise } from './ridge.js';
 import { layerOf } from '../jp/layers.js';
@@ -68,4 +69,4 @@ export function terra(M, { x, z, w, d, n = 16 }) {
   for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = id[j * (n + 1) + i], b = id[j * (n + 1) + i + 1], c = id[(j + 1) * (n + 1) + i + 1], f = id[(j + 1) * (n + 1) + i]; M.tri(a, f, c).tri(a, c, b); } return M;
 }
 const mixHex = (a, b, t) => { const f = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t) << s; return f(16) | f(8) | f(0); };
-export const US_SHAPES = { terra, ugable: gableUs, uhip: hipUs, hydrant, meter, mailbox, basket, usignal: signalUs, tank, escape, cactus, parasol, dome, bun, jet };
+export const US_SHAPES = { terra, ugable: gableUs, uhip: hipUs, hydrant, meter, mailbox, basket, usignal: signalUs, tank, escape, cactus, parasol, dome, bun, jet, hoop };

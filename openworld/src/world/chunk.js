@@ -77,7 +77,7 @@ export function lightsOf(list, arts) {
 }
 export const solidsOf = (list) => { const s = list.filter((p) => p.t === 'solid'), o = new Float32Array(s.length * 6); s.forEach((p, i) => o.set([p.x, p.y, p.z, p.w, p.h, p.d], i * 6)); return o; };
 /** 近景 1 区画。src = { chunk(n, t) → { list, arts }, shapes, lit(x, z) } */
-export function nearChunk(src, n, t) { const c = src.chunk(n, t), [x, z] = chunkCenter(n, t), g = meshChunk(c.list, src.shapes, x, z, src.lit(x, z)); return { n, t, x, z, ...g, arts: c.arts, solids: solidsOf(c.list), lights: lightsOf(c.list, c.arts), marks: c.list.filter((p) => p.t === 'ladder' || (p.t === 'mesh' && (p.kind === 'vend' || p.kind === 'car'))).map((p) => ({ t: p.t, kind: p.kind, x: p.x, y: p.y || 0, z: p.z, yaw: p.yaw || 0, o: p.o, nx: p.nx, nz: p.nz, top: p.top })) }; }
+export function nearChunk(src, n, t) { const c = src.chunk(n, t), [x, z] = chunkCenter(n, t), g = meshChunk(c.list, src.shapes, x, z, src.lit(x, z)); return { n, t, x, z, ...g, arts: c.arts, solids: solidsOf(c.list), lights: lightsOf(c.list, c.arts), marks: c.list.filter((p) => p.t === 'ladder' || (p.t === 'mesh' && (p.kind === 'vend' || p.kind === 'car' || p.kind === 'hoop'))).map((p) => ({ t: p.t, kind: p.kind, x: p.x, y: p.y || 0, z: p.z, yaw: p.yaw || 0, o: p.o, nx: p.nx, nz: p.nz, top: p.top })) }; }
 /** 遠景 1 枚（4 × 4 区画） */
 export const FAR = 4;
 export function farTile(src, N, T) {
