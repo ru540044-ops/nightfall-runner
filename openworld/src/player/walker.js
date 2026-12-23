@@ -6,7 +6,7 @@ export function createWalker(solids, at = [0, 0, 0, 0]) {
   p.play = (clip, sec) => { p.act = clip; p.actT = sec; play(clip); };
   /** mx, mz = 進みたい向き（世界の座標、長さ 0..1） */
   p.step = (dt, mx, mz, run, jump) => {
-    const m = Math.min(1, Math.hypot(mx, mz)); if (p.act) { p.actT -= dt; if (p.actT <= 0 || (m > 0.2 && p.act !== 'down' && p.act !== 'punch')) p.act = null; } const stuck = p.act === 'down' || p.act === 'bow'; run = run && m > 0.3 && p.stamina > 0.02; p.stamina = Math.max(0, Math.min(1, p.stamina + (run ? -dt / 26 : dt / 9)));
+    const m = Math.min(1, Math.hypot(mx, mz)); if (p.act) { p.actT -= dt; if (p.actT <= 0 || (m > 0.2 && p.act !== 'down' && p.act !== 'punch')) p.act = null; } const stuck = p.act === 'down' || p.act === 'bow'; run = run && m > 0.3 && p.stamina > 0.02; p.stamina = Math.max(0, Math.min(1, p.stamina + (run ? -dt / (26 * (p.fit || 1)) : dt / 9)));
     const sp = stuck ? 0 : m * (run ? RUN : WALK + m * 0.4), k = Math.min(1, dt * (p.on ? 9 : 2.2)), tx = m > 0.02 ? (mx / m) * sp : 0, tz = m > 0.02 ? (mz / m) * sp : 0; p.vx += (tx - p.vx) * k; p.vz += (tz - p.vz) * k; if (m > 0.05 && !stuck) p.yaw += wrap(Math.atan2(mx, mz) - p.yaw) * Math.min(1, dt * (run ? 9 : 11));
     if (jump && p.on && !stuck) { p.vy = 5.1; p.on = false; p.air = 0; p.act = null; play('jump'); }
     const n = Math.max(1, Math.ceil((Math.hypot(p.vx, p.vz) * dt) / 0.2)); for (let i = 0; i < n; i++) { p.x += (p.vx * dt) / n; p.z += (p.vz * dt) / n; hit[2] = 0; if (solids.push(p, R, p.y + STEP, p.y + TALL, hit)) { const d = p.vx * hit[0] + p.vz * hit[1]; if (d < 0) { p.vx -= hit[0] * d; p.vz -= hit[1] * d; } } }

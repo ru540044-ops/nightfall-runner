@@ -1,0 +1,57 @@
+// 暮らしのまとめ役: 店・仕事・車・家・友だち・警察・釣り・スマホを、街とつなぐ
+import { MODELS } from '../cars/models.js';
+import { chat } from '../core/social.js';
+import { money } from '../core/money.js';
+import { findRoute } from '../life/route.js';
+import { createWork } from './work.js';
+import { createCrime } from './crime.js';
+import { createPals } from './pals.js';
+import { createFishing, waterAhead } from './fishing.js';
+import { createGarage } from './garage.js';
+import { createHomeUi } from './homeui.js';
+import { createShopUi, TITLE } from './shopui.js';
+import { nearShop, shopOf } from './shops.js';
+import { setupPhone } from './phone-apps.js';
+import { goalOf } from './jobs.js';
+import { eat, fill, live, settle, vigor } from './wallet.js';
+
+export function createPlay(X) {
+  const { G, save, hud, dialog, clock, sound, veil, map, beacon, phone, gauge } = X; fill(save); let mark = null, signs = [], look = 0, target = null, route = 0, hungry = 60, day = save.day;
+  const P = {
+    hold: 0, after: null, again: null, $: (y) => money(y, G.land), model: (k) => MODELS[k], can: (y) => save.yen >= y,
+    earn(y, why) { save.yen += y; sound.cash(); hud.say(`${why}　+${P.$(y)}`, 3.5); }, pay(y) { if (save.yen < y) { sound.blip(0); return false; } save.yen -= y; if (y) sound.cash(); return true; },
+    treat: (it) => P.pals.treat(it), fresh() {},
+    /** 行きたい所に印をつける */
+    mark(p, name) { mark = { x: p.x, z: p.z, name }; route = 0; hud.say(`「${name}」に、印をつけました。地図の線にそって進めます。`, 4); P.pins(); }, get marked() { return mark; }, unmark() { mark = null; P.pins(); },
+    /** 地図の印を並べ直す */
+    pins() {
+      const L = []; for (const q of P.home.spots) L.push({ x: q.x, z: q.z, mark: '家', color: '#7cc7ff' }); for (const r of G.rides) if (r.owned && r !== G.ride) L.push({ get x() { return r.x; }, get z() { return r.z; }, mark: '車', color: '#b9e08a' }); const a = G.land.air.out; L.push({ x: a[0], z: a[2], mark: '空', color: '#d5dbe2' }); if (P.pals.pal) { const p = P.pals.pal; L.push({ get x() { return p.x; }, get z() { return p.z; }, mark: '友', color: '#ff9ac0' }); }
+      if (mark) L.push({ x: mark.x, z: mark.z, mark: '！', color: '#ffffff', far: 1 }); const j = P.work.job; if (j) { const g = goalOf(j); L.push({ x: g.x, z: g.z, mark: '仕', color: '#ffc24a', far: 1 }); } for (const u of P.cops.units) L.push({ get x() { return u.x; }, get z() { return u.z; }, mark: '警', color: '#ff6b5a', far: 1 }); G.pins = L; P.units = P.cops.units.length; route = 0;
+    },
+    /** 看板が変わった時（区画の出入り）に、店の表を作り直す */
+    signs(list) { signs = []; for (const s of list) if (s[2] < 6.6 && shopOf(G.land.id, s[0])) signs.push(s); },
+    /** 近くでできる事 */
+    near(m) {
+      if (P.fish.on) return act(P.fish.label(), P.fish.use); const h = P.home.near(m); if (h) return act('家に入る', () => P.home.open(h)); if (target) return act(`${TITLE[target.kind]}に入る`, () => P.shop.open(target)); if ((m.speed || 0) < 0.4 && water) return act(P.fish.label(), P.fish.use); return null;
+    },
+    /** 寝る・泊まる。to = 起きる時刻 */
+    sleep(to = 7, text = '朝になりました') { const next = to <= clock.hour; veil.set(true, 'おやすみなさい', ''); P.hold = 2.6; P.after = () => { if (next) clock.addDays(1); if (!clock.real) clock.hour = to; save.mood = 100; save.food = Math.max(12, save.food - 22); clock.set(clock.weather); veil.set(false); hud.say(text, 3); X.keep(); }; },
+    /** タクシーで移動 */
+    ride(s, y, d, name) { if (!P.pay(y)) return; if (P.work.job) P.work.quit(); veil.set(true, 'タクシー', `${name}まで`); P.hold = 2.8; P.after = () => { clock.hour += Math.min(1.5, d / 30000 * 1.6 + 0.08); G.place([s.x, 0.2, s.z, 0]); P.wait = 1; }; },
+    photo() { X.photo(); },
+    /** 国が変わった時 */
+    go() { mark = null; signs = []; target = null; P.pals.lost(); P.cops.go(); P.home.lay(); P.fish.stop(); if (P.work.job) P.work.quit(); P.pins(); },
+    onTalk(p) { chat(G, p, { clock, dialog, picks: P.pals.picks }); if (p.pal && save.friends[p.pal]) save.mood = Math.min(100, save.mood + 1); },
+    onSteal: (kind) => P.cops.steal(kind), onHurt: (p, v) => P.cops.hurt(v), onCrash(r) { if (r.hitCar?.police) P.cops.crash({ police: 1 }); r.hitCar = null; P.work.crash(); }, onExit() { P.pins(); },
+    step(dt) {
+      const m = G.me; if (P.hold > 0 && (P.hold -= dt) <= 0) { const f = P.after; P.after = null; f?.(); } if (P.wait && !(X.busy() > 0) && (P.wait -= dt * 0.8) <= 0) { P.wait = 0; veil.set(false); }
+      live(save, dt, m.speed > 3 ? 1.7 : 1); m.fit = vigor(save); hungry -= dt; if (hungry < 0) { hungry = 100; if (save.food < 16) hud.say('おなかがすきました。何か食べましょう。', 3); else if (save.mood < 16) hud.say('疲れました。コーヒーを飲むか、寝ると元気が出ます。', 3); }
+      if (clock.day !== day) { day = clock.day; const s = settle(save); P.cars.day(); if (s.due && s.paid) hud.say(`${day} 日目。家の支払い −${P.$(s.due)}`, 4); else if (s.lost.length) { hud.say('支払いが続けて止まったので、家を手ばなしました…。', 6); P.home.lay(); P.pins(); } else if (s.due) hud.say(`家の支払い（${P.$(s.due)}）が足りません。あと ${4 - save.miss} 日で、家を失います。`, 6); }
+      look -= dt; if (look < 0) { look = 0.18; target = G.mode === 'walk' ? nearShop(G.land.id, signs, m.x, m.z, m.y) : null; water = G.mode === 'walk' && waterAhead(G.land, m); hud.life(save.food, save.mood); if (P.cops.units.length !== P.units) P.pins(); } if (mark && Math.hypot(mark.x - m.x, mark.z - m.z) < 7) { hud.say(`「${mark.name}」に着きました。`, 3); P.unmark(); }
+      route -= dt; if (route < 0) { route = 1.6; const j = P.work.job, g = j ? goalOf(j) : mark; map.route = g && G.mode !== 'train' ? [[m.x, m.z], ...findRoute(G.land.roads, m.x, m.z, g.x, g.z, 900).slice(1, -1).map((n) => [n.x, n.z]), [g.x, g.z]] : null; }
+      if (P.again && (P.again.t -= dt) < 0) P.again = null; gauge.step(dt); P.fish.step(dt); P.work.step(dt); P.cops.step(dt); P.pals.step(dt);
+    },
+    draw(cars, D, see) { P.cops.draw(cars, null, D, see); beacon.begin(); P.work.draw(beacon); if (mark && !P.work.job) beacon.add(mark.x, 0.1, mark.z, 1.6, 34, 0xd8e6f4); for (const q of P.home.spots) if (Math.hypot(q.x - G.me.x, q.z - G.me.z) < 90) beacon.add(q.x, 0.1, q.z, 0.8, 1.6, 0x4a9fe0); beacon.end(); }, people: (people, D) => P.cops.people(people, D),
+  }; let water = false; const act = (label, f) => ({ what: 'act', label, f });
+  P.cops = createCrime(X, P); P.work = createWork(X, P); P.pals = createPals(X, P); P.fish = createFishing(X, P); P.cars = createGarage(X, P); P.home = createHomeUi(X, P); P.shop = createShopUi(X, P); setupPhone({ ...X, phone }, P); void eat; return P;
+}

@@ -26,7 +26,7 @@ export const MODELS = {
 Object.assign(MODELS, {
   pickup: { name: 'ブロンコ・ホーク 1500', L: 5.6, W: 0.98, H: 1.9, R: 0.4, sill: 0.38, front: 1.72, rear: -1.66, nose: 0.42, tail: 0.24, nf: 5, nr: 6, belt: [[2.8, 1.02], [2.58, 1.14], [1.35, 1.2], [0, 1.21], [-2.8, 1.2]], cab: [1.22, 0.62, -0.62, -0.84], pillar: 0.0, quarter: 0, tumble: 0.2, tw: 0.27, glassW: 0.95, face: { grille: [0.62, 1.16, 3.6], intake: [0.52, 0.2, 1.1], head: [0.72, 1.14, 3.7, 4.8], tail: [0.72, 1.14, 3.8, 5], bar: [0.6, 4.4, 4.6] }, extra: bed, speed: 175, accel: 3.7, price: 6_200_000 },
   usbus: { ...MODELS.bus, name: 'サンタルナ市バス', extra: destination(-1) },
-  cruiser: { ...MODELS.police, name: '警察の車', L: 4.95, W: 0.95 },
+  cruiser: { ...MODELS.police, name: '警察の車', L: 4.95, W: 0.95, extra: (M, { cab }) => { const y = cab(0, 5)[1]; M.box(0, y + 0.05, -0.1, 1.16, 0.05, 0.24, 0x1a1c1e, KIND.dark); for (const s of [1, -1]) M.box(s * 0.34, y + 0.13, -0.1, 0.48, 0.12, 0.22, s > 0 ? 0xff2018 : 0x2048ff, KIND.sign); } },
 });
 /** 日本の車の色 */
 export const PAINTS = [0xeef0f0, 0xd9dcde, 0x15171a, 0x8a9094, 0x1c2f52, 0x7a1a1e, 0xe9ecec, 0x2a3b34, 0x9a8f7c, 0x35506e];

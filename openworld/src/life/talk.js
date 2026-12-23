@@ -1,4 +1,6 @@
-// 街の人のせりふ（純データ + 選び方）。時間・天気・その人の服（仕事）で変わる
+// 街の人のせりふ（純データ + 選び方）。国・時間・天気・その人の服（仕事）で変わる
+import { US } from './talk-us.js';
+
 const NAMES = { jp: { m: ['佐藤', '鈴木', '高橋', '田中', '伊藤', '渡辺', '山本', '中村', '小林', '加藤'], f: ['美咲', '葵', 'さくら', '陽菜', '結衣', '凛', '真由', '香織', '彩', '千尋'] }, us: { m: ['Mike', 'James', 'Carlos', 'Tyrone', 'Kevin', 'Ben', 'Luis', 'Dan', 'Marcus', 'Joe'], f: ['Emily', 'Ashley', 'Maria', 'Grace', 'Kim', 'Olivia', 'Tasha', 'Zoe', 'Nina', 'Kate'] } };
 export const WOMEN = new Set(['ladyA', 'ladyB', 'ladyC', 'office', 'casual', 'sporty', 'kidG']);
 const JOB = {
@@ -13,7 +15,7 @@ export const partOf = (h) => (h < 5 ? 'late' : h < 10.5 ? 'morning' : h < 15.5 ?
 /** 人ごとに決まった名前 */
 export function nameOf(p, land = 'jp') { const s = NAMES[land] || NAMES.jp, a = WOMEN.has(p.kind) ? s.f : s.m, n = a[Math.floor((p.seed || 0) * 997) % a.length]; return land === 'jp' ? n + (p.kind.startsWith('kid') ? 'ちゃん' : 'さん') : n; }
 /** ひとこと。n = 話した回数 */
-export function lineOf(p, { hour = 12, rain = 0, n = 0, extra = null } = {}) {
-  const pool = [...(JOB[p.kind] || []), ...(JOB[p.kind] || []), ...(rain > 0.4 ? [...RAIN, ...RAIN] : []), ...TIME[partOf(hour)], ...(extra || ANY)].filter((t) => !(rain > 0.4 && t.startsWith('いい天気'))); if (n === 0 && p.seed > 0.72) return HI[Math.floor(p.seed * 100) % HI.length]; return pool[Math.floor((p.seed * 131 + n * 7.13) % 1 * pool.length) % pool.length];
+export function lineOf(p, { hour = 12, rain = 0, n = 0, land = 'jp' } = {}) {
+  const L = LINES[land] || LINES.jp, HI = L.HI, pool = [...(L.JOB[p.kind] || []), ...(L.JOB[p.kind] || []), ...(rain > 0.4 ? [...L.RAIN, ...L.RAIN] : []), ...L.TIME[partOf(hour)], ...L.ANY].filter((t) => !(rain > 0.4 && t.startsWith('いい天気'))); if (n === 0 && p.seed > 0.72) return HI[Math.floor(p.seed * 100) % HI.length]; return pool[Math.floor((p.seed * 131 + n * 7.13) % 1 * pool.length) % pool.length];
 }
-export const LINES = { JOB, ANY, TIME, RAIN };
+export const LINES = { jp: { JOB, ANY, TIME, RAIN, HI }, us: US };

@@ -27,28 +27,28 @@ export function createCrowd(roads, { rnd = Math.random, cap = 40, reach = 95, la
   const play = (p, clip) => { if (p.clip === clip) return; p.from2 = p.clip; p.fromT = p.t; p.blend = 0; p.clip = clip; p.t = clip === 'down' ? 0 : p.t; };
   /** env = { cars, player: { x, z, r }, walkY(x, z), solids } */
   function step(dt, px, pz, env) {
-    time += dt; cross.clear(); for (let i = list.length - 1; i >= 0; i--) { const p = list[i]; if (Math.hypot(p.x - px, p.z - pz) > reach + 14) list.splice(i, 1); }
+    time += dt; cross.clear(); for (let i = list.length - 1; i >= 0; i--) { const p = list[i]; if (Math.hypot(p.x - px, p.z - pz) > reach + 14 && !p.follow) list.splice(i, 1); }
     for (const p of list) {
-      const far = Math.hypot(p.x - px, p.z - pz); p.t += dt * (p.clip === 'walk' || p.clip === 'phoneWalk' ? p.v / 1.15 : 1); if (p.blend < 1) p.blend = Math.min(1, p.blend + dt * 5); if (p.down > 0) { p.down -= dt; play(p, 'down'); p.v = 0; if (p.down <= 0) { p.fear = 6; play(p, 'idle'); } continue; }
+      const far = Math.hypot(p.x - px, p.z - pz); p.t += dt * (p.clip === 'walk' || p.clip === 'phoneWalk' ? p.v / 1.15 : p.clip === 'run' ? p.v / 4.3 : 1); if (p.blend < 1) p.blend = Math.min(1, p.blend + dt * 5); if (p.down > 0) { p.down -= dt; play(p, 'down'); p.v = 0; if (p.down <= 0) { p.fear = 6; play(p, 'idle'); } continue; }
       if (p.talking) { play(p, 'talk'); const f = Math.atan2(env.player.x - p.x, env.player.z - p.z); p.yaw += wrap(f - p.yaw) * Math.min(1, dt * 6); p.v = 0; continue; }
-      if (p.fear > 0) p.fear -= dt; let want = 0, tx = p.tx, tz = p.tz;
+      if (p.fear > 0) p.fear -= dt; let want = 0, tx = p.tx, tz = p.tz; if (p.follow) { p.fear = 0; tx = p.follow.x; tz = p.follow.z; const q = Math.hypot(tx - p.x, tz - p.z); want = q < 1.7 ? 0 : q < 3.6 ? 1.7 : 5.3; if (q > 45) { p.x = tx - 1.4; p.z = tz - 1.4; } }
       if (p.fear > 0) { const a = Math.atan2(p.x - p.fx, p.z - p.fz); tx = p.x + Math.sin(a) * 4; tz = p.z + Math.cos(a) * 4; want = 4.2; }
-      else if (p.state === 'stay') { p.hold -= dt; play(p, p.still); if (p.hold <= 0) { p.state = 'walk'; } continue; }
+      else if (p.follow) { p.on = 0; } else if (p.state === 'stay') { p.hold -= dt; play(p, p.still); if (p.hold <= 0) { p.state = 'walk'; } continue; }
       else if (p.state === 'wait') {
         const n = p.leg.n, s = n.sig ? signalState(n.a, n.b, time, n.all) : null, ns = p.leg.d % 2 === 1, ok = s ? (p.leg.diag ? s.all === 'g' : (ns ? s.pv : s.ph) === 'g') : !env.cars.some((c) => { const dx = n.x - c.x, dz = n.z - c.z, f = dx * c.hx + dz * c.hz; return c.v > 1 && f > -4 && f < 8 + c.v * 2.4 && Math.abs(dx * c.hz - dz * c.hx) < 12; }); p.hold += dt;
         if (ok && p.hold > p.seed * 1.2) { p.state = 'walk'; p.on = 1; } else { play(p, p.phone ? 'phone' : p.seed < 0.5 ? 'idle' : 'idle2'); const f = Math.atan2(tx - p.x, tz - p.z); p.yaw += wrap(f - p.yaw) * Math.min(1, dt * 4); p.v = 0; if (p.hold > 70) { p.crossed = true; go(p); } continue; }
       } else { want = p.pace * (p.on ? 1.18 : 1); }
-      const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz); if (p.fear <= 0 && d < 0.5) { p.on = 0; Object.assign(p, { n: p.leg.n || p.n, sx: p.leg.sx ?? p.sx, sz: p.leg.sz ?? p.sz }); go(p); continue; }
+      const dx = tx - p.x, dz = tz - p.z, d = Math.hypot(dx, dz); if (p.fear <= 0 && !p.follow && d < 0.5) { p.on = 0; Object.assign(p, { n: p.leg.n || p.n, sx: p.leg.sx ?? p.sx, sz: p.leg.sz ?? p.sz }); go(p); continue; }
       if (p.on && p.leg.t === 'cross') { const k = p.leg.n.k + p.leg.arm; cross.set(k, (cross.get(k) || 0) + 1); }
       // 前の人やプレイヤーをよける
       let f = Math.atan2(dx, dz), side = 0; const hx = Math.sin(f), hz = Math.cos(f); if (far < 60) { const avoid = (ox, oz, r, vx = 0, vz = 0) => { const ax = ox - p.x, az = oz - p.z, a = ax * hx + az * hz; if (a < 0.05 || a > 2.2) return; const b = ax * hz - az * hx; if (Math.abs(b) < r) { side += (b > 0 ? -1 : 1) * (1 - a / 2.3) * 0.9; if (a < 0.8 && vx * hx + vz * hz >= 0) want *= 0.35; } }; for (const q of list) if (q !== p && Math.abs(q.x - p.x) < 2.4 && Math.abs(q.z - p.z) < 2.4) avoid(q.x, q.z, 0.62, Math.sin(q.yaw) * q.v, Math.cos(q.yaw) * q.v); if (env.player) avoid(env.player.x, env.player.z, env.player.r + 0.4); }
       p.dodge += (Math.max(-0.9, Math.min(0.9, side)) - p.dodge) * Math.min(1, dt * 5); f += p.dodge; p.yaw += wrap(f - p.yaw) * Math.min(1, dt * 7); p.v += (want - p.v) * Math.min(1, dt * 4); p.x += Math.sin(p.yaw) * p.v * dt; p.z += Math.cos(p.yaw) * p.v * dt;
-      if (p.fear > 0 && env.solids && far < 50) env.solids.push(p, 0.3, p.y + 0.5, p.y + 1.6); p.y += (env.walkY(p.x, p.z) - p.y) * Math.min(1, dt * 10); play(p, p.fear > 0 ? 'fright' : p.v < 0.25 ? 'idle' : p.phone && !p.on ? 'phoneWalk' : 'walk');
+      if (p.fear > 0 && env.solids && far < 50) env.solids.push(p, 0.3, p.y + 0.5, p.y + 1.6); p.y += (env.walkY(p.x, p.z) - p.y) * Math.min(1, dt * 10); play(p, p.fear > 0 ? 'fright' : p.v > 2.6 ? 'run' : p.v < 0.25 ? 'idle' : p.phone && !p.on ? 'phoneWalk' : 'walk');
     }
   }
   return {
     list, cross, step, get time() { return time; }, set time(t) { time = t; },
-    fill(px, pz, near = false, n = cap, view = null) { let k = near ? n * 4 : 2; while (list.length < n && k-- > 0) spawn(px, pz, near, view); if (list.length > n + 8) list.pop(); },
+    fill(px, pz, near = false, n = cap, view = null) { let k = near ? n * 4 : 2; while (list.length < n && k-- > 0) spawn(px, pz, near, view); if (list.length > n + 8 && !list[list.length - 1].follow && !list[list.length - 1].talking) list.pop(); },
     /** 近くの人がおどろいて逃げる */
     scare(x, z, r, sec = 6) { let n = 0; for (const p of list) if (!p.down && Math.hypot(p.x - x, p.z - z) < r) { p.fear = sec * (0.7 + p.seed * 0.6); p.fx = x; p.fz = z; p.state = p.state === 'stay' ? 'walk' : p.state; p.on = 0; n++; } return n; },
     /** 横断歩道 (交差点 n の腕 e) に人がいるか */
