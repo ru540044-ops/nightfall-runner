@@ -1,4 +1,6 @@
 // カメラ: 後ろから見る・自分の目で見る。壁にめりこまないように寄り、車では進む向きへゆっくり回る
+import { eyeOf } from '../cars/cockpit.js';
+
 export function createCamera(camera, solids) {
   const C = { yaw: 0, pitch: -0.12, first: false, dist: 3.2, idle: 9, x: 0, y: 0, z: 0, shake: 0, fov: 62, off: 0 }, wrap = (a) => a - Math.round(a / 6.28319) * 6.28319, sm = (a, b, k) => a + (b - a) * k; let fx = 0, fy = 0, fz = 0, ready = false, bob = 0, roll = 0;
   C.snap = () => { ready = false; }; const zoom = (f) => { C.fov = f; if (Math.abs(camera.fov - f) > 0.05) { camera.fov = f; camera.updateProjectionMatrix(); } };
@@ -9,7 +11,7 @@ export function createCamera(camera, solids) {
     const sy = Math.sin(C.yaw), cy = Math.cos(C.yaw), cp = Math.cos(C.pitch), sp = Math.sin(C.pitch), H = car ? (t.model.bike ? 1.25 : t.model.H * 0.8) : 1.5, k = ready ? 1 - Math.exp(-dt * (car ? 26 : 16)) : 1; fx = sm(fx, t.x, k); fy = sm(fy, t.y + H, ready ? 1 - Math.exp(-dt * 11) : 1); fz = sm(fz, t.z, k); ready = true;
     if (t.lens?.self) { const h = t.y + (t.eye ? t.eye - 0.05 : 1.56), d = 0.86, q = solids.ray(t.x, h, t.z, t.x + sy * d, h, t.z + cy * d, 0.08); camera.position.set(t.x + sy * d * q + cy * 0.14, h - sp * 0.5 + 0.05, t.z + cy * d * q - sy * 0.14); camera.rotation.set(C.pitch, C.yaw, 0); return zoom(56); }
     if (C.first) {
-      let ex = t.x, ey = t.y + (t.eye || 1.63), ez = t.z; const s = Math.sin(t.yaw), c = Math.cos(t.yaw); if (car) { const f = t.model.bike ? 0.12 : t.model.cab[0] + 0.02; ex += s * f; ez += c * f; ey = t.y + (t.model.bike ? 1.52 : t.model.H * 0.86); } else { ex += s * 0.12; ez += c * 0.12; bob = sm(bob, t.speed > 0.5 ? Math.sin(t.steps * Math.PI) * 0.028 * Math.min(1.6, t.speed / 2.4) : 0, Math.min(1, dt * 14)); ey += bob; } camera.position.set(ex, ey, ez);
+      let ex = t.x, ey = t.y + (t.eye || 1.63), ez = t.z; const s = Math.sin(t.yaw), c = Math.cos(t.yaw); if (car) { const e = t.model.bike ? [0, 1.52, 0.12] : eyeOf(t.model, t.side); ex += s * e[2] + c * e[0]; ez += c * e[2] - s * e[0]; ey = t.y + e[1]; } else { ex += s * 0.12; ez += c * 0.12; bob = sm(bob, t.speed > 0.5 ? Math.sin(t.steps * Math.PI) * 0.028 * Math.min(1.6, t.speed / 2.4) : 0, Math.min(1, dt * 14)); ey += bob; } camera.position.set(ex, ey, ez);
     } else {
       const want = car ? 3.4 + t.model.L * 0.62 + Math.min(2.2, t.speed * 0.045) : t.kind === 'train' ? 13 : 3.05, side = car || t.kind === 'train' ? 0 : 0.42, lift = car ? 0.55 : 0; let ox = fx + cy * side, oy = fy + lift, oz = fz - sy * side; if (side) { const q = solids.ray(fx, fy, fz, ox, oy, oz, 0.14); ox = fx + (ox - fx) * q; oz = fz + (oz - fz) * q; }
       const bx = sy * cp, by = -sp, bz = cy * cp, q = solids.ray(ox, oy, oz, ox + bx * want, oy + by * want, oz + bz * want, 0.2), d = Math.max(0.5, want * q - 0.06); C.dist = d < C.dist ? sm(C.dist, d, Math.min(1, dt * 30)) : sm(C.dist, d, Math.min(1, dt * 3.5)); const g = solids.ground(ox + bx * C.dist, oz + bz * C.dist, oy, 0.1) + 0.22; camera.position.set(ox + bx * C.dist, Math.max(g, oy + by * C.dist), oz + bz * C.dist);
