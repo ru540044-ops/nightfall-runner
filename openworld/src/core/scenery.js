@@ -1,0 +1,18 @@
+// 国ごとに入れ替える物: 看板の絵・回る大きな物・海
+import { JP_ART, drawJpArt, jpRect } from '../world/jp/art.js';
+import { VEND_ART, drawVendArt, vendRect } from '../world/jp/vend-art.js';
+import { vendPrints } from '../world/jp/vend.js';
+import { US_ART, US_DIM, drawUsArt, usRect } from '../world/us/art.js';
+import { createSigns } from '../render/signs.js';
+import { createSpins } from '../render/spin.js';
+
+const SHEET = { jp: () => ({ size: JP_ART, draw: drawJpArt, rect: jpRect, cap: 1800, dim: 0 }), us: () => ({ size: US_ART, draw: drawUsArt, rect: usRect, cap: 2200, dim: 0, k: 0.85, box: US_DIM }) };
+export function createScenery(scene, surface) {
+  const prints = createSigns(scene, { size: VEND_ART, draw: drawVendArt, rect: vendRect, cap: 700, dim: 0.25 }, 'vend'); let signs = null, spins = null;
+  return {
+    go(land) { signs?.dispose(); spins?.dispose(); signs = createSigns(scene, SHEET[land.id](), land.id); spins = land.spins || land.ocean ? createSpins(scene, surface, land) : null; },
+    /** 近くの区画の看板と、自販機の絵を並べ直す */
+    lay(near, p, far = []) { const a = [...far], v = []; for (const c of near) { a.push(...c.arts); for (const k of c.marks) if (k.kind === 'vend') v.push(...vendPrints(k)); } const d = (s) => Math.hypot(s[1] - p.x, s[3] - p.z); signs.set(a.sort((i, j) => d(i) - d(j))); prints.set(v); },
+    update(t) { spins?.update(t); },
+  };
+}

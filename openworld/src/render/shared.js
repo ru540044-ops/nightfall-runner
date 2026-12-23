@@ -24,7 +24,7 @@ const FOG = `#ifdef USE_FOG
 export const LAMP_GLSL = `
 uniform sampler2D uLm; uniform vec4 uLmR; uniform float uNight; uniform float uWet; uniform float uTime; uniform float uRain;
 vec3 lampAt(vec3 p) { vec2 q = (p.xz - uLmR.xy) * uLmR.z; vec2 e = smoothstep(vec2(0.), vec2(.04), q) * smoothstep(vec2(0.), vec2(.04), 1. - q); vec3 c = texture2D(uLm, q).rgb; return c * c * e.x * e.y * .62 * exp(-max(p.y - 4., 0.) * .22) * uNight; }
-vec3 lampOn(vec3 p, vec3 n) { return lampAt(p + n * vec3(1.6, 0., 1.6)) * (.62 + .38 * n.y) ; }
+vec3 lampOn(vec3 p, vec3 n) { return lampAt(p + n * vec3(1.6, 0., 1.6)) * (.62 + .38 * n.y) + vec3(.034, .031, .03) * uNight * (.7 + .3 * n.y); }
 `;
 /** 材質に、空の色の霧と、街の灯りを足す。edit(shader) でさらに書きかえる。lamps: false = 灯りを受けない */
 export function wire(mat, key, { edit = null, lamps = true } = {}) {

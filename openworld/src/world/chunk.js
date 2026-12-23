@@ -18,7 +18,7 @@ export function layerFor(p) {
     default: { const k = layerOf(m); return k < 0 ? L.flat : k; }
   }
 }
-const FARKIND = new Set(['roof', 'gable', 'thatch', 'torii', 'slope', 'corner', 'tokyo', 'ugable', 'uhip', 'dome', 'jet', 'tank', 'bun']), SMALL = new Set(['koma', 'glow', 'rope', 'bike', 'vend', 'hydrant', 'meter', 'mailbox', 'basket']), PLANT = new Set(['tree', 'bush', 'weed', 'hill']), GROUND = new Set(['jari', 'kusa', 'ishidatami']);
+const FARKIND = new Set(['roof', 'gable', 'thatch', 'torii', 'slope', 'corner', 'tokyo', 'ugable', 'uhip', 'dome', 'jet', 'tank', 'bun', 'terra']), SMALL = new Set(['koma', 'glow', 'rope', 'bike', 'vend', 'hydrant', 'meter', 'mailbox', 'basket']), PLANT = new Set(['tree', 'bush', 'weed', 'hill']), GROUND = new Set(['jari', 'kusa', 'ishidatami']);
 /** 遠くでは描かない、小さい物か */
 const isSmall = (p) => p.t === 'weed' || (p.t === 'mesh' && (SMALL.has(p.kind) || (p.kind === 'scan' && p.o.id !== 'lampA'))) || (p.t === 'pipe' && p.r < 0.05) || (p.t === 'box' && Math.max(p.w, p.h, p.d) < 0.75);
 const THIN = new Set(['glass', 'lit']);
@@ -69,7 +69,7 @@ export function lightsOf(list, arts) {
   const out = [], add = (x, z, c, k, r) => out.push(x, z, c[0] * k, c[1] * k, c[2] * k, r), WARM = [1, 0.85, 0.62], COOL = [0.85, 0.95, 1];
   for (const p of list) {
     if (p.low) continue;
-    if (p.t === 'mesh') { const C = Math.cos(p.yaw || 0), S = Math.sin(p.yaw || 0); if (p.kind === 'lamp') add(p.x + C * 1.4, p.z - S * 1.4, WARM, 0.95, p.o.h > 7 ? 15 : 11); else if (p.kind === 'scan' && p.o.id === 'lampA') add(p.x, p.z, WARM, 0.7, 7); else if (p.kind === 'vend') add(p.x + S * 0.9, p.z + C * 0.9, COOL, 0.6, 3.6); else if (p.kind === 'toro') add(p.x, p.z, WARM, 0.5, 3.4); }
+    if (p.t === 'mesh') { const C = Math.cos(p.yaw || 0), S = Math.sin(p.yaw || 0); if (p.kind === 'lamp') add(p.x + C * 1.4, p.z - S * 1.4, WARM, 1.1, p.o.h > 6.5 ? 19 : 12); else if (p.kind === 'scan' && p.o.id === 'lampA') add(p.x, p.z, WARM, 0.7, 7); else if (p.kind === 'vend') add(p.x + S * 0.9, p.z + C * 0.9, COOL, 0.6, 3.6); else if (p.kind === 'toro') add(p.x, p.z, WARM, 0.5, 3.4); }
     else if (p.t === 'box' && p.y < 9) { const big = Math.max(p.w, p.d); if (p.m === 'lit' && p.y < 3.4 && big > 1.2) add(p.x, p.z, rgb(p.c), 0.6, 3.6 + big * 0.55); else if (p.m === 'neon' || p.m === 'red') add(p.x, p.z, rgb(p.c), 0.5, 4 + big * 0.5); else if (p.m === 'beacon') add(p.x, p.z, WARM, 0.6, 6); }
   }
   for (const s of arts) if (s[2] < 11 && !s[7]) { const id = s[0], S = Math.sin(s[6]), C = Math.cos(s[6]); if (id === 'stop' || id === 'speed' || id === 'park' || id === 'menu' || id[0] === 's' && id[1] === 't') continue; const h = (id.charCodeAt(1) * 7 + (id.charCodeAt(2) || 3) * 5) % 5, c = [[1, 0.35, 0.3], [0.4, 0.75, 1], [1, 0.75, 0.4], [1, 0.45, 0.8], [0.6, 1, 0.8]][h], big = Math.max(s[4], s[5]); add(s[1] + S * 1.5, s[3] + C * 1.5, c, id.startsWith('screen') ? 0.8 : 0.42, 3 + big * 0.9); }
@@ -81,8 +81,8 @@ export function nearChunk(src, n, t) { const c = src.chunk(n, t), [x, z] = chunk
 /** 遠景 1 枚（4 × 4 区画） */
 export const FAR = 4;
 export function farTile(src, N, T) {
-  const x = (N + 0.5) * FAR * CHUNK_W, z = (T + 0.5) * FAR * CHUNK_D, cuts = [[0], [0]]; let M, F;   // cuts = 区画ごとの番号の切れ目（近景に替わった区画だけ消せるように）
-  for (let i = 0; i < FAR; i++) for (let j = 0; j < FAR; j++) { [M, F] = meshFar(src.chunk(N * FAR + i, T * FAR + j).list, src.shapes, x, z, M, F); cuts[0].push(M.tris * 3); cuts[1].push(F.tris * 3); }
-  return { N, T, x, z, solid: pack(M), leaf: pack(F), cuts };
+  const x = (N + 0.5) * FAR * CHUNK_W, z = (T + 0.5) * FAR * CHUNK_D, cuts = [[0], [0]]; const arts = []; let M, F;   // cuts = 区画ごとの番号の切れ目（近景に替わった区画だけ消せるように）
+  for (let i = 0; i < FAR; i++) for (let j = 0; j < FAR; j++) { const c = src.chunk(N * FAR + i, T * FAR + j); for (const a of c.arts) if (a[4] * a[5] > 12) arts.push(a); [M, F] = meshFar(c.list, src.shapes, x, z, M, F); cuts[0].push(M.tris * 3); cuts[1].push(F.tris * 3); }
+  return { N, T, x, z, solid: pack(M), leaf: pack(F), cuts, arts };
 }
 export { FLOOD };

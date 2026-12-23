@@ -2,14 +2,14 @@
 import { CHUNK_D, CHUNK_W } from './jp/grid.js';
 
 const FAR = 4, TW = CHUNK_W * FAR, TD = CHUNK_D * FAR;
-export function createStreamer({ scene, surface, leaves, scans, tier, onNear = () => {}, onDrop = () => {} }) {
+export function createStreamer({ scene, surface, leaves, scans, tier, onNear = () => {}, onDrop = () => {}, onFar = () => {} }) {
   const count = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2)), workers = Array.from({ length: count }, () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })), near = new Map(), far = new Map(), asked = new Map(), idle = [...workers]; let land = '', queue = [], ex = 0, ez = 0;
   for (const w of workers) { w.postMessage({ scans }); w.onmessage = ({ data }) => { idle.push(w); asked.delete(data.job + data.key); if (data.error) console.error('[街]', data.key, data.error); else if (data.land === land) (data.job === 'near' ? addNear : addFar)(data); pump(); }; w.onerror = (e) => console.error('[街] Worker', e.message); }
   const free = (m) => { if (m) { scene.remove(m); m.geometry.dispose(); } };
   /** 遠くと影では、小さい物を描かない */
   const trim = (m, g, x, z) => { const all = g.idx.length, main = g.main, big = g.big; { m.onBeforeRender = (r, s, cam) => { const e = cam.matrixWorld.elements; m.geometry.setDrawRange(0, Math.hypot(e[12] - x, e[14] - z) > 78 ? main : all); }; m.onBeforeShadow = () => m.geometry.setDrawRange(0, big); } return m; };
   function addNear(c) { const o = { ...c, solidMesh: null, leafMesh: null }; if (c.solid) scene.add((o.solidMesh = trim(surface.mesh(c.solid, c.x, c.z), c.solid, c.x, c.z))); if (c.leaf) scene.add((o.leafMesh = trim(leaves.mesh(c.leaf, c.x, c.z), c.leaf, c.x, c.z))); o.solid = o.leaf = null; near.set(c.key, o); onNear(o); hideFar(); }
-  function addFar(f) { const o = { x: f.x, z: f.z, N: f.N, T: f.T, cuts: f.cuts, parts: [] }; if (f.solid) { const m = surface.mesh(f.solid, f.x, f.z); m.castShadow = false; scene.add(m); o.parts.push([m, 0]); } if (f.leaf) { const m = leaves.mesh(f.leaf, f.x, f.z); m.castShadow = false; scene.add(m); o.parts.push([m, 1]); } far.set(f.key, o); hideFar(); }
+  function addFar(f) { const o = { x: f.x, z: f.z, N: f.N, T: f.T, cuts: f.cuts, arts: f.arts, parts: [] }; if (f.solid) { const m = surface.mesh(f.solid, f.x, f.z); m.castShadow = false; scene.add(m); o.parts.push([m, 0]); } if (f.leaf) { const m = leaves.mesh(f.leaf, f.x, f.z); m.castShadow = false; scene.add(m); o.parts.push([m, 1]); } far.set(f.key, o); hideFar(); onFar(o); }
   /** 近景がある区画を、遠景から消す */
   function hideFar() {
     for (const f of far.values()) {
@@ -20,7 +20,10 @@ export function createStreamer({ scene, surface, leaves, scans, tier, onNear = (
   }
   function pump() { while (idle.length && queue.length) { const q = queue.shift(), w = idle.pop(); asked.set(q.job + q.key, 1); w.postMessage({ land, job: q.job, a: q.a, b: q.b }); } }
   return {
-    near, far, get busy() { return queue.length + asked.size; },
+    near, far,
+    /** 遠くの区画の、大きな看板 */
+    *signs() { for (const f of far.values()) for (const a of f.arts) if (!near.has(Math.floor(a[1] / CHUNK_W) + ',' + Math.floor(a[3] / CHUNK_D))) yield a; },
+    get busy() { return queue.length + asked.size; },
     go(id) { land = id; for (const [k, o] of near) { free(o.solidMesh); free(o.leafMesh); onDrop(o); near.delete(k); } for (const [k, o] of far) { for (const [m] of o.parts) free(m); far.delete(k); } queue = []; asked.clear(); },
     /** 目の位置に合わせて、作る区画と捨てる区画を決める */
     update(x, z) {

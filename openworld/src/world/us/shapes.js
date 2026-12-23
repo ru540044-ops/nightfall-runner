@@ -1,4 +1,6 @@
 // アメリカの街の細かい形（純ロジック）。M = mesh.js の道具。原点 = 足もとのまん中、正面 = +z。
+import { hillY } from './plan.js';
+import { noise } from './ridge.js';
 import { layerOf } from '../jp/layers.js';
 
 const L = { roof: layerOf('shingle'), side: layerOf('siding'), gloss: layerOf('gloss'), flat: layerOf('flat'), metal: layerOf('metal'), glow: layerOf('glow'), neon: layerOf('neon'), wood: layerOf('ita'), paint: layerOf('paint'), glass: layerOf('window'), chrome: layerOf('chrome') };
@@ -60,4 +62,10 @@ export function jet(M, { c = 0x1f4a8a, c2 = 0xd9a520, gear = 1 }) {
   if (gear) { for (const s of [-1, 1]) M.tube([[s * 0.24 - 0.1, 0.42, 14.6], [s * 0.24 + 0.1, 0.42, 14.6]], 0.42, 12, 0x17181a, L.flat); M.tube([[0, 0.5, 14.6], [0, y - 1.7, 14.4]], 0.11, 8, 0xb9bec2, L.gloss); }
   M.box(0, y + 0.72, 17.95, 2.1, 0.5, 0.9, 0x141b22, L.gloss, [0.5, 0, 0]); const fin = [[0, y + 1.6, -13.6], [0, y + 1.6, -19.8], [0, y + 8, -21.6], [0, y + 8, -19.4]]; for (const s of [-1, 1]) { const f = fin.map((p, i) => [s * (i < 2 ? 0.17 : 0.07), p[1], p[2]]); M.quad(s > 0 ? f : [f[1], f[0], f[3], f[2]], [[0, 0], [6, 0], [6, 6], [0, 6]], c, L.gloss); M.tube([[s * 0.13, y + 5.6, -18.4], [s * 0.17, y + 5.6, -18.4]], 1.05, 16, c2, L.gloss, { cap: [1, 1] }); } M.quad([[-0.17, y + 1.6, -13.6], [0.17, y + 1.6, -13.6], [0.07, y + 8, -19.4], [-0.07, y + 8, -19.4]], [[0, 0], [1, 0], [1, 1], [0, 1]], c, L.gloss).quad([[0.17, y + 1.6, -19.8], [-0.17, y + 1.6, -19.8], [-0.07, y + 8, -21.6], [0.07, y + 8, -21.6]], [[0, 0], [1, 0], [1, 1], [0, 1]], c, L.gloss); return M;
 }
-export const US_SHAPES = { ugable: gableUs, uhip: hipUs, hydrant, meter, mailbox, basket, usignal: signalUs, tank, escape, cactus, parasol, dome, bun, jet };
+/** 山の地面 1 枚（96 × 104 m）。高さと傾きは hillY から */
+export function terra(M, { x, z, w, d, n = 16 }) {
+  const l = layerOf('scrub'), id = [], e = 1.5; for (let j = 0; j <= n; j++) for (let i = 0; i <= n; i++) { const a = (i / n - 0.5) * w, b = (j / n - 0.5) * d, X = x + a, Z = z + b, y = hillY(X, Z), gx = (hillY(X + e, Z) - hillY(X - e, Z)) / (2 * e), gz = (hillY(X, Z + e) - hillY(X, Z - e)) / (2 * e), q = Math.hypot(gx, 1, gz), dry = noise(X / 34, Z / 34), bush = noise(X / 11 + 50, Z / 11) > 0.62 ? 0.72 : 1, c = mixHex(0xb9a864, dry > 0.5 ? 0x8a8a4c : 0xa08a58, Math.min(1, Math.abs(dry - 0.5) * 2.4 + Math.hypot(gx, gz) * 0.35)); id.push(M.vert(a, y - 0.06, b, -gx / q, 1 / q, -gz / q, X / 6, -Z / 6, c, l, bush * (0.92 + 0.16 * dry))); }
+  for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) { const a = id[j * (n + 1) + i], b = id[j * (n + 1) + i + 1], c = id[(j + 1) * (n + 1) + i + 1], f = id[(j + 1) * (n + 1) + i]; M.tri(a, f, c).tri(a, c, b); } return M;
+}
+const mixHex = (a, b, t) => { const f = (s) => Math.round(((a >> s) & 255) * (1 - t) + ((b >> s) & 255) * t) << s; return f(16) | f(8) | f(0); };
+export const US_SHAPES = { terra, ugable: gableUs, uhip: hipUs, hydrant, meter, mailbox, basket, usignal: signalUs, tank, escape, cactus, parasol, dome, bun, jet };

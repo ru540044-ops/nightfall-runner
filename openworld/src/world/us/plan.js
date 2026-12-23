@@ -1,4 +1,5 @@
 // アメリカの街「サンタルナ」の設計（純ロジック）。1 街区 = 4 × 4 マス（96 × 104 m）。街区 (i, j) は x: 96i..96(i+1)・z: 104j..104(j+1)。
+import { makeRidge } from './ridge.js';
 // 西が海、北が丘、東が砂漠。原点 = ルナ・スクエア（大きな画面のある交差点）。右側通行。
 import { CX, CZ } from '../jp/grid.js';
 
@@ -58,5 +59,7 @@ export function rampY(x, zz) {
   const t = (zz - j * BD - RUN[0]) / (RUN[1] - RUN[0]); if (t < 0 || t > 1) return (q.up > 0 ? t > 1 : t < 0) ? FWY.top : 0; return FWY.top * (q.up > 0 ? t : 1 - t);
 }
 /** 固い箱が無い所の、地面の高さ */
-export const floorY = (x, zz) => (x < BEACH.x1 ? (zz > 8 * BD && zz < 13 * BD && x > BEACH.x0 ? 0 : shoreY(x)) : rampY(x, zz) ?? 0);
+/** 山の高さ */
+const H = ZONES.find((q) => q.id === 'hills'); export const hillY = makeRidge({ zone: H, north: (J0 + 1) * BD - 8, south: J1 * BD + 8, west: BEACH.x1 + 30 });
+export const floorY = (x, zz) => (x < BEACH.x1 ? (zz > 8 * BD && zz < 13 * BD && x > BEACH.x0 ? 0 : shoreY(x)) : rampY(x, zz) ?? hillY(x, zz));
 export const inUs = (i, j) => i >= I0 && i <= I1 && j >= J0 && j <= J1;

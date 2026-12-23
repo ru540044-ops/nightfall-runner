@@ -1,7 +1,7 @@
 // 砂漠: 砂・サボテン・岩山・トレーラーハウス・風車・一本道の店・まわりの山（配置だけ。純ロジック）
 import { pickOf, plot } from './kit.js';
 import { gas } from './strip.js';
-import { BD, BW } from './plan.js';
+import { BD, BW, hillY } from './plan.js';
 
 /** 風車の立つ所（街区の土地の中の割合）。羽根は render/spin.js が回す */
 export const MILLS = [[0.28, 0.3], [0.72, 0.7]];
@@ -17,5 +17,7 @@ export function trailers(P, rect, r) { sand(P, rect, r, 0.5); const { T } = plot
 export function wind(P, rect, r) { sand(P, rect, r, 0.7); const [x0, x1, z0, z1] = rect; for (const [a, b] of MILLS) { const x = x0 + (x1 - x0) * a, z = z0 + (z1 - z0) * b; P.pipe(0xeef0f0, 1.1, [x, 0, z], [x, 24, z], 'plain').pipe(0xeef0f0, 0.8, [x, 24, z], [x, 48, z], 'plain').box(0xeef0f0, x - 1, 48.6, z, 6, 2, 2, { m: 'gloss' }).solid(x, 12, z, 2, 24, 2); } }
 /** 一本道ぞいの給油所と、大きな看板 */
 export function route(P, rect, r) { sand(P, rect, r, 0.4); const [x0, x1, z0, z1] = rect, q = plot(P, [x0 + 8, x1 - 8, z0 + 24, z1 - 4], 2); gas(q.T, q.W, q.D, r, { small: 1 }); }
+/** 山の街区: 地面 1 枚と、まばらな木・岩 */
+export function slope(P, i, j, r, n = 12) { const x = (i + 0.5) * BW, z = (j + 0.5) * BD; P.mesh('terra', x, 0, z, { x, z, w: BW, d: BD }); for (let k = 0; k < n; k++) { const a = x + (r() - 0.5) * BW, b = z + (r() - 0.5) * BD, y = hillY(a, b), t = r(); if (t < 0.7) P.tree(t < 0.4 ? 'leaf' : 'pine', a, b, 3 + r() * 5, 1 + Math.floor(r() * 9e5), y - 0.1); else { const q = 1 + r() * 2.6; P.mesh('rock', a, y - 0.3, b, { w: q * 1.5, h: q, d: q * 1.2, seed: r() * 6, c: 0xa8987a }, r() * 6); } } }
 /** まわりの山なみ */
-export function edgeUs(P, i, j, r) { const x = (i + 0.5) * BW, z = (j + 0.5) * BD, east = i >= 13 && j > -14 && j < 13; P.box(east ? 0xc8a274 : 0x9a9058, x, -0.2, z, BW, 0.44, BD, { m: east ? 'desert' : 'scrub' }); if (east) { mesa(P, x + 10, z + (r() - 0.5) * 30, 50 + r() * 30, 50 + r() * 30, 26 + r() * 34, r); return; } for (let k = 0; k < 2; k++) P.hill(k ? 0x8f8450 : 0xa89a5c, x + (r() - 0.5) * 40, -2, z + (r() - 0.5) * 40 + (j < 0 ? -20 : 20), 110 + r() * 40, 34 + r() * 30, 100 + r() * 40, r() * 3); for (let k = 0; k < 8; k++) P.tree('pine', x + (r() - 0.5) * BW, z + (j < 0 ? 1 : -1) * (BD * 0.3 + r() * 16), 7 + r() * 6, 1 + Math.floor(r() * 9e5)); }
+export function edgeUs(P, i, j, r) { const x = (i + 0.5) * BW, z = (j + 0.5) * BD; if (i >= 13 && j > -14 && j < 13) { P.box(0xc8a274, x, -0.2, z, BW, 0.44, BD, { m: 'desert' }); mesa(P, x + 10, z + (r() - 0.5) * 30, 50 + r() * 30, 50 + r() * 30, 26 + r() * 34, r); return; } slope(P, i, j, r, 7); }

@@ -9,6 +9,6 @@ export function createHud(root) {
     prompt(t) { if (last.tip === t) return; last.tip = t; tipT.textContent = t; tip.hidden = !t; H.onPrompt?.(t); },
     say(t, sec = 3.5) { queue.push([t, sec]); if (queue.length > 3) queue.shift(); }, spot(t) { spot.textContent = t; spot.classList.remove('on'); void spot.offsetWidth; spot.classList.add('on'); }, goal(t) { goal.hidden = !t; if (t) set('goal', goal, t); },
     mode(m, model) { root.dataset.mode = m; sp.hidden = m !== 'car'; if (model) set('car', spC, model.name || ''); H.onMode?.(m, model); }, speed(v) { set('sp', spN, String(Math.round(v))); },
-    tick(now, clock, money) { set('time', time, clock.text()); set('sky', sky, clock.name); set('yen', yen, '¥' + Math.round(money).toLocaleString('ja-JP')); if (queue.length && now > until) { const [t, s] = queue.shift(); msg.textContent = t; msg.classList.add('on'); until = now + s; } else if (now > until) msg.classList.remove('on'); },
+    tick(now, clock, money) { set('time', time, clock.text()); set('sky', sky, clock.name); set('yen', yen, money); if (queue.length && now > until) { const [t, s] = queue.shift(); msg.textContent = t; msg.classList.add('on'); until = now + s; } else if (now > until) msg.classList.remove('on'); },
   }; key.setAttribute('aria-hidden', 'true'); void spU; return H;
 }
