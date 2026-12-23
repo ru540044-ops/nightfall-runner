@@ -24,8 +24,8 @@ const LEAF_TINT = { sakura: [0xffffff, 0xfff0f4, 0xffe2ea, 0xf6d3de], maple: [0x
 
 /** 桜・もみじ・いちょう・広葉樹。o = { kind, h, seed } */
 function broad(M, F, { kind, h, seed }) {
-  const r = seeded(seed + 11), c = BARK[kind], cell = CELLS.indexOf(kind), wide = kind === 'sakura' ? 1.15 : kind === 'ginkgo' ? 0.7 : 0.95, R0 = 0.09 + h * 0.021, fork = h * (kind === 'sakura' ? 0.24 : 0.3), lean = (r() - 0.5) * h * 0.09, top = [lean, fork, (r() - 0.5) * h * 0.09];
-  limb(M, [0, -0.1, 0], top, R0 * 1.5, R0, h * 0.06, c, r, 8, 3); const n = kind === 'ginkgo' ? 4 : 5, turn = r() * 6.28, hubs = [];
+  const r = seeded(seed + 11), c = BARK[kind], cell = CELLS.indexOf(kind), wide = kind === 'sakura' ? 1.15 : kind === 'ginkgo' ? 0.7 : 0.95, R0 = kind === 'sakura' ? 0.07 + h * 0.018 : 0.035 + h * 0.0125, fork = h * (kind === 'sakura' ? 0.24 : 0.36), lean = (r() - 0.5) * h * 0.09, top = [lean, fork, (r() - 0.5) * h * 0.09];
+  limb(M, [0, -0.1, 0], top, R0 * 1.4, R0, h * 0.04, c, r, 8, 3); const n = kind === 'ginkgo' ? 4 : 5, turn = r() * 6.28, hubs = [];
   for (let i = 0; i < n; i++) {
     const a = turn + (i / n) * 6.28319 + (r() - 0.5) * 0.5, L = h * wide * (0.3 + r() * 0.1), rise = h * (kind === 'sakura' ? 0.42 + r() * 0.16 : 0.44 + r() * 0.2), b = [top[0] + Math.cos(a) * L, fork + rise, top[2] + Math.sin(a) * L], p = limb(M, top, b, R0 * 0.72, R0 * 0.2, h * 0.09, c, r, 5, 3); hubs.push([b, h * 0.17 * wide]);
     const m = p[2], d = [m[0] + Math.cos(a + 0.9) * L * 0.55, m[1] + h * 0.12, m[2] + Math.sin(a + 0.9) * L * 0.55]; limb(M, m, d, R0 * 0.34, R0 * 0.12, h * 0.05, c, r, 4, 2); hubs.push([d, h * 0.14 * wide]);

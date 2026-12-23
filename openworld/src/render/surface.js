@@ -10,6 +10,11 @@ varying vec2 vPu; varying vec3 vPt; flat varying float vPl; varying vec3 vWn; va
 const float PBUMP[${N}] = ${list((l) => l.bump)}; const float PROUGH[${N}] = ${list((l) => l.rough ?? 1)}; const float PMETAL[${N}] = ${list((l) => l.metal ?? 0)};
 float hh(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
 float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1., 0.)), f.x), mix(hh(i + vec2(0., 1.)), hh(i + vec2(1., 1.)), f.x), f.y); }
+// 店の棚の商品。g = 棚の上の位置（m）
+vec3 goods(vec2 g, float id) {
+  float row = floor(g.y / .42), y = g.y - row * .42, blk = floor(g.x / 1.3), w = mix(.085, .24, hh(vec2(row * 3. + blk, id))), col = floor(g.x / w), a = hh(vec2(col + row * 31., id)), b = hh(vec2(blk * 7. + row, id + 2.)), ph = .17 + .16 * hh(vec2(col, row + id)), ix = abs(fract(g.x / w) - .5) * 2., fw = max(fwidth(g.x), fwidth(g.y));
+  vec3 hue = .52 + .46 * cos(6.283 * (vec3(0., .33, .67) + b + (a - .5) * .22)), c = mix(vec3(dot(hue, vec3(.33))), hue, .62) * (.5 + .5 * a); c = mix(c, vec3(.9), step(abs(y - ph * .55), ph * .16) * step(ix, .68) * .75); c = mix(vec3(.07, .065, .06), c, step(ix, .9) * step(y, ph + .035)); c = mix(c, vec3(.82, .8, .76), step(y, .035)); return mix(c, vec3(.36, .32, .29), smoothstep(.03, .16, fw));
+}
 // 窓の中の部屋: 視線が部屋の壁・床・天井のどこに当たるかを計算する。x = 窓の横、y = 高さ
 vec3 room(vec3 wp, vec3 n, vec3 v, float shop, out float on, out float veil) {
   vec3 t = normalize(cross(vec3(0., 1., 0.), n)); vec3 size = shop > .5 ? vec3(5.4, 3.2, 5.) : vec3(3.1, 3., 4.2); vec2 p = vec2(dot(wp, t), wp.y) / size.xy; float face = floor(dot(wp, n) * .5 + .25); vec2 id = floor(p) + face * 17.3; vec2 f = fract(p); vec3 d = vec3(dot(v, t), v.y, -dot(v, n)) / size; d.z = max(d.z, .01);
@@ -17,7 +22,11 @@ vec3 room(vec3 wp, vec3 n, vec3 v, float shop, out float on, out float veil) {
   vec3 wall = mix(vec3(.72, .66, .56), vec3(.6, .64, .66), r2), c; float ao = .55 + .45 * smoothstep(0., .25, min(min(h.x, 1. - h.x), min(h.y, 1. - h.y)) + step(tz, tm + 1e-4) * .1);
   if (tm == tz) { c = wall; vec2 g = h.xy; float sh = step(.08, g.x) * step(g.x, .45 + r3 * .3) * step(g.y, .28 + .5 * r1); vec3 obj = mix(vec3(.34, .22, .13), vec3(.75, .72, .66), hh(id + floor(g * vec2(7., 9.)))); c = mix(c, obj * (shop > .5 ? 1.2 : .8), sh * (shop > .5 ? step(.12, fract(g.y * 9.)) : .9)); }
   else if (tm == k.y) c = s.y > .5 ? vec3(.86) : mix(vec3(.4, .28, .18), vec3(.5, .48, .45), r3); else c = wall * .82;
-  if (shop > .5 && tm != tz && h.y < .42 && tm == k.x) c = mix(vec3(.8, .4, .2), vec3(.2, .4, .6), hh(floor(h.yz * vec2(14., 12.)) + id)) * .9;
+  if (shop > .5) {
+    vec3 m = h * size; float t0 = .42 / d.z; vec2 q = (f + d.xy * t0) * size.xy;
+    if (r2 < .62) { if (tm == tz) c = m.y < 2.15 ? goods(m.xy, r1 * 50.) : wall; else if (tm == k.x) c = m.y < 2.15 ? goods(m.zy, r3 * 50.) : wall; else if (s.y < .5) c = vec3(.62, .6, .56) * (1. - .12 * step(.97, max(fract(m.x / .6), fract(m.z / .6)))); if (t0 < tm && q.y < 1.32 && abs(q.x - 2.7) < 1.9) { c = goods(q, r1 * 90. + 5.); ao = .92; } }
+    else { vec3 wood = mix(vec3(.3, .17, .09), vec3(.46, .3, .18), r1); if (tm == tz) c = m.y < 1.05 ? wood * (.8 + .2 * step(.06, fract(m.x / .3))) : abs(fract(m.x / 1.8) - .5) < .22 && abs(m.y - 1.75) < .32 ? mix(vec3(.2, .3, .34), vec3(.7, .5, .3), hh(floor(m.xx / 1.8) + id)) : vec3(.78, .68, .52); else if (tm == k.y && s.y < .5) c = wood * .9 * (.8 + .2 * step(.05, fract(m.x / .18))); float tx = abs(fract(q.x / 1.8) - .5) * 1.8; if (t0 < tm && ((abs(q.y - .73) < .03 && tx < .46) || (q.y < .73 && tx < .035) || (q.y < .92 && abs(tx - .66) < .035) || (abs(q.y - .46) < .025 && abs(tx - .52) < .15))) { c = wood * .7; ao = .9; } if (t0 < tm && length(vec2(tx, (q.y - 2.15) * 1.2)) < .16) { c = vec3(3.2, 2.3, 1.2); ao = 1.; } }
+  }
   float lampSpot = smoothstep(.32, .0, length(vec2(h.x - .5, (h.z - .45) * 1.2))) * step(.93, h.y); on = shop > .5 ? 1. : step(r1, .1 + .42 * uNight) ; vec3 lc = r3 < .55 ? vec3(1., .74, .43) : r3 < .85 ? vec3(1., .92, .78) : vec3(.78, .9, 1.);
   veil = 0.; if (shop < .5) { float cur = r2 < .42 ? .5 : r2 < .8 ? .16 : .0; float cl = max(step(f.x, cur), step(1. - cur, f.x)); veil = cl * step(.04, f.y); vec3 cc = mix(vec3(.82, .78, .7), mix(vec3(.55, .62, .6), vec3(.7, .5, .4), r3), r1) * (.8 + .2 * sin(f.x * 150.)); c = mix(c, cc, veil); }
   float inside = 1. - .55 * h.z * (1. - on); return c * ao * (mix(vec3(.2, .23, .27) * (1. - uNight) * inside, lc * (shop > .5 ? 1. : .8), on) + lampSpot * lc * 3. * on);
@@ -33,8 +42,8 @@ if (pon > .5) {
   if (k < .5) pRough = .3; else if (k < 1.5) { pEm = vPt * mix(.4, 1.9, uNight); diffuseColor.rgb *= .5; } else if (k < 2.5) pRough = .86;
   else if (k < 3.5 || k > 7.5) {
     float shop = step(7.5, k), on, veil; vec3 v = normalize(vFogW - cameraPosition); if (abs(pWn.y) < .5) {
-      vec3 rc = room(vFogW, pWn, v, shop, on, veil); float fr = pow(1. - max(dot(-v, pWn), 0.), 4.); pEm = rc * mix(1., 0., fr * .8) * (shop > .5 ? mix(vec3(.55), vPt * vec3(1.5), uNight) * mix(1., .9, uNight) : mix(vec3(1.), vec3(1.15), uNight)); }
-    diffuseColor.rgb = vPt * .1; pRough = .05; pn = vec2(vn(vFogW.xy * .55 + vFogW.zz * .5) - .5, vn(vFogW.zy * .55 + 9.) - .5) * .035; }
+      vec3 rc = room(vFogW, pWn, v, shop, on, veil); float fr = pow(1. - max(dot(-v, pWn), 0.), 4.); pEm = rc * mix(1., 0., fr * .8) * (shop > .5 ? mix(vec3(.8), vPt * vec3(1.35), uNight) : mix(vec3(1.), vec3(1.15), uNight)); }
+    diffuseColor.rgb = vPt * .06; pRough = .05; pn = vec2(vn(vFogW.xy * .55 + vFogW.zz * .5) - .5, vn(vFogW.zy * .55 + 9.) - .5) * .035; }
   else if (k < 4.5) { pEm = vPt * mix(.12, 5.5, uNight); pRough = .4; } else if (k < 5.5) { pEm = vPt * mix(.35, 3.6, uNight); pRough = .4; }
   else if (k < 6.5) { vec2 q = vFogW.xz; float t = uTime; vec2 w1 = vec2(vn(q * .9 + t * .5), vn(q * .9 + 40. - t * .4)) - .5, w2 = vec2(vn(q * 3.1 - t * .9), vn(q * 3.1 + 70. + t * .8)) - .5; pn = (w1 * .34 + w2 * .2) * (1. - smoothstep(60., 400., pdist) * .8); pRough = .06; diffuseColor.rgb *= .5; }
   else { pRough = .16; pMetal = 1.; }

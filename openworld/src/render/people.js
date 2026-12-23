@@ -10,7 +10,7 @@ mat4 skinAt(float row) { return boneAt(row, aJ.x) * aW.x + boneAt(row, aJ.y) * a
 mat4 skinNow() { mat4 m = skinAt(iA.x); if (iA.z > .002) m = m * (1. - iA.z) + skinAt(iA.y) * iA.z; return m; }`;
 const FRAG = `varying float vK; flat varying vec3 vT; flat varying vec3 vL; flat varying vec3 vH; flat varying float vSk; uniform vec3 uMean; uniform sampler2D uNor;`;
 export function createPeople(scene, { base, cap = 40, near = 9, mid = 30 } = {}) {
-  let info = null, parents = null; const kinds = new Map(), dummy = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(), loader = new THREE.TextureLoader(), DEF = [1, 1, 1];
+  let info = null, parents = null; const kinds = new Map(), dummy = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(), E = new THREE.Euler(0, 0, 0, 'YXZ'), loader = new THREE.TextureLoader(), DEF = [1, 1, 1];
   const read = (buf, k) => { let o = 0; const take = (T, n) => { const a = new T(buf, o, n), b = a.byteLength; o += b + ((4 - (b % 4)) % 4); return a; }; return { v: take(Int16Array, k.n * 3), t: take(Uint16Array, k.n * 2), i: [take(Uint16Array, k.tris[0] * 3), take(Uint16Array, k.tris[1] * 3), take(Uint16Array, k.tris[2] * 3)], nr: take(Int8Array, k.n * 4), j: take(Uint8Array, k.n * 4), w: take(Uint8Array, k.n * 4), k: take(Uint8Array, k.n) }; };
   const boneTex = (data, rows) => { const t = new THREE.DataTexture(data, NB * 3, rows, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
   function material(name, k, map, nor, bones, key) {
@@ -28,7 +28,7 @@ export function createPeople(scene, { base, cap = 40, near = 9, mid = 30 } = {})
   async function kind(name) {
     if (kinds.has(name)) return kinds.get(name); const slot = { ready: false, meshes: [] }; kinds.set(name, slot); const k = info.kinds[name], [buf, map, nor] = await Promise.all([fetch(`${base}people/${name}.bin`).then((r) => r.arrayBuffer()), loader.loadAsync(`${base}people/${name}.webp`), loader.loadAsync(`${base}people/${name}_n.webp`)]);
     for (const t of [map, nor]) { t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; } map.colorSpace = THREE.SRGBColorSpace; const g = read(buf, k), b = bake(k, parents), bones = boneTex(b.data, b.rows), mats = [material(name, k, map, nor, bones, 'n'), material(name, k, map, nor, bones, 'f')], pos = new Float32Array(g.v.length); for (let i = 0; i < pos.length; i++) pos[i] = (g.v[i] / 32767) * k.ext;
-    Object.assign(slot, { k, clips: b.clips, map, nor, geo: { pos, g } }); slot.meshes = g.i.map((ix, l) => mesh(pos, g, ix, mats[l ? 1 : 0], bones, l === 0 ? Math.min(cap, 14) : cap, l)); slot.ready = true; return slot;
+    Object.assign(slot, { k, data: b.data, clips: b.clips, map, nor, geo: { pos, g } }); slot.meshes = g.i.map((ix, l) => mesh(pos, g, ix, mats[l ? 1 : 0], bones, l === 0 ? Math.min(cap, 14) : cap, l)); slot.ready = true; return slot;
   }
   function mesh(pos, g, ix, mat, bones, n, lod) {
     const geo = new THREE.BufferGeometry(), A = (a, s, norm) => new THREE.BufferAttribute(a, s, norm); geo.setAttribute('position', A(pos, 3)); geo.setAttribute('normal', A(g.nr, 4, true)); geo.setAttribute('uv', A(g.t, 2, true)); geo.setAttribute('aJ', A(g.j, 4)); geo.setAttribute('aW', A(g.w, 4, true)); geo.setAttribute('aK', A(g.k, 1, true)); geo.setIndex(A(ix, 1));
@@ -36,15 +36,18 @@ export function createPeople(scene, { base, cap = 40, near = 9, mid = 30 } = {})
   }
   /** 影も、動いた後の形で落とす */
   function depth(bones) { const d = new THREE.MeshDepthMaterial(); d.onBeforeCompile = (s) => { s.uniforms.uBones = { value: bones }; s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT.replace(/flat varying [^;]+;/g, '').replace('varying float vK;', '')).replace('#include <begin_vertex>', 'vec3 transformed = (skinNow() * vec4(position, 1.)).xyz;'); }; d.customProgramCacheKey = () => 'person-depth'; return d; }
+  // 手に持つスマホ: 焼いた骨の表から、右手の場所を読む
+  const phoneGeo = new THREE.BoxGeometry(0.072, 0.15, 0.009), phones = new THREE.InstancedMesh(phoneGeo, wire(new THREE.MeshStandardMaterial({ color: 0x0c0e10, roughness: 0.15, emissive: 0x7fa8d8, emissiveIntensity: 0.5 }), 'phone'), cap); phones.count = 0; phones.frustumCulled = false; scene.add(phones); const HB = new THREE.Matrix4(), HL = new THREE.Matrix4();
+  const hold = (s, c, row) => { const i = phones.count; if (i >= cap) return; const o = (row * NB + 12) * 12, d = s.data, h = s.k.piv[12]; HB.set(d[o], d[o + 1], d[o + 2], d[o + 3], d[o + 4], d[o + 5], d[o + 6], d[o + 7], d[o + 8], d[o + 9], d[o + 10], d[o + 11], 0, 0, 0, 1); HL.makeRotationX(0.2).setPosition(h[0] + 0.045, h[1] - 0.085, h[2] + 0.02); phones.setMatrixAt(i, HL.premultiply(HB).premultiply(dummy)); phones.count = i + 1; };
   return {
     async load(list) { info = await (await fetch(base + 'people/people.json')).json(); parents = info.bones.map((b) => b[1]); await Promise.all(list.map(kind)); }, kind, kinds, get info() { return info; },
-    begin() { for (const s of kinds.values()) for (const q of s.meshes) q.m.count = 0; },
+    begin() { phones.count = 0; for (const s of kinds.values()) for (const q of s.meshes) q.m.count = 0; },
     /** c = { kind, x, y, z, yaw, size, clip, t 秒, from 前の動き, fromT, blend 0..1, top, low, hair（色。null = 元の色）, skin 明るさ } */
-    add(c, dist = 0) {
-      const s = kinds.get(c.kind); if (!s || !s.ready) return false; let q = s.meshes[dist < near ? 0 : dist < mid ? 1 : 2]; if (q.m.count >= q.n) q = s.meshes[1]; const i = q.m.count; if (i >= q.n) return false; const a = s.clips[c.clip], f = frame(a, c.t); let r0 = f[0], r1 = f[1], w = f[2]; if (c.from && c.blend < 1) { const b = frame(s.clips[c.from], c.fromT); r1 = w > 0.5 ? r1 : r0; r0 = b[2] > 0.5 ? b[1] : b[0]; w = c.blend; }
-      const z = c.size || 1; q.m.setMatrixAt(i, dummy.compose(P.set(c.x, c.y || 0, c.z), Q.setFromAxisAngle(Y, c.yaw), S.set(z, z, z))); q.inst.iA.setXYZW(i, r0, r1, w, c.skin || 1); for (const [n, v] of [['iT', c.top], ['iL', c.low], ['iH', c.hair]]) { if (v) q.inst[n].setXYZ(i, v[0], v[1], v[2]); else q.inst[n].setXYZ(i, -1, 0, 0); } q.m.count = i + 1; return true;
+    add(c, dist = 0, prev = c.from) {
+      const s = kinds.get(c.kind); if (!s || !s.ready) return false; let q = s.meshes[dist < near ? 0 : dist < mid ? 1 : 2]; if (q.m.count >= q.n) q = s.meshes[1]; const i = q.m.count; if (i >= q.n) return false; const a = s.clips[c.clip], f = frame(a, c.t); let r0 = f[0], r1 = f[1], w = f[2]; if (prev && c.blend < 1) { const b = frame(s.clips[prev], c.fromT); r1 = w > 0.5 ? r1 : r0; r0 = b[2] > 0.5 ? b[1] : b[0]; w = c.blend; }
+      const z = c.size || 1; q.m.setMatrixAt(i, dummy.compose(P.set(c.x, c.y || 0, c.z), c.lean || c.pitch ? Q.setFromEuler(E.set(c.pitch || 0, c.yaw, c.lean || 0)) : Q.setFromAxisAngle(Y, c.yaw), S.set(z, z, z))); q.inst.iA.setXYZW(i, r0, r1, w, c.skin || 1); for (const [n, v] of [['iT', c.top], ['iL', c.low], ['iH', c.hair]]) { if (v) q.inst[n].setXYZ(i, v[0], v[1], v[2]); else q.inst[n].setXYZ(i, -1, 0, 0); } q.m.count = i + 1; if (dist < mid && c.clip.startsWith('phone')) hold(s, c, f[0]); return true;
     },
-    end() { for (const s of kinds.values()) for (const q of s.meshes) if (q.m.count) { q.m.instanceMatrix.needsUpdate = true; for (const a of Object.values(q.inst)) a.needsUpdate = true; } },
+    end() { if (phones.count) phones.instanceMatrix.needsUpdate = true; for (const s of kinds.values()) for (const q of s.meshes) if (q.m.count) { q.m.instanceMatrix.needsUpdate = true; for (const a of Object.values(q.inst)) a.needsUpdate = true; } },
     solve, DEF,
   };
 }

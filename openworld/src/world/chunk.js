@@ -31,7 +31,7 @@ export function meshChunk(list, shapes, cx, cz, lit = null) {
   for (const small of [false, true]) {
     if (small) main = [M.tris * 3, F.tris * 3];
     for (const p of list) {
-      if (p.low || p.t === 'solid' || p.t === 'ladder' || isSmall(p) !== small) continue; const up = p.t === 'tree' ? p.kind === 'sakura' : !!lit && !PLANT.has(p.t) && !(p.t === 'box' && (GROUND.has(p.m) || p.h < 0.3)); M.flood(up && p.t !== 'tree'); F.flood(up);
+      if (p.low || p.t === 'solid' || p.t === 'ladder' || p.kind === 'car' || isSmall(p) !== small) continue; const up = p.t === 'tree' ? p.kind === 'sakura' : !!lit && !PLANT.has(p.t) && !(p.t === 'box' && (GROUND.has(p.m) || p.h < 0.3)); M.flood(up && p.t !== 'tree'); F.flood(up);
       if (p.t === 'mesh') put(p.kind, p.x, p.y, p.z, p.o, p.yaw || 0);
       else if (p.t === 'tree') { put('tree', p.x, p.y0 || 0, p.z, p); }
       else if (p.t === 'bush') put('bush', p.x, 0, p.z, p); else if (p.t === 'weed') put('weed', p.x, 0, p.z, p);

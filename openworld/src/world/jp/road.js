@@ -16,7 +16,7 @@ function signals(P, u, v, hw, hn) { for (const [s, q, yaw] of [[1, 1, Math.PI], 
 export function roads(P, a, b, r) {
   const u = a * CX, v = b * CZ, w = streetV(a, b), n = streetH(b, a), river = isRiver(b), up = streetV(a, b - 1), left = streetH(b, a - 1);
   if (w && !river) {
-    const y0 = v + (n ? HALF[n] + 1 : 0), y1 = v + CZ - (streetH(b + 1, a) ? HALF[streetH(b + 1, a)] + 1 : 0), L = y1 - y0, m = (y0 + y1) / 2;
+    const s2 = streetH(b + 1, a), y0 = v + (n ? HALF[n] + (signalAt(a, b) ? 5 : 1) : 0), y1 = v + CZ - (s2 ? HALF[s2] + (signalAt(a, b + 1) ? 5 : 1) : 0), L = y1 - y0, m = (y0 + y1) / 2;
     if (w === 3) { for (const s of [-0.16, 0.16]) line(P, u + s, m, 0.12, L, YELLOW); for (const s of [-1, 1]) { line(P, u + s * 6.8, m, 0.14, L); for (let k = 0; k < 3; k++) line(P, u + s * 3.5, y0 + (k + 0.5) * (L / 3), 0.14, L / 6); } }
     else if (w === 2) { for (let k = 0; k < 4; k++) line(P, u, y0 + (k + 0.5) * (L / 4), 0.12, L / 8); for (const s of [-1, 1]) line(P, u + s * 2.9, m, 0.12, L); }
     else for (const s of [-1, 1]) line(P, u + s * 2.2, m, 0.11, L);
@@ -25,7 +25,7 @@ export function roads(P, a, b, r) {
     if (w === 3) for (const s of [-1, 1]) { P.floor(YELLOW, u + s * 9.1, m, 0.36, L, 6, 'concrete'); for (const y of [0.5, 0.86]) P.pipe(0xe9e9e4, 0.035, [u + s * 7.35, y, y0 + 1], [u + s * 7.35, y, y0 + L * 0.38], 'plain'); }
   }
   if (n) {
-    const x0 = u + (w ? HALF[w] + 1 : 0), e = streetV(a + 1, b), x1 = u + CX - (e ? HALF[e] + 1 : 0), L = x1 - x0, m = (x0 + x1) / 2;
+    const x0 = u + (w ? HALF[w] + (signalAt(a, b) ? 5 : 1) : 0), e = streetV(a + 1, b), x1 = u + CX - (e ? HALF[e] + (signalAt(a + 1, b) ? 5 : 1) : 0), L = x1 - x0, m = (x0 + x1) / 2;
     if (n === 3) { for (const s of [-0.16, 0.16]) line(P, m, v + s, L, 0.12, YELLOW); for (const s of [-1, 1]) { line(P, m, v + s * 6.8, L, 0.14); for (let k = 0; k < 3; k++) line(P, x0 + (k + 0.5) * (L / 3), v + s * 3.5, L / 6, 0.14); P.floor(YELLOW, m, v + s * 9.1, L, 0.36, 6, 'concrete'); P.tree(((a * 3 + b) & 3) ? 'leaf' : 'ginkgo', u + 12, v + s * 8, 6.4 + r() * 2, 1 + Math.floor(r() * 9e5)); P.lamp(u + (s > 0 ? 6 : 18), v + s * 7.7, 8.4, 0, -s); } }
     else if (n === 2) { for (let k = 0; k < 4; k++) line(P, x0 + (k + 0.5) * (L / 4), v, L / 8, 0.12); for (const s of [-1, 1]) line(P, m, v + s * 2.9, L, 0.12); P.lamp(u + 12, v - 3.7, 5.6, 0, 1); } else for (const s of [-1, 1]) line(P, m, v + s * 2.2, L, 0.11);
   }

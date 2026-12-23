@@ -2,7 +2,7 @@
 // 正面 = +z、地面 = 0。頂点の「質感の番号」に、下の KIND を入れる（色はゲームが 1 台ごとに変える）
 import { createMesher } from '../world/jp/mesh.js';
 
-export const KIND = { paint: 100, matte: 101, glass: 102, chrome: 103, head: 104, tail: 105, left: 106, right: 107, rubber: 108, rim: 109, dark: 110, sign: 111, second: 112 };
+export const KIND = { paint: 100, matte: 101, glass: 102, chrome: 103, head: 104, tail: 105, left: 106, right: 107, rubber: 108, rim: 109, dark: 110, sign: 111, second: 112, cabin: 113 };
 const lerp = (a, b, t) => a + (b - a) * t, sat = (v) => Math.max(0, Math.min(1, v)), smooth = (t) => t * t * (3 - 2 * t);
 /** 点 [[z, 値], …] をなめらかにつないだ値 */
 export const curve = (list, z) => { if (z >= list[0][0]) return list[0][1]; for (let i = 1; i < list.length; i++) if (z >= list[i][0]) { const [a, p] = list[i - 1], [b, q] = list[i]; return lerp(p, q, smooth((a - z) / (a - b))); } return list[list.length - 1][1]; };
@@ -56,7 +56,7 @@ export function carBody(o, fine = true) {
   const g = M.done(); g.uv.fill(0); const per = (g.verts - body) / 4; for (let k = 0; k < 4; k++) for (let i = 0; i < per; i++) { const v = body + k * per + i; g.uv[v * 2] = k < 2 ? front : rear; g.uv[v * 2 + 1] = k < 2 ? 2 : 1; } return { ...g, R };
 }
 /** 車輪 1 つ。x = 外側の面の位置 */
-function wheel(M, x, y, z, R, w, s, fine, style) {
+export function wheel(M, x, y, z, R, w, s, fine, style) {
   const n = fine ? 22 : 10, r = R * 0.68, P = [[-0.5, r], [-0.5, R * 0.93], [-0.36, R], [0.36, R], [0.5, R * 0.93], [0.5, r * 1.02], [0.42, r]]; M.sheet(n, P.length - 1, (i, j) => { const a = (i / n) * 6.28319; return [x + s * P[j][0] * w, y + Math.sin(a) * P[j][1], z + Math.cos(a) * P[j][1], 0, 0, 1]; }, 0x111213, KIND.rubber, s < 0);
   const Q = [[0.42, r], [0.34, r * 0.95], [-0.1, r * 0.9]]; M.sheet(n, 2, (i, j) => { const a = (i / n) * 6.28319; return [x + s * Q[j][0] * w, y + Math.sin(a) * Q[j][1], z + Math.cos(a) * Q[j][1], 0, 0, 1 - j * 0.35]; }, 0xb4b8bc, KIND.rim, s < 0); M.sheet(n, 1, (i, j) => { const a = (i / n) * 6.28319; return [x - s * 0.08 * w, y + Math.sin(a) * r * (1 - j), z + Math.cos(a) * r * (1 - j), 0, 0, 0.5]; }, 0x2a2c2e, KIND.rim, s < 0);
   if (!fine) return; const k = style === 1 ? 10 : 5; for (let i = 0; i < k; i++) { const a = (i / k) * 6.28319, C = Math.cos(a), S = Math.sin(a), hw = style === 1 ? 0.018 : 0.026, q = (rr, t, dx) => [x + s * dx * w, y + S * rr + C * t, z + C * rr - S * t]; for (const o of style === 1 ? [0] : [-0.24, 0.24]) { const f = (rr, t, dx) => q(rr, t + o * rr, dx), a0 = f(r * 0.12, -hw, 0.36), a1 = f(r * 0.12, hw, 0.36), b0 = f(r * 0.96, -hw * 0.72, 0.3), b1 = f(r * 0.96, hw * 0.72, 0.3), U = [[0, 0], [0, 0], [0, 0], [0, 0]]; M.quad(s > 0 ? [a0, a1, b1, b0] : [a1, a0, b0, b1], U, 0xd2d6da, KIND.rim); for (const h of [0, 1]) { const p0 = h ? a1 : a0, p1 = h ? b1 : b0, d0 = [p0[0] - s * 0.05, p0[1], p0[2]], d1 = [p1[0] - s * 0.05, p1[1], p1[2]]; M.quad((h ? s > 0 : s < 0) ? [p0, d0, d1, p1] : [p1, d1, d0, p0], U, 0x8a8e92, KIND.rim); } } }

@@ -6,7 +6,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 
-const FINAL = { name: 'OwFinal', uniforms: { tDiffuse: { value: null }, uE: { value: 1 }, uT: { value: 0 }, uN: { value: 0 }, uSpeed: { value: 0 }, uSat: { value: 1 } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `
+const FINAL = { name: 'OwFinal', uniforms: { tDiffuse: { value: null }, uE: { value: 1 }, uT: { value: 0 }, uN: { value: 0 }, uSpeed: { value: 0 }, uSat: { value: 1.08 } }, vertexShader: 'varying vec2 vUv; void main() { vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }', fragmentShader: `
 uniform sampler2D tDiffuse; uniform float uE; uniform float uT; uniform float uN; uniform float uSpeed; uniform float uSat; varying vec2 vUv;
 vec3 rrt(vec3 v) { vec3 a = v * (v + .0245786) - .000090537, b = v * (.983729 * v + .4329510) + .238081; return a / b; }
 vec3 aces(vec3 c) { const mat3 A = mat3(.59719, .076, .0284, .35458, .90834, .13383, .04823, .01566, .83777), B = mat3(1.60475, -.10208, -.00327, -.53108, 1.10813, -.07276, -.07367, -.00605, 1.07602); return clamp(B * rrt(A * c), 0., 1.); }

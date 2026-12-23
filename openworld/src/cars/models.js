@@ -1,4 +1,6 @@
 // 車種の一覧（純データ）。会社名・車名はすべて架空。単位は m と km/h
+import { bikeBody } from './bike.js';
+import { trainBody } from './train.js';
 import { KIND } from './body.js';
 
 const lamp = (M, { cab }) => { const y = cab(0, 5)[1]; M.box(0, y + 0.1, 0, 0.56, 0.17, 0.2, 0xfff2c8, KIND.sign); };
@@ -7,6 +9,8 @@ const cargo = (M) => { M.box(0, 2.0, -0.86, 2.1, 2.1, 4.3, 0xffffff, KIND.second
 /** バスの行き先の光る板と、ドア */
 const destination = (M, { KIND: K }) => { M.box(0, 2.72, 5.27, 1.7, 0.3, 0.06, 0xffa030, K.sign).box(0, 2.72, 5.25, 1.9, 0.42, 0.06, 0x0a0b0c, K.dark); for (const z of [4.35, -0.4]) M.box(-1.255, 1.35, z, 0.03, 2.15, 1.15, 0x15191c, K.glass); M.box(0, 3.06, -1, 1.7, 0.16, 3.2, 0xe4e6e6, K.matte); };
 export const MODELS = {
+  bike: { name: 'トモエ・ツバメ 400', L: 2.05, W: 0.4, H: 1.2, R: 0.31, front: 0.72, rear: -0.7, build: bikeBody, bike: 1, speed: 180, accel: 5, price: 780_000 },
+  train: { L: 19.5, W: 1.42, H: 3.7, R: 0.43, end: 1, line: 0x7fb93a, build: trainBody }, coach: { L: 19.5, W: 1.42, H: 3.7, R: 0.43, end: 0, line: 0x7fb93a, build: trainBody },
   sedan: { name: 'アサヒ・レガート', L: 4.62, W: 0.89, H: 1.44, R: 0.325, front: 1.38, rear: -1.36, belt: [[2.31, 0.66], [2.1, 0.76], [1.05, 0.93], [0, 0.955], [-1.4, 0.99], [-2.1, 1], [-2.31, 0.92]], cab: [1.12, 0.32, -0.82, -1.72], pillar: -0.16, tumble: 0.42, face: { grille: [0.5, 1.7, 3.7], intake: [0.62, 0.3, 1.1], head: [0.58, 1.12, 3.5, 4.75], tail: [0.55, 1.12, 3.6, 4.9], bar: [0.44, 2.7, 2.95] }, speed: 185, accel: 3.6, price: 2_800_000 },
   kei: { name: 'ミツバチ・ポンテ', L: 3.4, W: 0.74, H: 1.74, R: 0.29, front: 1.12, rear: -1.22, nose: 0.4, tail: 0.24, nf: 3.6, nr: 6, belt: [[1.7, 0.78], [1.5, 0.9], [1.08, 1.0], [0, 1.02], [-1.7, 1.03]], cab: [1.22, 0.66, -1.45, -1.66], pillar: -0.05, fw: 1.15, tumble: 0.1, glassW: 0.95, cp: 1.7, lean: [0.1, 0.02], face: { grille: [0.42, 2.0, 3.2], intake: [0.6, 0.4, 1.3], head: [0.6, 1.1, 3.4, 5], tail: [0.72, 1.04, 2.6, 5.2], bar: [0.44, 3.2, 3.45] }, speed: 130, accel: 2.3, price: 1_300_000 },
   van: { name: 'アサヒ・ノースター', L: 4.72, W: 0.88, H: 1.86, R: 0.33, front: 1.5, rear: -1.4, nose: 0.5, tail: 0.3, nr: 5, belt: [[2.36, 0.82], [2.1, 0.94], [1.6, 1.06], [0, 1.08], [-2.36, 1.1]], cab: [1.78, 0.86, -1.9, -2.28], pillar: 0.3, dz: 0.7, tumble: 0.14, glassW: 0.95, cp: 1.6, lean: [0.12, 0.03], face: { grille: [0.62, 1.4, 4.1], head: [0.6, 1.14, 3.7, 5], tail: [0.74, 1.05, 2.6, 5.2], bar: [0.6, 3.9, 4.15] }, speed: 165, accel: 2.8, price: 3_600_000 },

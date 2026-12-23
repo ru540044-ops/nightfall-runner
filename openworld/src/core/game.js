@@ -1,0 +1,76 @@
+// ゲームの進み方: 街の動き（車・人・電車・信号）と主人公をまとめて、1 こまずつ進める
+import { MODELS, PAINTS } from '../cars/models.js';
+import { createCrowd } from '../life/crowd.js';
+import { createRail } from '../life/rail.js';
+import { createTraffic } from '../life/traffic.js';
+import { createCamera } from '../player/camera.js';
+import { createDrive } from '../player/drive.js';
+import { createWalker } from '../player/walker.js';
+import { createCarView } from '../render/cars.js';
+import { createSignalLights } from '../render/lights.js';
+import { createPeople } from '../render/people.js';
+import { LANDS, walkHeight } from '../world/lands.js';
+import { createSolids } from '../world/solids.js';
+import { bustle } from './clock.js';
+
+const FIXED = { taxi: 0x14202e, bus: 0x2f7a5c, truck: 0xf0f2f2, police: 0xf4f4f4 }, REACH = { cars: 210, people: 92 };
+export function createGame({ view, clock, tier, base, save, input: I, hud, sound }) {
+  const { scene, camera } = view, G = { mode: 'walk', land: null, ride: null, rides: [], parked: [], time: 0, busy: null, near: null, events: [] };
+  let solids = null, walkY = null, drive = null; const cars = createCarView(scene, { cap: 70, clear: tier.id === 'high' || tier.id === 'ultra', near: tier.id === 'low' ? 18 : 36 }), people = createPeople(scene, { base, cap: 60, near: tier.id === 'low' ? 4 : 8, mid: tier.id === 'low' ? 14 : 30 });
+  const say = (t, s) => hud.say(t, s), Wt = { kind: 'walk' };
+  G.go = (id, at = null) => {
+    const L = (G.land = LANDS[id]()); solids = G.solids = createSolids(L.floor); walkY = walkHeight(L); drive = createDrive(solids); G.traffic = createTraffic(L.roads, { cap: tier.cars, reach: REACH.cars, paints: PAINTS.length }); G.crowd = createCrowd(L.roads, { cap: tier.crowd, reach: REACH.people, land: id }); G.rail = L.ring ? createRail(L.ring, L.stations, { y: L.railY }) : null; G.lights?.mesh.removeFromParent(); G.lights = createSignalLights(scene, L.roads); G.parked = []; G.rides = []; G.ride = null; G.mode = 'walk';
+    const p = at || L.start; G.me = createWalker(solids, p); G.cam = createCamera(camera, solids); G.cam.first = save.set.first; G.cam.yaw = (p[3] || 0) + Math.PI; const first = clock.hour * 180; G.traffic.time = first; G.crowd.time = first; G.traffic.fill(p[0], p[2], true, cap(tier.cars)); G.crowd.fill(p[0], p[2], true, cap(tier.crowd));
+  };
+  const cap = (n) => Math.round(n * bustle(clock.hour, clock.w.rain) * (G.land.busy ? G.land.busy(G.me ? G.me.x : 0, G.me ? G.me.z : 0) : 1));
+  /** 区画ができた時・消えた時 */
+  G.addChunk = (c) => { solids.add(c.key, c.solids); for (const m of c.marks) if (m.kind === 'car') { if (G.rides.some((r) => Math.hypot(r.x - m.x, r.z - m.z) < 1.5) || G.taken?.has(m.x + ',' + m.z)) { solids.drop(m.x, m.z); continue; } const k = m.o.kind || 'sedan', s = Math.abs(Math.round(m.x * 7 + m.z * 13)); G.parked.push({ kind: s % 9 === 0 ? 'suv' : s % 23 === 0 ? 'sports' : k, x: m.x, y: m.y, z: m.z, yaw: m.yaw, color: PAINTS[s % PAINTS.length], chunk: c.key }); } };
+  G.dropChunk = (c) => { solids.remove(c.key); G.parked = G.parked.filter((p) => p.chunk !== c.key); };
+
+  const newRide = (o) => ({ kind: o.kind, model: MODELS[o.kind], x: o.x, y: o.y || 0, z: o.z, yaw: o.yaw, color: o.color, vx: 0, vz: 0, v: 0, steer: 0, roll: 0, pitch: 0, lean: 0, brake: 0, turn: 0, lights: 0, hp: 100, owned: !!o.owned }), wide = (r) => r.model.W * 2;
+  /** いま近くにある、乗れる物・話せる人 */
+  function look() {
+    const m = G.me; let b = null, d = 3; const see = (o, what, r, x = o.x, z = o.z) => { const q = Math.hypot(x - m.x, z - m.z) - r; if (q < d) { d = q; b = { what, o }; } };
+    for (const r of G.rides) see(r, 'ride', r.model.L * 0.35); for (const p of G.parked) see(p, 'parked', 1.4); for (const c of G.traffic.cars) if (c.v < 6 && c.kind !== 'bus') see(c, 'traffic', c.len * 0.35); if (b && d > 1.5) b = null;
+    const q = G.crowd.nearest(m.x, m.z, 1.9); if (q && (!b || Math.hypot(q.x - m.x, q.z - m.z) < 1.2)) b = { what: 'talk', o: q }; const t = G.rail && m.y > 5 && G.rail.atStop(m.x, m.z, 9); if (t) b = { what: 'train', o: t }; return b;
+  }
+  const LABEL = { ride: '乗る', parked: '乗る', traffic: '車を借りる', talk: '話す', train: '電車に乗る' };
+  function enter(r) { G.ride = r; G.mode = 'car'; if (!G.rides.includes(r)) G.rides.push(r); G.cam.snap(); G.cam.idle = 9; hud.mode('car', r.model); sound?.door(); }
+  function exit() {
+    const r = G.ride, m = G.me, s = Math.sin(r.yaw), c = Math.cos(r.yaw), side = G.land.roads.side > 0 ? -1 : 1; for (const k of [side, -side]) { const o = r.model.W + 0.65; m.x = r.x + c * o * k; m.z = r.z - s * o * k; if (!solids.push({ x: m.x, z: m.z }, 0.3, r.y + 0.5, r.y + 1.6)) break; } m.y = r.y; m.vx = m.vz = m.vy = 0; m.yaw = r.yaw; m.on = true; r.vx = r.vz = r.v = 0; r.brake = 0; r.lights = 0; G.ride = null; G.mode = 'walk'; G.cam.snap(); hud.mode('walk'); sound?.door();
+  }
+  function use(n) {
+    if (!n) return; const m = G.me; if (n.what === 'ride') enter(n.o); else if (n.what === 'parked') { G.parked.splice(G.parked.indexOf(n.o), 1); (G.taken ||= new Set()).add(n.o.x + ',' + n.o.z); solids.drop(n.o.x, n.o.z); enter(newRide(n.o)); }
+    else if (n.what === 'traffic') { const c = n.o; G.traffic.remove(c); const r = newRide({ ...c, yaw: Math.atan2(c.hx, c.hz), color: FIXED[c.kind] ?? PAINTS[c.paint] }); r.vx = c.hx * c.v; r.vz = c.hz * c.v; G.crowd.fill(m.x, m.z, true, G.crowd.list.length + 1); const p = G.crowd.list[G.crowd.list.length - 1]; if (p) { p.x = c.x + c.hz * 1.7; p.z = c.z - c.hx * 1.7; p.state = 'walk'; p.fear = 5; p.fx = c.x; p.fz = c.z; } G.crowd.scare(c.x, c.z, 9, 4); G.onSteal?.(c); enter(r); }
+    else if (n.what === 'train') { G.train = n.o; G.mode = 'train'; hud.mode('train'); G.cam.snap(); say('環状線に乗りました。駅に止まったら降りられます。', 5); } else if (n.what === 'talk') G.onTalk?.(n.o);
+  }
+  const all = [], things = [];
+  G.step = (dt) => {
+    G.time += dt; I.read(); const m = G.me, r = G.ride, T = G.traffic, C = G.crowd; if (I.take('view')) { G.cam.first = !G.cam.first; save.set.first = G.cam.first; G.cam.snap(); }
+    // 主人公
+    const sy = Math.sin(G.cam.yaw), cy = Math.cos(G.cam.yaw); G.near = null;
+    if (G.mode === 'walk') { const mx = I.x * cy - I.y * sy, mz = -I.x * sy - I.y * cy; if (I.take('hit') && !I.touch && document.pointerLockElement) { /* 街では、たたかない */ } m.step(dt, mx, mz, I.run, I.take('jump')); if (G.cam.first) m.yaw = G.cam.yaw + Math.PI; if (m.y < -2.3) { say('川に落ちました。岸へもどります。', 4); const n = G.land.roads.nearest(m.x, m.z - 60); m.x = n.x; m.z = n.z; m.y = 0.2; G.cam.snap(); } G.near = look(); if (I.take('use')) use(G.near); hud.prompt(G.near ? LABEL[G.near.what] : ''); }
+    else if (G.mode === 'car') {
+      all.length = 0; for (const c of T.cars) if (Math.abs(c.x - r.x) < 16 && Math.abs(c.z - r.z) < 16) { c.push = c.push || ((ix, iz) => T.bump(c, ix, iz)); all.push(c); } for (const o of G.rides) if (o !== r && Math.abs(o.x - r.x) < 14 && Math.abs(o.z - r.z) < 14) all.push({ x: o.x, z: o.z, hx: Math.sin(o.yaw), hz: Math.cos(o.yaw), v: 0, len: o.model.L, wide: wide(o) });
+      const ax = I.stick.on ? I.stick.x : I.x; drive(r, { gas: I.gas, brake: I.brake, x: Math.sign(ax) * Math.abs(ax) ** 1.3, hand: I.hand }, dt, all, clock.w.wet); r.lights = night() > 0.2 || clock.w.rain > 0.4 ? 1 : 0; r.turn = Math.abs(I.x) > 0.6 && Math.abs(r.v) < 8 ? Math.sign(I.x) : 0; if (r.crash > 2.2) { G.cam.shake = Math.min(1.6, r.crash * 0.12); sound?.crash(r.crash); C.scare(r.x, r.z, 16, 4); r.hp = Math.max(0, r.hp - r.crash); G.onCrash?.(r); }
+      const v = Math.hypot(r.vx, r.vz); if (v > 2.5) for (const p of C.list) { if (p.down > 0) continue; const dx = p.x - r.x, dz = p.z - r.z, f = (dx * r.vx + dz * r.vz) / v, s = Math.abs(dx * r.vz - dz * r.vx) / v; if (f > 0 && f < 3 + v * 0.9 && s < r.model.W + 1.2 && p.fear < 2) { p.fear = 2.6; const q = Math.sign(dx * r.vz - dz * r.vx) || 1; p.fx = p.x - (r.vz / v) * q; p.fz = p.z + (r.vx / v) * q; } if (Math.abs(f) < r.model.L * 0.52 && s < r.model.W + 0.15) { p.down = 5; p.x += (r.vx / v) * 0.5; p.z += (r.vz / v) * 0.5; r.vx *= 0.86; r.vz *= 0.86; G.onHurt?.(p, v); } }
+      m.x = r.x; m.y = r.y; m.z = r.z; save.stats.km += (v * dt) / 1000; if (I.take('use')) { if (v < 6) exit(); else say('もう少し、速度を落としてから降りてください。', 2.5); } hud.prompt(v < 6 ? '降りる' : ''); hud.speed(v * 3.6, r);
+    } else if (G.mode === 'train') { const c = G.train.cars[2]; m.x = c.x; m.y = G.rail.y + 1; m.z = c.z; const stop = G.train.wait > 1; hud.prompt(stop ? '降りる' : ''); if (stop && I.take('use')) { const s = Math.sign(c.z - G.land.stations[0][1]) || 1; m.z = G.land.stations[0][1] + s * 7.4; m.y = 7.4; m.vx = m.vz = 0; G.mode = 'walk'; G.train = null; hud.mode('walk'); G.cam.snap(); } }
+    // 街
+    things.length = 0; if (G.mode === 'walk') things.push({ x: m.x, z: m.z, r: 0.4, vx: m.vx, vz: m.vz }); for (const o of G.rides) { const h = Math.sin(o.yaw), k = Math.cos(o.yaw), q = o.model.L / 2 - 0.9; for (const e of [q, 0, -q]) things.push({ x: o.x + h * e, z: o.z + k * e, r: o.model.W, vx: o.vx, vz: o.vz }); } for (const p of C.list) if (p.on || p.fear > 0 || p.down > 0) things.push({ x: p.x, z: p.z, r: 0.35, vx: 0, vz: 0 });
+    T.step(dt, m.x, m.z, things, C.onCross); C.step(dt, m.x, m.z, { cars: T.cars, player: G.mode === 'walk' ? { x: m.x, z: m.z, r: 0.35 } : { x: 1e9, z: 0, r: 0 }, walkY, solids }); const hid = (x, z) => { const dx = x - camera.position.x, dz = z - camera.position.z; return dx * -sy + dz * -cy > 0; }; G.tick = (G.tick || 0) + 1; if (G.tick % 12 === 0) { T.fill(m.x, m.z, false, cap(tier.cars)); C.fill(m.x, m.z, false, cap(tier.crowd), hid); } G.rail?.step(dt); if (G.rides.length > 9) { const i = G.rides.findIndex((o) => o !== r && !o.owned && Math.hypot(o.x - m.x, o.z - m.z) > 140); if (i >= 0) G.rides.splice(i, 1); }
+    G.lights.update(dt, m.x, m.z, T.time, night());
+    // カメラ
+    const w = G.mode === 'car' ? r : m; Object.assign(Wt, { x: w.x, y: w.y, z: w.z, yaw: G.mode === 'train' ? G.train.cars[2].yaw : w.yaw, speed: G.mode === 'car' ? Math.hypot(r.vx, r.vz) : G.mode === 'train' ? 0 : m.speed || 0, kind: G.mode, model: r?.model, steps: m.steps || 0, lean: r?.model.bike ? r.lean : 0, back: r?.back }); G.cam.update(dt, I, Wt, G.time); I.end();
+  };
+  const night = () => G.lamps || 0;
+  /** 描く前に、見える物だけを並べる */
+  G.draw = () => {
+    const e = camera.matrixWorld.elements, px = camera.position.x, pz = camera.position.z, fx = -e[8], fz = -e[10], see = (x, z, r) => (x - px) * fx + (z - pz) * fz > -r, D = (o) => Math.hypot(o.x - px, o.z - pz), on = night() > 0.25 || clock.w.rain > 0.4 ? 1 : 0; cars.begin();
+    for (const c of G.traffic.cars) if (see(c.x, c.z, 14)) cars.add({ kind: c.kind, x: c.x, y: 0.02, z: c.z, yaw: Math.atan2(c.hx, c.hz), color: FIXED[c.kind] ?? PAINTS[c.paint], roll: c.roll, steer: c.steer, brake: c.brake, lights: on, turn: c.hurt > 0 ? 2 : c.turn }, D(c));
+    for (const c of G.parked) { const d = D(c); if (d < 170 && see(c.x, c.z, 12)) cars.add(c, d); } for (const c of G.rides) { const d = D(c); if (d < 260 && !(c === G.ride && G.cam.first && false)) cars.add(c, d); } if (G.rail) for (const t of G.rail.trains) for (const c of t.cars) { const d = D(c); if (d < 620 && see(c.x, c.z, 22)) { c.y = G.rail.y; cars.add(c, d); } } cars.end();
+    people.begin(); for (const p of G.crowd.list) if (see(p.x, p.z, 5)) people.add(p, D(p), p.from2); const m = G.me, W = save.wear, who = save.who; if (G.mode === 'walk' && !G.cam.first) people.add({ kind: who, x: m.x, y: m.y, z: m.z, yaw: m.yaw, clip: m.clip, t: m.t, fromT: m.fromT, blend: m.blend, top: W.top, low: W.low, hair: W.hair || null }, 1, m.from); else if (G.mode === 'car' && G.ride.model.bike && !G.cam.first) { const r = G.ride, s = Math.sin(r.yaw), c = Math.cos(r.yaw); people.add({ kind: who, x: r.x - s * 0.3, y: r.y + 0.2, z: r.z - c * 0.3, yaw: r.yaw, lean: r.lean, clip: 'ride', t: G.time, top: W.top, low: W.low }, 1); } people.end();
+  };
+  G.load = async () => { const need = new Set([save.who]); await people.load([...need]); const rest = ['suit', 'ladyA', 'office', 'jacket', 'casual', 'elder', 'tee', 'ladyB', 'manA', 'ladyC', 'worker', 'sporty', 'kid', 'kidG'].filter((k) => !need.has(k)); return Promise.all(rest.map((k) => people.kind(k))); };
+  G.exit = exit; G.enter = enter; G.newRide = newRide; G.people = people; G.cars = cars; return G;
+}

@@ -11,6 +11,6 @@ export function daylight(hour, w, lat = 35.7) {
   return {
     el: s.el, sun: s.dir, day, night, moon: md.map((v) => v / ml), haze: w.haze, over, cloud: w.cloud, rain: w.rain, wet: w.wet || 0,
     dir: up > 0 ? s.dir : md.map((v) => v / ml), key: up > 0 ? sunK : moonK, color: up > 0 ? T.map((v) => Math.max(0.02, v)) : [0.62, 0.74, 1],
-    fog: 0.00042 * w.fog, lamps: Math.max(night, 0.7 * step(0.1, 0.02, s.el), 0.5 * over * step(0.35, 0.1, s.el)), expo: mix(mix(1.55, 0.92, day), 1.12, over * day),
+    fog: 0.00042 * w.fog, lamps: Math.max(night, 0.7 * step(0.1, 0.02, s.el), 0.5 * over * step(0.35, 0.1, s.el)), expo: mix(mix(1.55, 1.08, day), 1.12, over * day),
   };
 }
