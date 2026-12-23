@@ -1,0 +1,34 @@
+// 日本の看板の絵: 横長 32・たて長 16・大きな絵 4 を 1 枚（2048 × 2048）にまとめる。店・会社の名前は、全部この世界の架空のもの。
+export const JP_ART = 2048;
+/** 横長 512 × 128: [文字, 小さい字, 地の色, 字の色] */
+export const JP_WIDE = [
+  ['居酒屋 とり提灯', '炭火やきとり', '#7a1a14', '#fff2d0'], ['麺屋 いかずち', 'らーめん・つけめん', '#c8261c', '#fff'], ['カラオケ 歌の森', '24時間 フリータイム', '#5a1f8a', '#ffe14a'], ['くすり 白はと堂', '薬・化粧品・日用品', '#f4f6f2', '#d0202a'], ['喫茶 こはく', 'COFFEE & 軽食', '#3a2418', '#f0c27a'], ['牛めし うしどん', '早い・うまい', '#d8741c', '#fff'], ['すし処 なみ花', '本日のおすすめ', '#17345c', '#fff'], ['ゲーセン QUEST', 'クレーン・対戦・音ゲー', '#1a1a4a', '#4affe0'],
+  ['カミナリ電機', '家電・パソコン・部品', '#f2d21c', '#b01818'], ['ほんの巣', '古本・まんが買います', '#1f6b46', '#fff'], ['焼肉 ほのお亭', 'カルビ 食べ放題', '#2a0d0a', '#ff7a2a'], ['ひだまり歯科', '3F 予約優先', '#e8f4fa', '#1f6fae'], ['麻雀 天和荘', 'フリー歓迎 4F', '#0f4a34', '#ffe9a0'], ['まんが喫茶 ねこ部屋', '個室・シャワー', '#f08a1c', '#2a1408'], ['ホテル 月のうさぎ', '御休憩・御宿泊', '#2a1a5a', '#ffc0e0'], ['ふじみ不動産', '賃貸・売買・管理', '#f2f2ea', '#1a4a8a'],
+  ['たこ焼き 丸ぺこ', '8個 480円', '#e0301c', '#ffe9a0'], ['ドン・ペンギン堂', '驚きの安さ!!', '#ffd21c', '#111'], ['スマホ修理 ドクター', '最短15分', '#1c9a8a', '#fff'], ['占いの館 ミラ', '手相・タロット', '#3a0f4a', '#ffb0f0'], ['八百屋 まるみ', '新鮮やさい', '#2f7a2f', '#fff'], ['魚 うおまさ', '朝どれ直送', '#134a7a', '#ffe9a0'], ['パン工房 こむぎ', '焼きたて', '#f0dcb4', '#7a3a14'], ['クリーニング 白雪', 'Yシャツ 仕上げ', '#dff0fa', '#1f5aa0'],
+  ['銭湯 松の湯', '番台 15時から', '#24406a', '#fff'], ['中華 満天楼', '餃子・炒飯', '#a01414', '#ffe14a'], ['そば処 やぶ風', '手打ち', '#2a2a22', '#e8e0c4'], ['ラジオ部品センター', '真空管・ケーブル', '#e8e8e0', '#a01414'], ['メイドカフェ りぼん', 'おかえりなさいませ', '#ffb0d0', '#a0205a'], ['フィギュア館 トイズ', 'B1F〜8F', '#0f0f2a', '#ffde3a'], ['カレー 黄金の匙', '全国食べ歩き', '#f2b01c', '#5a1a0a'], ['学習塾 あおぞら', '夏期講習 受付中', '#1c5ab0', '#fff'],
+];
+/** たて長 128 × 512 */
+export const JP_TALL = [['居酒屋', '#8a1a14', '#fff2d0'], ['ラーメン', '#d8261c', '#ffe14a'], ['カラオケ', '#5a1f8a', '#fff'], ['ゲーム', '#1a1a5a', '#4affe0'], ['薬局', '#f4f6f2', '#d0202a'], ['焼肉', '#1a0a08', '#ff7a2a'], ['ホテル', '#2a1a5a', '#ffc0e0'], ['寿司', '#17345c', '#fff'], ['電機', '#f2d21c', '#b01818'], ['酒場', '#24180f', '#ffb84a'], ['まんが', '#f08a1c', '#1a0a04'], ['麻雀', '#0f4a34', '#ffe9a0'], ['喫茶', '#3a2418', '#f0c27a'], ['美容室', '#f0e8f4', '#7a2a8a'], ['中華', '#a01414', '#ffe14a'], ['質', '#101a3a', '#fff']];
+const BIG = ['screen0', 'screen1', 'big', 'marks'];
+const pack = (x, y, w, h) => [x / JP_ART, 1 - (y + h) / JP_ART, w / JP_ART, h / JP_ART];
+/** 絵の場所 [u, v, 幅, 高さ]（v は下から）。id: 'h12' 'v3' 'screen0' 'screen1' 'big' と、小さな印（mart・mart2・park・stop・arrow） */
+export function jpRect(id) {
+  if (id[0] === 'h') { const n = +id.slice(1) % 32; return pack((n % 4) * 512, Math.floor(n / 4) * 128, 512, 128); } if (id[0] === 'v') { const n = +id.slice(1) % 16; return pack(n * 128, 1024, 128, 512); }
+  const k = BIG.indexOf(id); if (k >= 0 && k < 3) return pack(k * 512, 1536, 512, 512); return { mart: pack(1536, 1536, 512, 128), mart2: pack(1536, 1664, 192, 192), park: pack(1728, 1664, 192, 192), stop: pack(1536, 1856, 80, 192), ramen: pack(1624, 1864, 180, 180) }[id] || pack(1536, 1664, 192, 192);
+}
+export function drawJpArt(c) {
+  c.clearRect(0, 0, JP_ART, JP_ART); c.textBaseline = 'middle'; c.textAlign = 'center'; const F = (px, w = 900) => `${w} ${px}px "Hiragino Kaku Gothic ProN","Noto Sans JP","Yu Gothic",sans-serif`, fit = (t, px, max) => { let f = px; do { c.font = F(f); f -= 3; } while (f > 16 && c.measureText(t).width > max); };
+  JP_WIDE.forEach(([t, s, bg, fg], n) => {
+    const x = (n % 4) * 512, y = Math.floor(n / 4) * 128; c.fillStyle = bg; c.fillRect(x, y, 512, 128); const g = c.createLinearGradient(0, y, 0, y + 128); g.addColorStop(0, 'rgba(255,255,255,.2)'); g.addColorStop(0.5, 'rgba(255,255,255,0)'); g.addColorStop(1, 'rgba(0,0,0,.24)'); c.fillStyle = g; c.fillRect(x, y, 512, 128);
+    c.strokeStyle = fg; c.lineWidth = 4; c.strokeRect(x + 7, y + 7, 498, 114); c.fillStyle = fg; fit(t, 66, 470); c.fillText(t, x + 256, y + 52); c.font = F(24, 700); c.fillText(s, x + 256, y + 101); if (n % 3 === 0) for (const q of [26, 486]) { c.beginPath(); c.arc(x + q, y + 100, 9, 0, 7); c.fill(); }
+  });
+  JP_TALL.forEach(([t, bg, fg], n) => { const x = n * 128, y = 1024; c.fillStyle = bg; c.fillRect(x, y, 128, 512); c.strokeStyle = fg; c.lineWidth = 5; c.strokeRect(x + 8, y + 8, 112, 496); c.fillStyle = fg; const p = Math.min(118, 440 / t.length); c.font = F(Math.min(94, p * 0.92)); [...t].forEach((k, i) => c.fillText(k === 'ー' ? '丨' : k, x + 64, y + 256 + (i - (t.length - 1) / 2) * p)); });
+  const box = (k, a, b) => { const x = k * 512, g = c.createLinearGradient(x, 1536, x + 512, 2048); g.addColorStop(0, a); g.addColorStop(1, b); c.save(); c.beginPath(); c.rect(x, 1536, 512, 512); c.clip(); c.fillStyle = g; c.fillRect(x, 1536, 512, 512); return x; };
+  let x = box(0, '#1a0f5a', '#ff3a8a'); for (let k = 0; k < 14; k++) { c.fillStyle = `rgba(${120 + k * 9},220,255,.${2 + (k % 4)})`; c.fillRect(x + k * 38, 1536 + 512 - 70 - ((k * 83) % 210), 26, 400); } c.fillStyle = '#fff'; c.font = F(100); c.fillText('星渡', x + 256, 1690); c.font = F(44); c.fillText('HOSHIWATARI', x + 256, 1780); c.fillStyle = '#ffe14a'; c.font = F(30, 700); c.fillText('ようこそ、眠らない交差点へ', x + 256, 1846); c.restore();
+  x = box(1, '#04323a', '#0fb0a0'); for (let k = 0; k < 5; k++) { c.strokeStyle = `rgba(255,255,255,${0.5 - k * 0.09})`; c.lineWidth = 10; c.beginPath(); c.arc(x + 256, 1740, 60 + k * 44, 0.4, 5.6); c.stroke(); } c.fillStyle = '#fff'; c.font = F(64); c.fillText('つめたい、', x + 200, 1880); c.fillText('ミント水。', x + 280, 1956); c.restore();
+  x = box(2, '#f6e2b4', '#f08a4a'); c.fillStyle = '#d0301c'; c.beginPath(); c.arc(x + 340, 1700, 110, 0, 7); c.fill(); c.fillStyle = '#2a3a5a'; c.beginPath(); c.moveTo(x, 1960); c.lineTo(x + 190, 1720); c.lineTo(x + 380, 1960); c.fill(); c.fillStyle = '#fff'; c.beginPath(); c.moveTo(x + 142, 1780); c.lineTo(x + 190, 1720); c.lineTo(x + 238, 1780); c.lineTo(x + 210, 1766); c.lineTo(x + 190, 1786); c.lineTo(x + 168, 1766); c.fill(); c.fillStyle = '#fff8e8'; c.fillRect(x, 1940, 512, 108); c.fillStyle = '#b01818'; c.font = F(60); c.fillText('特急で、温泉へ。', x + 256, 1994); c.restore();
+  c.fillStyle = '#1f7a5a'; c.fillRect(1536, 1536, 512, 128); c.fillStyle = '#fff'; c.font = F(66); c.fillText('ツキマート', 1820, 1602); c.fillStyle = '#ffe14a'; c.beginPath(); c.arc(1604, 1600, 40, 0, 7); c.fill(); c.fillStyle = '#1f7a5a'; c.beginPath(); c.arc(1622, 1588, 34, 0, 7); c.fill();
+  c.fillStyle = '#1f7a5a'; c.fillRect(1536, 1664, 192, 192); c.fillStyle = '#ffe14a'; c.beginPath(); c.arc(1624, 1744, 58, 0, 7); c.fill(); c.fillStyle = '#1f7a5a'; c.beginPath(); c.arc(1650, 1726, 50, 0, 7); c.fill(); c.fillStyle = '#fff'; c.font = F(32); c.fillText('24時間', 1632, 1832);
+  c.fillStyle = '#ffd21c'; c.fillRect(1728, 1664, 192, 192); c.fillStyle = '#111'; c.font = F(120); c.fillText('P', 1824, 1736); c.font = F(28); c.fillText('60分 300円', 1824, 1824);
+  c.fillStyle = '#efece0'; c.font = F(66); [...'止まれ'].forEach((k, i) => c.fillText(k, 1576, 1890 + i * 62)); return c;
+}

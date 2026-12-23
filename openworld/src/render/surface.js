@@ -1,0 +1,69 @@
+// 街の材質: 写真の重ね絵（色・凹凸・粗さ）+ 部屋の見える窓 + 灯り + ぬれた路面。街の建物も道も、全部この 1 つの材質で描く。
+import * as THREE from 'three';
+import { LAYERS, LAYER_NAMES } from '../world/jp/layers.js';
+import { U, wire } from './shared.js';
+
+const N = LAYER_NAMES.length, list = (f) => `float[${N}](${LAYER_NAMES.map((k) => (f(LAYERS[k]) ?? 0).toFixed(3)).join(',')})`;
+const VERT = `attribute vec2 aUv; attribute vec4 aCol; varying vec2 vPu; varying vec3 vPt; flat varying float vPl; varying vec3 vWn; varying float vFl;`;
+const FRAG = `uniform highp sampler2DArray uPh; uniform highp sampler2DArray uPn; uniform vec3 uPg[${N}]; uniform float uFlood;
+varying vec2 vPu; varying vec3 vPt; flat varying float vPl; varying vec3 vWn; varying float vFl;
+const float PBUMP[${N}] = ${list((l) => l.bump)}; const float PROUGH[${N}] = ${list((l) => l.rough ?? 1)}; const float PMETAL[${N}] = ${list((l) => l.metal ?? 0)};
+float hh(vec2 p) { p = fract(p * vec2(123.34, 345.45)); p += dot(p, p + 34.345); return fract(p.x * p.y); }
+float vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1., 0.)), f.x), mix(hh(i + vec2(0., 1.)), hh(i + vec2(1., 1.)), f.x), f.y); }
+// 窓の中の部屋: 視線が部屋の壁・床・天井のどこに当たるかを計算する。x = 窓の横、y = 高さ
+vec3 room(vec3 wp, vec3 n, vec3 v, float shop, out float on, out float veil) {
+  vec3 t = normalize(cross(vec3(0., 1., 0.), n)); vec3 size = shop > .5 ? vec3(5.4, 3.2, 5.) : vec3(3.1, 3., 4.2); vec2 p = vec2(dot(wp, t), wp.y) / size.xy; float face = floor(dot(wp, n) * .5 + .25); vec2 id = floor(p) + face * 17.3; vec2 f = fract(p); vec3 d = vec3(dot(v, t), v.y, -dot(v, n)) / size; d.z = max(d.z, .01);
+  float r1 = hh(id), r2 = hh(id + 7.7), r3 = hh(id + 3.1); vec2 s = step(0., d.xy), k = (s - f) / (d.xy + (1. - step(vec2(1e-4), abs(d.xy))) * 1e-4); float tz = 1. / d.z, tm = min(min(k.x, k.y), tz); vec3 h = vec3(f, 0.) + d * tm;
+  vec3 wall = mix(vec3(.72, .66, .56), vec3(.6, .64, .66), r2), c; float ao = .55 + .45 * smoothstep(0., .25, min(min(h.x, 1. - h.x), min(h.y, 1. - h.y)) + step(tz, tm + 1e-4) * .1);
+  if (tm == tz) { c = wall; vec2 g = h.xy; float sh = step(.08, g.x) * step(g.x, .45 + r3 * .3) * step(g.y, .28 + .5 * r1); vec3 obj = mix(vec3(.34, .22, .13), vec3(.75, .72, .66), hh(id + floor(g * vec2(7., 9.)))); c = mix(c, obj * (shop > .5 ? 1.2 : .8), sh * (shop > .5 ? step(.12, fract(g.y * 9.)) : .9)); }
+  else if (tm == k.y) c = s.y > .5 ? vec3(.86) : mix(vec3(.4, .28, .18), vec3(.5, .48, .45), r3); else c = wall * .82;
+  if (shop > .5 && tm != tz && h.y < .42 && tm == k.x) c = mix(vec3(.8, .4, .2), vec3(.2, .4, .6), hh(floor(h.yz * vec2(14., 12.)) + id)) * .9;
+  float lampSpot = smoothstep(.32, .0, length(vec2(h.x - .5, (h.z - .45) * 1.2))) * step(.93, h.y); on = shop > .5 ? 1. : step(r1, .1 + .42 * uNight) ; vec3 lc = r3 < .55 ? vec3(1., .74, .43) : r3 < .85 ? vec3(1., .92, .78) : vec3(.78, .9, 1.);
+  veil = 0.; if (shop < .5) { float cur = r2 < .42 ? .5 : r2 < .8 ? .16 : .0; float cl = max(step(f.x, cur), step(1. - cur, f.x)); veil = cl * step(.04, f.y); vec3 cc = mix(vec3(.82, .78, .7), mix(vec3(.55, .62, .6), vec3(.7, .5, .4), r3), r1) * (.8 + .2 * sin(f.x * 150.)); c = mix(c, cc, veil); }
+  float inside = 1. - .55 * h.z * (1. - on); return c * ao * (mix(vec3(.2, .23, .27) * (1. - uNight) * inside, lc * (shop > .5 ? 1. : .8), on) + lampSpot * lc * 3. * on);
+}`;
+const MAP = `
+float pFl = step(127.5, vPl), pL = vPl - 128. * pFl; int pi = int(min(pL, ${N - 1}.)); float pon = step(pL, ${N - 1}.5), pdist = length(vViewPosition); vec3 pWn = normalize(vWn); vec4 pm = vec4(.5, .5, .8, 1.); vec3 pEm = vec3(0.); float pRough = .8, pMetal = 0., pWetK = 0.; vec2 pn = vec2(0.);
+if (pon > .5) {
+  vec3 pc = texture(uPh, vec3(vPu, float(pi))).rgb * uPg[pi]; vec3 pf = texture(uPh, vec3(vPu * .137 + .31, float(pi))).rgb * uPg[pi]; pc = min(pc, vec3(3.)) * mix(1., clamp(dot(pf, vec3(.333)), .5, 1.6), .45);
+  pm = texture(uPn, vec3(vPu, float(pi))); pn = (pm.xy * 2. - 1.) * PBUMP[pi] * (1. - smoothstep(40., 120., pdist)); pRough = clamp(pm.z * PROUGH[pi], .08, 1.); pMetal = PMETAL[pi]; diffuseColor.rgb *= vPt * pc;
+  float grime = abs(pWn.y) < .5 ? mix(1., .8 + .2 * smoothstep(0., 2.2, vFogW.y) , .8) * (1. - .16 * vn(vec2(vPu.x * 3.1, vFogW.y * .16)) ) : 1.; diffuseColor.rgb *= grime;
+} else {
+  diffuseColor.rgb *= vPt; float k = pL - 60.;
+  if (k < .5) pRough = .3; else if (k < 1.5) { pEm = vPt * mix(.4, 1.9, uNight); diffuseColor.rgb *= .5; } else if (k < 2.5) pRough = .86;
+  else if (k < 3.5 || k > 7.5) {
+    float shop = step(7.5, k), on, veil; vec3 v = normalize(vFogW - cameraPosition); if (abs(pWn.y) < .5) {
+      vec3 rc = room(vFogW, pWn, v, shop, on, veil); float fr = pow(1. - max(dot(-v, pWn), 0.), 4.); pEm = rc * mix(1., 0., fr * .8) * (shop > .5 ? mix(vec3(.55), vPt * vec3(1.5), uNight) * mix(1., .9, uNight) : mix(vec3(1.), vec3(1.15), uNight)); }
+    diffuseColor.rgb = vPt * .1; pRough = .05; pn = vec2(vn(vFogW.xy * .55 + vFogW.zz * .5) - .5, vn(vFogW.zy * .55 + 9.) - .5) * .035; }
+  else if (k < 4.5) { pEm = vPt * mix(.12, 5.5, uNight); pRough = .4; } else if (k < 5.5) { pEm = vPt * mix(.35, 3.6, uNight); pRough = .4; }
+  else if (k < 6.5) { vec2 q = vFogW.xz; float t = uTime; vec2 w1 = vec2(vn(q * .9 + t * .5), vn(q * .9 + 40. - t * .4)) - .5, w2 = vec2(vn(q * 3.1 - t * .9), vn(q * 3.1 + 70. + t * .8)) - .5; pn = (w1 * .34 + w2 * .2) * (1. - smoothstep(60., 400., pdist) * .8); pRough = .06; diffuseColor.rgb *= .5; }
+  else { pRough = .16; pMetal = 1.; }
+}
+if (pWn.y > .6 && uWet > .01 && pL != 66.) { float open = 1.; float pud = pon > .5 ? smoothstep(.52, .66, vn(vFogW.xz * .22) * .7 + vn(vFogW.xz * .9) * .3 + (.5 - pm.z) * .12) : 0.; pWetK = uWet * open; diffuseColor.rgb *= mix(1., .55, pWetK * .9); pRough = mix(pRough, mix(.34, .035, pud), pWetK); pn *= 1. - pud * pWetK * .95;
+  if (uRain > .01 && pud > .1 && pdist < 26.) { vec2 rq = vFogW.xz * 2.6, ri = floor(rq); float rr = hh(ri + floor(uTime * 1.3 + hh(ri) * 9.)), rt = fract(uTime * 1.3 + hh(ri) * 9.); vec2 rf = fract(rq) - .5 - (vec2(hh(ri + 5.), rr) - .5) * .5; float rl = length(rf); pn += rf / max(rl, .01) * sin((rl - rt * .5) * 42.) * smoothstep(.09, 0., abs(rl - rt * .5)) * (1. - rt) * .5 * uRain * pud; } }
+else if (uWet > .01) { diffuseColor.rgb *= mix(1., .8, uWet * pon); pRough = mix(pRough, pRough * .72, uWet * pon); }`;
+const NORMAL = `#include <normal_fragment_maps>
+{ vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vPu), s1 = dFdy(vPu); vec3 S = normalize(q0 * s1.y - q1 * s0.y + 1e-9), T = normalize(q1 * s0.x - q0 * s1.x + 1e-9); float dt = sign(s0.x * s1.y - s0.y * s1.x); if (pL > 62.5 || dt == 0.) { S = normalize(cross((viewMatrix * vec4(0., 1., 0., 0.)).xyz, normal) + 1e-5); T = cross(normal, S); dt = 1.; } S *= dt; T *= dt; S = normalize(S - normal * dot(S, normal)); T = normalize(T - normal * dot(T, normal)); normal = normalize(normal + S * pn.x + T * pn.y); }`;
+
+export function createSurface({ base, px = 512 }) {
+  const own = { uPh: { value: null }, uPn: { value: null }, uPg: { value: Array.from({ length: N }, () => new THREE.Vector3(1, 1, 1)) } };
+  const stack = (size, bytes, srgb) => { const t = new THREE.DataArrayTexture(bytes, size, size, N); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t; };
+  const flat = (v) => { const t = new THREE.DataArrayTexture(new Uint8Array(N * 4).map((_, i) => v[i % 4]), 1, 1, N); t.needsUpdate = true; return t; }; own.uPh.value = flat([255, 255, 255, 255]); own.uPn.value = flat([128, 128, 210, 255]);
+  async function load(tick = () => {}) {
+    const info = await (await fetch(base + 'tex/surfaces.json')).json(), cv = document.createElement('canvas'); cv.width = cv.height = px; const c = cv.getContext('2d', { willReadFrequently: true }), out = {}; let done = 0;
+    const get = async (kind, n) => { const b = await (await fetch(`${base}tex/${kind}/${px}/${n}.webp`)).blob(); return createImageBitmap(b, { colorSpaceConversion: 'none', premultiplyAlpha: 'none' }); };
+    for (const kind of ['c', 'n']) { const bytes = new Uint8Array(px * px * 4 * N); await Promise.all(LAYER_NAMES.map(async (n, k) => { const im = await get(kind, n); c.drawImage(im, 0, 0, px, px); bytes.set(c.getImageData(0, 0, px, px).data, k * px * px * 4); im.close(); tick(++done / (2 * N)); })); out[kind] = bytes; }
+    own.uPh.value = stack(px, out.c, true); own.uPn.value = stack(px, out.n, false); LAYER_NAMES.forEach((n, i) => own.uPg.value[i].set(...info.info[n].gain));
+  }
+  const mat = wire(new THREE.MeshStandardMaterial({ color: 0xffffff }), 'surface', { edit(s) {
+    Object.assign(s.uniforms, own); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <uv_vertex>', '#include <uv_vertex>\nvPu = aUv; vPt = pow(aCol.rgb, vec3(2.2)); vPl = floor(aCol.a * 255. + .5); vWn = mat3(modelMatrix) * normal; vFl = 0.;');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n').replace('void main() {', FRAG + '\nvoid main() {').replace('#include <map_fragment>', MAP).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = pRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = pMetal;').replace('#include <normal_fragment_maps>', NORMAL)
+      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += pEm + diffuseColor.rgb * vec3(1., .72, .42) * pFl * uNight * .8 * (1. - .5 * max(pWn.y, 0.));');
+  } });
+  const attr = (a, k, n) => new THREE.BufferAttribute(a, k, n);
+  return {
+    load, material: mat,
+    geometry(g) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', attr(g.pos, 3)); geo.setAttribute('normal', attr(g.nor, 4, true)); geo.setAttribute('aUv', attr(g.uv, 2)); geo.setAttribute('aCol', attr(g.col, 4, true)); geo.setIndex(attr(g.idx, 1)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(...g.ball), g.ball[3]); return geo; },
+    mesh(g, x, z) { const m = new THREE.Mesh(this.geometry(g), mat); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); return m; },
+  };
+}

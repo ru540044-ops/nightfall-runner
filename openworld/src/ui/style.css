@@ -1,0 +1,5 @@
+:root { --ink: #eef2f6; --dim: rgba(226, 234, 242, 0.72); --panel: rgba(10, 14, 20, 0.72); --line: rgba(255, 255, 255, 0.14); --key: #ffc24a; --good: #6fd08c; --bad: #ff6b5a; --cool: #7cc7ff; --sat: env(safe-area-inset-top, 0px); --sab: env(safe-area-inset-bottom, 0px); --sal: env(safe-area-inset-left, 0px); --sar: env(safe-area-inset-right, 0px); }
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #0c1016; color: var(--ink); font: 500 14px/1.4 -apple-system, "Hiragino Sans", "Noto Sans JP", "Yu Gothic UI", sans-serif; overscroll-behavior: none; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+#view { position: fixed; inset: 0; width: 100vw; height: 100dvh; display: block; touch-action: none; }
+#ui { position: fixed; inset: 0; pointer-events: none; }
