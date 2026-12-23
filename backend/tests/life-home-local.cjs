@@ -55,7 +55,7 @@ const BASE = -18 + 62;   // 空中の台の上面
     const o1 = await L(() => window.__nrLife.order('cafe.coffee')); assert.equal(o1.ok, true, JSON.stringify(o1)); assert.equal(o1.cost, 250); assert.equal(await L(() => window.__nrHome.yen.balance), 19750);
     assert.equal((await L(() => window.__nrLife.order('x.y'))).ok, false);
     await L(() => { window.__nrLife.order('bigb.single'); window.__nrLife.order('ramen.shoyu'); }); assert.equal(await L(() => window.__nrLife.open), 3); assert.equal((await L(() => window.__nrLife.order('cafe.latte'))).ok, false, '4 つ目は断る');
-    await L(() => { for (const o of window.__nrLife.life.orders) o.ready = 0; }); await sleep(900);
+    await L(() => { for (const o of window.__nrLife.life.orders) o.ready = 0; }); await p.waitForFunction(() => window.__nrLife.life.boxes.length >= 3, null, { timeout: 15000 }).catch(() => {});   // 届いたかは 3 コマごとに見るので、遅い機械でも届くまで待つ
     assert.equal(await L(() => window.__nrLife.life.boxes.length), 3, '届いた'); assert.equal(await L(() => window.__nrLife.life.orders.length), 0);
     await put(60, -17.9, 40); await sleep(500); const far = await L(() => window.__nrLife.pickup(window.__nrLife.life.boxes[0].id)); assert.equal(far.ok, false, '家から遠いと受け取れない');
     const door = await L(() => window.__nrHome.point); await put(door.x, door.y, door.z); await sleep(700);
