@@ -31,7 +31,7 @@ const sleep = (ms) => new Promise((f) => setTimeout(f, ms));
     throw new Error(id + ' の ' + role + ' に話しかけられない');
   };
   try {
-    const p = await open(), ids = await p.evaluate(() => window.__nrX.sites().slice(17).map((s) => [s.id, s.x, s.z1])); assert.deepEqual(ids.map((q) => q[0]), ['starhill', 'bayside', 'lakeside', 'tinrow', 'danchi', 'riverside']); const at = (id) => ids.find((q) => q[0] === id);
+    const p = await open(), ids = await p.evaluate(() => window.__nrX.sites().slice(17, 23).map((s) => [s.id, s.x, s.z1])); assert.deepEqual(ids.map((q) => q[0]), ['starhill', 'bayside', 'lakeside', 'tinrow', 'danchi', 'riverside']); const at = (id) => ids.find((q) => q[0] === id);
     const come = async (id) => { const [, x, z1] = at(id); await go(p, x, -17.9, z1 - 4, 0, 4); await ready(p, id); };
     if (on('walk')) { R.walk = {}; for (const [id, x, z1] of ids) { await go(p, x, -17.9, z1 + 1.8, 0, 4); await ready(p, id); const c = (R.walk[id] = await check(p, id)); assert.ok(c.start && c.solids > 40, id + JSON.stringify(c)); assert.ok(c.gates >= 2, id + ' の門 ' + JSON.stringify(c)); assert.equal(c.plaza, true, id + ' の広場'); assert.deepEqual(c.cut, [], id + ' の店の人の前まで行ける ' + JSON.stringify(c)); assert.ok(c.lost <= Math.max(1, c.people * 0.02), id + ' の壁に埋まった人 ' + c.lost); assert.ok(c.people >= 40 && c.people <= 150, id + ' の住人 ' + c.people); } await go(p, 60, -17.9, 10, 0, 30); assert.equal(await p.evaluate(() => window.__nrX.towns().filter((t) => t.site.x ** 2 + t.site.z ** 2 > 4e5 && t.group).length), 0, '離れたら片付く'); }
     if (on('aid')) {
