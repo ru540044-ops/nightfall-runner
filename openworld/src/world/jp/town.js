@@ -38,10 +38,19 @@ export function zakkyo(T, w, d, n, r, art, o = {}) {
   T.pipe(0x8d8f8a, 0.07, [-side * (w / 2 - 0.2), 3.9, f + 0.12], [-side * (w / 2 - 0.2), h, f + 0.12]); if (o.ladder) T.ladder(0, -f, 0, -1, h);
   roofTop(T, w, d, h, c, r, r() < 0.4 ? 'big' : null); return h;
 }
+const hashOf = (w, n) => (Math.round(w * 10) + n) % 3 > 0;
+/** ビルの 1 階: 正面と両横を、柱のならぶガラスの店にする。上に看板と、細いひさし */
+function lobby(T, w, d, line, r, art) {
+  const f = d / 2, W = w - 1.2, D = d - 2.4, n = Math.max(3, Math.round(W / 3.2)), q = Math.max(2, Math.round(D / 3.2)), trim = 0x2b3036, tone = JP_LITS[2];
+  T.box(tone, 0, 2.15, f + 0.05, W, 3.5, 0.1, { m: 'lit' }).box(trim, 0, 0.2, f + 0.08, W, 0.4, 0.14, {}).box(trim, 0, 3.98, f + 0.12, W + 0.2, 0.16, 0.24, {}).box(line, 0, 4.36, f + 0.8, w * 0.94, 0.2, 1.7, {}).box(0xfff0d8, 0, 4.24, f + 0.8, w * 0.86, 0.04, 0.14, { m: 'glow' }); for (let k = 0; k <= n; k++) T.box(trim, -W / 2 + (k * W) / n, 2.1, f + 0.12, k % 2 ? 0.08 : 0.16, 3.8, 0.12, {}); T.box(0xaeb4b6, 0, 1.25, f + 0.14, 2.2, 2.4, 0.06, { m: 'metal' }).box(tone, 0, 1.25, f + 0.16, 1.9, 2.3, 0.06, { m: 'lit' }).box(trim, 0, 1.25, f + 0.2, 0.05, 2.3, 0.04, {});
+  for (const s of [-1, 1]) { const x = s * (w / 2 + 0.05); T.box(tone, x, 2.15, 0, 0.1, 3.5, D, { m: 'lit' }).box(trim, x + s * 0.03, 0.2, 0, 0.14, 0.4, D, {}).box(trim, x + s * 0.06, 3.98, 0, 0.24, 0.16, D + 0.2, {}); for (let k = 0; k <= q; k++) T.box(trim, x + s * 0.06, 2.1, -D / 2 + (k * D) / q, 0.12, 3.8, k % 2 ? 0.08 : 0.16, {}); art(T, 'h', x + s * 0.12, 5.02, (r() - 0.5) * D * 0.3, Math.min(5.2, D * 0.6), (s * Math.PI) / 2); T.box(0x2b2f33, x + s * 0.02, 5.02, 0, 0.1, 1.5, D * 0.98, {}); }
+  T.box(tone, 0, 2.15, -f - 0.05, W * 0.8, 3.5, 0.1, { m: 'lit' }).box(trim, 0, 0.2, -f - 0.08, W * 0.8, 0.4, 0.14, {}).box(trim, 0, 3.98, -f - 0.1, W * 0.82, 0.16, 0.2, {}); for (let k = 0; k <= n; k++) T.box(trim, W * 0.8 * (k / n - 0.5), 2.1, -f - 0.1, 0.1, 3.8, 0.1, {}); art(T, 'h', w * 0.2, 5.02, -f - 0.1, Math.min(4.8, w * 0.4), Math.PI);
+  T.box(0x2b2f33, 0, 5.12, f + 0.05, W, 1.3, 0.1, {}); const m = w > 16 ? 2 : 1; for (let k = 0; k < m; k++) art(T, 'h', m > 1 ? (k - 0.5) * w * 0.46 : 0, 5.12, f + 0.16, Math.min(4.8, w * 0.42));
+}
 /** オフィスの塔: ガラスの壁と、階の線 */
 export function office(T, w, d, n, r, art, o = {}) {
   const g = pickOf([0x2c4252, 0x35505c, 0x2a3646, 0x44545c], r), line = pickOf([0xd8dad8, 0x9aa3a8, 0x3a4046, 0xc9b99a], r), h = 6.4 + n * 3.5, f = d / 2;
-  T.box(g, 0, h / 2 + 3, 0, w - 0.4, h - 6, d - 0.4, { m: 'glass' }).solid(0, h / 2, 0, w, h, d).box(line, 0, 3, 0, w, 6, d, { m: 'concrete' }); T.box(JP_LITS[2], 0, 2.2, f + 0.05, w * 0.8, 3.6, 0.1, { m: 'lit' }); for (let k = 0; k <= 6; k++) T.box(0x2b3036, -w * 0.4 + (k * w * 0.8) / 6, 2.2, f + 0.12, 0.12, 3.6, 0.08, {}); T.box(line, 0, 4.5, f + 1, w * 0.86, 0.26, 2.4, {});
+  T.box(g, 0, h / 2 + 3, 0, w - 0.4, h - 6, d - 0.4, { m: 'glass' }).solid(0, h / 2, 0, w, h, d).box(line, 0, 3, 0, w, 6, d, { m: hashOf(w, n) ? 'granite' : 'concrete' }); lobby(T, w, d, line, r, art);
   for (let k = 0; k <= n; k++) { const y = 6.2 + k * 3.5; T.box(line, 0, y, 0, w + 0.1, k % 6 === 0 ? 0.7 : 0.3, d + 0.1, {}); if (k === n) continue; for (const s of [-1, 1]) { if (r() < 0.62) T.box(pickOf(JP_LITS, r), (r() - 0.5) * w * 0.4, y + 1.9, s * (f - 0.16), w * (0.2 + r() * 0.36), 2.3, 0.1, { m: 'lit' }); if (r() < 0.62) T.box(pickOf(JP_LITS, r), s * (w / 2 - 0.16), y + 1.9, (r() - 0.5) * d * 0.4, 0.1, 2.3, d * (0.2 + r() * 0.36), { m: 'lit' }); } }
   const nx = Math.round(w / 2.6), nz = Math.round(d / 2.6); for (let k = 0; k <= nx; k++) for (const s of [-1, 1]) T.box(line, -w / 2 + (k * w) / nx, h / 2 + 3, s * (f - 0.1), 0.14, h - 6, 0.16, {}); for (let k = 0; k <= nz; k++) for (const s of [-1, 1]) T.box(line, s * (w / 2 - 0.1), h / 2 + 3, -f + (k * d) / nz, 0.16, h - 6, 0.14, {});
   if (o.ladder) T.ladder(0, -f, 0, -1, h); for (const a of [-1, 1]) for (const b of [-1, 1]) T.box(0xff5038, a * (w / 2 - 0.4), h + 1.2, b * (f - 0.4), 0.3, 0.3, 0.3, { m: 'red' }); art(T, 'h', 0, h - 2.2, f + 0.2, Math.min(w * 0.8, 9)); roofTop(T, w, d, h, line, r, null); return h;

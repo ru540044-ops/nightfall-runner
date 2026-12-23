@@ -1,4 +1,4 @@
-// ファイル肥大化チェック: src/ 配下の js/css/html が上限行数を超えたら失敗
+// ファイル肥大化チェック: src/ と openworld/ 配下の js/css/html が上限行数を超えたら失敗
 import { readdirSync, readFileSync, statSync } from 'node:fs';
 import { join, extname } from 'node:path';
 const LIMIT = 300;
@@ -16,6 +16,6 @@ const walk = (d) => {
     }
   }
 };
-try { walk('src'); } catch { /* src 未作成 */ }
+for (const d of ['src', 'openworld/src', 'openworld/tools']) { try { walk(d); } catch (e) { if (e.code !== 'ENOENT') throw e; } }
 if (bad) process.exit(1);
-console.log(`OK: all files within limits (src ${LIMIT} / src/story ${STORY_LIMIT})`);
+console.log(`OK: all files within limits (src・openworld ${LIMIT} / src/story ${STORY_LIMIT})`);

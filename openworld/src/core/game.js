@@ -10,6 +10,7 @@ import { createBeams } from '../render/beams.js';
 import { createCarView } from '../render/cars.js';
 import { createSignalLights } from '../render/lights.js';
 import { createPeople } from '../render/people.js';
+import { CHUNK_D, CHUNK_W } from '../world/jp/grid.js';
 import { LANDS, walkHeight } from '../world/lands.js';
 import { createSolids } from '../world/solids.js';
 import { bustle } from './clock.js';
@@ -17,23 +18,23 @@ import { bustle } from './clock.js';
 const FIXED = { taxi: 0x14202e, bus: 0x2f7a5c, truck: 0xf0f2f2, police: 0xf4f4f4 }, REACH = { cars: 210, people: 78 };
 export function createGame({ view, clock, tier, base, save, input: I, hud, sound }) {
   const { scene, camera } = view, G = { mode: 'walk', land: null, ride: null, rides: [], parked: [], time: 0, busy: null, near: null, events: [] };
-  const beams = createBeams(scene); let solids = null, walkY = null, drive = null; const cars = createCarView(scene, { cap: 70, clear: tier.id === 'high' || tier.id === 'ultra', near: tier.id === 'low' ? 18 : 36 }), people = createPeople(scene, { base, cap: 72, near: tier.id === 'low' ? 4 : 8, mid: tier.id === 'low' ? 14 : 30 });
+  const beams = createBeams(scene); let solids = null, walkY = null, drive = null; const cars = createCarView(scene, { cap: 70, clear: tier.id === 'high' || tier.id === 'ultra', near: tier.carNear }), people = createPeople(scene, { base, cap: 72, near: tier.faceNear, mid: tier.faceNear * 3.5 });
   const say = (t, s) => hud.say(t, s), Wt = { kind: 'walk' };
   G.go = (id, at = null) => {
-    const L = (G.land = LANDS[id]()); solids = G.solids = createSolids(L.floor); walkY = walkHeight(L); drive = createDrive(solids); G.traffic = createTraffic(L.roads, { cap: tier.cars, reach: REACH.cars, paints: PAINTS.length }); G.crowd = createCrowd(L.roads, { cap: tier.crowd, reach: REACH.people, land: id }); G.rail = L.ring ? createRail(L.ring, L.stations, { y: L.railY }) : null; G.lights?.mesh.removeFromParent(); G.lights = createSignalLights(scene, L.roads); G.parked = []; G.rides = []; G.ride = null; G.mode = 'walk';
+    const L = (G.land = LANDS[id]()); solids = G.solids = createSolids(L.floor); walkY = walkHeight(L); drive = createDrive(solids); G.traffic = createTraffic(L.roads, { cap: tier.cars, reach: REACH.cars, paints: PAINTS.length }); G.crowd = createCrowd(L.roads, { cap: tier.crowd, reach: REACH.people, land: id }); G.rail = L.ring ? createRail(L.ring, L.stations, { y: L.railY }) : null; G.lights?.mesh.removeFromParent(); G.lights = createSignalLights(scene, L.roads); G.parked = []; G.rides = []; G.ride = null; G.mode = 'walk'; G.loaded?.clear();
     const p = at || L.start; G.me = createWalker(solids, p); G.cam = createCamera(camera, solids); G.cam.first = save.set.first; G.cam.yaw = (p[3] || 0) + Math.PI; const first = clock.hour * 180; G.traffic.time = first; G.crowd.time = first; G.traffic.fill(p[0], p[2], true, cap(tier.cars)); G.crowd.fill(p[0], p[2], true, cap(tier.crowd));
   };
   const cap = (n) => Math.round(n * bustle(clock.hour, clock.w.rain) * (G.land.busy ? G.land.busy(G.me ? G.me.x : 0, G.me ? G.me.z : 0) : 1));
   /** 区画ができた時・消えた時 */
-  G.addChunk = (c) => { solids.add(c.key, c.solids); for (const m of c.marks) if (m.kind === 'car') { if (G.rides.some((r) => Math.hypot(r.x - m.x, r.z - m.z) < 1.5) || G.taken?.has(m.x + ',' + m.z)) { solids.drop(m.x, m.z); continue; } const k = m.o.kind || 'sedan', s = Math.abs(Math.round(m.x * 7 + m.z * 13)); G.parked.push({ kind: s % 9 === 0 ? 'suv' : s % 23 === 0 ? 'sports' : k, x: m.x, y: m.y, z: m.z, yaw: m.yaw, color: PAINTS[s % PAINTS.length], chunk: c.key }); } };
-  G.dropChunk = (c) => { solids.remove(c.key); G.parked = G.parked.filter((p) => p.chunk !== c.key); };
+  G.loaded = new Set(); G.addChunk = (c) => { G.loaded.add(c.key); solids.add(c.key, c.solids); for (const m of c.marks) if (m.kind === 'car') { if (G.rides.some((r) => Math.hypot(r.x - m.x, r.z - m.z) < 1.5) || G.taken?.has(m.x + ',' + m.z)) { solids.drop(m.x, m.z); continue; } const k = m.o.kind || 'sedan', s = Math.abs(Math.round(m.x * 7 + m.z * 13)); G.parked.push({ kind: s % 9 === 0 ? 'suv' : s % 23 === 0 ? 'sports' : k, x: m.x, y: m.y, z: m.z, yaw: m.yaw, color: PAINTS[s % PAINTS.length], chunk: c.key }); } };
+  G.dropChunk = (c) => { G.loaded.delete(c.key); solids.remove(c.key); G.parked = G.parked.filter((p) => p.chunk !== c.key); };
 
   const newRide = (o) => ({ kind: o.kind, model: MODELS[o.kind], x: o.x, y: o.y || 0, z: o.z, yaw: o.yaw, color: o.color, vx: 0, vz: 0, v: 0, steer: 0, roll: 0, pitch: 0, lean: 0, brake: 0, turn: 0, lights: 0, hp: 100, owned: !!o.owned }), wide = (r) => r.model.W * 2;
   /** いま近くにある、乗れる物・話せる人 */
   function look() {
     const m = G.me; let b = null, d = 3; const see = (o, what, r, x = o.x, z = o.z) => { const q = Math.hypot(x - m.x, z - m.z) - r; if (q < d) { d = q; b = { what, o }; } };
     for (const r of G.rides) see(r, 'ride', r.model.L * 0.35); for (const p of G.parked) see(p, 'parked', 1.4); for (const c of G.traffic.cars) if (c.v < 6 && c.kind !== 'bus') see(c, 'traffic', c.len * 0.35); if (b && d > 1.5) b = null;
-    const q = G.crowd.nearest(m.x, m.z, 1.9); if (q && (!b || Math.hypot(q.x - m.x, q.z - m.z) < 1.2)) b = { what: 'talk', o: q }; const t = G.rail && m.y > 5 && G.rail.atStop(m.x, m.z, 9); if (t) b = { what: 'train', o: t }; return b;
+    const q = G.crowd.nearest(m.x, m.z, 1.9); if (q && (!b || Math.hypot(q.x - m.x, q.z - m.z) < 1.2)) b = { what: 'talk', o: q }; const t = G.rail && m.y > 5 && G.rail.atStop(m.x, m.z, 13); if (t) b = { what: 'train', o: t }; return b;
   }
   const LABEL = { ride: '乗る', parked: '乗る', traffic: '車を借りる', talk: '話す', train: '電車に乗る' };
   function enter(r) { G.ride = r; G.mode = 'car'; if (!G.rides.includes(r)) G.rides.push(r); G.cam.snap(); G.cam.idle = 9; hud.mode('car', r.model); sound?.door(); }
@@ -47,10 +48,11 @@ export function createGame({ view, clock, tier, base, save, input: I, hud, sound
   }
   const all = [], things = [];
   G.step = (dt) => {
-    G.time += dt; I.read(); const m = G.me, r = G.ride, T = G.traffic, C = G.crowd; if (I.take('view')) { G.cam.first = !G.cam.first; save.set.first = G.cam.first; G.cam.snap(); }
+    G.time += dt; I.read(); const m = G.me, r = G.ride, solid = G.loaded.has(Math.floor(m.x / CHUNK_W) + ',' + Math.floor(m.z / CHUNK_D));   // 足元の街ができるまでは、落ちないように止めておく
+    const T = G.traffic, C = G.crowd; if (I.take('view')) { G.cam.first = !G.cam.first; save.set.first = G.cam.first; G.cam.snap(); }
     // 主人公
     const sy = Math.sin(G.cam.yaw), cy = Math.cos(G.cam.yaw); G.near = null;
-    if (G.mode === 'walk') { const mx = I.x * cy - I.y * sy, mz = -I.x * sy - I.y * cy; if (I.take('hit') && !I.touch && document.pointerLockElement) { /* 街では、たたかない */ } m.step(dt, mx, mz, I.run, I.take('jump')); if (G.cam.first) m.yaw = G.cam.yaw + Math.PI; if (m.y < -2.3) { say('川に落ちました。岸へもどります。', 4); const n = G.land.roads.nearest(m.x, m.z - 60); m.x = n.x; m.z = n.z; m.y = 0.2; G.cam.snap(); } G.near = look(); if (I.take('use')) use(G.near); hud.prompt(G.near ? LABEL[G.near.what] : ''); }
+    if (G.mode === 'walk') { const mx = I.x * cy - I.y * sy, mz = -I.x * sy - I.y * cy; if (I.take('hit') && !I.touch && document.pointerLockElement) { /* 街では、たたかない */ } if (solid) m.step(dt, mx, mz, I.run, I.take('jump')); if (G.cam.first) m.yaw = G.cam.yaw + Math.PI; if (m.y < -2.3) { say('川に落ちました。岸へもどります。', 4); const n = G.land.roads.nearest(m.x, m.z - 60); m.x = n.x; m.z = n.z; m.y = 0.2; G.cam.snap(); } const talk = G.dialog?.open ? G.dialog.at.near : null; if (talk && Math.hypot(talk.x - m.x, talk.z - m.z) > 3.4) G.dialog.close(); G.near = G.dialog?.open ? null : look(); if (I.take('use')) use(G.near); hud.prompt(G.near ? LABEL[G.near.what] : ''); }
     else if (G.mode === 'car') {
       all.length = 0; for (const c of T.cars) if (Math.abs(c.x - r.x) < 16 && Math.abs(c.z - r.z) < 16) { c.push = c.push || ((ix, iz) => T.bump(c, ix, iz)); all.push(c); } for (const o of G.rides) if (o !== r && Math.abs(o.x - r.x) < 14 && Math.abs(o.z - r.z) < 14) all.push({ x: o.x, z: o.z, hx: Math.sin(o.yaw), hz: Math.cos(o.yaw), v: 0, len: o.model.L, wide: wide(o) });
       const ax = I.stick.on ? I.stick.x : I.x; drive(r, { gas: I.gas, brake: I.brake, x: Math.sign(ax) * Math.abs(ax) ** 1.3, hand: I.hand }, dt, all, clock.w.wet); r.lights = night() > 0.2 || clock.w.rain > 0.4 ? 1 : 0; r.turn = Math.abs(I.x) > 0.6 && Math.abs(r.v) < 8 ? Math.sign(I.x) : 0; if (r.crash > 2.2) { G.cam.shake = Math.min(1.6, r.crash * 0.12); sound?.crash(r.crash); C.scare(r.x, r.z, 16, 4); r.hp = Math.max(0, r.hp - r.crash); G.onCrash?.(r); }

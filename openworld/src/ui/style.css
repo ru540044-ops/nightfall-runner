@@ -67,3 +67,15 @@ body:not(.has-touch) .tb.top { display: none; }
 .gate .load i { display: block; height: 100%; width: 0; background: var(--key); transition: width 0.3s; }
 .gate small { margin-top: 14px; color: var(--dim); }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .spot.on { opacity: 1; } }
+/* 会話・えらぶ窓 */
+.talk { position: absolute; left: 50%; bottom: calc(18px + var(--sab)); transform: translateX(-50%); width: min(560px, calc(100vw - 32px)); max-height: min(70dvh, 560px); display: grid; grid-template-rows: auto auto minmax(0, 1fr); gap: 8px; padding: 14px 16px 14px; border-radius: 14px; background: rgba(12, 17, 24, 0.9); border: 1px solid var(--line); pointer-events: auto; }
+.talk h2 { margin: 0; font-size: 15px; color: var(--key); }
+.talk p { margin: 0; font-size: 17px; line-height: 1.55; }
+.picks { display: grid; gap: 6px; overflow: auto; overscroll-behavior: contain; touch-action: pan-y; }
+.picks button { display: flex; align-items: center; gap: 10px; min-height: 46px; padding: 6px 12px; border-radius: 10px; border: 1px solid var(--line); background: rgba(255, 255, 255, 0.07); color: var(--ink); font: 600 15px/1.3 inherit; font-family: inherit; text-align: left; }
+.picks button:active { background: rgba(255, 255, 255, 0.2); }
+.picks button:disabled { opacity: 0.45; }
+.picks button:focus-visible { outline: 3px solid var(--key); }
+.picks span { flex: 1; }
+.picks i { font-style: normal; color: #c8f0b4; font-variant-numeric: tabular-nums; }
+.has-touch .picks kbd { display: none; }
