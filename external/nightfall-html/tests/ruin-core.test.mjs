@@ -36,6 +36,7 @@ test('夜の襲撃: 取り返した町だけ。守るとお礼、守れないと
   a.R.night(true); assert.equal(a.log.filter((q) => q[0] === 'raid').length, 1, '1 晩に 1 回'); for (let k = 0; k < SIZE.S.raid; k++) a.R.kill('dorm', false); assert.equal(a.R.raid, null); assert.equal(a.log.filter((q) => q[0] === 'held').length, 1);
   a.R.night(false); a.R.night(true, 'dorm'); a.R.night(false); assert.equal(a.log.filter((q) => q[0] === 'lost').length, 1); assert.equal(a.R.stage('dorm'), 1); assert.equal(a.R.pop('dorm'), 4); a.R.tick(DAY); assert.equal(a.R.pop('dorm'), 14, '次の日に戻る');
   const b = make({ random: () => RAID_CHANCE + 0.01 }); clear(b.R, 'dorm'); b.R.night(false); b.R.night(true); assert.equal(b.R.raid, null, '毎晩は来ない');
+  const far = make({ random: () => 0 }); clear(far.R, 'dorm'); far.R.night(false); far.R.night(true, null); assert.equal(far.R.raid, null, '近くに町が無い夜は来ない（遠くて守れないから）');
   const c = make({ random: () => 0 }); clear(c.R, 'dorm'); c.R.night(true); assert.equal(c.R.raid, null, '夜の途中で始めても、その晩は来ない');
 });
 

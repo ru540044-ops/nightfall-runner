@@ -39,15 +39,13 @@ export function createRuins({ storage, random = Math.random, on = () => {} }) {
     },
     /** 遊んでいる間だけ呼ぶ */
     tick(dt) { day += dt; acc += dt; if (day >= DAY) { day -= DAY; nextDay(); save(); } else if (acc > 20) { acc = 0; save(); } },
-    /** 夜か昼か。夜になった時、たまに 1 か所へ群れが来る。near = いちばん近い町（あれば優先） */
+    /** 夜か昼か。夜になった時、たまに、いちばん近い町 near へ群れが来る（null = 近くに町が無い → 来ない） */
     night(now, near = null) {
       const was = wasNight; wasNight = now; if (was === null || was === now) return;
       if (!now) { if (raid) { const { id } = raid; raid = null; st[id].hurt = HURT; save(); on('lost', id, HURT); } return; }
-      const list = api.taken(); if (!list.length || random() >= RAID_CHANCE) return; api.startRaid(near && list.includes(near) ? near : list[Math.floor(random() * list.length)]);
+      if (near && random() < RAID_CHANCE) api.startRaid(near);
     },
     startRaid(id) { if (!st[id] || !st[id].s) return false; raid = { id, left: size(id).raid }; on('raid', id, raid.left); return true; },
-    /** 死んだ時など。住人は減らさずに終わらせる */
-    calm() { raid = null; },
     takeVault(id) { const q = st[id]; if (!q || !q.s || q.v || !of(id).bank) return false; q.v = 1; save(); return true; }, vaultLeft: (id) => !!(st[id] && of(id).bank && !st[id].v),
     /** 命令: 段階を決める */
     set(id, s) { if (!st[id]) return null; const n = int(s, 0, 3); st[id] = { ...st[id], s: n, k: 0, d: GROW.filter((g) => g < Infinity)[n - 2] || 0, hurt: 0 }; if (raid && raid.id === id) raid = null; save(); on('set', id, n); return n; },

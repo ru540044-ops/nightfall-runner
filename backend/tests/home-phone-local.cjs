@@ -49,11 +49,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const errs = []; co
     assert.equal((await op('putW', 0)).ok, true); assert.equal(await nW(), 1); assert.equal((await op('putW', 0)).ok, false, '最後の 1 本'); assert.equal(await nW(), 1);
     assert.equal((await op('getW', 0)).ok, true); assert.equal(await nW(), 2); assert.equal((await op('putB', 2)).ok, true); assert.equal(await p.evaluate(() => window.__nrG.gear.data().bandages), 1);
     assert.equal((await op('getB', 0)).ok, true); assert.equal(await p.evaluate(() => window.__nrG.gear.data().bandages), 3); R.garage = 'ok';
-    // 6. スマホのパネル: 9 つのタブ・ボタンは 44px 以上・家に帰るが押せる
+    // 6. スマホのパネル: 11 個のタブ・ボタンは 44px 以上・家に帰るが押せる
     await p.evaluate(() => document.querySelector('.nrPhBtn').click()); await sleep(400);
-    const pn = await p.evaluate(() => { const el = document.querySelector('.nrPnl'); const tabs = [...el.querySelectorAll('.nrTabs button')].map((x) => x.textContent); return { tabs, min: Math.min(...[...el.querySelectorAll('button')].map((x) => x.getBoundingClientRect().height)) }; });
+    const pn = await p.evaluate(() => { const el = document.querySelector('.nrPnl.on'); const tabs = [...el.querySelectorAll('.nrTabs button')].map((x) => x.textContent); return { tabs, min: Math.min(...[...el.querySelectorAll('button')].map((x) => x.getBoundingClientRect().height)) }; });
     assert.equal(pn.tabs.length, 11, pn.tabs.join(',')); assert.ok(pn.tabs.includes('銀行') && pn.tabs.includes('PC')); assert.ok(pn.min >= 44, '44px ' + pn.min);
-    for (let i = 0; i < pn.tabs.length; i++) { if (pn.tabs[i] === 'PC') continue; /* PC は別の画面が開く（pc-local で調べる） */ await p.evaluate((i) => document.querySelectorAll('.nrPnl .nrTabs button')[i].click(), i); await sleep(150); const t = await p.evaluate(() => document.querySelector('.nrPnl .body').textContent.length); assert.ok(t > 10, 'タブ ' + i); }
+    for (let i = 0; i < pn.tabs.length; i++) { if (pn.tabs[i] === 'PC') continue; /* PC は別の画面が開く（pc-local で調べる） */ await p.evaluate((i) => document.querySelectorAll('.nrPnl.on .nrTabs button')[i].click(), i); await sleep(150); const t = await p.evaluate(() => document.querySelector('.nrPnl.on .body').textContent.length); assert.ok(t > 10, 'タブ ' + i); }
     await p.evaluate(() => [...document.querySelectorAll('.nrPnl .close')].forEach((x) => x.click())); R.phone = pn.tabs.join('/');
     // 7. 保存: 読み込み直しても、家の大きさ・yen・倉庫・家の場所が残る
     const before = await p.evaluate(() => ({ tier: window.__nrHome.tier, pos: window.__nrHome.pos, yen: window.__nrHome.yen.balance, st: JSON.parse(localStorage.getItem('nr-garage')) }));
