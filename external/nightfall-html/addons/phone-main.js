@@ -6,16 +6,18 @@ import { TIERS } from './home-tiers.js';
 import { used } from './garage-logic.js';
 import { lifeBlocks, orderBlocks } from './phone-life.js';
 import { createMoneyUi } from './phone-money.js';
+import { createBankUi } from './phone-bank.js';
 
 const wName = (G, w) => { try { return (window.__nrX && window.__nrX.wname ? window.__nrX.wname(w.type) : w.type) + (w.grade ? `（${w.grade}）` : ''); } catch { return w.type; } };
 
-export function createPhone({ G, X, home, life = null, money = null, doc, getOnline = () => null, getRides = () => (typeof window === 'undefined' ? null : window.__nrRides), enabled = () => true }) {
+export function createPhone({ G, X, home, life = null, money = null, bank = null, doc, getPc = () => (typeof window === 'undefined' ? null : window.__nrPc), getOnline = () => null, getRides = () => (typeof window === 'undefined' ? null : window.__nrRides), enabled = () => true }) {
   let tab = 'home', me = null, clockEl = null, t4 = 0, t1 = 0, msg = '';
-  const phone = createPanel({ doc, label: 'スマホ', onTab: (id) => { if (cash && (id === 'money' || id === 'stock')) cash.home(id); tab = id; if (id === 'online') loadMe(); paint(); }, onAct: (id) => { act(id); paint(); } });
+  const phone = createPanel({ doc, label: 'スマホ', onTab: (id) => { if (id === 'pc') { phone.close(); getPc().open(); return; } if (cash && (id === 'money' || id === 'stock')) cash.home(id); if (safe) safe.home(); tab = id; if (id === 'online') loadMe(); paint(); }, onAct: (id) => { act(id); paint(); } });
   const garage = createPanel({ doc, label: 'ガレージ端末', onTab: () => {}, onAct: (id) => { gact(id); paintG(); } });
   const ui = createPhoneUi({ doc, onOpen: (w) => { if (w === 'phone') { phone.open(); paint(); } else { garage.open(); paintG(); } }, onLift: () => { const r = home.useLift(); if (!r.ok) G.toast(r.msg); } });
   G.onPause(() => phone.isOpen || garage.isOpen);
   const root = doc.documentElement, cash = money ? createMoneyUi({ money, yen: home.yen, width: () => (root.clientWidth || 390) - 28, height: () => (root.clientHeight < 480 ? 130 : 170) }) : null, showsCash = () => phone.isOpen && (tab === 'money' || tab === 'stock');
+  const safe = bank ? createBankUi({ bank, yen: home.yen }) : null, tabs = TABS.filter(([id]) => id !== 'bank' || safe), shown = () => tabs.filter(([id]) => id !== 'pc' || getPc()).map(([id, n]) => [id, id === 'pc' && getPc().unread ? `PC（${getPc().unread}）` : n]);
   let late = false; const fresh = () => { late = false; if (!showsCash()) return; if (phone.busy) { late = true; setTimeout(() => late && fresh(), 600); } else paint(); }; if (money) money.onTick(fresh);   // 値段が動いたら描き直す
 
   const q = (s) => doc.querySelector(s), text = (s) => (q(s) ? q(s).textContent.trim() : '');
@@ -69,18 +71,18 @@ export function createPhone({ G, X, home, life = null, money = null, doc, getOnl
       b.push({ t: 'item', text: `${t.name}　${t.w}×${t.d} m${t.floors > 1 ? `・${t.floors} 階` : ''}${t.lux ? '・寝室 10' : ''}・ガレージ ${t.bays} 台・倉庫 ${t.storage} 枠　${own ? '持っている' : fmt(cost)}`, acts: [{ id: `tier:${t.id}`, label: '買う', off: own || home.yen.balance < cost }] }); }
     b.push({ t: 'h', text: '品物' });
     for (const it of CATALOG) b.push({ t: 'item', text: `${it.name}　${fmt(it.price)}`, acts: [{ id: `item:${it.id}`, label: '買う', off: home.yen.balance < it.price }] });
-    b.push({ t: 'p', text: 'yen は敵を倒す・日替わり目標で貯まります。死ぬと 1 割を失います。' });
+    b.push({ t: 'p', text: 'yen は敵を倒す・日替わり目標で貯まります。死ぬと、手持ちの yen の 1 割を失います（銀行に預けた分は守られます）。' });
     return b;
   }
   function paint() {
-    const mb = () => (cash ? cash.blocks(tab) : []), bl = { home: homeBlocks, money: mb, stock: mb, ride: rideBlocks, life: () => (life ? lifeBlocks({ life, home }) : []), order: () => (life ? orderBlocks({ life, home, now: Date.now() }) : []), map: mapBlocks, online: onlineBlocks, shop: shopBlocks }[tab]();
+    const mb = () => (cash ? cash.blocks(tab) : []), bl = { home: homeBlocks, money: mb, stock: mb, bank: () => (safe ? safe.blocks() : []), ride: rideBlocks, life: () => (life ? lifeBlocks({ life, home }) : []), order: () => (life ? orderBlocks({ life, home, now: Date.now() }) : []), map: mapBlocks, online: onlineBlocks, shop: shopBlocks }[tab]();
     if (msg) bl.unshift({ t: 'p', text: msg });
-    phone.render({ title: '📱 スマホ', chip: fmt(home.yen.balance), tabs: TABS, tab, blocks: bl });
+    phone.render({ title: '📱 スマホ', chip: fmt(home.yen.balance), tabs: shown(), tab, blocks: bl });
   }
   function act(id) {
     msg = ''; const [k, v] = id.split(':'); let r = null;
     if (cash && k === 'm') { const c = cash.act(id.slice(2)); if (c.top) phone.top(); if (c.close) phone.close(); }
-    else if (k === 'go') { r = home.goHome(); if (r.ok) phone.close(); } else if (k === 'down') { r = home.goStreet(); if (r.ok) phone.close(); } else if (k === 'sethome') r = home.setHomeHere(); else if (k === 'clearhome') r = home.clearCustomHome();
+    else if (safe && k === 'b') safe.act(id.slice(2)); else if (k === 'go') { r = home.goHome(); if (r.ok) phone.close(); } else if (k === 'down') { r = home.goStreet(); if (r.ok) phone.close(); } else if (k === 'sethome') r = home.setHomeHere(); else if (k === 'clearhome') r = home.clearCustomHome();
     else if (k === 'call') { r = home.callRide(v); if (r.ok) phone.close(); } else if (k === 'park') r = home.parkRide(v); else if (k === 'buyride') { const R = getRides(); if (R) r = R.buy(v); }
     else if (k === 'tier') r = home.buyTier(v); else if (k === 'item') r = home.buyItem(v);
     else if (life && k === 'sleep') { r = life.sleep(); if (r.ok) phone.close(); } else if (life && k === 'power') r = life.setPower(v === 'on');
@@ -115,7 +117,7 @@ export function createPhone({ G, X, home, life = null, money = null, doc, getOnl
       const li = on && !phone.isOpen && !garage.isOpen ? home.liftInfo() : null; ui.showLift(!!li, li ? `🛗 ${li.floor + 1} 階 → ${li.next + 1} 階` : '');
       if (!on && (phone.isOpen || garage.isOpen)) { phone.close(); garage.close(); }
     },
-    get open() { return phone.isOpen || garage.isOpen; }, openPhone() { phone.open(); paint(); }, openGarage() { msg = ''; garage.open(); paintG(); }, closeAll() { phone.close(); garage.close(); },
+    get open() { return phone.isOpen || garage.isOpen; }, openPhone(t) { if (t && t !== 'pc' && tabs.some(([id]) => id === t)) { tab = t; msg = ''; if (safe) safe.home(); } phone.open(); phone.top(); paint(); }, openGarage() { msg = ''; garage.open(); paintG(); }, closeAll() { phone.close(); garage.close(); },
     dispose() { ui.dispose(); phone.dispose(); garage.dispose(); },
   };
 }

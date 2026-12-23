@@ -481,3 +481,18 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - 縦に持ったスマホ（幅 600px まで）だけ、ボタンを置き直す。横画面と iPad は前の位置のまま。持ち物の段の高さを測り（`--nr-tools`）、下の目標・依頼・宝箱・DEV をずらす。
 - 画面の下に新しいボタンを足す時は、`backend/tests/hud-local.cjs` の `force` に加えて「重なり 0」を確かめる（縦 5 種類 × ふつう / 家 / 地下、横 1 種類）。
 
+## 跡地（`addons/ruin-*.js`、差し込み `patch_ruin.py`）
+- `ruin-list.js` … 10 か所の表（場所・大きさ・銀行の部屋と金庫・住人の持ち場・思い出話）。**足す** = ここに 1 行 + `ruin-parts*.js` に建物 1 つ + `site-list.js`。`ruin-core.js` … 倒した数・段階・家賃・襲撃（純ロジック、`nr-ruins-v1`）。
+- `ruin-kit.js` `ruin-parts.js` `ruin-parts2.js` … 段階 0〜3 の建物（こわれた壁・板・血 → 直した壁・灯り・看板）。`ruin-style.js` … 地面と門。`ruin-folk.js` … 住人の言葉。
+- `ruin-nest.js` … 巣の敵。街の敵の枠を借りるので、敵の総数は変わらない。歩いて行ける所にだけ出す（`openSpots`）。`ruin-main.js` … ゲームとの配線（`window.__nrRuin`）。
+- 確認: `tests/ruin-core.test.mjs` `ruin-parts.test.mjs`、`backend/tests/ruin-local.cjs`。命令: `/ruin raid|番号 段階`、管理窓口 `ruin`。
+
+## 銀行と借金取り（`addons/bank-*.js` `debt-*.js` `phone-bank.js`、差し込み `patch_bank.py`）
+- `bank-core.js` … 預金・利息・借金・借金取りの人数（純ロジック、`nr-bank-v1`）。`bank-main.js` … 知らせと、死んだ時に手持ちの yen を 1 割落とす（`G.onReset`）。`phone-bank.js` … 画面の中身（スマホとパソコンで共通）。
+- `debt-main.js` … 借金取りが来る → 話す → 戦う / 帰る。街の敵の枠を借り（種類 `repo`）、体は街の住人の形で描く（`__nrPeople.town`、倒れる = `E.fall`）。帰ると枠を元の敵に戻す。
+- 確認: `tests/bank-core.test.mjs` `debt-core.test.mjs`、`backend/tests/bank-local.cjs`（bank / debt）。命令: `/bank`、管理窓口 `bank`（set / owe / day / men）。
+
+## パソコン（`addons/pc-*.js` `mail-core.js`、差し込み `patch_pc.py`）
+- `pc-app.js` … アイコンの画面。**アプリを足す** = `APPS` に 1 行 + `sub` に小さい文字 + `blocks()` に中身。`pc-main.js` … 持つ・しまう・開く（`window.__nrPc`）。`pc-hand.js` … 手に持つ形（本体・ふた・画面の絵・両手）。武器の表には入れていない。
+- `mail-core.js` … メール（`nr-mail-v1`）。**手紙を足す** = `LETTERS` に 1 行 + 出来事の所で `__nrMail.send(種類, 名前, 数)`。読む前に同じ手紙は増えない。
+- 確認: `tests/pc.test.mjs`、`backend/tests/pc-local.cjs`。

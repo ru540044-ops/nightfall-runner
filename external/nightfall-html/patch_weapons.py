@@ -1,7 +1,7 @@
 """武器 97 種の見た目の差し込み。patch.py から呼ぶ。
 強さ・値段・耐久・攻撃の動き・持つ位置は元のまま。武器を組み立てる Ml() と、握る手 Hv() だけを weapon-view.js に替える。
 ?oldweapons で元の箱の組み合わせに戻る。"""
-MODULES = ['weapon-forge.js', 'weapon-shapes.js', 'weapon-shapes-guns.js', 'weapon-shapes-admin.js', 'weapon-hand.js', 'weapon-view.js']
+MODULES = ['weapon-forge.js', 'weapon-shapes.js', 'weapon-shapes-guns.js', 'weapon-shapes-admin.js', 'weapon-hand.js', 'pc-hand.js', 'weapon-view.js']
 
 
 def weapons_script(add, wrap_each):

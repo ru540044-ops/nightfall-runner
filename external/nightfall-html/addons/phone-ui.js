@@ -39,6 +39,7 @@ export function createPanel({ doc, label, onTab, onAct, onClose }) {
     if (b.t === 'h') body.append(txt('h3', b.text)); else if (b.t === 'p') body.append(txt('p', b.text));
     else if (b.t === 'kv') { const r = doc.createElement('div'); r.className = 'kv'; r.append(txt('span', b.k), txt('b', b.v)); body.append(r); }
     else if (b.t === 'btn') { const x = btn(b, 'big'); if (b.sub) x.append(txt('small', b.sub)); body.append(x); }
+    else if (b.t === 'icons') { const r = doc.createElement('div'); r.className = 'nrIco'; for (const a of b.list) { const x = btn({ id: a.id, label: '' }), i = txt('i', a.icon); i.setAttribute('aria-hidden', 'true'); x.append(i, txt('span', a.label), txt('small', a.sub || '')); if (a.badge) x.append(txt('em', String(a.badge))); r.append(x); } body.append(r); }
     else if (b.t === 'cols') { const r = doc.createElement('div'); r.className = 'nrCols'; for (const list of b.cols) { const c = doc.createElement('div'); for (const x of list) put(c, x); r.append(c); } body.append(r); }
     else if (b.t === 'chart' || b.t === 'asset' || b.t === 'row') body.append(moneyBlock(doc, b, onAct));
     else if (b.t === 'item') { const r = doc.createElement('div'); r.className = 'item'; r.append(txt('span', b.text)); for (const a of b.acts || []) r.append(btn(a)); body.append(r); }

@@ -5,6 +5,7 @@ import { SHAPES } from './weapon-shapes.js';
 import { GUNS } from './weapon-shapes-guns.js';
 import { ADMIN } from './weapon-shapes-admin.js';
 import { forgeHand } from './weapon-hand.js';
+import { createLaptop } from './pc-hand.js';
 
 export const WEAPONS = { ...SHAPES, ...GUNS, ...ADMIN };
 /** 自作の形の色の直し（元の alloy と dull は茶色がかっているので、鉄らしい灰色に寄せる） */
@@ -27,7 +28,7 @@ const bytes = (s, atobFn) => { const b = atobFn(s), a = new Uint8Array(b.length)
 export function decodeScan(d, atobFn) { const v = new Int16Array(bytes(d.v, atobFn)), pos = new Float32Array(v.length); for (let i = 0; i < v.length; i++) { const a = i % 3; pos[i] = d.e[a] + ((v[i] + 32768) / 65535) * (d.e[a + 3] - d.e[a]); } return { pos, uv: new Uint16Array(bytes(d.t, atobFn)), idx: new Uint16Array(bytes(d.i, atobFn)) }; }
 
 export function createWeapons({ X, scans = {}, swap = {}, doc = globalThis.document, base = null }) {
-  const win = doc && doc.defaultView, shapes = new Map(), scanned = new Map(), mats = new WeakMap(), base0 = base && base.alloy.color.clone(), shade = []; let hands = null, made = 0;
+  const win = doc && doc.defaultView, shapes = new Map(), scanned = new Map(), mats = new WeakMap(), base0 = base && base.alloy.color.clone(), shade = []; let gloves = null, hands = null, made = 0;
   /** 武器の色合い（交換した見た目）を、スキャンの材質にも掛ける */
   const tint = (m) => { const t = m.userData.nrT, c = base ? base.alloy.color : null; m.color.setRGB(t[0] * (c ? c.r / base0.r : 1), t[1] * (c ? c.g / base0.g : 1), t[2] * (c ? c.b / base0.b : 1)); };
   function geometry(p) { const kit = X.kit(), g = new kit.Geometry(); g.setAttribute('position', new kit.Attribute(p.pos, 3)); if (p.nor) g.setAttribute('normal', new kit.Attribute(p.nor, 3)); g.setAttribute('uv', p.idx ? new kit.Attribute(p.uv, 2, true) : new kit.Attribute(p.uv, 2)); if (p.col) g.setAttribute('color', new kit.Attribute(p.col, 3)); if (p.idx) { g.setIndex(Array.from(p.idx)); g.computeVertexNormals(); } g.userData.nrKeep = true; return g; }
@@ -52,7 +53,9 @@ export function createWeapons({ X, scans = {}, swap = {}, doc = globalThis.docum
       for (const [m, g] of q.geo) group.add(mesh(g, shaded(e[sw[m]] || e[m] || e.steel))); if (FACE[n] && e === base) for (const o of group.children) o.rotation.x = 1.05; return q.r;
     },
     /** 握る手。n = 武器、kind = 種類（銃は握りが上下なので回す）、m = [手袋, 袖] の材質 */
-    hand(group, n, kind, m) { hands ??= Object.entries(forgeHand(new Forge()).finish(0.35)).map(([k, p]) => [k, geometry(p)]); const h = new (X.kit().Group)(), gun = kind === 'gun' || kind === 'spray' || kind === 'saw' || kind === 'rocket'; for (const [k, g] of hands) h.add(mesh(g, shaded(m[k === 'sleeve' ? 1 : 0]))); if (LEAN[n]) h.rotation.y = Math.PI; else if (gun) { h.rotation.x = Math.PI / 2; h.position.set(0, -0.022, -0.028); if (FACE[n]) h.position.z = -0.06; } if (HAND_AT[n]) h.position.set(...HAND_AT[n]); group.add(h); return h; },
+    hand(group, n, kind, m) { gloves = m; hands ??= Object.entries(forgeHand(new Forge()).finish(0.35)).map(([k, p]) => [k, geometry(p)]); const h = new (X.kit().Group)(), gun = kind === 'gun' || kind === 'spray' || kind === 'saw' || kind === 'rocket'; for (const [k, g] of hands) h.add(mesh(g, shaded(m[k === 'sleeve' ? 1 : 0]))); if (LEAN[n]) h.rotation.y = Math.PI; else if (gun) { h.rotation.x = Math.PI / 2; h.position.set(0, -0.022, -0.028); if (FACE[n]) h.position.z = -0.06; } if (HAND_AT[n]) h.position.set(...HAND_AT[n]); group.add(h); return h; },
+    /** 手に持つパソコン（武器ではない）。camera に付ける */
+    laptop(camera) { return base ? Object.assign(createLaptop({ X, doc, camera, tools: { geometry, shaded, base } }), { gloves: () => gloves }) : null; },
     warm(list) { for (const n of list) { const s = WEAPONS[n]; if (s && s.scan && scans[s.scan]) scan(s.scan); } },
     get stat() { return { made, scans: scanned.size, waiting: shade.length }; },
   };

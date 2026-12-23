@@ -31,7 +31,7 @@ const walk = (r, n) => { const b = box(r); return reach(ruinBoxes(r.id, n), b.hw
 test('巣: 敵を置く所は十分にあり、プレイヤーの所まで歩いて来られる。取り返した後は、銀行の窓口と金庫まで歩ける', () => {
   for (const r of RUINS) {
     const b = box(r), ok = walk(r, 0), l = openSpots(ruinBoxes(r.id, 0), b.hw, b.hd); assert.ok(l.length > SIZE[r.rank].at * 8, `${r.id} ${l.length}`); assert.ok(l.every(([x, z]) => ok(x, z)), r.id);
-    assert.ok(gateSpots(b.hw, b.hd).every(([x, z]) => Math.abs(x) > b.hw + 8 || Math.abs(z) > b.hd + 8)); if (r.vault) { assert.ok(!ok(...r.vault, 0.5), '取り返す前は、金庫に入れない'); for (const n of [1, 2, 3]) { const w = walk(r, n); assert.ok(w(...r.vault, 0.5), `${r.id} ${n} 金庫`); const c = r.posts[0]; assert.ok(w(c[1], c[2] + 3.2, 0.5), `${r.id} ${n} 窓口`); } }
+    assert.ok(gateSpots(b.hw, b.hd).every(([x, z]) => Math.abs(x) > b.hw + 8 || Math.abs(z) > b.hd + 8)); if (r.vault) { assert.ok(!ok(...r.vault, 0.5), '取り返す前は、金庫に入れない'); for (const n of [1, 2, 3]) { const w = walk(r, n); assert.ok(w(...r.vault, 0.5), `${r.id} ${n} 金庫`); const c = r.posts[0]; assert.ok(w(c[1], c[2] + 2.7, 0), `${r.id} ${n} 窓口（話せる 3.2 m の中まで近づける）`); } }
   }
 });
 

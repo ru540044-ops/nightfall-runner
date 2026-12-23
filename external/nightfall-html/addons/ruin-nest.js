@@ -19,7 +19,7 @@ export const gateSpots = (hw, hd) => { const out = []; for (const s of [-1, 1]) 
 const BIG = ['giant', 'king'], SKIP = ['hunter'];
 export const isBigOne = (a) => !!a.ruinBig || BIG.includes(a.type);
 export function createNest({ X, random = Math.random }) {
-  const idle = (a, p) => !a.hunt && !a.boss && !a.night && !a.mutant && !a.ruin && (a.dead ? a.gone || a.p.distanceTo(p) > 26 : a.p.distanceTo(p) > 45);
+  const idle = (a, p) => !a.hunt && !a.boss && !a.night && !a.mutant && !a.ruin && a.type !== 'repo' && (a.dead ? a.gone || a.p.distanceTo(p) > 26 : a.p.distanceTo(p) > 45);
   const wipe = (a) => { a.ruin = null; a.ruinBig = false; };
   return {
     of: (id) => (X.agents() || []).filter((a) => a.ruin === id && !a.dead), wipe,

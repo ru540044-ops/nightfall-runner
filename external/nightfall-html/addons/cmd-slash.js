@@ -46,6 +46,11 @@ const LOCAL = {
     const v = intIn(a[0], 1, 99999999999); return v === null || a.length !== 1 ? bad('/yen 1〜99999999999（または /yen set 数）') : [m('yen', { add: v })]; } },
   money: { min: 1, usage: '/money ドル|ユーロ|金|コイン 1〜1000000', desc: 'ほかの通貨を無料で増やす', build: (a) => { const w = String(a[0] || '').toLowerCase(), c = Object.hasOwn(CUR_WORDS, w) ? CUR_WORDS[w] : null, v = intIn(a[1], 1, 1000000); return !c || v === null || a.length !== 2 ? bad('/money ドル|ユーロ|金|コイン 1〜1000000') : [m('money', { cur: c, n: v })]; } },
   stock: { min: 3, usage: '/stock up|down|news|reset', desc: '株を動かす（上げる・下げる・ニュース・元に戻す）', build: (a) => (['up', 'down', 'news', 'reset'].includes(a[0]) && a.length === 1 ? [m('market', { op: a[0] })] : bad('/stock up / down / news / reset')) },
+  bank: { min: 3, usage: '/bank 数 | debt 数 | day | men', desc: '銀行（預金をその額にする・借金を作る（0 で消す）・1 日進める・借金取りを呼ぶ）', build: (a) => {
+    if (['day', 'men'].includes(a[0]) && a.length === 1) return [m('bank', { op: a[0] })]; const owe = a[0] === 'debt', v = intIn(a[owe ? 1 : 0], 0, 99999999999);
+    return v === null || a.length !== (owe ? 2 : 1) ? bad('/bank 0〜99999999999（または debt 数・day・men）') : [m('bank', { op: owe ? 'owe' : 'set', n: v })]; } },
+  ruin: { min: 3, usage: '/ruin all|1〜10 0〜3（または /ruin raid）', desc: '跡地の段階を変える（0 = 巣・1 = 避難所・2 = 住まい・3 = 町）・夜の襲撃を始める', build: (a) => {
+    if (a[0] === 'raid' && a.length === 1) return [m('ruin', { op: 'raid' })]; const no = a[0] === 'all' ? 0 : intIn(a[0], 1, 10), stage = intIn(a[1], 0, 3); return no === null || stage === null || a.length !== 2 ? bad('/ruin all 3・/ruin 1 0・/ruin raid') : [m('ruin', { op: 'set', no, stage })]; } },
   time: { min: 2, usage: '/time 0.25〜3 | pause | resume', desc: '時間の流れ', build: (a) => {
     if (a[0] === 'pause') return [m('time', { paused: true })]; if (a[0] === 'resume') return [m('time', { paused: false })];
     const v = num(a[0]); return v !== null && v >= 0.25 && v <= 3 ? [m('time', { scale: v })] : bad('/time 0.25〜3 / pause / resume'); } },

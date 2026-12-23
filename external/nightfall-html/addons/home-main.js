@@ -16,7 +16,7 @@ export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), 
   const yen = createYen(storage), build = createHomeBuild({ X, G, assets, doc });
   let killed = () => {};   // 敵を倒した知らせ（market-main.js が差し込む）
   let powerGate = () => true;   // 発電所が切れていると、豪華な家は UV の安全地帯にならない（home-life.js が差し込む）
-  let store = loadGarage(storage), st = { v: 2, tier: 's', pos: enabled() ? { ...ESTATE } : null, custom: null }, seen = new WeakSet(), pending = 0, pendT = 0, wasDead = false, placed = new Set(), fade = null, t4 = 0; const born = now(), ageS = () => (now() - born) / 1000;
+  let store = loadGarage(storage), st = { v: 2, tier: 's', pos: enabled() ? { ...ESTATE } : null, custom: null }, seen = new WeakSet(), pending = 0, pendT = 0, placed = new Set(), fade = null, t4 = 0; const born = now(), ageS = () => (now() - born) / 1000;
   const raw = readJson(storage, HOME_KEY);
   if (raw && typeof raw === 'object') {
     if (TIERS.some((t) => t.id === raw.tier)) st.tier = raw.tier;
@@ -166,8 +166,7 @@ export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), 
       for (const a of X.agents() || []) if (a.dead && !seen.has(a)) { seen.add(a); if (!a.gone || a.hp <= 0) { sum += killYen(a.type, (ne[a.type] || {}).exp); killed(a); } }
       if (sum) { yen.add(sum); pending += sum; }
       pendT += step; if (pending && pendT > 4) { toast(`+${fmt(pending)}`); pending = 0; pendT = 0; }
-      const dead = G.hp <= 0; if (dead && !wasDead) { const lost = yen.loseOnDeath(); if (lost) toast(`${fmt(lost)} を失った`); } wasDead = dead;
-      if (!dead && api.atHome() && !X.deepOn()) {   // 家の中・庭では、ゆっくり回復する
+      if (G.hp > 0 && api.atHome() && !X.deepOn()) {   // 家の中・庭では、ゆっくり回復する
         if (G.hp < G.maxHp) G.hp = Math.min(G.maxHp, G.hp + 2 * step); const pl = G.player; if (typeof pl.energy === 'number' && pl.energy < 1) pl.energy = Math.min(1, pl.energy + 0.25 * step);
       }
       if (st.pos && Math.hypot(P().x - st.pos.x, P().z - st.pos.z) < 90) api.placeParked();

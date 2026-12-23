@@ -43,7 +43,7 @@ export function createPeople({ X, data, doc = globalThis.document, assets = crea
         const E = q.E, l = look(E), s = sets[l.kind] || make(l.kind); l.near = near.has(i); const m = s.meshes[l.near ? 0 : 1]; if (!s.on || m.n >= m.cap) return; const n = m.n++, a = m.g.attributes, k = Math.min(1, dt * 8);
         l.mv += ((E.moving ? (E.role === 'child' ? 0.5 : 0.36) : 0) - l.mv) * k; l.go += ((q.talk ? 1 : 0) - l.go) * k;
         const want = q.d < 7 && !E.moving ? Math.max(-0.9, Math.min(0.9, turn(Math.atan2(q.P.x - E.x, q.P.z - E.z) - E.yaw))) : 0; l.head += (want - l.head) * Math.min(1, dt * 4);
-        dummy.position.set(E.x, q.y, E.z); dummy.rotation.y = E.yaw; dummy.scale.setScalar(l.scale); dummy.updateMatrix(); m.im.setMatrixAt(n, dummy.matrix);
+        dummy.position.set(E.x, q.y, E.z); dummy.rotation.y = E.yaw; dummy.rotation.x = E.fall ? -1.5 * E.fall : 0; dummy.scale.setScalar(l.scale); dummy.updateMatrix(); m.im.setMatrixAt(n, dummy.matrix);
         a.iA.array.set([E.moving ? E.phase : 0.4 + (E.seed % 7), l.mv, l.head, l.go], n * 4); a.iT.array.set(l.T, n * 3); a.iB.array.set(l.B, n * 3); a.iH.array.set(l.H, n * 3);
       });
       for (const s of Object.values(sets)) for (const m of s.meshes) { m.im.count = m.n; m.im.visible = m.n > 0; if (!m.n) continue; m.im.instanceMatrix.needsUpdate = true; for (const n of ['iA', 'iT', 'iB', 'iH']) m.g.attributes[n].needsUpdate = true; stat.draws++; stat.tris += m.n * m.tris; }
