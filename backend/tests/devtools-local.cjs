@@ -20,10 +20,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const errs = []; co
     await p.goto('http://127.0.0.1:4400/harness.html'); await p.waitForFunction(() => window.ready, null, { timeout: 15000 });
     await p.waitForFunction(() => /接続中/.test(document.querySelector('.tag').textContent), null, { timeout: 120000 }); R.connected = true;
     await G().evaluate(() => document.querySelector('button').click()); await sleep(1500);
+    // 起動直後は、影や材質の準備で画面が何度か止まる（遅い機械で 15 秒 + 7 秒）。続けて 6 コマが 2.5 秒以内に描けるまで待ってから操作する
+    await G().evaluate(() => new Promise((ok, ng) => { const t0 = Date.now(); let last = t0, n = 0; const f = () => { const t = Date.now(); n = t - last < 2500 ? n + 1 : 0; last = t; if (n >= 6 && t - t0 > 3000) ok(); else if (t - t0 > 120000) ng(new Error('ゲームが落ち着かない')); else requestAnimationFrame(f); }; requestAnimationFrame(f); }));
     await p.waitForFunction(() => document.querySelectorAll('.dv-perf .item').length >= 6, null, { timeout: 30000 }); R.cards = await p.locator('.dv-perf .item').count();
     assert.ok(await p.locator('.dv-sliders input[type=range]').count() >= 20, 'SPEC からスライダーが作られる'); R.sliders = await p.locator('.dv-sliders input[type=range]').count();
     // チート（画面の入力 → ゲームの値）
-    await p.fill('input[aria-label="Lv (1〜50)"]', '15'); await tap('Lv を設定'); await p.waitForFunction(() => /Lv 15/.test(document.querySelector('.dv-msg').textContent), null, { timeout: 8000 }).catch(async () => { throw new Error('メッセージ: ' + await p.textContent('.dv-msg')); }); assert.equal(await G().evaluate(() => window.__nrX.lv()), 15);
+    await p.fill('input[aria-label="Lv (1〜50)"]', '15'); await tap('Lv を設定'); await p.waitForFunction(() => /Lv 15/.test(document.querySelector('.dv-msg').textContent), null, { timeout: 30000 }).catch(async () => { throw new Error('メッセージ: ' + await p.textContent('.dv-msg')); }); assert.equal(await G().evaluate(() => window.__nrX.lv()), 15);
     await p.fill('input[aria-label=ネジ]', '777'); const s0 = await G().evaluate(() => window.__nrG.gear.data().scrap); await tap('ネジを加える'); await sleep(500); assert.equal(await G().evaluate(() => window.__nrG.gear.data().scrap), s0 + 777);
     await p.selectOption('select[aria-label=武器]', 'dragon'); await tap('この武器を入れる'); await sleep(500); assert.ok(await G().evaluate(() => window.__nrG.gear.data().weapons.some((w) => w.type === 'dragon')));
     await tap('無敵: OFF'); await sleep(400); assert.equal(await G().evaluate(() => window.NRT.god), true); R.god = await p.textContent('button:has-text("無敵:")'); assert.match(R.god, /ON/);
@@ -39,15 +41,15 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const errs = []; co
     const txt = await p.textContent('.dv-perf'); assert.match(txt, /FPS/); assert.match(txt, /ドローコール/); R.perf = txt.replace(/\s+/g, ' ').slice(0, 120);
     const calls = await p.evaluate(() => [...document.querySelectorAll('.dv-perf .item')].find((n) => /ドローコール/.test(n.textContent)).querySelector('b').textContent); assert.ok(+calls > 0, 'ドローコールが測れている: ' + calls); R.calls = +calls;
     await tap('ログ', 'summary'); await p.waitForFunction(() => document.querySelectorAll('.dv-l').length >= 3); R.logLines = await p.locator('.dv-l').count();
-    await G().evaluate(() => { setTimeout(() => { throw new Error('テスト用のエラー'); }, 0); }); await p.waitForSelector('.dv-l.err', { timeout: 8000 }); R.errLine = true;
+    await G().evaluate(() => { setTimeout(() => { throw new Error('テスト用のエラー'); }, 0); }); await p.waitForSelector('.dv-l.err', { timeout: 30000 }); R.errLine = true;
     // 調整値・プリセット
     // 攻撃アニメ図鑑: 120 個のボタンが並び、押すとゲームで再生される。欠損表現・縄の操作も届く
     await tap('攻撃アニメ図鑑', 'summary'); await p.waitForFunction(() => document.querySelectorAll('.dv-anim').length === 120, null, { timeout: 20000 }); R.animButtons = 120;
-    await tap('7. 稲妻落とし', '.dv-anim'); await p.waitForFunction(() => /攻撃アニメ 7\/120/.test(document.querySelector('.dv-msg').textContent), null, { timeout: 8000 }); R.animPlay = true;
+    await tap('7. 稲妻落とし', '.dv-anim'); await p.waitForFunction(() => /攻撃アニメ 7\/120/.test(document.querySelector('.dv-msg').textContent), null, { timeout: 30000 }); R.animPlay = true;
     assert.ok(await G().evaluate(() => window.__nrAnim.playing || window.__nrAnim.current.id === 'overhead-7'), 'ゲームで再生された');
-    await tap('欠損表現・縄', 'summary'); await p.selectOption('select[aria-label=欠損表現]', 'soft'); await p.waitForFunction(() => /控えめ/.test(document.querySelector('.dv-msg').textContent), null, { timeout: 8000 });
+    await tap('欠損表現・縄', 'summary'); await p.selectOption('select[aria-label=欠損表現]', 'soft'); await p.waitForFunction(() => /控えめ/.test(document.querySelector('.dv-msg').textContent), null, { timeout: 30000 });
     assert.equal(await G().evaluate(() => window.__nrDis.mode), 'soft'); R.goreSet = 'soft';
-    await p.fill('input[aria-label=縄の数]', '4'); await tap('縄を足す'); await p.waitForFunction(() => /縄 \+4/.test(document.querySelector('.dv-msg').textContent), null, { timeout: 8000 });
+    await p.fill('input[aria-label=縄の数]', '4'); await tap('縄を足す'); await p.waitForFunction(() => /縄 \+4/.test(document.querySelector('.dv-msg').textContent), null, { timeout: 30000 });
     assert.equal(await G().evaluate(() => window.__nrRope.count()), 4); R.ropeCheat = 4;
     await tap('調整値', 'summary'); const run = p.locator('.dv-slider input[data-key=run]'); await run.evaluate((n) => { n.value = '12'; n.dispatchEvent(new Event('input')); n.dispatchEvent(new Event('change')); }); await sleep(500);
     assert.equal(await G().evaluate(() => window.__nrAdmin.tune().run), 12); assert.match(await p.textContent('.dv-diff'), /既定との差 1 件/);
