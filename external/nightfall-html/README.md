@@ -515,5 +515,5 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - 形: `jp-mesh.js` 道具 / `jp-roof.js` 屋根 / `jp-solid.js` 石垣・鳥居・灯籠 / `jp-halls.js` 本殿・塔・民家 / `jp-trees.js` 木 / `jp-props.js` 車・電柱・街灯・スキャンした物 / `jp-machines.js` バス・電車・自販機・自転車。名前の表と、区画 1 つ分をまとめる所は `jp-shapes.js`。
 - 質感: `jp-layers.js`（写真 10 枚の一覧・実寸・ざらつき）/ `jp-surface.js`（配列テクスチャ 1 つと材質）/ `jp-leaves.js`（葉の絵と材質）。1 区画 = 建物 1 回 + 葉 1 回の描画。遠い区画と影では、小さい物（`SMALL`）を描かない。
 - 夜のライトアップ: `jp-plan.js` の `LIT_UP` に見どころの id を足す。桜はどこでも光る。
-- 素材を作り直す道具: `tools/make_japan_assets.mjs`（写真）`tools/make_japan_props.mjs`（スキャンした物）。出どころは `assets/japan/LICENSE.txt`。`?oldjapan` で前の箱の見た目。テストは `tests/japan-shapes.test.mjs`。
+- 素材を作り直す道具: `tools/make_japan_assets.py`（写真）`tools/make_japan_props.mjs`（スキャンした物）。出どころは `assets/japan/LICENSE.txt`。`?oldjapan` で前の箱の見た目。テストは `tests/japan-shapes.test.mjs`。
 

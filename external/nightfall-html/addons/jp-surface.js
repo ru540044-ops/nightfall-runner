@@ -5,7 +5,7 @@ import { LAYERS, LAYER_NAMES } from './jp-layers.js';
 const SURF_VERT = [['#include <common>', '#include <common>\nattribute vec2 nrUv; attribute vec4 nrCol; varying vec2 vPu; varying vec3 vPt; flat varying float vPl; varying float vPf; uniform float uPhF;'],
   ['#include <uv_vertex>', '#include <uv_vertex>\nvPu = nrUv; vPt = pow(nrCol.rgb, vec3(2.2)); vPl = floor(nrCol.a * 255. + .5); { float fl = step(31.5, vPl); vPl -= 32. * fl; vPf = fl * uPhF * (1. - .5 * max(normal.y, 0.)); }'],
   // 夜のライトアップ: 下から暖かい光が当たる。霧も薄くして、遠くから見えるようにする
-  ['#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\nvFogDepth *= 1. - .55 * min(1., vPf * 1.4);\n#endif']];
+  ['#include <fog_vertex>', '#include <fog_vertex>\n#ifdef USE_FOG\nvFogDepth *= 1. - .68 * min(1., vPf * 1.4);\n#endif']];
 const SURF_FRAG = [['#include <common>', '#include <common>\nuniform highp sampler2DArray uPh; uniform vec3 uPhG[10]; uniform float uPhR[10]; uniform float uPhD[10]; uniform float uPhE; varying vec2 vPu; varying vec3 vPt; flat varying float vPl; varying float vPf;'],
   ['#include <map_fragment>', `vec2 pdx = dFdx(vPu), pdy = dFdy(vPu); int pi = int(min(vPl, 9.)); float pl = float(pi), pon = step(vPl, 9.5); vec4 ph = texture(uPh, vec3(vPu, pl));
   vec3 pbase = min(ph.rgb * uPhG[pi], vec3(3.)); vec3 pfar = texture(uPh, vec3(vPu * .137 + .31, pl)).rgb * uPhG[pi]; pbase *= mix(1., clamp(dot(pfar, vec3(.333)), .55, 1.5), .42);
@@ -14,7 +14,7 @@ const SURF_FRAG = [['#include <common>', '#include <common>\nuniform highp sampl
   ['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   { vec3 sx = -dFdx(vViewPosition), sy = -dFdy(vViewPosition); float pd = uPhD[pi] * pon * (1. - smoothstep(30., 75., vViewPosition.z));
     if (pd > .0005) { vec2 dh = vec2(textureGrad(uPh, vec3(vPu + pdx, pl), pdx, pdy).a - ph.a, textureGrad(uPh, vec3(vPu + pdy, pl), pdx, pdy).a - ph.a) * pd; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 g = sign(det) * (dh.x * r1 + dh.y * r2), nn = abs(det) * normal - g; float nl = dot(nn, nn); if (nl > 1e-16) normal = nn / sqrt(nl); } }`],
-  ['#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (vPl > 13.5 && vPl < 14.5) totalEmissiveRadiance += vPt * uPhE;\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1., .74, .44) * vPf * .42;']];
+  ['#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (vPl > 13.5 && vPl < 14.5) totalEmissiveRadiance += vPt * uPhE;\ntotalEmissiveRadiance += diffuseColor.rgb * vec3(1., .74, .44) * vPf * .85;']];
 const surfLin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 
 /** 頂点の入れ物。ゲームの Attribute は数を Float32 に直してしまうので、その親（そのままの型で持つ物）を使う */
