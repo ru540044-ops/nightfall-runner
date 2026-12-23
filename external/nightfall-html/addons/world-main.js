@@ -1,6 +1,7 @@
 // 国（マップ）の入口。日本の区画・遠景・看板・地図・物資箱と、飛行機での移動。いる国は、x の位置だけで決まる（world-list.js）。
 import { CX, CZ, GY, PLACES } from './city-bounds.js';
 import { createFar } from './city-far.js';
+import { createSigns, signRows } from './city-signs.js';
 import { createLifts } from './city-lift.js';
 import { createLoot, createLootView } from './city-loot.js';
 import { JP, SPLIT_X, WORLDS, boardable, boxAt, chunkIn, isJpChunk, worldAt, reviveAt } from './world-list.js';
@@ -14,7 +15,7 @@ export const GATES = { home: { x: 1264, y: GY, z: -92, yaw: 0 }, jp: { x: 892 + 
 const WORLD_KEY = 'nr-world-v1', JP_LOOT = 'nr-jp-loot-v1';
 
 export function createWorld({ three, builder, doc, win }) {
-  const jp = createJpBuild(), signs = createJpSigns({ three, doc }), map = createJpMap({ win }); let far = null, hills = null, here = 'home', eye = { x: 0, z: 0 }, night = 0, slow = 0, stamp = '', loot = null, view = null, lifts = null, at = null, visited = false, solids = null; const seen = new Set();
+  const jp = createJpBuild(), signs = createJpSigns({ three, doc }), map = createJpMap({ win }); let far = null, hills = null, here = 'home', eye = { x: 0, z: 0 }, night = 0, slow = 0, stamp = '', loot = null, view = null, lifts = null, at = null, visited = false, solids = null, boards = null; const seen = new Set();
   const farParts = () => ({ list: [...jp.landmarks().P.out.list, ...skyline()] });
   const outAt = (x, z) => { const b = boxAt(x); return x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1; };
   const marksOnMap = () => solids || (solids = jp.landmarks().P.out.list.filter((p) => p.t === 'solid' && p.w * p.d > 24 && p.h > 1.6));
@@ -43,7 +44,8 @@ export function createWorld({ three, builder, doc, win }) {
     boot({ G, X, storage, give }) {
       let last = 'home'; try { const v = JSON.parse(storage.getItem(WORLD_KEY) || '{}') || {}; visited = !!v.jp; if (v.at === 'jp') { last = 'jp'; api.move(G, 'jp'); } } catch { /* 壊れた保存は無視 */ }   // 日本にいたまま閉じたら、日本の空港から始まる
       api.tick = (dt) => {
-        if ((slow += dt) < 0.2) return; slow = 0; const p = G.player.p, scene = X.scene(), on = !!scene && !X.deepOn() && worldAt(p.x) === 'jp'; if (scene && !X.deepOn() && worldAt(p.x) !== last) { last = worldAt(p.x); visited = visited || last === 'jp'; try { storage.setItem(WORLD_KEY, JSON.stringify({ jp: visited ? 1 : 0, at: last })); } catch { /* 保存できなくても遊べる */ } } if (view) view.show(on); signs.show(on); if (!on) { at = null; return; }
+        if ((slow += dt) < 0.2) return; slow = 0; const p = G.player.p, scene = X.scene(), on = !!scene && !X.deepOn() && worldAt(p.x) === 'jp'; if (scene && !X.deepOn() && worldAt(p.x) !== last) { last = worldAt(p.x); visited = visited || last === 'jp'; try { storage.setItem(WORLD_KEY, JSON.stringify({ jp: visited ? 1 : 0, at: last })); } catch { /* 保存できなくても遊べる */ } } if (view) view.show(on); if (boards) boards.visible = on; signs.show(on); if (!on) { at = null; return; }
+        if (!boards) { const L = jp.landmarks().P.out.signs; boards = createSigns({ three, doc, scene, signs: L, rows: signRows(L), name: 'nr-jp-boards' }); }   // 駅・空港・城などの名前
         if (!loot) { loot = createLoot({ crates: jp.landmarks().loot, storage, key: JP_LOOT, give: (q, c) => { give(q, c, loot.left(), '日本を制覇'); if (view) view.refresh(); return c; } }); view = createLootView({ three, scene, loot }); view.show(true); }
         loot.step(p); lifts = lifts || createLifts({ lifts: jp.landmarks().lifts, move(x, y, z) { p.set(x, y, z); if (G.player.v && G.player.v.set) G.player.v.set(0, 0, 0); G.sound(520, 780, 0.3, 0.12); } }); const to = G.driving ? null : lifts.step(p, 0.2); if (to) G.toast(`エレベーター: ${to}`);
         const key = Math.round(p.x / 14) + ',' + Math.round(p.z / 14); if (key !== stamp) { stamp = key; for (const k of jp.arts.keys()) { const [n, t] = k.split(',').map(Number); if (Math.hypot((n * 2 + 0.5) * CX - p.x, (t * 2 + 0.5) * CZ - p.z) > 320) jp.drop(k); } signs.set(scene, nearSigns(jp.arts.values(), p)); }

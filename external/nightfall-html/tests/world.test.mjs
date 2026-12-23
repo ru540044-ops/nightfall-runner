@@ -8,6 +8,7 @@ import { createJpBuild } from '../addons/jp-build.js';
 import { JP_SITES } from '../addons/site-list3.js';
 import { cityParts } from '../addons/city-build.js';
 import { generateLayout, siteBox } from '../addons/layout.js';
+import { signCells, signQuad, signRows } from '../addons/city-signs.js';
 import { splitBig } from '../addons/jp-marks.js';
 import { GATES, createWorld } from '../addons/world-main.js';
 import { JP_FAR, jpFarAt, jpHills, skyline } from '../addons/jp-far.js';
@@ -70,4 +71,8 @@ test('倒れた後: 倒れた国の中で起きる。最後に寄った拠点が
 test('保存: 日本にいたまま閉じたら、次は日本の空港から始まる。今の街に帰っていれば、今まで通り', () => {
   const start = (saved) => { const m = { 'nr-world-v1': saved }, W = createWorld({ three: {}, builder: {}, doc: {}, win: {} }), P = { p: { x: 0, y: 0, z: 6, set(x, y, z) { this.x = x; this.y = y; this.z = z; } }, yaw: 0 }; W.boot({ G: { player: P }, X: { scene: () => null, deepOn: () => false }, storage: { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }, give() {} }); return { P, W, m }; };
   assert.ok(start('{"jp":1,"at":"jp"}').P.p.x > SPLIT_X); assert.equal(start('{"jp":1,"at":"home"}').P.p.x, 0); assert.equal(start('{"jp":1}').P.p.x, 0); assert.equal(start('こわれた').P.p.x, 0);
+});
+test('目印の看板: 駅・空港・城・寺などの名前が、日本の中に置かれ、向きと大きさが正しい', () => {
+  const L = createJpBuild().landmarks().P.out.signs; assert.ok(L.length >= 9, String(L.length)); for (const t of ['星 渡 駅', 'あさひ空港', '月影城', '夕凪寺', '日の出電波塔', 'みさき朝市']) assert.ok(L.some((s) => s.text === t), t);
+  for (const s of L) assert.ok(s.x > JP.x0 && s.x < JP.x1 && s.z > JP.z0 && s.z < JP.z1 && s.w > 2, s.text); const rows = signRows(L), { at } = signCells(L); assert.ok(rows >= 1 && rows <= 4); L.forEach((s, k) => { for (const [u, v] of signQuad(s, at[k], rows).uv) assert.ok(u >= 0 && u <= 1 && v >= 0 && v <= 1); });
 });
