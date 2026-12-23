@@ -1,5 +1,4 @@
 // 車の流れ（純ロジック）。1 台ずつが道を選び、前の車・信号・横断中の人・プレイヤーを見て、加速と減速をする。
-import { SPEED } from './roads.js';
 import { signalState } from './signals.js';
 
 const LOOK = [1.5, 3.5, 6, 9, 13, 18, 24, 32, 42], P = [0, 0, 0, 0];
@@ -20,7 +19,7 @@ export function createTraffic(roads, { rnd = Math.random, cap = 40, reach = 200,
     for (let t = 0; t < 12; t++) {
       const a = rnd() * 6.283, r = reach * (near ? 0.25 + rnd() * 0.7 : 0.72 + rnd() * 0.26), n = roads.nearest(px + Math.cos(a) * r, pz + Math.sin(a) * r), d = Math.floor(rnd() * 4), w = n.arm[d]; if (!w || rnd() > [0, 0.12, 0.5, 1][w]) continue;
       const kind = pick(kinds.map((k) => [k, w === 1 && k[2] > 5 ? 0 : k[1]])), g = roads.straight(n, d, w === 3 && kind[0] !== 'bus' && rnd() < 0.55 ? 0 : 1), s = rnd() * g.len * 0.6; if (kind[0] === 'bus' && w !== 3) continue; roads.pose(g, s, P); if (cars.some((c) => Math.hypot(c.x - P[0], c.z - P[1]) < 9 + kind[2] * 0.5)) continue;
-      const c = { id: ++id, kind: kind[0], len: kind[2], wide: kind[0] === 'bus' ? 2.5 : 1.8, paint: Math.floor(rnd() * paints), path: [g], s, v: SPEED[w] * 0.6, x: P[0], z: P[1], hx: P[2], hz: P[3], brake: 0, steer: 0, stuck: 0, nerve: 0.86 + rnd() * 0.26, roll: 0, off: 0, offV: 0, spin: 0, turn: 0, hurt: 0 }; extend(c); if (c.end) continue; cars.push(c); return c;
+      const c = { id: ++id, kind: kind[0], len: kind[2], wide: kind[0] === 'bus' ? 2.5 : 1.8, paint: Math.floor(rnd() * paints), path: [g], s, v: roads.SPEED[w] * 0.6, x: P[0], z: P[1], hx: P[2], hz: P[3], brake: 0, steer: 0, stuck: 0, nerve: 0.86 + rnd() * 0.26, roll: 0, off: 0, offV: 0, spin: 0, turn: 0, hurt: 0 }; extend(c); if (c.end) continue; cars.push(c); return c;
     }
     return null;
   }
@@ -29,7 +28,7 @@ export function createTraffic(roads, { rnd = Math.random, cap = 40, reach = 200,
   function allowed(c, line, turnSeg, gap, blocked) {
     const n = line.node, axis = line.d % 2 ? 'v' : 'h', turn = turnSeg.turn;
     if (n.sig) { const s = signalState(n.a, n.b, time, n.all)[axis], far = turn !== 0 && turn !== roads.near; if (s === 'y') return gap < (c.v * c.v) / 7; if (s === 'a') return far; if (s !== 'g') return false; if (turn && blocked(n, turnSeg.e)) return false; if (far) for (const o of cars) { if (o === c || o.v < 0.5) continue; const g = o.path[0], q = g.t === 'line' ? g : null; if (q && q.node === n && q.d === (line.d + 2) % 4 && q.len - o.s < 34 && (!o.path[1] || o.path[1].turn !== turn)) return false; if (g.t === 'curve' && g.node === n && g.d === (line.d + 2) % 4 && g.turn === 0 && o.s < g.len * 0.6) return false; } return true; }
-    const mine = line.w, cross = axis === 'v' ? n.h : n.v; if (mine === 3) return !(turn && blocked(n, turnSeg.e)); if (gap > 14) return true; if (turn && blocked(n, turnSeg.e)) return false;
+    const mine = line.w, cross = axis === 'v' ? n.h : n.v; if (!cross) return true; if (mine === 3) return !(turn && blocked(n, turnSeg.e)); if (gap > 14) return true; if (turn && blocked(n, turnSeg.e)) return false;
     if (cross > mine) for (const o of cars) { if (o === c) continue; const g = o.path[0]; if (g.t === 'line' && g.w === cross && g.d % 2 !== line.d % 2 && o.v > 1) { const dx = n.x - o.x, dz = n.z - o.z, f = dx * o.hx + dz * o.hz; if (f > -6 && f < 12 + o.v * 2.6 && Math.abs(dx * o.hz - dz * o.hx) < 8) return false; } }
     const h = held.get(n.k); if (h && h.id !== c.id && time - h.t < 9) return false; if (gap < 9) held.set(n.k, { id: c.id, t: time }); return true;
   }
@@ -37,7 +36,7 @@ export function createTraffic(roads, { rnd = Math.random, cap = 40, reach = 200,
   function step(dt, px, pz, things = [], blocked = () => false) {
     time += dt; for (let i = cars.length - 1; i >= 0; i--) { const c = cars[i], d = Math.hypot(c.x - px, c.z - pz); if (d > reach + 30 || c.end || (c.stuck > 45 && d > 60) || (c.stuck > 120 && d > 25)) { free(c); cars.splice(i, 1); } }
     for (const c of cars) {
-      if (c.hurt > 0) { c.hurt -= dt; c.v = Math.max(0, c.v - 14 * dt); } let lim = SPEED[c.path[0].w || c.w || 1] * c.nerve * (c.len > 8 ? 0.82 : 1), gap = 1e9, lead = 0, run = -c.s, stopAt = 1e9;
+      if (c.hurt > 0) { c.hurt -= dt; c.v = Math.max(0, c.v - 14 * dt); } let lim = roads.SPEED[c.path[0].w || c.w || 1] * c.nerve * (c.len > 8 ? 0.82 : 1), gap = 1e9, lead = 0, run = -c.s, stopAt = 1e9;
       for (let i = 0; i < c.path.length && run < 46; i++) { const g = c.path[i]; if (g.t === 'curve') { const ahead = Math.max(0, run), vt = g.turn ? (c.len > 8 ? 3.6 : 5) : 99; lim = Math.min(lim, Math.sqrt(vt * vt + 2 * 2.4 * ahead)); } else { c.w = c.w || g.w; const end = run + g.len; if (end > -0.5 && c.path[i + 1] && stopAt > 1e8) { const G = Math.max(0, end - c.len * 0.5 - 0.4); if (!allowed(c, g, c.path[i + 1], G, blocked)) stopAt = G; } } run += g.len; }
       if (c.path[0].t === 'line') c.w = c.path[0].w;
       // 先の道の上に、車や人がいないか

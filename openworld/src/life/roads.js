@@ -1,9 +1,9 @@
 // 道路の地図（純ロジック）。交差点 (a, b) と 4 つの向き d（0 東・1 南・2 西・3 北）で、車線と曲がり方を決める。
 // plan = { armsAt, signalAt, CX, CZ, HALF, left } … left: 左側通行（日本）か右側通行（アメリカ）か
 export const DX = [1, 0, -1, 0], DZ = [0, 1, 0, -1], ARM = ['e', 's', 'w', 'n'];
-export const LANES = [[], [0.95], [1.6], [1.85, 5.2]], SPEED = [0, 5.2, 8.2, 13.2];
+const LANES_JP = [[], [0.95], [1.6], [1.85, 5.2]], SPEED_JP = [0, 5.2, 8.2, 13.2];
 export function createRoads(plan) {
-  const { armsAt, signalAt, CX, CZ, HALF } = plan, side = plan.left ? 1 : -1, cache = new Map();
+  const { armsAt, signalAt, CX, CZ, HALF } = plan, side = plan.left ? 1 : -1, LANES = plan.LANES || LANES_JP, SPEED = plan.SPEED || SPEED_JP, cache = new Map();
   const node = (a, b) => { const k = a + ',' + b; let n = cache.get(k); if (!n) { const m = armsAt(a, b), arm = ARM.map((q) => m[q]); n = { a, b, k, x: a * CX, z: b * CZ, arm, v: Math.max(m.n, m.s), h: Math.max(m.w, m.e), sig: signalAt(a, b), all: !!(plan.scramble && plan.scramble(a, b)) }; cache.set(k, n); if (cache.size > 6000) cache.delete(cache.keys().next().value); } return n; };
   const to = (n, d) => node(n.a + DX[d], n.b + DZ[d]);
   /** 交差点の中心から、向き d の腕の入口まで（横切る道の半分の幅 + 横断歩道の分） */
@@ -29,6 +29,6 @@ export function createRoads(plan) {
   function options(n, d, big = false) {
     const out = [], ave = d % 2 ? n.v : n.h, cross = d % 2 ? n.h : n.v; for (const e of [0, 1, 2, 3]) { if (e === (d + 2) % 4 || !n.arm[e]) continue; const w = n.arm[e], turn = (e - d + 4) % 4; if (big && turn) continue; if (!n.sig && Math.max(ave, cross) === 3 && turn !== 0 && turn !== near) continue; if (!n.sig && cross === 3 && turn === 0) continue; out.push([e, (turn === 0 ? 5 : 1.6) * [0, 0.35, 1.4, 3.4][w] * (ave === 3 && w === 1 ? 0.25 : 1)]); } return out;
   }
-  return { node, to, mouth, point, straight, cross, pose, options, near, side, HALF, CX, CZ, dirs: { DX, DZ },
+  return { SPEED, WALK: plan.WALK, us: !!plan.us, node, to, mouth, point, straight, cross, pose, options, near, side, HALF, CX, CZ, dirs: { DX, DZ },
     /** (x, z) のいちばん近い交差点 */ nearest: (x, z) => node(Math.round(x / CX), Math.round(z / CZ)) };
 }

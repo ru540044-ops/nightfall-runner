@@ -40,7 +40,7 @@ export function zakkyo(T, w, d, n, r, art, o = {}) {
 }
 const hashOf = (w, n) => (Math.round(w * 10) + n) % 3 > 0;
 /** ビルの 1 階: 正面と両横を、柱のならぶガラスの店にする。上に看板と、細いひさし */
-function lobby(T, w, d, line, r, art) {
+export function lobby(T, w, d, line, r, art) {
   const f = d / 2, W = w - 1.2, D = d - 2.4, n = Math.max(3, Math.round(W / 3.2)), q = Math.max(2, Math.round(D / 3.2)), trim = 0x2b3036, tone = JP_LITS[2];
   T.box(tone, 0, 2.15, f + 0.05, W, 3.5, 0.1, { m: 'lit' }).box(trim, 0, 0.2, f + 0.08, W, 0.4, 0.14, {}).box(trim, 0, 3.98, f + 0.12, W + 0.2, 0.16, 0.24, {}).box(line, 0, 4.36, f + 0.8, w * 0.94, 0.2, 1.7, {}).box(0xfff0d8, 0, 4.24, f + 0.8, w * 0.86, 0.04, 0.14, { m: 'glow' }); for (let k = 0; k <= n; k++) T.box(trim, -W / 2 + (k * W) / n, 2.1, f + 0.12, k % 2 ? 0.08 : 0.16, 3.8, 0.12, {}); T.box(0xaeb4b6, 0, 1.25, f + 0.14, 2.2, 2.4, 0.06, { m: 'metal' }).box(tone, 0, 1.25, f + 0.16, 1.9, 2.3, 0.06, { m: 'lit' }).box(trim, 0, 1.25, f + 0.2, 0.05, 2.3, 0.04, {});
   for (const s of [-1, 1]) { const x = s * (w / 2 + 0.05); T.box(tone, x, 2.15, 0, 0.1, 3.5, D, { m: 'lit' }).box(trim, x + s * 0.03, 0.2, 0, 0.14, 0.4, D, {}).box(trim, x + s * 0.06, 3.98, 0, 0.24, 0.16, D + 0.2, {}); for (let k = 0; k <= q; k++) T.box(trim, x + s * 0.06, 2.1, -D / 2 + (k * D) / q, 0.12, 3.8, k % 2 ? 0.08 : 0.16, {}); art(T, 'h', x + s * 0.12, 5.02, (r() - 0.5) * D * 0.3, Math.min(5.2, D * 0.6), (s * Math.PI) / 2); T.box(0x2b2f33, x + s * 0.02, 5.02, 0, 0.1, 1.5, D * 0.98, {}); }

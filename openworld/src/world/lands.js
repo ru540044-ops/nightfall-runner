@@ -5,16 +5,34 @@ import { CX, CZ } from './jp/grid.js';
 import { JP_ROADS } from './jp/land.js';
 import { A0, A1, B0, B1, BANK, BED, RING, ZONES, isRiver, quarter, streetV } from './jp/plan.js';
 import { DECK } from './jp/road.js';
+import { MILLS } from './us/desert.js';
+import { US_ROADS } from './us/land.js';
+import { WHEEL } from './us/marks.js';
+import * as us from './us/plan.js';
 
 const { a0, a1, b0, b1, c } = RING, ring = { W: (a0 + 0.5) * CX, E: (a1 + 0.5) * CX, N: (b0 + 0.5) * CZ, S: (b1 + 0.5) * CZ, cw: (a0 + c) * CX, ce: (a1 + 1 - c) * CX, cn: (b0 + c) * CZ, cs: (b1 + 1 - c) * CZ };
 const jp = () => { const roads = createRoads(JP_ROADS); return {
-  id: 'jp', name: '日本・星渡市', roads, BACK: JP_ROADS.BACK, start: [8.9, 0.14, 34, Math.PI], money: 'yen',
+  id: 'jp', name: '日本・星渡市', country: '日本', air: { desk: [1008, -1183.4], out: [1008, 0.2, -1170, 0], name: 'あさひ空港', run: [1008, -1376, 780] },
+  kinds: null, paint: { taxi: 0x14202e, bus: 0x2f7a5c, truck: 0xf0f2f2, police: 0xf4f4f4 }, roads, BACK: JP_ROADS.BACK, start: [8.9, 0.14, 34, Math.PI], money: 'yen',
   bounds: { x0: A0 * CX, x1: (A1 + 1) * CX, z0: B0 * CZ, z1: (B1 + 1) * CZ }, colors: { ground: '#d9d6cb', sea: '#9cc4dc', road: ['', '#ffffff', '#ffffff', '#ffd98a'] },
   areas: [{ color: '#c7c9d6', x0: -14 * CX, x1: 14 * CX, z0: -7 * CZ, z1: 14 * CZ, name: '' }, { color: '#8fc0de', x0: A0 * CX, x1: (A1 + 1) * CX, z0: BANK[0], z1: BANK[1], name: 'さくら川' }, ...ZONES.map((q) => ({ color: q.map + '99', x0: q.u0, x1: q.u1, z0: q.v0, z1: q.v1, name: q.name }))],
   ring, rail: createLoop(ring, 0), railY: DECK + 0.39, stations: [[0, -195, '星渡駅']],
   /** 固い箱が無い所の、地面の高さ */ floor: (x, z) => (isRiver(Math.floor(z / CZ)) && z > BANK[0] && z < BANK[1] && !streetV(Math.round(x / CX), Math.floor(z / CZ)) ? BED : 0),
   busy: (x, z) => ({ downtown: 1, denki: 1, yoko: 1, inner: 0.62, outer: 0.4 })[quarter(Math.floor(x / CX), Math.floor(z / CZ))],
 }; };
-export const LANDS = { jp };
+/** アメリカ */
+function usAreas() {
+  const { BW, BD, SHORE, FWY, ZONES: Z, I0, I1, J0, J1 } = us, box = (color, i0, i1, j0, j1, name) => ({ color, x0: i0 * BW, x1: (i1 + 1) * BW, z0: j0 * BD, z1: (j1 + 1) * BD, name });
+  return [box('#9cc4dc', I0, SHORE - 1, J0, J1, '太平洋'), box('#ecd9a8', SHORE, SHORE, J0, J1, 'ゴールデン・ビーチ'), box('#cfd6e2', SHORE + 1, -10, J0 + 1, J1 - 1, 'オーシャン・ドライブ'), box('#e6cfa6', 10, I1, J0, J1, 'レッドロック砂漠'), box('#d3c1b4', -7, -5, -3, 3, '旧市街'), box('#c3c8d8', -4, 2, -3, 2, 'ダウンタウン'), box('#d3c1b4', 3, 4, -3, 3, 'イースト・エンド'), box('#e8c9b0', -9, 4, 4, 5, 'サンセット大通り'), { color: '#b9bcc4', x0: FWY.x - 16, x1: FWY.x + 16, z0: FWY.z0, z1: FWY.z1, name: 'フリーウェイ 9 号' }, ...Z.map((q) => ({ color: q.map, x0: q.x0, x1: q.x1, z0: q.z0, z1: q.z1, name: q.name }))];
+}
+const usa = () => { const roads = createRoads(US_ROADS), { BW, BD, I0, I1, J0, J1, FWY } = us, air = us.ZONES.find((q) => q.id === 'airport'), ax = (air.x0 + air.x1) / 2, spins = [{ kind: 'wheel', ...WHEEL }]; for (let i = 10; i < I1; i++) for (let j = J0 + 1; j < J1; j++) if (us.kindOf(i, j) === 'wind') { const [x0, x1, z0, z1] = us.lotOf(i, j).r; for (const [a, b] of MILLS) spins.push({ kind: 'blades', x: x0 + (x1 - x0) * a + 2.4, y: 48.6, z: z0 + (z1 - z0) * b }); } return {
+  id: 'us', name: 'アメリカ・サンタルナ', country: 'アメリカ', roads, BACK: us.BACK, start: [13.5, 0.14, 40, Math.PI], money: 'usd', curb: 1, air: { desk: [ax, air.z0 + 16 + 58 - 8.4], out: [ax, 0.2, air.z0 + 16 + 58 - 24, Math.PI], name: 'サンタルナ国際空港', run: [ax, air.z1 - 150, 678] },
+  bounds: { x0: I0 * BW, x1: (I1 + 1) * BW, z0: J0 * BD, z1: (J1 + 1) * BD }, colors: { ground: '#d6d9c2', sea: '#9cc4dc', road: ['', '#ffffff', '#ffffff', '#ffd98a'] }, areas: usAreas(), ring: null, stations: [],
+  kinds: [['sedan', 22, 4.6], ['suv', 24, 4.6], ['pickup', 18, 5.6], ['taxi', 12, 4.4], ['van', 8, 4.7], ['truck', 6, 6.2], ['sports', 6, 4.4], ['usbus', 4, 10.6]], paint: { taxi: 0xe8b81c, usbus: 0xe6e8ea, truck: 0xf0f2f2, cruiser: 0x14171b },
+  flow: { x: FWY.x, y: FWY.top, off: [2.8, 6.4, 10], z0: FWY.z0, z1: FWY.z1 }, ways: [{ color: '#f0a23a', w: 9, pts: [[FWY.x, FWY.z0], [FWY.x, FWY.z1]] }], spins, ocean: { x1: -1070, y: us.BEACH.sea },
+  floor: us.floorY, rescue: (x, z) => [us.BEACH.x1 + 10, 0.3, Math.max(J0 * BD + 60, Math.min(J1 * BD, z))],
+  busy: (x, z) => ({ downtown: 1, brick: 0.85, strip: 0.75, coast: 0.75, beach: 0.75, freeway: 0.6, desert: 0.14, zone: 0.55 })[us.quarter(Math.floor(x / BW), Math.floor(z / BD))] ?? 0.42,
+}; };
+export const LANDS = { jp, us: usa };
 /** 歩道の段 */
-export function walkHeight(land) { const { roads: R, BACK } = land, { CX: X, CZ: Z, HALF } = R; return (x, z) => { const a = Math.round(x / X), b = Math.round(z / Z), w = R.node(a, Math.floor(z / Z)).arm[1], h = R.node(Math.floor(x / X), b).arm[0], dx = Math.abs(x - a * X), dz = Math.abs(z - b * Z); if ((w && dx < HALF[w]) || (h && dz < HALF[h])) return 0; return (w > 1 && dx < BACK[w]) || (h > 1 && dz < BACK[h]) ? 0.14 : 0.03; }; }
+export function walkHeight(land) { const { roads: R, BACK } = land, { CX: X, CZ: Z, HALF } = R, cw = land.curb ? 0 : 1; return (x, z) => { const a = Math.round(x / X), b = Math.round(z / Z), w = R.node(a, Math.floor(z / Z)).arm[1], h = R.node(Math.floor(x / X), b).arm[0], dx = Math.abs(x - a * X), dz = Math.abs(z - b * Z); if ((w && dx < HALF[w]) || (h && dz < HALF[h])) return 0; return (w > cw && dx < BACK[w]) || (h > cw && dz < BACK[h]) ? 0.14 : 0.03; }; }

@@ -1,0 +1,5 @@
+// 中華街のかざり: 赤い門と、通りに渡したちょうちん（配置だけ。純ロジック）
+export function roofLanterns(P, [x0, x1, z0, z1], r) {
+  const x = (x0 + x1) / 2, z = z0 - 10; for (const s of [-1, 1]) for (let k = 0; k < 9; k++) { const X = s > 0 ? x1 + 1 : x0 - 1, Z = z0 + 6 + (k * (z1 - z0 - 12)) / 8; P.pipe(0x23272b, 0.015, [X, 5.6, Z], [X + s * 3, 5.6, Z], 'plain'); P.pipe(0xe8301c, 0.3, [X + s * 2.4, 4.9, Z], [X + s * 2.4, 5.45, Z], 'neon').box(0xe2b640, X + s * 2.4, 4.78, Z, 0.2, 0.12, 0.2, {}); }
+  for (const a of [-7.6, 7.6, -4.6, 4.6]) { const big = Math.abs(a) < 5; P.pipe(0xb3261c, big ? 0.42 : 0.34, [x + a, 0, z], [x + a, big ? 8 : 6.4, z], 'plain').solid(x + a, 4, z, 0.8, 8, 0.8).box(0xb9b5aa, x + a, 0.4, z, 1.3, 0.8, 1.3, { m: 'granite' }); } P.box(0x1f5a4a, x, 7.4, z, 9.6, 0.9, 0.6, {}).box(0xe2b640, x, 6.7, z, 9.6, 0.2, 0.64, {}).mesh('roof', x, 8.4, z, { w: 12, d: 3.4, rise: 1.5, c: 0x2f7a5a, lift: 0.9 }); for (const s of [-1, 1]) P.mesh('roof', x + s * 6.6, 6.6, z, { w: 4.6, d: 2.8, rise: 1.1, c: 0x2f7a5a, lift: 0.7 }); P.art('h24', x, 7.4, z + 0.34, 3.4, 0.85).art('h24', x, 7.4, z - 0.34, 3.4, 0.85, Math.PI); void r;
+}

@@ -4,6 +4,7 @@ export function drawLand(land) {
   const { x0, x1, z0, z1 } = land.bounds, c = document.createElement('canvas'); c.width = Math.ceil((x1 - x0) * PX); c.height = Math.ceil((z1 - z0) * PX); const g = c.getContext('2d'), X = (x) => (x - x0) * PX, Z = (z) => (z - z0) * PX, R = land.roads; g.fillStyle = land.colors.ground; g.fillRect(0, 0, c.width, c.height);
   for (const q of land.areas) { g.fillStyle = q.color; g.fillRect(X(q.x0), Z(q.z0), (q.x1 - q.x0) * PX, (q.z1 - q.z0) * PX); }
   const a0 = Math.floor(x0 / R.CX), a1 = Math.ceil(x1 / R.CX), b0 = Math.floor(z0 / R.CZ), b1 = Math.ceil(z1 / R.CZ); for (const w of [1, 2, 3]) { g.strokeStyle = land.colors.road[w]; g.lineWidth = [0, 1.6, 3, 6][w]; g.beginPath(); for (let a = a0; a <= a1; a++) for (let b = b0; b <= b1; b++) { const n = R.node(a, b); if (n.arm[0] === w) { g.moveTo(X(n.x), Z(n.z)); g.lineTo(X(n.x + R.CX), Z(n.z)); } if (n.arm[1] === w) { g.moveTo(X(n.x), Z(n.z)); g.lineTo(X(n.x), Z(n.z + R.CZ)); } } g.stroke(); }
+  for (const q of land.ways || []) { g.strokeStyle = q.color; g.lineWidth = q.w; g.beginPath(); q.pts.forEach(([x, z], i) => (i ? g.lineTo(X(x), Z(z)) : g.moveTo(X(x), Z(z)))); g.stroke(); }
   if (land.rail) { g.strokeStyle = '#7fb93a'; g.lineWidth = 2.6; g.beginPath(); const P = [0, 0, 0, 0], L = land.rail; for (let s = 0; s <= L.len; s += 12) { L.pose(s, P); if (s) g.lineTo(X(P[0]), Z(P[1])); else g.moveTo(X(P[0]), Z(P[1])); } g.closePath(); g.stroke(); }
   return { canvas: c, X, Z, PX };
 }

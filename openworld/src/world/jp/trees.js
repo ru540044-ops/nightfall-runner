@@ -3,7 +3,7 @@
 import { layerOf } from './layers.js';
 import { seeded } from './city-parts.js';
 
-export const CELLS = ['leaf', 'sakura', 'maple', 'ginkgo', 'matsu', 'sugi', 'take', 'grass'], LEAF_COLS = 4, LEAF_ROWS = 2;
+export const CELLS = ['leaf', 'sakura', 'maple', 'ginkgo', 'matsu', 'sugi', 'take', 'grass', 'palm', 'palmall', 'oak', 'dry'], LEAF_COLS = 4, LEAF_ROWS = 3;
 const TB = { bark: layerOf('kawa'), wall: layerOf('shikkui') }, BARK = { sakura: 0x5a4640, maple: 0x6a5a4c, leaf: 0x5c4b3b, ginkgo: 0x77695a, matsu: 0x5a4334, sugi: 0x6a4838 };
 /** 葉の板 1 枚。中心 c・大きさ s・向き（yaw, pitch, roll）。hub = かたまりの中心（ここから外へ光る）。k 明るさ */
 export function card(F, cell, c, sx, sy, yaw, pitch, roll, hub, k, tint = 0xffffff, up = 0.35) {
@@ -48,7 +48,13 @@ export function takeShape(M, F, { h, seed, lean = [0, 0], c = 0x7f9c48 }) {
   const r = seeded(seed + 41), R = 0.055 + r() * 0.03, n = 7, pts = [], at = (t) => [lean[0] * t * t, h * t, lean[1] * t * t]; for (let i = 0; i <= n; i++) pts.push(at(i / n)); M.tube(pts, pts.map((_, i) => R * (1 - 0.65 * (i / n) ** 2)), 6, c, TB.wall, { cap: [0, 0], k: pts.map((_, i) => 0.62 + 0.42 * (i / n)) }); for (let i = 1; i < n; i++) M.tube([at(i / n), at(i / n + 0.006)], R * 1.16, 6, 0xb9c48a, TB.wall, { cap: [0, 0] });
   for (let k = 0; k < 10; k++) { const t = 0.5 + r() * 0.5, p = at(t), a = r() * 6.28, d = 0.3 + r() * 0.7, s = 1.5 + r() * 0.7; card(F, 6, [p[0] + Math.cos(a) * d, p[1] - 0.1, p[2] + Math.sin(a) * d], s, s, 1.5708 - a, -0.4 - r() * 0.5, (r() - 0.5) * 0.6, [p[0], p[1] - 0.8, p[2]], 0.75 + t * 0.3, [0xffffff, 0xe6efc8, 0xd6e2b8][k % 3], 0.4); }
 }
-export function treeShape(M, o, F) { if (o.kind === 'pine') (o.h > 7.4 ? sugi : matsu)(M, F, o); else broad(M, F, { ...o, kind: BARK[o.kind] ? o.kind : 'leaf' }); }
+/** ヤシ。輪の筋のある細い幹と、しだれる葉 */
+function palm(M, F, { h, seed }) {
+  const r = seeded(seed + 53), a0 = r() * 6.28, bend = h * (0.02 + r() * 0.07), pts = [0, 0.3, 0.6, 0.85, 1].map((t) => [Math.cos(a0) * bend * t * t, h * t - 0.1 * (1 - t), Math.sin(a0) * bend * t * t]), top = pts[4], n = 17, u0 = (8 % LEAF_COLS) / LEAF_COLS, v0 = 2 / LEAF_ROWS, uw = 1 / LEAF_COLS, vh = 1 / LEAF_ROWS;
+  M.tube(pts, [0.27, 0.19, 0.16, 0.15, 0.19].map((q) => q * (0.7 + h * 0.03)), 8, 0x8a7a66, TB.bark, { cap: [0, 0], k: [0.8, 0.95, 1, 0.9, 0.7] }); M.tube([[top[0], top[1] - 1.1, top[2]], [top[0], top[1] - 0.1, top[2]]], [0.24, 0.36], 7, 0x9a7a4a, TB.bark, { cap: [0, 0], k: 0.8 });
+  for (let k = 0; k < n; k++) { const old = k >= 13, a = a0 + k * 2.399, L = (old ? 1.7 : 2.5) + r() * 0.7, up = old ? -0.7 : 1.15 - (k / 13) * 1.35, c = Math.cos(a), s = Math.sin(a), id = [], w = 0.62 + r() * 0.16, t = old ? 0xc9b07a : [0xffffff, 0xe6efc8, 0xf4f2cc][k % 3]; let x = 0, y = 0, ang = up; for (let i = 0; i <= 4; i++) { const q = i / 4, sag = w * 0.3; for (const e of [-1, 0, 1]) id.push(F.vert(top[0] + c * x - s * e * w, top[1] + y - Math.abs(e) * sag, top[2] + s * x + c * e * w, c * 0.3 - s * e * 0.4, 0.85, s * 0.3 + c * e * 0.4, u0 + uw * (0.03 + 0.94 * (e + 1) * 0.5), v0 + vh * (0.985 - 0.97 * q), t, 0, 0.78 + 0.3 * q)); x += Math.cos(ang) * (L / 4); y += Math.sin(ang) * (L / 4); ang -= 0.42; } for (let i = 0; i < 4; i++) for (const e of [0, 1]) { const b = i * 3 + e; F.tri(id[b], id[b + 1], id[b + 4]).tri(id[b], id[b + 4], id[b + 3]); } }
+}
+export function treeShape(M, o, F) { if (o.kind === 'palm') palm(M, F, o); else if (o.kind === 'pine') (o.h > 7.4 ? sugi : matsu)(M, F, o); else broad(M, F, { ...o, kind: BARK[o.kind] ? o.kind : 'leaf' }); }
 /** 低い茂み */
 export function bushShape(M, { h, seed }, F) { const r = seeded(seed + 5); clump(F, 0, [0, h * 0.42, 0], h * 0.62, h * 0.4, 9, h * 0.85, r, LEAF_TINT.leaf); }
 /** 草の株 */
