@@ -5,7 +5,7 @@ import { layerOf } from './jp-layers.js';
 
 const VG = layerOf('gloss'), VL = layerOf('glow'), VF = layerOf('flat'), VHW = 0.525, VBACK = -0.37, VEND_Z = 0.37, SHELF_Z = 0.255, VINK = 0x14171a, VMET = 0xb4babd;
 export const VEND_COLOR = [0xb8161e, 0xe9edee, 0x14509c, 0x14593a];
-const VROWS = [1.4, 1.175, 0.955];   // 棚 3 段の高さ
+const VROWS = [1.408, 1.192, 0.976];   // 棚 3 段の高さ
 // 飲み物 [種類 b ペットボトル / c 缶 / s 細い缶, 中身の色, ラベルの色, ふた]
 const VDRINK = [
   [['b', 0x3a1408, 0xc8141c, 0xc8141c], ['b', 0xd86a14, 0xf0a020, 0xffffff], ['b', 0x3a1408, 0x1c1c1e, 0xc8141c], ['c', 0xc01820, 0xf4f0e4], ['c', 0x1b1b1d, 0xd8b04a], ['s', 0x2c5cb0, 0xf2d21c], ['c', 0xe07a18, 0xffffff], ['b', 0xbfe0ea, 0x2f9a5a, 0x2f9a5a]],
@@ -21,7 +21,7 @@ function drink(M, x, y, z, [t, body, label, cap]) {
 }
 /** 角の丸い本体（前の扉の後ろまで） */
 function cabinet(M, c) {
-  const R = 0.035, z1 = 0.25, ring = [[0, VBACK]]; for (const [x, z, a0] of [[VHW - R, VBACK + R, Math.PI], [VHW - R, z1, Math.PI / 2]]) for (let i = 0; i <= 3; i++) { const a = a0 - (i / 3) * (Math.PI / 2); ring.push([x + Math.sin(a) * R * (z === z1 ? 1 : 1), z + Math.cos(a) * R]); }
+  const R = 0.035, z1 = 0.212, ring = [[0, VBACK]]; for (const [x, z, a0] of [[VHW - R, VBACK + R, Math.PI], [VHW - R, z1, Math.PI / 2]]) for (let i = 0; i <= 3; i++) { const a = a0 - (i / 3) * (Math.PI / 2); ring.push([x + Math.sin(a) * R, z + Math.cos(a) * R]); }
   const all = [...ring, [0, z1 + R], ...ring.slice(1).reverse().map(([x, z]) => [-x, z]), [0, VBACK]], ys = [[0.1, 1, 0.75], [1.8, 1, 1], [1.848, 0.985, 1.05], [1.86, 0.94, 1.08]], n = all.length - 1;
   M.sheet(n, 3, (i, j) => { const [y, f, k] = ys[j], [x, z] = all[i]; return [x * f, y, z * f, i * 0.2, y, k]; }, c, VG, true); return M.box(0, 1.852, -0.05, VHW * 1.86, 0.012, 0.56, c, VG);
 }
@@ -29,7 +29,7 @@ function cabinet(M, c) {
 export function vendShape(M, { c, k = 0 }) {
   const n = k % 4, trim = n === 1 ? 0x3f86c8 : 0xf0f2f2, front = (x, y, w, h, z, d, q, l, r) => M.box(x, y, z + d / 2, w, h, d, q, l, r); cabinet(M, c);
   // 前の扉: 左右の柱・上の看板・下の板。まん中は奥へくぼんだ棚
-  for (const s of [-1, 1]) front(s * 0.49, 0.98, 0.07, 1.74, 0.24, VEND_Z - 0.24, c, VG).box(s * 0.452, 1.27, 0.31, 0.008, 0.7, 0.12, VMET, VG); front(0, 1.735, 0.91, 0.23, 0.24, VEND_Z - 0.244, c, VG).box(0, 0.52, 0.305, 0.91, 0.82, 0.126, c, VG).box(0, 1.735, VEND_Z - 0.002, 0.95, 0.155, 0.012, 0xdfe6e8, VL).box(0, 1.628, VEND_Z - 0.002, 0.93, 0.012, 0.014, VMET, VG).box(0, 0.925, VEND_Z - 0.002, 0.93, 0.012, 0.014, VMET, VG);
+  for (const s of [-1, 1]) front(s * 0.49, 0.98, 0.07, 1.74, 0.24, VEND_Z - 0.24, c, VG).box(s * 0.452, 1.27, 0.31, 0.008, 0.7, 0.12, VMET, VG); front(0, 1.735, 0.91, 0.23, 0.24, VEND_Z - 0.244, c, VG).box(0, 0.515, 0.305, 0.91, 0.81, 0.126, c, VG).box(0, 1.735, VEND_Z - 0.002, 0.95, 0.155, 0.012, 0xdfe6e8, VL).box(0, 1.628, VEND_Z - 0.002, 0.93, 0.012, 0.014, VMET, VG).box(0, 0.918, VEND_Z - 0.002, 0.93, 0.012, 0.014, VMET, VG);
   M.box(0, 1.275, SHELF_Z, 0.9, 0.69, 0.01, 0xaebfc8, VL).box(0, 1.6, SHELF_Z + 0.04, 0.86, 0.018, 0.03, 0xf4fbff, VL);
   M.flood(true); VROWS.forEach((y, q) => { M.box(0, y - 0.012, SHELF_Z + 0.05, 0.9, 0.014, 0.1, VMET, VG).box(0, y - 0.024, SHELF_Z + 0.103, 0.9, 0.048, 0.008, 0xf2f5f5, VF); for (let i = 0; i < 8; i++) drink(M, -0.392 + i * 0.112, y - 0.004, SHELF_Z + 0.052, VDRINK[n][(i + q * 3 + (q === 2 ? 1 : 0) + (k >> 2)) % 8]); }); M.flood(false);
   // お金の口・電子マネー・返却レバー・かぎ
