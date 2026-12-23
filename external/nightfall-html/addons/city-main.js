@@ -5,6 +5,8 @@ import { createFar } from './city-far.js';
 import { createSigns } from './city-signs.js';
 import { createLoot, createLootView } from './city-loot.js';
 import { createLifts } from './city-lift.js';
+import { worldAt } from './world-list.js';
+import { createWorld } from './world-main.js';
 
 const GRID = 6;
 
@@ -13,17 +15,19 @@ export function createCity({ kit, doc, win }) {
   let cls = null; const three = new Proxy({}, { get: (_, k) => (cls || (cls = kit()))[k] });
   const builder = createBuilder({ three });
   const far = createFar({ three, parts: () => builder.parts() });
+  const world = createWorld({ three, builder, doc, win }), abroad = (x) => worldAt(x) !== 'home';   // 外国（日本）
   let signs = null, loot = null, view = null, at = null, slow = 0, shapes = null, near = null, lifts = null; const seen = new Set();
   const outside = (x, z, m = 0) => Math.abs(x) > OLD.i * CX + 12 - m || Math.abs(z) > OLD.j * CZ + 13 - m;
   const api = {
-    BOUNDS, NEW, OLD, PLACES, open, noStreet, outerPads, base: 95,
+    world, BOUNDS, NEW, OLD, PLACES, open, noStreet, outerPads, base: 95,
     /** もとの街の拠点を全部つけたか（クリアの条件は今までと同じ） */
     secured(lit) { let n = 0; for (const k of lit) if (k < api.base) n++; return n >= api.base; },
     chunk: (...a) => builder.chunk(...a),
-    far: (...a) => far.step(...a),
-    placeAt, roadAt, nameAt: (x, z) => { const p = placeAt(x, z); return p ? p.en : ''; },
+    far: Object.assign((...a) => far.step(...a), { hide: () => far.hide() }),
+    placeAt, roadAt, nameAt: (x, z) => { if (abroad(x)) return world.nameAt(x, z); const p = placeAt(x, z); return p ? p.en : ''; },
     /** ゾンビの群れを置けない所か（新しい場所の、建物や壁の中）。x = 通りの線、z0..z1 = 歩く範囲 */
     blocked(solids, x, z0, z1) {
+      if (abroad(x)) return world.blocked(solids, x, z0, z1);
       if (!outside(x, (z0 + z1) / 2) || !open(Math.round(x / CX), Math.round((z0 + z1) / 2 / CZ))) return false;
       for (const s of solids) if (x > s.x - 1.6 && x < s.X + 1.6 && z1 > s.z - 1 && z0 < s.Z + 1 && s.Y > GY + 0.5 && s.y < GY + 1.8) return true;
       return false;
@@ -39,6 +43,7 @@ export function createCity({ kit, doc, win }) {
     },
     /** 地図・ミニマップ: 場所の色と道。c は、世界の x・z がそのまま使える向きにしてあるもの */
     drawMap(c, all) {
+      if (world.here !== 'home') return world.drawMap(c, all);
       for (const p of PLACES) { c.fillStyle = p.map; c.fillRect(p.x0, p.z0, p.x1 - p.x0, p.z1 - p.z0); if (p.id === 'port') { c.fillStyle = '#1d4a60'; c.fillRect(p.x0, 1478, p.x1 - p.x0, p.z1 - 1478); } }
       if (!shapes) {   // 建物や壁の形。場所ごとに 1 つ（ミニマップは毎回描くので、近くの場所の分だけにする）
         shapes = new Map(PLACES.map((p) => [p.id, new win.Path2D()]));
@@ -51,14 +56,16 @@ export function createCity({ kit, doc, win }) {
     },
     boot({ G, X, storage, yen }) {
       const crates = builder.parts().loot;
-      loot = createLoot({ crates, storage, give(p, c) {
-        G.reward(p.screws, p.exp); const y = yen(); if (y) y.add(p.yen); const M = win.__nrMoney, cur = M ? M.crate(c.rank) : ''; if (p.chest) G.chest(); const n = loot.left();
-        G.toast(`物資箱を開けた！ ネジ +${p.screws}　¥${p.yen.toLocaleString('en-US')}${cur ? `　${cur}` : ''}${n ? `（残り ${n} 個）` : ''}`); G.sound(420, 880, 0.4, 0.18); if (view) view.refresh(); if (win.__nrSiteQ) win.__nrSiteQ.loot(); if (win.__nrAi) win.__nrAi.earn('crate'); if (!n) G.announce('全部の物資箱を開けた！', '外側の街を制覇'); return c;
-      } });
+      const give = (p, c, n, all) => {
+        G.reward(p.screws, p.exp); const y = yen(); if (y) y.add(p.yen); const M = win.__nrMoney, cur = M ? M.crate(c.rank) : ''; if (p.chest) G.chest();
+        G.toast(`物資箱を開けた！ ネジ +${p.screws}　¥${p.yen.toLocaleString('en-US')}${cur ? `　${cur}` : ''}${n ? `（残り ${n} 個）` : ''}`); G.sound(420, 880, 0.4, 0.18); if (win.__nrSiteQ) win.__nrSiteQ.loot(); if (win.__nrAi) win.__nrAi.earn('crate'); if (!n) G.announce('全部の物資箱を開けた！', all);
+      };
+      loot = createLoot({ crates, storage, give(p, c) { give(p, c, loot.left(), '外側の街を制覇'); if (view) view.refresh(); return c; } }); world.boot({ G, X, storage, give });
       api.tick = (dt) => {
+        world.tick(dt);
         if ((slow += dt) < 0.2) return; slow = 0; const p = G.player.p, scene = X.scene();
         if (!scene || X.deepOn()) { if (view) view.show(false); if (signs) signs.visible = false; at = null; return; }
-        const out = outside(p.x, p.z, 200) && p.y < GY + 130;
+        const out = !abroad(p.x) && outside(p.x, p.z, 200) && p.y < GY + 130;
         if (out && !signs) { signs = createSigns({ three, doc, scene, signs: builder.parts().signs }); view = createLootView({ three, scene, loot }); }
         if (signs) { signs.visible = out; view.show(out); } if (!out) { at = null; return; }
         loot.step(p);

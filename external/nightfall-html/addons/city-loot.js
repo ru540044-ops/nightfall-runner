@@ -5,9 +5,9 @@ export const LOOT_KEY = 'nr-city-loot-v1';
 export const PRIZE = { 1: { screws: 40, exp: 60, yen: 300 }, 2: { screws: 90, exp: 140, yen: 800 }, 3: { screws: 180, exp: 300, yen: 2500, chest: true } };
 export const lootId = (c) => Math.round(c.x) + ',' + Math.round(c.z);
 
-export function createLoot({ crates, storage, give }) {
-  const got = new Set(); try { for (const k of JSON.parse(storage.getItem(LOOT_KEY)) || []) if (typeof k === 'string') got.add(k); } catch { /* 壊れた保存は空として扱う */ }
-  const save = () => { try { storage.setItem(LOOT_KEY, JSON.stringify([...got])); } catch { /* 保存できなくても遊べる */ } };
+export function createLoot({ crates, storage, give, key = LOOT_KEY }) {
+  const got = new Set(); try { for (const k of JSON.parse(storage.getItem(key)) || []) if (typeof k === 'string') got.add(k); } catch { /* 壊れた保存は空として扱う */ }
+  const save = () => { try { storage.setItem(key, JSON.stringify([...got])); } catch { /* 保存できなくても遊べる */ } };
   return {
     crates, opened: (c) => got.has(lootId(c)), left: () => crates.filter((c) => !got.has(lootId(c))).length,
     /** 足元 p の近く（横 1.9 m・高さ 2 m）の箱を開ける。開けたら箱を返す */

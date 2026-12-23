@@ -11,11 +11,11 @@ const GLOW = new Set(['beacon', 'red']);
 const top = (p) => (p.t === 'pipe' ? Math.max(p.a[1], p.b[1]) : p.y + p.h / 2);
 const size = (p) => (p.t === 'pipe' ? Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1], p.b[2] - p.a[2]) * Math.max(p.r * 2, 0.4) : p.w * p.h + p.h * p.d + p.w * p.d);
 /** 場所ごとに、遠くから見える部品だけを選ぶ（大きくて高い物から CAP 個まで） */
-export function farParts(list) {
-  const by = new Map(FAR_SPOTS.map((p) => [p.id, []]));
+export function farParts(list, spots = FAR_SPOTS, find = farAt) {
+  const by = new Map(spots.map((p) => [p.id, []]));
   for (const p of list) {
     if (p.t !== 'box' && p.t !== 'pipe') continue; const y = top(p); if (y < 8 || size(p) < (GLOW.has(p.m) ? 0.1 : 1) || p.m === 'glass' || p.m === 'lit' || (p.t === 'pipe' && p.r < 0.09 && y < 14)) continue;
-    const at = farAt(p.x, p.z); if (at) by.get(at.id).push(p);
+    const at = find(p.x, p.z); if (at) by.get(at.id).push(p);
   }
   for (const [id, a] of by) if (a.length > CAP) by.set(id, a.sort((p, q) => size(q) * top(q) - size(p) * top(p)).slice(0, CAP));
   return by;
@@ -46,11 +46,11 @@ const VERT = [['#include <common>', '#include <common>\nattribute vec4 nrMark; u
   // 遠くのビルの影絵（約 160 m より先）のすぐ手前へ寄せる。見える向きと大きさは変わらない
   ['#include <begin_vertex>', 'vec3 nrCam = -(transpose(mat3(viewMatrix)) * viewMatrix[3].xyz); vec3 nrRel = position - nrCam; nrD = length(nrRel); vec3 transformed = nrCam + nrRel * min(1., (150. + nrD * .006) / nrD);'],
   ['#include <fog_vertex>', '#ifdef USE_FOG\nfloat nrH = min(1. - exp(-nrD * nrD * nrF.x * nrF.x), mix(.34, .7, smoothstep(140., 1100., nrD))); if (nrMark.z > .5) nrH *= .45;\nvFogDepth = sqrt(-log(1. - nrH)) / nrF.x;\n#endif\nvColor.rgb *= nrMark.z > .5 ? nrF.w : nrF.z;\nfloat nrP = distance(nrMark.xy, nrCam.xz); if (nrP < nrF.y || nrMark.w < nrP * .035) gl_Position = vec4(2., 2., 2., 1.);']];
-export function createFar({ three, parts }) {
+export function createFar({ three, parts, spots = FAR_SPOTS, find = farAt, name = 'nr-far-' }) {
   let mat = null, by = null, slow = 0; const F = { value: null }, made = new Map();
   const near = (p, q) => Math.hypot(Math.max(p.x0 - q.x, 0, q.x - p.x1), Math.max(p.z0 - q.z, 0, q.z - p.z1));
   return {
-    made,
+    made, get mat() { return mat; }, hide() { for (const m of made.values()) m.visible = false; slow = 0; },
     /** 毎フレーム。day = 昼の明るさ 0..1、fog = 霧、root = 地上の物の親、eye = カメラの位置 */
     step(day, fog, root, eye) {
       if (!mat) {
@@ -58,10 +58,10 @@ export function createFar({ three, parts }) {
         mat.customProgramCacheKey = () => 'nrFar'; mat.onBeforeCompile = (s) => { s.uniforms.nrF = F; for (const [a, b] of VERT) s.vertexShader = s.vertexShader.replace(a, b); };
       }
       F.value.x = Math.max(0.001, fog.density); F.value.y = 91 + 55 * day; F.value.z = 0.05 + 0.75 * day; F.value.w = 1.7 - 0.7 * day;
-      if (slow-- > 0) return; slow = 6; by ||= farParts(parts().list); const high = eye.y > GY + 130; let one = false;
-      for (const [d, p] of FAR_SPOTS.map((q) => [near(q, eye), q]).sort((a, b) => a[0] - b[0])) {
+      if (slow-- > 0) return; slow = 6; by ||= farParts(parts().list, spots, find); const high = eye.y > GY + 130; let one = false;
+      for (const [d, p] of spots.map((q) => [near(q, eye), q]).sort((a, b) => a[0] - b[0])) {
         const on = !high && d < REACH; let m = made.get(p.id);
-        if (on && !m && !one) { one = true; const q = farMesh(by.get(p.id)), g = new three.Geometry(); g.setAttribute('position', new three.Attribute(q.pos, 3)); g.setAttribute('color', new three.Attribute(q.col, 3)); g.setAttribute('nrMark', new three.Attribute(q.mark, 4)); m = new three.Mesh(g, mat); m.frustumCulled = false; m.name = 'nr-far-' + p.id; made.set(p.id, m); root.add(m); }
+        if (on && !m && !one) { one = true; const q = farMesh(by.get(p.id)), g = new three.Geometry(); g.setAttribute('position', new three.Attribute(q.pos, 3)); g.setAttribute('color', new three.Attribute(q.col, 3)); g.setAttribute('nrMark', new three.Attribute(q.mark, 4)); m = new three.Mesh(g, mat); m.frustumCulled = false; m.name = name + p.id; made.set(p.id, m); root.add(m); }
         if (m) m.visible = on;
       }
     },

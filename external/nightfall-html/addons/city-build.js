@@ -39,6 +39,8 @@ export function cityParts() {
 // 錆びた金属の材質は、色が明るく出るので少し沈める
 const tone = (c, m) => (m !== 'metal' ? c : (((c >> 16) * 0.76) << 16) | ((((c >> 8) & 255) * 0.76) << 8) | ((c & 255) * 0.76));
 
+/** 葉の色（木の種類ごと） */
+const LEAF = { leaf: [0x57713a, 0x788f47, 0x4a6638], sakura: [0xf2bccb, 0xf7d3dc, 0xe8a3b8], maple: [0xb5452f, 0xc9682f, 0x8f3426], ginkgo: [0xb9a83a, 0x8f9a3c, 0xcdb845] };
 /** 部品の色のまま光る材質（本体の電灯は、どの色でも黄色く光るため） */
 function neonMat(m) { m.onBeforeCompile = (s) => { s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\n#ifdef USE_COLOR\ntotalEmissiveRadiance += vColor.rgb * 1.25;\n#endif'); }; m.customProgramCacheKey = () => 'nr-neon'; return m; }
 
@@ -62,13 +64,15 @@ export function createBuilder({ three }) {
       for (let k = 0; k < 4; k++) { const s = 1 - k * 0.2; put(o.cone, plain, c, t.x + (r() - 0.5) * 0.2, y + h * (0.34 + k * 0.17), t.z + (r() - 0.5) * 0.2, h * 0.24 * s, h * 0.3, h * 0.24 * s, [(r() - 0.5) * 0.12, r() * 3, (r() - 0.5) * 0.12]); }
       return;
     }
-    for (let k = 0; k < 26; k++) { const a = r() * 6.28, q = Math.sqrt(r()) * h * 0.26; put(...kit.twig, [0x57713a, 0x788f47, 0x4a6638][k % 3], t.x + Math.cos(a) * q, y + h * (0.55 + r() * 0.42), t.z + Math.sin(a) * q, 1.15, 1.2, 1.15, [r() * 3, k, 0]); }
+    const leaf = LEAF[t.kind] || LEAF.leaf, n = t.kind === 'sakura' ? 40 : 26;
+    for (let k = 0; k < n; k++) { const a = r() * 6.28, q = Math.sqrt(r()) * h * (n > 26 ? 0.36 : 0.26); put(...kit.twig, leaf[k % 3], t.x + Math.cos(a) * q, y + h * (0.55 + r() * 0.42), t.z + Math.sin(a) * q, 1.15, 1.2, 1.15, [r() * 3, k, 0]); }
   }
   function place(kit, list, ladder, ladders) {
     const o = mats(), { put, box, solid, tuft } = kit, M = { plain: kit.plain, concrete: kit.concrete, metal: kit.rust, glass: kit.glass, lit: kit.lit, street: kit.street, beacon: kit.beacon, stone: kit.plain, red: o.red, water: o.water, neon: o.neon };
     for (const p of list) {
       if (p.t === 'box' && p.m === 'stone' && p.r && p.w < 3) put(kit.stone, M.stone, p.c, p.x, GY + p.y, p.z, p.w / 2, p.h / 2, p.d / 2, p.r);   // 岩
       else if (p.t === 'box') put(box, M[p.m], tone(p.c, p.m), p.x, GY + p.y, p.z, p.w, p.h, p.d, p.r || undefined);
+      else if (p.t === 'hill') put(kit.stone, M.stone, p.c, p.x, GY + p.y, p.z, p.w / 2, p.h, p.d / 2, p.r);   // 丸い土の山
       else if (p.t === 'solid') solid(p.x, GY + p.y, p.z, p.w, p.h, p.d);
       else if (p.t === 'pipe') { const { a, b } = p, L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); put(o.cyl, M[p.m || 'metal'], tone(p.c, p.m || 'metal'), p.x, GY + (a[1] + b[1]) / 2, p.z, p.r, L, p.r, pipeRot(a, b)); }
       else if (p.t === 'ladder') ladder(ladders, p.x, p.z, p.nx, p.nz, GY + p.top);
@@ -78,7 +82,7 @@ export function createBuilder({ three }) {
     }
   }
   return {
-    parts,
+    parts, place,
     /** 区画 (n, t) を組み立てる。kit = 本体の部品置き場、ladder = はしごを作る関数、uv = UV 拠点の形を置く関数 */
     chunk(kit, n, t, { ladder, ladders, uv }) {
       if (Math.abs(n * 2 + 0.5) < 40 && Math.abs(t * 2 + 0.5) < 37) return 0;   // もとの街には何も足さない
