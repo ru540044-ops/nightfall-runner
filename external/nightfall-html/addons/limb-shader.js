@@ -22,6 +22,20 @@ export const PERSON_RIG = {
     float up = smoothstep(uHip.y - .1, uSh.y, p.y); p.y += mv * .06 * (abs(C) - .6); p.z += up * (sin(t * 1.6) * .006 + mv * .06); p.x += up * sin(t * .5) * .012 * (1. - go);
   }`,
 };
+// 兵隊: 住人と同じ重み。iA = 歩きの位相 歩く強さ 首の向き 武器の横向き / iP = 右肩 右ひじ 左肩 左ひじ / iQ = 右肩の横 左肩の横 うなずき 前かがみ（角度は squad-pose.js が決める）
+// gear = 装備の時だけ足す所。aK.y: 1 = 武器 2 = 弦 3 = 矢 → 腕ではなく、手の場所 iG.xyz と傾き iG.w に付ける。iC.w の 1 桁目 = 弓を引く長さ
+const soldier = (attrs, gear) => ({
+  attrs: 'attribute vec4 aW; attribute vec4 iA; attribute vec4 iP; attribute vec4 iQ; uniform vec3 uHip; uniform vec3 uKnee; uniform vec3 uSh; uniform vec3 uEl; uniform vec3 uNeck;' + attrs,
+  pose: `void nrPose(inout vec3 p, inout vec3 n){ float up = smoothstep(uHip.y - .1, uHip.y + .22, p.y); ${gear} {
+    float ls = aW.x < 0. ? -1. : 1., lw = abs(aW.x), as = aW.z < 0. ? -1. : 1., aw = abs(aW.z), S = sin(iA.x), C = cos(iA.x), mv = iA.y; vec3 sx = vec3(ls, 1., 1.), ax = vec3(as, 1., 1.);
+    nrRx(p, n, uNeck, iQ.z * aK.x); nrRy(p, n, uNeck, iA.z * aK.x);
+    nrRx(p, n, uKnee * sx, aW.y * mv * (.25 + 1.7 * max(0., C * ls))); nrRx(p, n, uHip * sx, -lw * mv * S * ls);
+    nrRx(p, n, uEl * ax, aW.w * (as < 0. ? iP.y : iP.w)); nrRx(p, n, uSh * ax, aw * (as < 0. ? iP.x : iP.z)); nrRy(p, n, uSh * ax, aw * (as < 0. ? iQ.x : iQ.y)); }
+    nrRx(p, n, vec3(0., uHip.y, 0.), iQ.w * up); }`,
+});
+// 体だけ: 長い髪は、かぶとや頭巾から後ろへはみ出さないように寄せる
+export const SOLDIER_RIG = soldier('attribute vec2 aK;', 'if (aK.y > .118 && aK.y < .353) { p.z = max(p.z, uNeck.z - .07); p.x *= .94; }');
+export const GEAR_RIG = soldier('attribute vec4 aK; attribute vec4 iG; attribute vec4 iC;', `if (aK.y > .5) { up = 1.; if (aK.y > 1.5) { float dr = mod(iC.w, 10.); p.z -= dr; if (aK.y > 2.5 && dr < .06) p *= 0.; } nrRx(p, n, vec3(0.), iG.w); nrRy(p, n, vec3(0.), iA.w); p += iG.xyz; } else`);
 // 犬: aW = 前脚(±左右) 後ろ脚(±左右) 膝 しっぽ / aK = 頭 濃い毛 薄い毛 つや / iA = 位相 歩く強さ 首の上下 しっぽの速さ
 export const DOG_RIG = {
   attrs: 'attribute vec4 aW; attribute vec4 aK; attribute vec4 iA; uniform vec3 uFront; uniform vec3 uBack; uniform vec3 uTail; uniform vec3 uNeck; uniform float uClock;',
@@ -37,12 +51,13 @@ export const DOG_RIG = {
 };
 
 /** 標準の材質に、姿勢（kind.pose）と色の処理（frag）を足す */
-export function patchLimbs(mat, kind, U, { vary = '', varyMain = '', fragHead = '', frag = '', key = 'limb' } = {}) {
+export function patchLimbs(mat, kind, U, { vary = '', varyMain = '', fragHead = '', frag = '', key = 'limb', swaps = [] } = {}) {
   mat.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, U);
     s.vertexShader = kind.attrs + vary + ROT + s.vertexShader.replace('void main() {', kind.pose + '\nvoid main() {\n vec3 nrP = position, nrN = normal; nrPose(nrP, nrN);\n' + varyMain)
       .replace('#include <beginnormal_vertex>', 'vec3 objectNormal = nrN;').replace('#include <begin_vertex>', 'vec3 transformed = nrP;');
     s.fragmentShader = vary + fragHead + safeNormals(s.fragmentShader).replace('#include <map_fragment>', '#include <map_fragment>\n' + frag);
+    for (const [a, b] of swaps) s.fragmentShader = s.fragmentShader.replace(a, b);
   };
   mat.customProgramCacheKey = () => 'nr-' + key;
 }

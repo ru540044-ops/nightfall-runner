@@ -2,27 +2,19 @@
 // ゲーム側は、町ごとに town(人の一覧) を呼び、最後に commit() を呼ぶ。歩く・立ち話の動きはシェーダーで付ける。
 import { linRGB } from './home-surface.js';
 import { PERSON_RIG, patchLimbs, depthMaterial } from './limb-shader.js';
-import { decodePerson, lookOf, pickNear, inView } from './people-shape.js';
+import { lookOf, pickNear, inView } from './people-shape.js';
+import { createAssets, PEOPLE_FRAG, PEOPLE_VARY } from './people-asset.js';
 
 const FAR_MAX = 120, CAP_FAR = 80;
-const FRAG = `{ float nrK = vK * 255.; vec3 c = diffuseColor.rgb; float l = dot(c, vec3(.3, .59, .11));
-  if (nrK < 30.) diffuseColor.rgb = min(vec3(1.), c * 1.14 + .008);
-  else if (nrK < 90.) diffuseColor.rgb = mix(c, vHc * clamp(l / uMean.z, .25, 2.4), .85);
-  else if (nrK >= 90. && nrK < 150.) diffuseColor.rgb = mix(c, vTc * clamp(l / uMean.x, .12, 2.), .88);
-  else if (nrK >= 150. && nrK < 210.) diffuseColor.rgb = mix(c, vBc * clamp(l / uMean.y, .12, 2.2), .8); }\n`;
-
 export function createPeople({ X, data, doc = globalThis.document }) {
   const looks = new Map(), sets = {}; let root = null, dummy = null, list = [], ok = !!(data && doc), clock = 0, last = 0, stat = { near: 0, far: 0, tris: 0, draws: 0 };
-  const uClock = { value: 0 }, touch = !!(doc && doc.defaultView.matchMedia && doc.defaultView.matchMedia('(pointer: coarse)').matches), NEAR = touch ? { range: 10, max: 7 } : { range: 15, max: 14 };
+  const uClock = { value: 0 }, assets = createAssets({ X, data, doc }), touch = !!(doc && doc.defaultView.matchMedia && doc.defaultView.matchMedia('(pointer: coarse)').matches), NEAR = touch ? { range: 10, max: 7 } : { range: 15, max: 14 };
 
   function make(kind) {   // 初めて使う姿だけ、形と絵を読み込む
-    const kit = X.kit(), e = data[kind], d = decodePerson(e, (s) => doc.defaultView.atob(s)), V = (a) => new kit.Vec3(...a);
-    const img = new doc.defaultView.Image(), t = new kit.Texture(img); t.version = 0; t.flipY = false; t.colorSpace = 'srgb'; t.anisotropy = 4; const q = { on: false, meshes: [] };
-    img.onload = () => { t.needsUpdate = true; q.on = true; }; img.src = 'data:image/webp;base64,' + e.tex;
-    const U = { uHip: { value: V(e.piv.hip) }, uKnee: { value: V(e.piv.knee) }, uSh: { value: V(e.piv.sh) }, uEl: { value: V(e.piv.el) }, uNeck: { value: V(e.piv.neck) }, uMean: { value: V([e.mean.top, e.mean.bot, e.mean.hair]) }, uClock };
-    const mat = new kit.Std({ map: t, roughness: 0.82, metalness: 0, alphaTest: 0.38, side: 2 }), vary = 'varying float vK; varying vec3 vTc; varying vec3 vBc; varying vec3 vHc;\n';
-    patchLimbs(mat, { attrs: PERSON_RIG.attrs + 'attribute vec3 iT; attribute vec3 iB; attribute vec3 iH;', pose: PERSON_RIG.pose }, U, { vary, varyMain: ' vK = aK.y; vTc = iT; vBc = iB; vHc = iH;\n', fragHead: 'uniform vec3 uMean;\n', frag: FRAG, key: 'person' });
-    const depth = depthMaterial(kit, PERSON_RIG, U, 'person'), at = (a, n) => new kit.Attribute(a, n), shared = { position: at(d.pos, 3), normal: at(d.nor, 3), uv: at(d.uv, 2), aW: at(d.w, 4), aK: at(d.k, 2) };
+    const kit = X.kit(), A = assets.get(kind), d = A.d, q = { get on() { return A.on; }, meshes: [] }, U = { ...A.U, uClock };
+    const mat = new kit.Std({ map: A.map, roughness: 0.82, metalness: 0, alphaTest: 0.38, side: 2 });
+    patchLimbs(mat, { attrs: PERSON_RIG.attrs + 'attribute vec3 iT; attribute vec3 iB; attribute vec3 iH;', pose: PERSON_RIG.pose }, U, { ...PEOPLE_VARY, frag: PEOPLE_FRAG, key: 'person' });
+    const depth = depthMaterial(kit, PERSON_RIG, U, 'person'), shared = A.shared;
     for (const [idx, cap] of [[d.near, NEAR.max], [d.far, CAP_FAR]]) {
       const g = new kit.Geometry(); for (const [n, a] of Object.entries(shared)) g.setAttribute(n, a); g.setIndex(Array.from(idx));
       const im = new kit.Inst(g, mat, cap), IA = im.instanceMatrix.constructor; for (const [n, k] of [['iA', 4], ['iT', 3], ['iB', 3], ['iH', 3]]) g.setAttribute(n, new IA(new Float32Array(cap * k), k));
@@ -36,7 +28,7 @@ export function createPeople({ X, data, doc = globalThis.document }) {
   }
   const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   return {
-    get ready() { return ok && !!X.kit() && !!X.scene(); }, get stat() { return stat; },
+    get ready() { return ok && !!X.kit() && !!X.scene(); }, get stat() { return stat; }, assets,
     /** 町の住人を今のフレームの一覧に入れる。y = 地面の高さ、P = プレイヤーの位置、talk = 話している相手 */
     town(people, y, P, talk) { for (const E of people) { const d = Math.hypot(E.x - P.x, E.z - P.z, y - P.y); if (d < FAR_MAX) list.push({ E, d, y, talk: E === talk, P }); } },
     commit(now = 0) {

@@ -1,11 +1,12 @@
 """町（住人・店・犬の見た目）の差し込み。patch.py から呼ぶ。
 住人: 元のゲームの人（箱 10 個の人形）の動きはそのまま使い、描く所だけ people-view.js に替える。?nopeople で元の人形に戻る。"""
 import json
+from patch_squad import SQUAD_MODULES
 
 
 def people_script(add, wrap_many):
     """<script> の先頭に置く定義（NRPPL = 部品、NRPPLD = 形と絵のデータ）"""
-    mod = wrap_many(['home-surface.js', 'limb-shader.js', 'site-folk.js', 'people-shape.js', 'people-view.js'], ['createPeople'])
+    mod = wrap_many(['home-surface.js', 'limb-shader.js', 'site-folk.js', 'people-shape.js', 'people-asset.js', 'people-view.js', 'weapon-forge.js'] + SQUAD_MODULES, ['createPeople', 'createSquadFor'])
     data = (add.parent / 'assets' / 'people' / 'people.json').read_text(encoding='utf-8')
     return ',NRPPL=' + mod + ',NRPPLD=/nopeople/.test(location.search)?null:' + data
 

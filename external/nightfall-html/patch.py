@@ -12,6 +12,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 ADD = HERE / 'addons'
 sys.path.insert(0, str(HERE))
 from patch_town import people_script, patch_people  # noqa: E402
+from patch_squad import patch_squad  # noqa: E402
 from patch_zombies import zombies_script, patch_zombies  # noqa: E402
 from patch_weapons import weapons_script, patch_weapons  # noqa: E402
 from patch_rides import rides_script, patch_rides, BOOT as RIDE_BOOT  # noqa: E402
@@ -144,7 +145,7 @@ def main(src, dst):
         ',NRSCALER=NRSC.createScaler({get:()=>Ps,set:v=>{Ps=v;xu()},isTouch:()=>an,tune:NRT,canRaise:()=>window.__nrQ?window.__nrQ.canRaise():true})' +
         ',NRX=window.__nrX={renderer:()=>hn,ps:()=>Ps,ls:()=>ls(),safe:()=>Pn,ctx:()=>qs,'
         'agents(){try{return vn.agents}catch{return null}},ne(){try{return Ne}catch{return null}},scene(){try{return $e}catch{return null}},'
-        'player(){return Ut},clock(v){if(typeof v==="number"&&Number.isFinite(v))_o=v;return _o},lv(){return Le.lv},active(){return we},kit(){return{Group:he,Mesh:ie,Box:Cn,Basic:We,Std:Pe,Cyl:Hn,Cone:uo,Sphere:_n,Inst:Pi,Vec3:de,Texture:fr,Geometry:ze,Attribute:ge,noise:NRSTN.value}},deepGround(x,z){return si(x,z)},rides(){return Se},rideTypes(){return Bi},camera(){return ne},'
+        'player(){return Ut},squads(){return as},clock(v){if(typeof v==="number"&&Number.isFinite(v))_o=v;return _o},lv(){return Le.lv},active(){return we},kit(){return{Group:he,Mesh:ie,Box:Cn,Basic:We,Std:Pe,Cyl:Hn,Cone:uo,Sphere:_n,Inst:Pi,Vec3:de,Texture:fr,Geometry:ze,Attribute:ge,noise:NRSTN.value}},deepGround(x,z){return si(x,z)},rides(){return Se},rideTypes(){return Bi},camera(){return ne},'
         'deepOn(){return Gt.active},deepEnter(){Gt.enter()},deepExit(){wu()},deepApi(){return Gt},deepLayer(){return window.__nrLayers?window.__nrLayers.layer:1},'
         'harm(n,s){J0(n,s.isVector3?s:new W(s.x,s.y,s.z))},safeAt(t){t=t.isVector3?t:new W(t.x,t.y,t.z);return!!(pn.safe(t)||oe.safe(t)||es.safe(t))},'
         'hurt(a,d){return dn.hurt(a,d,new W(0,0,1),{knock:0,stun:0})},'
@@ -410,7 +411,7 @@ def main(src, dst):
     html = sub_once(html, 'n&&(qs??=new n,qs.resume())', 'n&&(qs??=new n,qs.resume(),window.__nrAudioInit&&window.__nrAudioInit(qs))', 'audio init')
     html = sub_once(html, '||es.safe(t)||pn.safe(t)', '||es.safe(t)||pn.safe(t)||(window.__nrCustom&&window.__nrCustom.safe(t))', 'custom uv safe')
 
-    html = patch_people(html, sub_once)
+    html = patch_squad(patch_people(html, sub_once), sub_once)
     html = patch_zombies(html, sub_once)
     html = patch_weapons(html, sub_once)
     html = patch_rides(html, sub_once)
