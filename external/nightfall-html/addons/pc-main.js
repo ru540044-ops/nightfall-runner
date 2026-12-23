@@ -2,9 +2,9 @@
 import { createMail } from './mail-core.js';
 import { createPc } from './pc-app.js';
 
-export function createPcSystem({ G, home, bank, money, ruin, doc, storage, laptop = () => null, clock = () => '' }) {
+export function createPcSystem({ G, home, bank, money, ruin, ai, doc, storage, laptop = () => null, clock = () => '' }) {
   const mail = createMail({ storage }); let held = false, view = null, acc = 1, relock = false, at = 0;
-  const pc = createPc({ G, home, bank, money, mail, ruin, doc, onClose() { if (relock) { relock = false; try { const r = doc.querySelector('canvas').requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch { /* 無視 */ } } } });
+  const pc = createPc({ G, home, bank, money, mail, ruin, ai, doc, onClose() { if (relock) { relock = false; try { const r = doc.querySelector('canvas').requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch { /* 無視 */ } } } });
   const refresh = () => { if (view) view.paint(pc.lines(), clock()); };
   const api = {
     mail, app: pc, get held() { return held; }, get unread() { return mail.unread; }, get isOpen() { return pc.isOpen; },

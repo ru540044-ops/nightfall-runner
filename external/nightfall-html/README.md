@@ -496,3 +496,10 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - `pc-app.js` … アイコンの画面。**アプリを足す** = `APPS` に 1 行 + `sub` に小さい文字 + `blocks()` に中身。`pc-main.js` … 持つ・しまう・開く（`window.__nrPc`）。`pc-hand.js` … 手に持つ形（本体・ふた・画面の絵・両手）。武器の表には入れていない。
 - `mail-core.js` … メール（`nr-mail-v1`）。**手紙を足す** = `LETTERS` に 1 行 + 出来事の所で `__nrMail.send(種類, 名前, 数)`。読む前に同じ手紙は増えない。
 - 確認: `tests/pc.test.mjs`、`backend/tests/pc-local.cjs`。
+
+## AI と未来の街（`addons/ai-*.js` `future-*.js`、差し込み `patch_ai.py`）
+- `ai-core.js` 部品・段階・データ・かせぎ（純ロジック）/ `ai-talk.js` 話す文 / `ai-app.js` パソコンの「AI」の中身 / `ai-main.js` つなぐ所（`window.__nrAi`）。
+- `future-plan.js` 置き場所（純ロジック。ビルの場所は本体の `no(i,j)` から読む）/ `future-art.js` 広告 18 枚の絵 / `future-geo.js` 形の道具 / `future-view.js` 光る線・にじみ・広告・ガラスの壁 / `future-fly.js` ドローン・印・車・電車・核。
+- どれも InstancedMesh で、1 種類 1 回の描画。プレイヤーのマスが変わった時だけ置き直す。広告を足す時は `future-art.js` の `WIDE` / `TALL` と、`future-plan.js` の `SIGN_WIDE` / `SIGN_TALL` を合わせる。
+- `?noai` で街の光を出さない（重さの比較用）。結合テストは `backend/tests/ai-local.cjs [app|city]`。
+

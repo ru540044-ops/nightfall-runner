@@ -19,7 +19,7 @@ test('メール: 知らない種類・壊れた保存・上限', () => {
 test('跡地の一覧は近い順。アプリの並びとスマホのタブ', () => {
   const b = ruinBlocks([{ name: '遠い', stage: 0, left: 24, phase: 'nest', x: 500, z: 0 }, { name: '近い', stage: 3, pop: 24, left: 0, phase: 'done', x: 10, z: 0 }, { name: '主', stage: 0, left: 0, phase: 'big', x: 50, z: 0 }], { x: 0, z: 0 });
   assert.equal(b[0].v, '1 / 3'); assert.deepEqual(b.slice(2).map((q) => q.k), ['🏘 近い', '🧟 主', '🧟 遠い']); assert.match(b[2].v, /^町・24 人/); assert.match(b[3].v, /^巣の主だけ/); assert.match(b[4].v, /^残り 24/);
-  assert.equal(APPS.length, 6); assert.equal(new Set(APPS.map((a) => a[0])).size, 6); assert.ok(TABS.some(([id]) => id === 'pc'));
+  assert.equal(APPS.length, 7); assert.equal(new Set(APPS.map((a) => a[0])).size, 7); assert.ok(TABS.some(([id]) => id === 'pc'));
 });
 test('ノートパソコンの形: 大きさ・三角形の数・手は本体の右の端', () => {
   const box = (o) => { const lo = [9, 9, 9], hi = [-9, -9, -9]; let n = 0; for (const p of Object.values(o)) { n += p.pos.length / 9; for (let i = 0; i < p.pos.length; i++) { assert.ok(Number.isFinite(p.pos[i])); lo[i % 3] = Math.min(lo[i % 3], p.pos[i]); hi[i % 3] = Math.max(hi[i % 3], p.pos[i]); } } return { lo, hi, n }; };

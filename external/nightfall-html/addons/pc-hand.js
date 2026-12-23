@@ -34,7 +34,7 @@ export function createLaptop({ X, doc, tools, camera }) {
   function paint(lines, clock) {
     const key = clock + JSON.stringify(lines); if (key === last) return; last = key; const c = cv.getContext('2d'); if (!c) return; const [w, h] = SCREEN, g = c.createLinearGradient(0, 0, w, h); g.addColorStop(0, '#0d2a4a'); g.addColorStop(1, '#1b1240'); c.fillStyle = g; c.fillRect(0, 0, w, h);
     c.fillStyle = '#050b16cc'; c.fillRect(0, 0, w, 26); c.fillStyle = '#dff3ff'; c.font = '700 14px system-ui,sans-serif'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.fillText('NIGHT OS', 10, 14); c.textAlign = 'right'; c.fillText(clock, w - 10, 14); c.textAlign = 'center';
-    lines.slice(0, 6).forEach((l, i) => { const x = 64 + (i % 3) * 128, t = 78 + Math.floor(i / 3) * 104; c.fillStyle = '#ffffff1f'; c.fillRect(x - 54, t - 42, 108, 92); c.fillStyle = '#fff'; c.font = '46px system-ui,sans-serif'; c.fillText(l.icon, x, t - 8); c.font = '700 21px system-ui,sans-serif'; c.fillText(l.label, x, t + 34); if (l.badge) { c.fillStyle = '#ff5a4a'; c.fillRect(x + 28, t - 40, 24, 22); c.fillStyle = '#1a0503'; c.font = '700 16px system-ui,sans-serif'; c.fillText(String(l.badge), x + 40, t - 28); } });
+    lines.slice(0, 8).forEach((l, i) => { const x = 50 + (i % 4) * 95, t = 78 + Math.floor(i / 4) * 104; c.fillStyle = '#ffffff1f'; c.fillRect(x - 43, t - 42, 86, 92); c.fillStyle = '#fff'; c.font = '46px system-ui,sans-serif'; c.fillText(l.icon, x, t - 8); c.font = '700 21px system-ui,sans-serif'; c.fillText(l.label, x, t + 34); if (l.badge) { c.fillStyle = '#ff5a4a'; c.fillRect(x + 18, t - 40, 24, 22); c.fillStyle = '#1a0503'; c.font = '700 16px system-ui,sans-serif'; c.fillText(String(l.badge), x + 30, t - 28); } });
     tex.needsUpdate = true;
   }
   return {

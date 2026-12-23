@@ -2,7 +2,7 @@
 持ち替えの最後に「ノートパソコン」を足す。武器の一覧には入れないので、落とす・売る・壊れる・合成の対象にならない。"""
 MODULES = ['mail-core.js', 'pc-app.js', 'pc-main.js']   # スマホの画面の部品（phone-ui.js）より後に置く
 EXPORTS = ['createPcSystem']
-BOOT = ('window.__nrPc=NRHOME.createPcSystem({G,home:window.__nrHome,bank:window.__nrBank,money:window.__nrMoney,ruin:()=>window.__nrRuin,doc:document,storage:localStorage,'
+BOOT = ('window.__nrPc=NRHOME.createPcSystem({G,home:window.__nrHome,bank:window.__nrBank,money:window.__nrMoney,ruin:()=>window.__nrRuin,ai:()=>window.__nrAi,doc:document,storage:localStorage,'
         'laptop:cam=>window.__nrWeap?window.__nrWeap.laptop(cam):null,clock:()=>(document.querySelector("#time")||{}).textContent||""});window.__nrMail=window.__nrPc.mail;')
 
 

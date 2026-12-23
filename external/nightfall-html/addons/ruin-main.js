@@ -15,7 +15,7 @@ export function createRuin({ G, X, storage, reset, yen = () => null, bank = () =
   const sync = (id) => { const s = sites.get(id); if (!s) return; s.stage = R.stage(id); s.pop = R.pop(id); s.off = !s.stage; s.open = s.off || !!(R.raid && R.raid.id === id); s.bank = !!ruinOf(id).bank; };
   const rebuild = (id) => { sync(id); todo.push(id); };   // 組み直すのは次のコマ（敵の処理の途中で、壁の一覧を変えないため）
   const R = createRuins({ storage, random, on(ev, id, v) {
-    const mail = globalThis.__nrMail, kind = ev === 'grown' ? v === 3 && 'town' : ['taken', 'held', 'lost'].includes(ev) && ev; if (mail && kind) mail.send(kind, name(id), v);
+    const mail = globalThis.__nrMail, kind = ev === 'grown' ? v === 3 && 'town' : ['taken', 'held', 'lost'].includes(ev) && ev; if (mail && kind) mail.send(kind, name(id), v); if (globalThis.__nrAi && (ev === 'taken' || ev === 'held')) globalThis.__nrAi.earn(ev === 'taken' ? 'ruin' : 'held');
     if (ev === 'taken') { G.reward(v.screws, v.exp); stockYen(v.yen); G.announce('取り返した！', `${name(id)} に人が帰ってくる`); say(`お礼: ネジ +${v.screws}　${yenText(v.yen)}（取り返した跡地 ${R.taken().length} / ${R.total}）`); G.sound(330, 990, 0.8, 0.2); rebuild(id); const s = sites.get(id); if (s) nest.leave(id, s.x1 + 14, s.z); }
     else if (ev === 'grown') { say(v === 3 ? `🏘 ${name(id)} が町になった！ 住人 ${R.pop(id)} 人` : `🏠 ${name(id)} の暮らしが始まった。住人 ${R.pop(id)} 人`); rebuild(id); }
     else if (ev === 'rent') { const b = bank(); if (b) b.income(v, '家賃'); else stockYen(v); say(`🏠 取り返した町の家賃 +${yenText(v)}${b ? '（銀行へ）' : ''}`); }

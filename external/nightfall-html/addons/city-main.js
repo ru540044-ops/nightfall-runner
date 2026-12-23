@@ -1,5 +1,5 @@
 // 広げた街の入口。本体（patch_city.py）からは、ここが返すものだけを使う。
-import { BOUNDS, CX, CZ, GY, NEW, OLD, PLACES, ROADS, noStreet, open, outerPads, placeAt } from './city-bounds.js';
+import { BOUNDS, CX, CZ, GY, NEW, OLD, PLACES, ROADS, noStreet, roadAt, open, outerPads, placeAt } from './city-bounds.js';
 import { createBuilder } from './city-build.js';
 import { createFar } from './city-far.js';
 import { createSigns } from './city-signs.js';
@@ -21,7 +21,7 @@ export function createCity({ kit, doc, win }) {
     secured(lit) { let n = 0; for (const k of lit) if (k < api.base) n++; return n >= api.base; },
     chunk: (...a) => builder.chunk(...a),
     far: (...a) => far.step(...a),
-    placeAt, nameAt: (x, z) => { const p = placeAt(x, z); return p ? p.en : ''; },
+    placeAt, roadAt, nameAt: (x, z) => { const p = placeAt(x, z); return p ? p.en : ''; },
     /** ゾンビの群れを置けない所か（新しい場所の、建物や壁の中）。x = 通りの線、z0..z1 = 歩く範囲 */
     blocked(solids, x, z0, z1) {
       if (!outside(x, (z0 + z1) / 2) || !open(Math.round(x / CX), Math.round((z0 + z1) / 2 / CZ))) return false;
@@ -53,7 +53,7 @@ export function createCity({ kit, doc, win }) {
       const crates = builder.parts().loot;
       loot = createLoot({ crates, storage, give(p, c) {
         G.reward(p.screws, p.exp); const y = yen(); if (y) y.add(p.yen); const M = win.__nrMoney, cur = M ? M.crate(c.rank) : ''; if (p.chest) G.chest(); const n = loot.left();
-        G.toast(`物資箱を開けた！ ネジ +${p.screws}　¥${p.yen.toLocaleString('en-US')}${cur ? `　${cur}` : ''}${n ? `（残り ${n} 個）` : ''}`); G.sound(420, 880, 0.4, 0.18); if (view) view.refresh(); if (win.__nrSiteQ) win.__nrSiteQ.loot(); if (!n) G.announce('全部の物資箱を開けた！', '外側の街を制覇'); return c;
+        G.toast(`物資箱を開けた！ ネジ +${p.screws}　¥${p.yen.toLocaleString('en-US')}${cur ? `　${cur}` : ''}${n ? `（残り ${n} 個）` : ''}`); G.sound(420, 880, 0.4, 0.18); if (view) view.refresh(); if (win.__nrSiteQ) win.__nrSiteQ.loot(); if (win.__nrAi) win.__nrAi.earn('crate'); if (!n) G.announce('全部の物資箱を開けた！', '外側の街を制覇'); return c;
       } });
       api.tick = (dt) => {
         if ((slow += dt) < 0.2) return; slow = 0; const p = G.player.p, scene = X.scene();
