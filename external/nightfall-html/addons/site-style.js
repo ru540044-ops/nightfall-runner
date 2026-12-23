@@ -2,6 +2,7 @@
 import { CX, CZ } from './city-bounds.js';
 import { boat } from './city-kit.js';
 import { seeded, shift } from './city-parts.js';
+import { ruinStyle } from './ruin-style.js';
 import { NEW_SITES } from './site-list.js';
 import { STYLES2 } from './site-style2.js';
 import { starhill } from './site-rich.js';
@@ -69,10 +70,10 @@ const GROUND = { starhill: 0x8d8a80, bayside: 0x8b8c8a, lakeside: 0x6b7a4a, tinr
 /** 全部の集落の飾りを P に足す */
 export function siteStyles(P) {
   NEW_SITES.forEach((s, k) => {
-    const Q = shift(P, ((s.i0 + s.i1) / 2) * CX, ((s.j0 + s.j1) / 2) * CZ), rnd = seeded(5101 + k * 977), hw = ((s.i1 - s.i0 + 1) * CX) / 2, hd = ((s.j1 - s.j0 + 1) * CZ) / 2, r = { T: 7, M: 9, L: 11, XL: 14 }[s.size], c = GROUND[s.id];
+    const Q = shift(P, ((s.i0 + s.i1) / 2) * CX, ((s.j0 + s.j1) / 2) * CZ), rnd = seeded(5101 + k * 977), hw = ((s.i1 - s.i0 + 1) * CX) / 2, hd = ((s.j1 - s.j0 + 1) * CZ) / 2, r = { T: 7, M: 9, L: 11, XL: 14 }[s.size], c = GROUND[s.id] || 0x74716a, ruin = s.cls === 'ruin';
     Q.floor(c, 0, 0, hw * 2 - 2, hd * 2 - 2, 1, 'stone').floor(0x7d7f7c, 0, 0, 5, hd * 2 - 1, 2.6).floor(0x7d7f7c, 0, 0, hw * 2 - 1, 5, 2.2).drum(0x8b8d88, 0, 0, 0, r, 0.14, { m: 'concrete' });   // 土・十字の通り・丸い広場
-    for (const a of [-1, 1]) for (const b of [-1, 1]) Q.lamp(a * (hw - 3), b * (hd - 3), 6.5, -a, 0); if (s.cls !== 'rich') Q.weeds(-hw + 2, hw - 2, -hd + 2, hd - 2, Math.round(hw * hd * (s.cls ? 0.02 : 0.035)), rnd);
-    (STYLES1[s.id] || STYLES2[s.id] || STYLES3[s.id])(Q, rnd);
+    if (!ruin) for (const a of [-1, 1]) for (const b of [-1, 1]) Q.lamp(a * (hw - 3), b * (hd - 3), 6.5, -a, 0); if (s.cls !== 'rich') Q.weeds(-hw + 2, hw - 2, -hd + 2, hd - 2, Math.round(hw * hd * (s.cls ? 0.02 : 0.035)), rnd);
+    if (ruin) ruinStyle(Q, s.id, rnd); else (STYLES1[s.id] || STYLES2[s.id] || STYLES3[s.id])(Q, rnd);
   });
   return P;
 }

@@ -17,7 +17,7 @@ export function drawSigns(ctx, signs, W = 2048, H = 144 * ROWS) {
 /** 看板 1 枚の四隅（左下・右下・右上・左上）と絵の中の位置 */
 export function signQuad(s, k) {
   const c = Math.cos(s.yaw), n = Math.sin(s.yaw), a = s.w / 2, b = s.w / 7.2, y = GY + s.y, P = (u, v) => [s.x + c * u, y + v, s.z - n * u];
-  const u0 = (k % COLS) / COLS, u1 = u0 + 1 / COLS, v1 = 1 - Math.floor(k / COLS) / ROWS, v0 = v1 - 1 / ROWS;
+  const u0 = (k % COLS) / COLS, u1 = u0 + 1 / COLS, v1 = 1 - Math.floor(k / COLS) / ROWS, v0 = 1 - (Math.floor(k / COLS) + 1) / ROWS;
   return { pos: [P(-a, -b), P(a, -b), P(a, b), P(-a, b)], uv: [[u0, v0], [u1, v0], [u1, v1], [u0, v1]], n: [n, 0, c] };
 }
 export function createSigns({ three, doc, scene, signs }) {

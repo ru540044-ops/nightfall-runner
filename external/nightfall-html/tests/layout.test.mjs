@@ -1,3 +1,4 @@
+import { RUINS } from '../addons/ruin-list.js';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { SITES, generateLayout, siteBox, footprint, STORE } from '../addons/layout.js';
@@ -54,11 +55,11 @@ for (const s of SITES.filter((x) => x.id !== 'camp')) {
   });
 }
 
-test('集落 23: 前からの 17 は順番も場所もそのまま。新しい 18 は外側にあり、道とも新しい場所とも重ならない', () => {
-  assert.equal(SITES.length, 23); assert.deepEqual(SITES.slice(0, 5).map((s) => [s.id, s.i0, s.i1, s.j0, s.j1]), [['camp', 2, 2, 0, 0], ['hamlet', -5, -3, 2, 4], ['village', 6, 9, -10, -7], ['fort', -12, -9, -11, -8], ['citadel', 4, 9, 6, 11]]);
-  assert.equal(new Set(SITES.map((s) => s.name)).size, 23); assert.deepEqual(SITES.slice(5, 17).map((s) => [s.id, s.i0, s.j0]), OLD12);
+test('集落 33: 前からの 23 は順番も場所もそのまま。後ろの 10 は跡地。新しい所は外側にあり、道とも新しい場所とも重ならない', () => {
+  assert.equal(SITES.length, 33); assert.deepEqual(SITES.slice(23).map((s) => [s.id, s.cls]), RUINS.map((r) => [r.id, 'ruin'])); assert.ok(SITES.slice(0, 23).every((s) => s.cls !== 'ruin')); assert.deepEqual(SITES.slice(0, 5).map((s) => [s.id, s.i0, s.i1, s.j0, s.j1]), [['camp', 2, 2, 0, 0], ['hamlet', -5, -3, 2, 4], ['village', 6, 9, -10, -7], ['fort', -12, -9, -11, -8], ['citadel', 4, 9, 6, 11]]);
+  assert.equal(new Set(SITES.map((s) => s.name)).size, 33); assert.deepEqual(SITES.slice(5, 17).map((s) => [s.id, s.i0, s.j0]), OLD12);
   for (const s of SITES.slice(5)) {
-    assert.ok(s.i0 > OLD.i || s.i1 < -OLD.i || s.j0 > OLD.j || s.j1 < -OLD.j, s.id + ' は外側'); assert.ok(s.opt && s.name && s.pop > 0);
+    assert.ok(s.i0 > OLD.i || s.i1 < -OLD.i || s.j0 > OLD.j || s.j1 < -OLD.j, s.id + ' は外側'); assert.ok(s.opt && s.name && (s.cls === 'ruin' ? s.pop === 0 : s.pop > 0));
     for (const c of cellsOf(s)) { const [i, j] = c.split(',').map(Number); assert.ok(Math.abs(i) < NEW.i && Math.abs(j) < NEW.j); assert.equal(roadAt(i, j), null, s.id); assert.equal(placeCell(i, j), null, s.id); }
   }
 });
