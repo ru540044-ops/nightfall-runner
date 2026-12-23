@@ -3,6 +3,7 @@ import { createMesher } from '../jp/mesh.js';
 import { layerOf } from '../jp/layers.js';
 import { seeded } from '../jp/city-parts.js';
 import { pack } from '../chunk.js';
+import { APARTS } from '../air/parts.js';
 import { FIX } from '../shop/fixtures.js';
 import { FURN } from './furniture.js';
 import { createKit } from './kit.js';
@@ -18,7 +19,7 @@ export function turnPlan(P) {
 export const planOf = (id) => (PLANS[id].turn ? turnPlan(PLANS[id]) : PLANS[id]);
 /** id = 家、at = [x, y, z]（間取りの左上の角の、世界での位置）、tone = 模様替えの番号 */
 export function buildHome(id, at, tone = 0) { const P = planOf(id), T = { ...P.tone, ...(TONES[tone]?.[1] || {}) }; if (tone && P.tone.wl !== 'paint') T.wl = 'cloth'; return buildRoom(P, T, at, id); }
-const ALL = { ...FURN, ...FIX };
+const ALL = { ...FURN, ...FIX, ...APARTS };
 /** P = 間取り、T = 色。家・店・機内で使う */
 export function buildRoom(P, T, at, id = 'room') {
   const [X, Y, Z] = at, M = createMesher(X, Z), rnd = seeded(id.charCodeAt(0) * 91 + id.charCodeAt(2) * 7 + 3), solids = [], feet = [], wins = [], sides = {}, segs = [], arts = [];
