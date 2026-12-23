@@ -63,7 +63,7 @@ export function pack(M, main = null) {
 const rgb = (c) => [((c >> 16) & 255) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255];
 /** 地面を照らす灯り [x, z, r, g, b, 半径]… */
 export function lightsOf(list, arts) {
-  const out = [], add = (x, z, c, k, r) => out.push(x, z, c[0] * k, c[1] * k, c[2] * k, r), WARM = [1, 0.8, 0.52], COOL = [0.85, 0.95, 1];
+  const out = [], add = (x, z, c, k, r) => out.push(x, z, c[0] * k, c[1] * k, c[2] * k, r), WARM = [1, 0.85, 0.62], COOL = [0.85, 0.95, 1];
   for (const p of list) {
     if (p.low) continue;
     if (p.t === 'mesh') { const C = Math.cos(p.yaw || 0), S = Math.sin(p.yaw || 0); if (p.kind === 'lamp') add(p.x + C * 1.4, p.z - S * 1.4, WARM, 0.95, p.o.h > 7 ? 15 : 11); else if (p.kind === 'scan' && p.o.id === 'lampA') add(p.x, p.z, WARM, 0.7, 7); else if (p.kind === 'vend') add(p.x + S * 0.9, p.z + C * 0.9, COOL, 0.6, 3.6); else if (p.kind === 'toro') add(p.x, p.z, WARM, 0.5, 3.4); }

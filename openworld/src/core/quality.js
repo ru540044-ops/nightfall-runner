@@ -1,9 +1,9 @@
 // 画質の段。機種から選び、重い時は解像度を自動で下げる（純ロジック + 判定）
 export const TIERS = {
   low: { name: '軽量', px: 512, dpr: 1, near: 2, far: 1, shadow: 1024, reach: 70, samples: 0, bloom: false, crowd: 16, cars: 12, env: 1 },
-  mid: { name: '標準', px: 512, dpr: 1.5, near: 2.6, far: 2, shadow: 1536, reach: 110, samples: 4, bloom: true, crowd: 34, cars: 22, env: 1 },
-  high: { name: '高画質', px: 1024, dpr: 1.75, near: 3.6, far: 3, shadow: 2048, reach: 170, samples: 4, bloom: true, crowd: 70, cars: 44, env: 1 },
-  ultra: { name: '最高', px: 1024, dpr: 2, near: 4.6, far: 5, shadow: 4096, reach: 240, samples: 4, bloom: true, crowd: 100, cars: 60, env: 1 },
+  mid: { name: '標準', px: 512, dpr: 1.5, near: 2.6, far: 2, shadow: 1536, reach: 110, samples: 4, bloom: true, crowd: 46, cars: 22, env: 1 },
+  high: { name: '高画質', px: 1024, dpr: 1.75, near: 3.6, far: 3, shadow: 2048, reach: 170, samples: 4, bloom: true, crowd: 100, cars: 44, env: 1 },
+  ultra: { name: '最高', px: 1024, dpr: 2, near: 4.6, far: 5, shadow: 4096, reach: 240, samples: 4, bloom: true, crowd: 140, cars: 60, env: 1 },
 };
 export function pickTier({ ua = '', touch = 0, cores = 4, memory = 4 } = {}) { const phone = /iPhone|Android.*Mobile/.test(ua), pad = /iPad/.test(ua) || (/Macintosh/.test(ua) && touch > 1); if (phone) return 'mid'; if (pad) return 'mid'; return cores >= 8 && memory >= 8 ? 'high' : 'mid'; }
 /** 1 こまの時間から、解像度の倍率を決める道具。目標より遅い時だけ下げ、余裕が続けば戻す */

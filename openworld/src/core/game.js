@@ -6,6 +6,7 @@ import { createTraffic } from '../life/traffic.js';
 import { createCamera } from '../player/camera.js';
 import { createDrive } from '../player/drive.js';
 import { createWalker } from '../player/walker.js';
+import { createBeams } from '../render/beams.js';
 import { createCarView } from '../render/cars.js';
 import { createSignalLights } from '../render/lights.js';
 import { createPeople } from '../render/people.js';
@@ -13,10 +14,10 @@ import { LANDS, walkHeight } from '../world/lands.js';
 import { createSolids } from '../world/solids.js';
 import { bustle } from './clock.js';
 
-const FIXED = { taxi: 0x14202e, bus: 0x2f7a5c, truck: 0xf0f2f2, police: 0xf4f4f4 }, REACH = { cars: 210, people: 92 };
+const FIXED = { taxi: 0x14202e, bus: 0x2f7a5c, truck: 0xf0f2f2, police: 0xf4f4f4 }, REACH = { cars: 210, people: 78 };
 export function createGame({ view, clock, tier, base, save, input: I, hud, sound }) {
   const { scene, camera } = view, G = { mode: 'walk', land: null, ride: null, rides: [], parked: [], time: 0, busy: null, near: null, events: [] };
-  let solids = null, walkY = null, drive = null; const cars = createCarView(scene, { cap: 70, clear: tier.id === 'high' || tier.id === 'ultra', near: tier.id === 'low' ? 18 : 36 }), people = createPeople(scene, { base, cap: 60, near: tier.id === 'low' ? 4 : 8, mid: tier.id === 'low' ? 14 : 30 });
+  const beams = createBeams(scene); let solids = null, walkY = null, drive = null; const cars = createCarView(scene, { cap: 70, clear: tier.id === 'high' || tier.id === 'ultra', near: tier.id === 'low' ? 18 : 36 }), people = createPeople(scene, { base, cap: 72, near: tier.id === 'low' ? 4 : 8, mid: tier.id === 'low' ? 14 : 30 });
   const say = (t, s) => hud.say(t, s), Wt = { kind: 'walk' };
   G.go = (id, at = null) => {
     const L = (G.land = LANDS[id]()); solids = G.solids = createSolids(L.floor); walkY = walkHeight(L); drive = createDrive(solids); G.traffic = createTraffic(L.roads, { cap: tier.cars, reach: REACH.cars, paints: PAINTS.length }); G.crowd = createCrowd(L.roads, { cap: tier.crowd, reach: REACH.people, land: id }); G.rail = L.ring ? createRail(L.ring, L.stations, { y: L.railY }) : null; G.lights?.mesh.removeFromParent(); G.lights = createSignalLights(scene, L.roads); G.parked = []; G.rides = []; G.ride = null; G.mode = 'walk';
@@ -66,9 +67,9 @@ export function createGame({ view, clock, tier, base, save, input: I, hud, sound
   const night = () => G.lamps || 0;
   /** 描く前に、見える物だけを並べる */
   G.draw = () => {
-    const e = camera.matrixWorld.elements, px = camera.position.x, pz = camera.position.z, fx = -e[8], fz = -e[10], see = (x, z, r) => (x - px) * fx + (z - pz) * fz > -r, D = (o) => Math.hypot(o.x - px, o.z - pz), on = night() > 0.25 || clock.w.rain > 0.4 ? 1 : 0; cars.begin();
-    for (const c of G.traffic.cars) if (see(c.x, c.z, 14)) cars.add({ kind: c.kind, x: c.x, y: 0.02, z: c.z, yaw: Math.atan2(c.hx, c.hz), color: FIXED[c.kind] ?? PAINTS[c.paint], roll: c.roll, steer: c.steer, brake: c.brake, lights: on, turn: c.hurt > 0 ? 2 : c.turn }, D(c));
-    for (const c of G.parked) { const d = D(c); if (d < 170 && see(c.x, c.z, 12)) cars.add(c, d); } for (const c of G.rides) { const d = D(c); if (d < 260 && !(c === G.ride && G.cam.first && false)) cars.add(c, d); } if (G.rail) for (const t of G.rail.trains) for (const c of t.cars) { const d = D(c); if (d < 620 && see(c.x, c.z, 22)) { c.y = G.rail.y; cars.add(c, d); } } cars.end();
+    const e = camera.matrixWorld.elements, px = camera.position.x, pz = camera.position.z, fx = -e[8], fz = -e[10], see = (x, z, r) => (x - px) * fx + (z - pz) * fz > -r, D = (o) => Math.hypot(o.x - px, o.z - pz), on = night() > 0.25 || clock.w.rain > 0.4 ? 1 : 0; cars.begin(); beams.begin(); const glow = on && night() > 0.2 ? night() : 0;
+    for (const c of G.traffic.cars) if (see(c.x, c.z, 24)) { if (glow && D(c) < 130) beams.add(c.x, 0, c.z, Math.atan2(c.hx, c.hz), c.len, glow, c.brake); cars.add({ kind: c.kind, x: c.x, y: 0.02, z: c.z, yaw: Math.atan2(c.hx, c.hz), color: FIXED[c.kind] ?? PAINTS[c.paint], roll: c.roll, steer: c.steer, brake: c.brake, lights: on, turn: c.hurt > 0 ? 2 : c.turn }, D(c)); }
+    for (const c of G.parked) { const d = D(c); if (d < 170 && see(c.x, c.z, 12)) cars.add(c, d); } for (const c of G.rides) { const d = D(c); if (d < 260 && !(c === G.ride && G.cam.first && false)) cars.add(c, d); } if (G.rail) for (const t of G.rail.trains) for (const c of t.cars) { const d = D(c); if (d < 620 && see(c.x, c.z, 22)) { c.y = G.rail.y; cars.add(c, d); } } cars.end(); if (glow && G.ride) beams.add(G.ride.x, G.ride.y, G.ride.z, G.ride.yaw, G.ride.model.L, glow * 1.3, G.ride.brake); beams.end();
     people.begin(); for (const p of G.crowd.list) if (see(p.x, p.z, 5)) people.add(p, D(p), p.from2); const m = G.me, W = save.wear, who = save.who; if (G.mode === 'walk' && !G.cam.first) people.add({ kind: who, x: m.x, y: m.y, z: m.z, yaw: m.yaw, clip: m.clip, t: m.t, fromT: m.fromT, blend: m.blend, top: W.top, low: W.low, hair: W.hair || null }, 1, m.from); else if (G.mode === 'car' && G.ride.model.bike && !G.cam.first) { const r = G.ride, s = Math.sin(r.yaw), c = Math.cos(r.yaw); people.add({ kind: who, x: r.x - s * 0.3, y: r.y + 0.2, z: r.z - c * 0.3, yaw: r.yaw, lean: r.lean, clip: 'ride', t: G.time, top: W.top, low: W.low }, 1); } people.end();
   };
   G.load = async () => { const need = new Set([save.who]); await people.load([...need]); const rest = ['suit', 'ladyA', 'office', 'jacket', 'casual', 'elder', 'tee', 'ladyB', 'manA', 'ladyC', 'worker', 'sporty', 'kid', 'kidG'].filter((k) => !need.has(k)); return Promise.all(rest.map((k) => people.kind(k))); };
