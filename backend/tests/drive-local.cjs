@@ -23,7 +23,8 @@ const R = {}; const errs = [];
       assert.deepEqual(blocked, [], '運転中のボタンが隠れている: ' + type + ' ' + JSON.stringify(blocked)); R['visible_' + type] = true;
       const gas = await p.evaluate(() => { const r = document.querySelector('#drive [data-d=gas]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
       const cdp = await p.context().newCDPSession(p), v0 = await p.evaluate(() => { const v = [...window.__nrX.rides().garage.values()][0]; return { x: v.p.x, z: v.p.z }; });
-      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: gas[0], y: gas[1], id: 1 }] }); await p.waitForTimeout(3000);
+      await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: gas[0], y: gas[1], id: 1 }] }); await p.evaluate(() => { window.__gt = 0; if (!window.__gtOn) { window.__gtOn = true; window.__nrG.onUpdate((dt) => { window.__gt += dt; }); } });
+      await p.waitForFunction(() => window.__gt >= 3, null, { timeout: 60000 });   // ゲームの中の 3 秒（1 コマは最大 0.1 秒なので、遅い機械では実際の 3 秒より長くかかる）
       const v1 = await p.evaluate(() => { const v = [...window.__nrX.rides().garage.values()][0]; return { x: v.p.x, z: v.p.z }; }); await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
       assert.ok(Math.hypot(v1.x - v0.x, v1.z - v0.z) > 2, 'アクセルで進む ' + type); R['moved_' + type] = Math.round(Math.hypot(v1.x - v0.x, v1.z - v0.z) * 10) / 10;
       const ex = await p.evaluate(() => { const r = document.querySelector('#drive [data-d=exit]').getBoundingClientRect(); return [r.left + r.width / 2, r.top + r.height / 2]; });
