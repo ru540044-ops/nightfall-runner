@@ -1,12 +1,17 @@
 // 新しい場所の部品を集める道具（純ロジック）。座標は世界の x・z と「地面からの高さ」y。部品は 1 個ずつ小さな配列で持ち、近くに来た時だけ city-build.js が形にする。
 //   box  … 箱（中心）。m: plain 塗装 / concrete 窓のあるビルの壁 / metal 錆びた金属 / glass 窓 / lit 夜に光る窓 / street 舗装 / beacon 電灯（黄色く光る） / neon 部品の色で光る / red 赤い灯 / water 水面 / stone 石・窓のない壁（小さくて傾いた物は岩の形）
+//   mesh … 細かい形（日本の屋根・鳥居など。jp-shapes.js が作る）。low / fine の印 … 細かい形を出さない時だけ / 出す時だけ描く
 //   pipe … 丸い棒・筒（a から b へ、半径 r）。solid … 当たり判定だけ。ladder … 登れるはしご。tree … 木。weed … 草。bush … 茂み
 export const SPAN = 46; // これより長い箱・筒は、マスのまとまり（48 × 52 m）ごとに読み込めるように切り分ける
 
 export function createParts() {
-  const list = [], loot = [], signs = [], lifts = [];
+  const list = [], loot = [], signs = [], lifts = []; let mark = null; const add = (p) => { if (mark) p[mark] = 1; list.push(p); }, only = (m, f) => { const old = mark; mark = m; try { f(); } finally { mark = old; } return P; };
   const P = {
     list, loot, signs, lifts,
+    /** f の中で置いた部品（当たり判定は除く）を、簡単な形の時だけ / 細かい形の時だけ描く */
+    low: (f) => only('low', f), fine: (f) => only('fine', f),
+    /** 細かい形。kind = jp-shapes.js の名前、yaw = 向き（0 = 正面が +z）、o = 大きさなど */
+    mesh(kind, x, y, z, o = {}, yaw = 0) { list.push({ t: 'mesh', kind, x, y, z, yaw, o, fine: 1 }); return P; },
     /** o: { m 材質, r 回転 [x,y,z], s 当たり判定を付ける } */
     box(c, x, y, z, w, h, d, o = {}) {
       if (!o.r && (w > SPAN || d > SPAN)) {
@@ -14,7 +19,7 @@ export function createParts() {
         for (let i = 0; i < nx; i++) for (let k = 0; k < nz; k++) P.box(c, x - w / 2 + (w / nx) * (i + 0.5), y, z - d / 2 + (d / nz) * (k + 0.5), w / nx, h, d / nz, o);
         return P;
       }
-      list.push({ t: 'box', c, x, y, z, w, h, d, m: o.m || 'plain', r: o.r || null }); if (o.s) P.solid(x, y, z, w, h, d); return P;
+      add({ t: 'box', c, x, y, z, w, h, d, m: o.m || 'plain', r: o.r || null, ...(o.k ? { k: o.k } : 0) }); if (o.s) P.solid(x, y, z, w, h, d); return P;
     },
     /** 底の高さ y から積む箱（当たり判定つき） */
     block(c, x, y, z, w, h, d, o = {}) { return P.box(c, x, y + h / 2, z, w, h, d, { s: 1, ...o }); },
@@ -22,7 +27,7 @@ export function createParts() {
     floor(c, x, z, w, d, lay = 1, m = 'street') { return P.box(c, x, 0.015 * lay, z, w, 0.03 * lay, d, { m }); },
     pipe(c, r, a, b, m = null) {
       const L = Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]), n = Math.max(1, Math.ceil(L / SPAN)), at = (k) => a.map((v, i) => v + (b[i] - v) * k);
-      for (let i = 0; i < n; i++) { const p = at(i / n), q = at((i + 1) / n); list.push({ t: 'pipe', c, r, a: p, b: q, m, x: (p[0] + q[0]) / 2, z: (p[2] + q[2]) / 2 }); }
+      for (let i = 0; i < n; i++) { const p = at(i / n), q = at((i + 1) / n); add({ t: 'pipe', c, r, a: p, b: q, m, x: (p[0] + q[0]) / 2, z: (p[2] + q[2]) / 2 }); }
       return P;
     },
     /** 立った筒。s: 1 = 四角い当たり判定（筒の内側に収まる大きさ） */
@@ -93,6 +98,7 @@ export function byChunk(parts, cx = 24, cz = 26) {
 /** (dx, dz) だけずらして置く道具。集落の飾りや道ばたの見どころを、自分の中心からの位置で書けるようにする */
 export function shift(P, dx, dz) {
   const Q = {
+    low(f) { P.low(f); return Q; }, fine(f) { P.fine(f); return Q; }, mesh(k, x, y, z, ...a) { P.mesh(k, x + dx, y, z + dz, ...a); return Q; },
     box(c, x, y, z, ...a) { P.box(c, x + dx, y, z + dz, ...a); return Q; }, block(c, x, y, z, ...a) { P.block(c, x + dx, y, z + dz, ...a); return Q; },
     floor(c, x, z, ...a) { P.floor(c, x + dx, z + dz, ...a); return Q; }, pipe(c, r, a, b, m) { P.pipe(c, r, [a[0] + dx, a[1], a[2] + dz], [b[0] + dx, b[1], b[2] + dz], m); return Q; },
     drum(c, x, y, z, ...a) { P.drum(c, x + dx, y, z + dz, ...a); return Q; }, solid(x, y, z, ...a) { P.solid(x + dx, y, z + dz, ...a); return Q; },

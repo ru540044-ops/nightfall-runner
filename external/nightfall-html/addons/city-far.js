@@ -14,7 +14,7 @@ const size = (p) => (p.t === 'pipe' ? Math.hypot(p.b[0] - p.a[0], p.b[1] - p.a[1
 export function farParts(list, spots = FAR_SPOTS, find = farAt) {
   const by = new Map(spots.map((p) => [p.id, []]));
   for (const p of list) {
-    if (p.t !== 'box' && p.t !== 'pipe') continue; const y = top(p); if (y < 8 || size(p) < (GLOW.has(p.m) ? 0.1 : 1) || p.m === 'glass' || p.m === 'lit' || (p.t === 'pipe' && p.r < 0.09 && y < 14)) continue;
+    if ((p.t !== 'box' && p.t !== 'pipe') || p.fine) continue; const y = top(p); if (y < 8 || size(p) < (GLOW.has(p.m) ? 0.1 : 1) || p.m === 'glass' || p.m === 'lit' || (p.t === 'pipe' && p.r < 0.09 && y < 14)) continue;
     const at = find(p.x, p.z); if (at) by.get(at.id).push(p);
   }
   for (const [id, a] of by) if (a.length > CAP) by.set(id, a.sort((p, q) => size(q) * top(q) - size(p) * top(p)).slice(0, CAP));

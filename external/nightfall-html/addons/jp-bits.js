@@ -16,7 +16,8 @@ export function turned(P, u, v, dir) {
   const S = [0, 1, 0, -1][dir], C = [1, 0, -1, 0][dir], odd = dir % 2, X = (x, z) => u + x * C + z * S, Z = (x, z) => v - x * S + z * C;
   const spin = (r) => (!r ? undefined : dir === 0 ? r : dir === 1 ? [r[2], r[1], -r[0]] : dir === 2 ? [-r[0], r[1], -r[2]] : [-r[2], r[1], r[0]]), opt = (o) => (o && o.r ? { ...o, r: spin(o.r) } : o || {});
   const T = {
-    X, Z, dir,
+    X, Z, dir, low(f) { P.low(f); return T; }, fine(f) { P.fine(f); return T; },
+    mesh(k, x, y, z, o, yaw = 0) { P.mesh(k, X(x, z), y, Z(x, z), o, yaw + [0, Math.PI / 2, Math.PI, -Math.PI / 2][dir]); return T; },
     box(c, x, y, z, w, h, d, o) { P.box(c, X(x, z), y, Z(x, z), odd ? d : w, h, odd ? w : d, opt(o)); return T; },
     block(c, x, y, z, w, h, d, o) { return T.box(c, x, y + h / 2, z, w, h, d, { s: 1, ...o }); },
     floor(c, x, z, w, d, lay, m) { P.floor(c, X(x, z), Z(x, z), odd ? d : w, odd ? w : d, lay, m); return T; },
@@ -55,9 +56,12 @@ export function pole(P, u, v, h = 9.4, tank = 0) {
 /** 電線 4 本。たるみのある 3 本つなぎ */
 export function jpWires(P, u, v0, v1, h = 9.4) { for (const [s, y] of [[-0.75, h - 0.25], [0.75, h - 0.25], [-0.75, h - 1.15], [0.1, h - 1.9]]) { const at = (t) => [u + s, y - Math.sin(t * Math.PI) * 0.55, v0 + (v1 - v0) * t]; for (let k = 0; k < 3; k++) P.pipe(0x15171a, 0.02, at(k / 3), at((k + 1) / 3), 'plain'); } return P; }
 /** 石灯籠 */
-export const toro = (P, u, v, s = 1, y = 0) => P.box(0x8f8d84, u, y + 0.14 * s, v, 0.7 * s, 0.28 * s, 0.7 * s, { m: 'plain' }).pipe(0x98968c, 0.14 * s, [u, y + 0.2 * s, v], [u, y + 1.1 * s, v], 'plain').box(0x8f8d84, u, y + 1.18 * s, v, 0.6 * s, 0.16 * s, 0.6 * s, {}).box(0xffdf9a, u, y + 1.44 * s, v, 0.34 * s, 0.36 * s, 0.34 * s, { m: 'neon' }).box(0x7d7b72, u, y + 1.7 * s, v, 0.86 * s, 0.16 * s, 0.86 * s, {}).box(0x7d7b72, u, y + 1.86 * s, v, 0.4 * s, 0.2 * s, 0.4 * s, {}).solid(u, y + 0.9 * s, v, 0.6 * s, 1.8 * s, 0.6 * s);
+export const toro = (P, u, v, s = 1, y = 0) => P.low(() => P.box(0x8f8d84, u, y + 0.14 * s, v, 0.7 * s, 0.28 * s, 0.7 * s, { m: 'plain' }).pipe(0x98968c, 0.14 * s, [u, y + 0.2 * s, v], [u, y + 1.1 * s, v], 'plain').box(0x8f8d84, u, y + 1.18 * s, v, 0.6 * s, 0.16 * s, 0.6 * s, {}).box(0xffdf9a, u, y + 1.44 * s, v, 0.34 * s, 0.36 * s, 0.34 * s, { m: 'neon' }).box(0x7d7b72, u, y + 1.7 * s, v, 0.86 * s, 0.16 * s, 0.86 * s, {}).box(0x7d7b72, u, y + 1.86 * s, v, 0.4 * s, 0.2 * s, 0.4 * s, {})).mesh('toro', u, y, v, { s }).solid(u, y + 0.9 * s, v, 0.6 * s, 1.8 * s, 0.6 * s);
 /** 鳥居。(u, v) = まん中、w = 柱の間、along = 横木の向き（'x' = 東西） */
 export function torii(P, u, v, w, h, along = 'x', y = 0, c = 0xc23a26) {
+  P.mesh('torii', u, y, v, { w, h, c, rope: w > 5 && w < 5.7 ? 0 : 1, plate: w > 7 ? 1 : 0 }, along === 'x' ? 0 : Math.PI / 2); return P.low(() => toriiLow(P, u, v, w, h, along, y, c));
+}
+function toriiLow(P, u, v, w, h, along, y, c) {
   const at = (s, q = 0) => (along === 'x' ? [u + s, v + q] : [u + q, v + s]), B = (col, s, yy, L, t, d) => { const [a, b] = at(s); P.box(col, a, y + yy, b, along === 'x' ? L : d, t, along === 'x' ? d : L, {}); }, r = w * 0.055;
   for (const s of [-1, 1]) { const [a, b] = at((s * w) / 2); P.pipe(c, r, [a, y, b], [a - (along === 'x' ? s * w * 0.03 : 0), y + h, b - (along === 'x' ? 0 : s * w * 0.03)], 'plain').pipe(0x1c1a18, r * 1.25, [a, y, b], [a, y + 0.42, b], 'plain').solid(a, y + h / 2, b, r * 2, h, r * 2); }
   B(c, 0, h + r * 0.2, w * 1.36, r * 2, r * 2.4); B(0x23211f, 0, h + r * 1.7, w * 1.46, r * 1.1, r * 3); for (const s of [-1, 1]) B(0x23211f, s * w * 0.71, h + r * 2.4, w * 0.1, r * 0.9, r * 3); B(c, 0, h * 0.8, w * 1.14, r * 1.7, r * 1.3); B(c, 0, h * 0.9, r * 2, h * 0.13, r); return P;

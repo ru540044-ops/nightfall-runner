@@ -1,0 +1,16 @@
+日本のマップの写真の質感（surfaces.json）
+
+元の写真: Poly Haven (https://polyhaven.com) — ライセンス CC0（出典の表示は不要・商用利用可）
+  ishi      石垣        japanese_stone_wall
+  kawara    瓦          ceramic_roof_01
+  kaya      かやぶき    reed_roof_04
+  shikkui   漆喰        white_stucco_02
+  ita       板          brown_planks_05
+  mikage    石の台・灯籠 worn_mossy_plasterwall
+  ishidatami 石畳       seaworn_stone_tiles
+  kusa      草地        leafy_grass
+  jari      砂利        gravel_floor_02
+  kawa      木の皮      japanese_cedar_bark
+
+加工: tools/make_japan_assets.py（512×512 に縮小・色のむらを平均化・高さの情報を付けて 1 つのファイルにまとめた）
+建物・木・鳥居・灯籠・狛犬などの形と、葉の絵は、このゲームのために自作（addons/jp-*.js）。

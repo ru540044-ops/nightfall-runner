@@ -1,6 +1,6 @@
 """外国のマップ（日本）の差し込み。patch.py から、patch_city の後に呼ぶ。部品は addons/world-*.js・jp-*.js（今の街と同じ束 NRCITY に入る）。
 いる国は x の位置だけで決まる。今の街のマス・拠点の番号・セーブは変えない（日本の拠点は番号の最後に足す）。"""
-MODULES = ['world-list.js', 'jp-plan.js', 'jp-bits.js', 'jp-house.js', 'jp-town.js', 'jp-park.js', 'jp-road.js', 'jp-castle.js', 'site-jp.js', 'jp-station.js', 'jp-old.js', 'jp-port.js', 'jp-marks.js', 'jp-build.js', 'jp-art.js', 'jp-signs.js', 'jp-far.js', 'jp-map.js', 'world-main.js']
+MODULES = ['world-list.js', 'jp-plan.js', 'jp-bits.js', 'jp-house.js', 'jp-town.js', 'jp-park.js', 'jp-road.js', 'jp-castle.js', 'jp-halls.js', 'site-jp.js', 'jp-station.js', 'jp-old.js', 'jp-port.js', 'jp-marks.js', 'jp-build.js', 'jp-art.js', 'jp-signs.js', 'jp-far.js', 'jp-map.js', 'world-main.js']
 UI = ['world-ui.js']   # スマホの画面の部品（phone-ui.js）より後に置く
 BOOT = ('if(!window.__nrFly&&window.__nrHome){window.__nrFly=NRHOME.createFlights({G,X:window.__nrX,world:NRCITY.world,home:window.__nrHome,doc:document,'
         'jet:()=>!!(window.__nrRides&&window.__nrRides.owned("jet"))})}window.__nrFly&&window.__nrFly.tick(dt);')
@@ -16,6 +16,7 @@ def patch_world(html, sub_once):
     # 区画の読み込み
     html = s('Math.abs(o*2+.5)>zl+.5||Math.abs(r*2+.5)>kl+.5||', f'!{W}chunkIn(o,r,zl,kl)||', 'chunk range')
     html = s('gv(n*2*Rn-12,n*2*Rn+36,t*2*Vn-13,t*2*Vn+39);NRCITY.chunk(Sn,', f'{W}own(n,t)||gv(n*2*Rn-12,n*2*Rn+36,t*2*Vn-13,t*2*Vn+39);({W}own(n,t)?NRCITY.world:NRCITY).chunk(Sn,', 'chunk')
+    html = s('return Object.assign(e,s,{center:i})}function Sc(', f'{W}dress(s,i,Sn.scene);return Object.assign(e,s,{{center:i}})}}function Sc(', 'fine shapes')
     html = s('[-12,12,36,a+20]])e.push({x:f,X:A,y:Jt-4,Y:Jt,z:p,Z:g});', f'[-12,12,36,a+20]])e.push({{x:f,X:A,y:Jt-4,Y:Jt,z:p,Z:g}});e.push(...{W}ground());', 'ground')
     html = s('pu.push({x:p.pad[0],y:Jt,z:p.pad[1]});let Sn;', f'pu.push({{x:p.pad[0],y:Jt,z:p.pad[1]}});pu.push(...{W}pads());let Sn;', 'pads')
     html = s('||Math.abs(h)>Ue.x1||Math.abs((u+f)/2)>Ue.z1||', f'||{W}out(h,(u+f)/2)||', 'roam range')
