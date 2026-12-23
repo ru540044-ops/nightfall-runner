@@ -42,7 +42,7 @@ export function vending(P, u, v, dir, k = 0) {
   T.box(0x23272b, 0, 0.36, 0.38, 0.72, 0.2, 0.02, {}).box(0x1b1d20, 0.32, 0.86, 0.38, 0.16, 0.24, 0.02, {}).box(0x6fe08a, 0.32, 0.92, 0.395, 0.1, 0.05, 0.01, { m: 'neon' }); return P;
 }
 /** 赤ちょうちん */
-export const chochin = (P, u, y, v, c = 0xff4a2a, s = 1) => P.box(c, u, y, v, 0.4 * s, 0.52 * s, 0.4 * s, { m: 'neon' }).box(0x17181a, u, y + 0.3 * s, v, 0.28 * s, 0.07, 0.28 * s, {}).box(0x17181a, u, y - 0.3 * s, v, 0.28 * s, 0.07, 0.28 * s, {});
+export const chochin = (P, u, y, v, c = 0xff4a2a, s = 1) => P.pipe(c, 0.23 * s, [u, y - 0.27 * s, v], [u, y + 0.27 * s, v], 'neon').box(0x17181a, u, y + 0.3 * s, v, 0.28 * s, 0.07, 0.28 * s, {}).box(0x17181a, u, y - 0.3 * s, v, 0.28 * s, 0.07, 0.28 * s, {});
 /** のれん（店の入口の布） */
 export function noren(T, x, y, z, w, c) { const n = Math.max(3, Math.round(w / 0.62)); T.pipe(0x6b4a34, 0.03, [x - w / 2 - 0.1, y, z], [x + w / 2 + 0.1, y, z]); for (let k = 0; k < n; k++) T.box(c, x - w / 2 + (w / n) * (k + 0.5), y - 0.36, z, w / n - 0.05, 0.7, 0.03, { r: [((k * 7) % 5) * 0.02 - 0.04, 0, 0] }); return T; }
 /** エアコンの室外機 */

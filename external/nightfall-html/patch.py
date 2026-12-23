@@ -99,7 +99,7 @@ def main(src, dst):
     html = sub_once(html, '// Two thumbs at once must not pinch-zoom the page: iOS ignores the viewport tag for that.',
                     'globalThis.NRTUNE=' + tuning + ';globalThis.NRT=NRTUNE.createTuning();try{NRT.mute=localStorage.getItem("nr-mute")==="1"}catch{}\n'
                     '// Two thumbs at once must not pinch-zoom the page: iOS ignores the viewport tag for that.', 'head NRT')
-    layout = wrap_many(['ruin-list.js', 'site-list2.js', 'site-list.js', 'layout.js', 'site-quest-data.js', 'site-quests.js', 'site-folk.js', 'site-aid.js', 'site-lux.js'], ['createAid', 'createLux', 'createSiteQuests', 'SITES', 'siteBox', 'generateLayout', 'layouts', 'STORE', 'storePositions', 'ABOUT'])
+    layout = wrap_many(['ruin-list.js', 'site-list2.js', 'site-list3.js', 'site-list.js', 'layout.js', 'site-quest-data.js', 'site-quests.js', 'site-folk.js', 'site-aid.js', 'site-lux.js'], ['createAid', 'createLux', 'createSiteQuests', 'SITES', 'siteBox', 'generateLayout', 'layouts', 'STORE', 'storePositions', 'ABOUT'])
     store = wrap_many(['store-plan.js', 'store3d.js'], ['buildStore'])
     shop = wrap('shop-logic.js', ['PRICE', 'assortment', 'freshState', 'bucketOf', 'remaining', 'canBuy', 'recordSale', 'BUCKET_MS', 'BAG_CAP', 'MAX_GRADE', 'STOCK_MAX', 'sellable']) 
     shop_ui = wrap('shop-ui.js', ['createShop'])
@@ -310,7 +310,7 @@ def main(src, dst):
  past.length=0
  return go(id)
 }""", """ const dst=G.sites.find(x=>x.id===id),LAST='nr-travel'
- if(dst&&Math.hypot(dst.x-player.p.x,dst.z-player.p.z)<25){G.toast('もうここにいる');return false}
+ if(dst&&Math.hypot(dst.x-player.p.x,dst.z-player.p.z)<25){G.toast('もうここにいる');return false}if(dst&&window.__nrCity&&window.__nrCity.world.at(player.p.x)!==window.__nrCity.world.at(dst.x)){G.toast('別の国です。空港から飛行機で帰ってください');return false}
  let last=0;try{last=+localStorage.getItem(LAST)||0}catch{}
  const r=NRTR.check({dist:dst?Math.hypot(dst.x-player.p.x,dst.z-player.p.z):0,balance:G.gear.data().scrap,night:document.querySelector('#phase')?.textContent==='NIGHT',chased:G.chased,last,now:Date.now()})
  if(!r.ok){G.toast(r.msg);return false}

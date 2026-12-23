@@ -45,6 +45,7 @@ export function validate(msg, spec = []) {
     case 'deep': { if (msg.layer === undefined) return yes({ type: 'deep', on: !!msg.on }); const l = int(msg.layer, 1, 2); return l === null ? no('層は 1 か 2') : yes({ type: 'deep', on: !!msg.on, layer: l }); }
     case 'money': { const n = int(msg.n, 1, 1000000); return !['usd', 'eur', 'gold', 'nc'].includes(msg.cur) || n === null ? no('通貨は usd / eur / gold / nc、数は 1〜1000000') : yes({ type: 'money', cur: msg.cur, n }); }   // 通貨をもらう
     case 'bank': return ['set', 'owe'].includes(msg.op) && Number.isSafeInteger(msg.n) && msg.n >= 0 && msg.n <= 99999999999 ? yes({ type: 'bank', op: msg.op, n: msg.n }) : ['day', 'men'].includes(msg.op) ? yes({ type: 'bank', op: msg.op }) : no('銀行の命令は set / owe / day / men');
+    case 'world': return ['home', 'jp'].includes(msg.to) ? yes({ type: 'world', to: msg.to }) : no('行き先は home か jp');
     case 'brain': return Number.isInteger(msg.n) && msg.n >= 0 && ((msg.op === 'set' && msg.n <= 5) || (msg.op === 'data' && msg.n <= 99999)) ? yes({ type: 'brain', op: msg.op, n: msg.n }) : no('AI の命令は set 0〜5 か data 0〜99999');
     case 'ruin': return msg.op === 'raid' ? yes({ type: 'ruin', op: 'raid' }) : msg.op === 'set' && Number.isInteger(msg.stage) && msg.stage >= 0 && msg.stage <= 3 && Number.isInteger(msg.no) && msg.no >= 0 && msg.no <= 10 ? yes({ type: 'ruin', op: 'set', no: msg.no, stage: msg.stage }) : no('跡地の命令は raid か、番号（0 = 全部）と段階 0〜3');
     case 'market': return ['up', 'down', 'news', 'reset'].includes(msg.op) ? yes({ type: 'market', op: msg.op }) : no('株の命令は up / down / news / reset');
@@ -67,9 +68,9 @@ export function validate(msg, spec = []) {
     }
     case 'ride': return ['super', 'fort', 'jet'].includes(msg.kind) ? yes({ type: 'ride', kind: msg.kind }) : no('乗り物は super・fort・jet');   // 特別な乗り物を無料で出す
     case 'hitbox': return yes({ type: 'hitbox', on: !!msg.on });
-    case 'warp': {
+    case 'warp': {   // 東の端は日本（world-list.js）
       if (typeof msg.to === 'string') { const to = name(msg.to); return to ? yes({ type: 'warp', to }) : no('行き先が不正です'); }
-      const x = num(msg.x, -2000, 2000), z = num(msg.z, -2000, 2000), y = msg.y === undefined ? null : num(msg.y, -50, 500);
+      const x = num(msg.x, -2000, 5700), z = num(msg.z, -2000, 2000), y = msg.y === undefined ? null : num(msg.y, -50, 500);
       return x === null || z === null ? no('座標が不正です') : yes({ type: 'warp', x, y, z });
     }
     case 'time': {

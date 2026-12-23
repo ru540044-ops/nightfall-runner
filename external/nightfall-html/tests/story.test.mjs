@@ -103,10 +103,10 @@ test('保存と復元（進行・受注・討伐数）。壊れた保存値は�
 });
 
 test('案内: 店の位置は各集落の窓口で、ミニマップの印になり、近づくと一度だけ案内する', () => {
-  const pos = storePositions(); assert.equal(pos.length, 17);
+  const pos = storePositions(); assert.equal(pos.length, 21);
   for (const p of pos) { const b = siteBox(SITES.find((s) => s.id === p.id)); assert.ok(Math.abs(p.x - b.x) < b.hw && Math.abs(p.z - b.z) < b.hd); }
   const toasts = []; const g = createGuide({ G: { toast: (t) => toasts.push(t) }, stores: pos, storage: mem() });
-  assert.equal(g.marks().length, 17); assert.ok(g.marks().every((m) => m.kind && m.color));
+  assert.equal(g.marks().length, 21); assert.ok(g.marks().every((m) => m.kind && m.color));
   g.tick(2, 9999, 9999); assert.equal(toasts.length, 0);
   g.tick(2, pos[0].x + 3, pos[0].z + 3); g.tick(2, pos[0].x + 3, pos[0].z + 3);
   assert.equal(toasts.length, 1, '一度だけ');

@@ -1,6 +1,6 @@
 """外国のマップ（日本）の差し込み。patch.py から、patch_city の後に呼ぶ。部品は addons/world-*.js・jp-*.js（今の街と同じ束 NRCITY に入る）。
 いる国は x の位置だけで決まる。今の街のマス・拠点の番号・セーブは変えない（日本の拠点は番号の最後に足す）。"""
-MODULES = ['world-list.js', 'jp-plan.js', 'jp-bits.js', 'jp-house.js', 'jp-town.js', 'jp-park.js', 'jp-road.js', 'jp-castle.js', 'jp-station.js', 'jp-old.js', 'jp-port.js', 'jp-marks.js', 'jp-build.js', 'jp-art.js', 'jp-signs.js', 'jp-far.js', 'jp-map.js', 'world-main.js']
+MODULES = ['world-list.js', 'jp-plan.js', 'jp-bits.js', 'jp-house.js', 'jp-town.js', 'jp-park.js', 'jp-road.js', 'jp-castle.js', 'site-jp.js', 'jp-station.js', 'jp-old.js', 'jp-port.js', 'jp-marks.js', 'jp-build.js', 'jp-art.js', 'jp-signs.js', 'jp-far.js', 'jp-map.js', 'world-main.js']
 UI = ['world-ui.js']   # スマホの画面の部品（phone-ui.js）より後に置く
 BOOT = ('if(!window.__nrFly&&window.__nrHome){window.__nrFly=NRHOME.createFlights({G,X:window.__nrX,world:NRCITY.world,home:window.__nrHome,doc:document,'
         'jet:()=>!!(window.__nrRides&&window.__nrRides.owned("jet"))})}window.__nrFly&&window.__nrFly.tick(dt);')
@@ -25,4 +25,7 @@ def patch_world(html, sub_once):
              f'const y=40;let nrU=null,d,C,B,S;const nrS=()=>{{const u={W}box(n.p.x);if(u===nrU)return;nrU=u,d=u.x1-u.x0+y*2,C=u.z1-u.z0+y*2,B=u.x0-y,S=u.z0-y,p=null}};nrS();let nrC;', 'map box')
     html = s('E=Math.max(Ue.x0,Math.min(Ue.x1,E)),b=Math.max(Ue.z0,Math.min(Ue.z1,b))', 'E=Math.max(nrU.x0,Math.min(nrU.x1,E)),b=Math.max(nrU.z0,Math.min(nrU.z1,b))', 'map clamp')
     html = s('!i()||!a.hidden||(a.hidden=!1,_=innerWidth,', '!i()||!a.hidden||(nrS(),a.hidden=!1,_=innerWidth,', 'map open')
+    # 別の国の町は、うわさ話・行き先の一覧に出さない
+    html = s('l(ro.filter(L=>L.id!==i.site.id&&!L.off))', f'l(ro.filter(L=>L.id!==i.site.id&&!L.off&&{W}at(L.x)==={W}at(i.site.x)))', 'gossip')
+    html = s('</h3>"+ro.filter(i=>!i.off).map(', f'</h3>"+ro.filter(i=>!i.off&&{W}at(i.x)==={W}at(e.x)).map(', 'town list')
     return s('NRCITY.PLACES.forEach(T=>Tt(T.name,', f'{W}places(nrU).forEach(T=>Tt(T.name,', 'map places')

@@ -1,6 +1,7 @@
 // 日本の地図の設計（純ロジック）。マス (a, b) ごとに「何を建てるか」と「どの線が道か」を決める。
 // 日本の中の座標 (u, v): u = 東、v = 南。原点は星渡の大交差点。マス (a, b) は u: 24a..24(a+1)・v: 26b..26(b+1)。道は、マスの境の線の上を通る。
 import { CX, CZ, GY } from './city-bounds.js';
+import { jpTownAt } from './site-list3.js';
 
 export const JX = 4116, JZ = -13;                  // (u, v) = (0, 0) の、世界での場所
 export const A0 = -62, A1 = 61, B0 = -57, B1 = 56; // マスの範囲（124 × 114 = 約 3 km 四方）
@@ -47,14 +48,14 @@ export const quarter = (a, b) => Object.keys(LAND).find((k) => LAND[k](a, b)) ||
 /** マスに建てる物の種類 */
 export function kindOf(a, b) {
   if (!inJp(a, b)) return 'none'; if (a <= A0 + 1 || a >= A1 - 1 || b <= B0 || b >= B1) return 'edge';
-  const q = zoneOf(a, b); if (q) return 'zone'; if (isRiver(b)) return 'river'; const r = railCell(a, b); if (r) return r === 'c' ? 'railcorner' : 'rail';
+  if (jpTownAt(a, b)) return 'town'; const q = zoneOf(a, b); if (q) return 'zone'; if (isRiver(b)) return 'river'; const r = railCell(a, b); if (r) return r === 'c' ? 'railcorner' : 'rail';
   const k = chance(a, b, 1), t = quarter(a, b);
   if (t === 'downtown') { const near = Math.hypot(a + 0.5, (b + 0.5) * 1.05); return near < 1.2 ? 'screen' : k < 0.05 && near > 4 ? 'parking' : near < 9 && k > 0.7 ? 'tower' : 'zakkyo'; }
   if (t === 'denki') return k < 0.12 ? 'tower' : 'zakkyo'; if (t === 'yoko') return 'yoko';
   if (t === 'inner') return k < 0.34 ? 'mansion' : k < 0.5 ? 'zakkyo' : k < 0.56 ? 'konbini' : k < 0.61 ? 'parking' : k < 0.66 ? 'park' : 'house';
   const far = b > 33 || b < -44 || Math.abs(a) > 52; return k < 0.035 ? 'konbini' : k < 0.075 ? 'park' : k < 0.1 ? 'parking' : k < 0.15 ? 'mansion' : k < 0.19 ? 'shrine' : far && k < 0.42 ? 'field' : 'house';
 }
-const same = (a, b, c, d) => { const p = zoneOf(a, b), q = zoneOf(c, d); return !!p && p === q; };
+const same = (a, b, c, d) => { const p = zoneOf(a, b), q = zoneOf(c, d), t = jpTownAt(a, b); return (!!p && p === q) || (!!t && t === jpTownAt(c, d)); };
 const busy = (a, b) => { const t = quarter(a, b); return t === 'downtown' || t === 'denki'; };
 const dead = (a, b) => { const k = kindOf(a, b); return k === 'none' || k === 'edge'; };
 /** 南北の道（線 k の、列 b の所）: 0 なし・1 せまい道・2 町なかの道・3 大通り。川の上では橋になる */

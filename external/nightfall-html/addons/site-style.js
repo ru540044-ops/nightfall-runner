@@ -9,6 +9,7 @@ import { starhill } from './site-rich.js';
 import { bayside, lakeside } from './site-rich2.js';
 import { riverside, tinrow } from './site-poor.js';
 import { danchi } from './site-poor2.js';
+import { STYLES_JP } from './site-jp.js';
 
 const SILVER = 0xb9c2c6, ROPE = 0xa08a5e, WOOD = 0x7a5b3c, DARK = 0x2b2f33;
 const STYLES1 = {
@@ -66,14 +67,14 @@ const STYLES1 = {
 };
 
 const STYLES3 = { starhill, bayside, lakeside, tinrow, danchi, riverside };
-const GROUND = { starhill: 0x8d8a80, bayside: 0x8b8c8a, lakeside: 0x6b7a4a, tinrow: 0x6b5a46, danchi: 0x7f7a6c, riverside: 0x6d6450, fishers: 0x8d8470, runway: 0x6f7378, anvil: 0x5d5651, grove: 0x6b6a4a, clinic: 0x868a82, market: 0x5a5d62, farmland: 0x6d5a40, railtown: 0x77706a, schoolfort: 0xa08e6c, beacon: 0x8a8776, duststorm: 0x9a8864, whitenight: 0x74777a };
+const GROUND = { jpkaya: 0x7d7252, jpyoko: 0x6a6862, jpport: 0x74726a, jptera: 0x8a8474, starhill: 0x8d8a80, bayside: 0x8b8c8a, lakeside: 0x6b7a4a, tinrow: 0x6b5a46, danchi: 0x7f7a6c, riverside: 0x6d6450, fishers: 0x8d8470, runway: 0x6f7378, anvil: 0x5d5651, grove: 0x6b6a4a, clinic: 0x868a82, market: 0x5a5d62, farmland: 0x6d5a40, railtown: 0x77706a, schoolfort: 0xa08e6c, beacon: 0x8a8776, duststorm: 0x9a8864, whitenight: 0x74777a };
 /** 全部の集落の飾りを P に足す */
 export function siteStyles(P) {
   NEW_SITES.forEach((s, k) => {
-    const Q = shift(P, ((s.i0 + s.i1) / 2) * CX, ((s.j0 + s.j1) / 2) * CZ), rnd = seeded(5101 + k * 977), hw = ((s.i1 - s.i0 + 1) * CX) / 2, hd = ((s.j1 - s.j0 + 1) * CZ) / 2, r = { T: 7, M: 9, L: 11, XL: 14 }[s.size], c = GROUND[s.id] || 0x74716a, ruin = s.cls === 'ruin';
-    Q.floor(c, 0, 0, hw * 2 - 2, hd * 2 - 2, 1, 'stone').floor(0x7d7f7c, 0, 0, 5, hd * 2 - 1, 2.6).floor(0x7d7f7c, 0, 0, hw * 2 - 1, 5, 2.2).drum(0x8b8d88, 0, 0, 0, r, 0.14, { m: 'concrete' });   // 土・十字の通り・丸い広場
+    const Q = shift(P, ((s.i0 + s.i1) / 2) * CX, ((s.j0 + s.j1) / 2) * CZ), rnd = seeded(5101 + k * 977), hw = ((s.i1 - s.i0 + 1) * CX) / 2, hd = ((s.j1 - s.j0 + 1) * CZ) / 2, r = { T: 7, M: 9, L: 11, XL: 14 }[s.size], c = GROUND[s.id] || 0x74716a, ruin = s.cls === 'ruin', up = s.cls === 'jp' ? 5 : 0;   // up: 日本は、地面の色の上に重ねる
+    Q.floor(c, 0, 0, hw * 2 - 2, hd * 2 - 2, 1 + up, 'stone').floor(0x7d7f7c, 0, 0, 5, hd * 2 - 1, 2.6 + up).floor(0x7d7f7c, 0, 0, hw * 2 - 1, 5, 2.2 + up).drum(0x8b8d88, 0, 0, 0, r, 0.14 + up * 0.03, { m: 'concrete' });   // 土・十字の通り・丸い広場
     if (!ruin) for (const a of [-1, 1]) for (const b of [-1, 1]) Q.lamp(a * (hw - 3), b * (hd - 3), 6.5, -a, 0); if (s.cls !== 'rich') Q.weeds(-hw + 2, hw - 2, -hd + 2, hd - 2, Math.round(hw * hd * (s.cls ? 0.02 : 0.035)), rnd);
-    if (ruin) ruinStyle(Q, s.id, rnd); else (STYLES1[s.id] || STYLES2[s.id] || STYLES3[s.id])(Q, rnd);
+    if (ruin) ruinStyle(Q, s.id, rnd); else (STYLES1[s.id] || STYLES2[s.id] || STYLES3[s.id] || STYLES_JP[s.id])(Q, rnd);
   });
   return P;
 }

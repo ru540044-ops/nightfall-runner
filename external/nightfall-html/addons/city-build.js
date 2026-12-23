@@ -83,6 +83,8 @@ export function createBuilder({ three }) {
   }
   return {
     parts, place,
+    /** その区画の、集落の飾り（日本の町 4 つ） */
+    extra: (n, t) => { parts(); return chunks.get(n + ',' + t) || []; },
     /** 区画 (n, t) を組み立てる。kit = 本体の部品置き場、ladder = はしごを作る関数、uv = UV 拠点の形を置く関数 */
     chunk(kit, n, t, { ladder, ladders, uv }) {
       if (Math.abs(n * 2 + 0.5) < 40 && Math.abs(t * 2 + 0.5) < 37) return 0;   // もとの街には何も足さない

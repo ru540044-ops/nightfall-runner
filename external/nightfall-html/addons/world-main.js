@@ -22,7 +22,7 @@ export function createWorld({ three, builder, doc, win }) {
     JP, WORLDS, GATES, at: worldAt, box: boxAt, chunkIn, own: isJpChunk, pads: jpPads, get here() { return here; }, get visited() { return visited; },
     /** 日本の地面の当たり判定（川の所だけ低い） */
     ground: () => { const x = JP.x0 - 20, X = JP.x1 + 20, g = (z, Z, Y) => ({ x, X, y: GY - 8, Y: GY + Y, z, Z }); return [g(JP.z0 - 20, BANK[0] + JZ, 0), g(BANK[1] + JZ, JP.z1 + 20, 0), g(BANK[0] + JZ, BANK[1] + JZ, BED)]; },
-    chunk(kit, n, t, { ladder, ladders, uv }) { const c = jp.chunk(n, t); builder.place(kit, c.list, ladder, ladders); for (const p of jpPads()) if (Math.floor((p.x + 12) / 48) === n && Math.floor((p.z + 13) / 52) === t) uv(p.x, p.y, p.z); stamp = ''; return c.list.length; },
+    chunk(kit, n, t, { ladder, ladders, uv }) { const c = jp.chunk(n, t); builder.place(kit, [...c.list, ...builder.extra(n, t)], ladder, ladders); for (const p of jpPads()) if (Math.floor((p.x + 12) / 48) === n && Math.floor((p.z + 13) / 52) === t) uv(p.x, p.y, p.z); stamp = ''; return c.list.length; },
     /** ゾンビの群れを置けない所か（地図の外・建物の中・川） */
     out: outAt,
     blocked(list, x, z0, z1) { const v0 = z0 - JZ, v1 = z1 - JZ; if (v1 > BANK[0] - 1 && v0 < BANK[1] + 1) return true; for (const s of list) if (x > s.x - 1.2 && x < s.X + 1.2 && z1 > s.z - 0.8 && z0 < s.Z + 0.8 && s.Y > GY + 0.5 && s.y < GY + 1.8) return true; return false; },
@@ -48,7 +48,7 @@ export function createWorld({ three, builder, doc, win }) {
         if (!loot) { loot = createLoot({ crates: jp.landmarks().loot, storage, key: JP_LOOT, give: (q, c) => { give(q, c, loot.left(), '日本を制覇'); if (view) view.refresh(); return c; } }); view = createLootView({ three, scene, loot }); view.show(true); }
         loot.step(p); lifts = lifts || createLifts({ lifts: jp.landmarks().lifts, move(x, y, z) { p.set(x, y, z); if (G.player.v && G.player.v.set) G.player.v.set(0, 0, 0); G.sound(520, 780, 0.3, 0.12); } }); const to = G.driving ? null : lifts.step(p, 0.2); if (to) G.toast(`エレベーター: ${to}`);
         const key = Math.round(p.x / 14) + ',' + Math.round(p.z / 14); if (key !== stamp) { stamp = key; for (const k of jp.arts.keys()) { const [n, t] = k.split(',').map(Number); if (Math.hypot((n * 2 + 0.5) * CX - p.x, (t * 2 + 0.5) * CZ - p.z) > 320) jp.drop(k); } signs.set(scene, nearSigns(jp.arts.values(), p)); }
-        const z = zoneAt(p.x, p.z); if (z && z !== at && !seen.has(z.id)) { seen.add(z.id); G.announce(z.name, z.en); } at = z;
+        const z = zoneAt(p.x, p.z); if (z && z !== at && !seen.has(z.id)) { seen.add(z.id); G.announce(z.name, z.en); } at = z; if (z && win.__nrSiteQ) win.__nrSiteQ.visit('jp:' + z.id);
       };
     },
     tick() {}, state: () => ({ here, signs: signs.count, left: loot ? loot.left() : null, at: at && at.id, far: far ? [...far.made].filter(([, m]) => m.visible).map(([k]) => k) : [], split: SPLIT_X }),

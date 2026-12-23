@@ -3,6 +3,7 @@
 //   opt.roles = 露店の役 / farms・tents = 畑とテントの数 / kids = 何人に 1 人が子供か / homes = 家の上限
 import { HOODS } from './site-list2.js';
 import { RUINS } from './ruin-list.js';
+import { JP_SITES } from './site-list3.js';
 
 const BASE_SITES = [
   { id: 'fishers', name: 'しおかぜ漁村', kind: '漁村', pop: 60, i0: 28, i1: 30, j0: 60, j1: 62, size: 'M', sub: 'FISHING VILLAGE',
@@ -43,7 +44,7 @@ const BASE_SITES = [
     about: '壁を二重にして、灯りを一晩も落としたことがない。二百人が、ここで朝を待ってる。' },
 ];
 /** 外側の集落の全部。後ろの 6 つは、人が住む豪華な街と貧しい街（site-list2.js） */
-export const NEW_SITES = [...BASE_SITES, ...HOODS, ...RUINS];   // 飾りの乱数は並び順で決まるので、足す時は必ず最後に
+export const NEW_SITES = [...BASE_SITES, ...HOODS, ...RUINS, ...JP_SITES];   // 飾りの乱数は並び順で決まるので、足す時は必ず最後に
 /** 集落の紹介の台詞（「ここはどんな所？」） */
 export const ABOUT = Object.fromEntries(NEW_SITES.map((s) => [s.id, s.about]));
 /** 外側の集落のマスか（余白 pad マスつき） */

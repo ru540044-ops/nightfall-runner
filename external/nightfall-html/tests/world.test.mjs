@@ -5,6 +5,9 @@ import { FARE, JP, SPLIT_X, boardable, boxAt, chunkIn, isJpChunk, worldAt } from
 import { A0, A1, AVE_H, AVE_V, B0, B1, BANK, TOWN_PADS, ZONES, chunkCell, isRiver, jpPads, kindOf, lotOf, railCell, zoneOf } from '../addons/jp-plan.js';
 import { BOUNDS, NEW } from '../addons/city-bounds.js';
 import { createJpBuild } from '../addons/jp-build.js';
+import { JP_SITES } from '../addons/site-list3.js';
+import { cityParts } from '../addons/city-build.js';
+import { generateLayout, siteBox } from '../addons/layout.js';
 import { splitBig } from '../addons/jp-marks.js';
 import { GATES } from '../addons/world-main.js';
 import { JP_FAR, jpFarAt, jpHills, skyline } from '../addons/jp-far.js';
@@ -47,4 +50,14 @@ test('日本: 目印の大きい物は、近くの分だけ読めるように切
 });
 test('日本: 飛行機の受付は、どちらの国でも壁や地面に埋まらない', () => {
   const g = GATES.jp, B = createJpBuild(), n = Math.floor((g.x + 12) / 48), t = Math.floor((g.z + 13) / 52); for (let i = -1; i < 2; i++) for (let k = -1; k < 2; k++) for (const s of B.chunk(n + i, t + k).list) if (s.t === 'solid' && s.y + s.h / 2 > 0.4 && s.y - s.h / 2 < 2.2) for (const o of [0, 3.4]) assert.ok(Math.abs(s.x - g.x - o) > s.w / 2 + 0.5 || Math.abs(s.z - g.z - o) > s.d / 2 + 0.5, `受付に壁 ${JSON.stringify(s)}`);
+});
+test('日本: 人の住む町 4 か所。マスと世界の場所が合い、日本の建物や目印と重ならない', () => {
+  assert.equal(JP_SITES.length, 4); const B = createJpBuild(), deco = cityParts().list.filter((p) => p.x > SPLIT_X); assert.ok(deco.length > 200);
+  for (const s of JP_SITES) {
+    const b = siteBox(s); for (let a = s.a0; a <= s.a1; a++) for (let k = s.b0; k <= s.b1; k++) assert.equal(kindOf(a, k), 'town', s.id); assert.equal(b.x0, s.a0 * 24 + 4116); assert.equal(b.z0, s.b0 * 26 - 13);
+    const n0 = Math.floor((b.x0 + 12) / 48), n1 = Math.floor((b.x1 + 12) / 48), t0 = Math.floor((b.z0 + 13) / 52), t1 = Math.floor((b.z1 + 13) / 52);
+    for (let n = n0; n <= n1; n++) for (let t = t0; t <= t1; t++) for (const p of B.chunk(n, t).list) if (p.t === 'solid' && p.y + p.h / 2 > 0.4) assert.ok(p.x + p.w / 2 < b.x0 + 0.5 || p.x - p.w / 2 > b.x1 - 0.5 || p.z + p.d / 2 < b.z0 + 0.5 || p.z - p.d / 2 > b.z1 - 0.5, `${s.id} の中に ${JSON.stringify(p)}`);
+    for (const p of deco) for (const k of ['x', 'y', 'z']) if (p[k] !== undefined) assert.ok(Number.isFinite(p[k])); assert.ok(generateLayout(s).store && generateLayout(s).homes.length >= 6, s.id + ' 店と家');
+  }
+  assert.equal(cityParts().loot.filter((c) => c.x > SPLIT_X).length, 0, '日本の物資箱は、日本の数に入れる');
 });

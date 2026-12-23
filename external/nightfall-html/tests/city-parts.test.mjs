@@ -9,8 +9,10 @@ import { cityParts, createBuilder } from '../addons/city-build.js'
 import { COLS, ROWS, signCells, signQuad } from '../addons/city-signs.js'
 import { LOOT_KEY, PRIZE, createLoot, lootId } from '../addons/city-loot.js'
 import { createCity } from '../addons/city-main.js'
+import { SPLIT_X } from '../addons/world-list.js'
 
-const P = cityParts(), solids = P.list.filter((p) => p.t === 'solid'), MATS = ['plain', 'concrete', 'metal', 'glass', 'lit', 'street', 'beacon', 'red', 'water', 'stone', 'neon']
+// 日本の町の飾りも同じ部品置き場に入る（描くのは日本の区画。world.test.mjs で確かめる）。ここでは今の街の分だけを見る
+const P = cityParts(); P.list = P.list.filter((p) => !(p.x > SPLIT_X)); const solids = P.list.filter((p) => p.t === 'solid'), MATS = ['plain', 'concrete', 'metal', 'glass', 'lit', 'street', 'beacon', 'red', 'water', 'stone', 'neon']
 // 集落の飾りの当たり判定は、集落と一緒に本体が作る（site-list.js の keep）
 const keeps = NEW_SITES.flatMap((s) => { const cx = ((s.i0 + s.i1) / 2) * 24, cz = ((s.j0 + s.j1) / 2) * 26; return (s.opt.keep || []).map(([x, z, w, d, h]) => ({ x: cx + x, z: cz + z, y: h / 2, w, h, d })) }), base = [...solids, ...keeps]
 const inSite = (x, z, m = 0) => NEW_SITES.some((s) => x > s.i0 * 24 - 12 - m && x < s.i1 * 24 + 12 + m && z > s.j0 * 26 - 13 - m && z < s.j1 * 26 + 13 + m)

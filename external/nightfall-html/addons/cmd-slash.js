@@ -53,6 +53,7 @@ const LOCAL = {
     if (a[0] === 'raid' && a.length === 1) return [m('ruin', { op: 'raid' })]; const no = a[0] === 'all' ? 0 : intIn(a[0], 1, 10), stage = intIn(a[1], 0, 3); return no === null || stage === null || a.length !== 2 ? bad('/ruin all 3・/ruin 1 0・/ruin raid') : [m('ruin', { op: 'set', no, stage })]; } },
   ai: { min: 3, usage: '/ai 0〜5（または /ai data 数）', desc: 'AI の段階を決めて、街を未来の街にする（0 = 元の街）・データを増やす', build: (a) => {
     const d = a[0] === 'data', v = intIn(a[d ? 1 : 0], d ? 1 : 0, d ? 99999 : 5); return v === null || a.length !== (d ? 2 : 1) ? bad('/ai 0〜5（または /ai data 1〜99999）') : [m('brain', { op: d ? 'data' : 'set', n: v })]; } },
+  world: { min: 2, usage: '/world jp | home', desc: '日本へ飛ぶ・第4セクターへ帰る（お金はいらない）', build: (a) => (['jp', 'home'].includes(a[0]) && a.length === 1 ? [m('world', { to: a[0] })] : bad('/world jp か /world home')) },
   time: { min: 2, usage: '/time 0.25〜3 | pause | resume', desc: '時間の流れ', build: (a) => {
     if (a[0] === 'pause') return [m('time', { paused: true })]; if (a[0] === 'resume') return [m('time', { paused: false })];
     const v = num(a[0]); return v !== null && v >= 0.25 && v <= 3 ? [m('time', { scale: v })] : bad('/time 0.25〜3 / pause / resume'); } },

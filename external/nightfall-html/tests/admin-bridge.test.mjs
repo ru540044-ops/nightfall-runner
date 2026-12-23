@@ -48,7 +48,8 @@ test('spawn / warp / time', () => {
   assert.deepEqual(validate(m({ cmd: 'spawn', kind: 'walker', n: 99 }), SPEC).cmd, { type: 'spawn', kind: 'walker', n: 10 });
   assert.equal(validate(m({ cmd: 'spawn', kind: '<script>' }), SPEC).ok, false);
   assert.deepEqual(validate(m({ cmd: 'warp', to: 'start' }), SPEC).cmd, { type: 'warp', to: 'start' });
-  assert.equal(validate(m({ cmd: 'warp', x: 1e9, z: 0 }), SPEC).cmd.x, 2000);
+  assert.equal(validate(m({ cmd: 'warp', x: 1e9, z: 0 }), SPEC).cmd.x, 5700);
+  assert.deepEqual(validate(m({ cmd: 'world', to: 'jp' }), SPEC).cmd, { type: 'world', to: 'jp' }); assert.equal(validate(m({ cmd: 'world', to: 'mars' }), SPEC).ok, false);
   assert.equal(validate(m({ cmd: 'warp', x: 'a', z: 0 }), SPEC).ok, false);
   assert.equal(validate(m({ cmd: 'time', scale: 10 }), SPEC).cmd.scale, 3);
   assert.equal(validate(m({ cmd: 'time', scale: 0 }), SPEC).cmd.scale, 0.25);

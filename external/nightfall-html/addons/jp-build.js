@@ -1,7 +1,8 @@
 // 日本の街を、区画（2 × 2 マス）ごとに組み立てる（純ロジック）。近づいた時に、その場で作る。いつ作っても同じ形になる。
 import { CX, CZ } from './city-bounds.js';
 import { byChunk, seeded } from './city-parts.js';
-import { HALF, cellSeed, chunkCell, isRiver, kindOf, lotOf, railCell, zoneOf } from './jp-plan.js';
+import { JP_SITES, jpTownAt } from './site-list3.js';
+import { HALF, JX, JZ, cellSeed, chunkCell, isRiver, kindOf, lotOf, railCell, zoneOf } from './jp-plan.js';
 import { jpKit, pickOf, turned, vending } from './jp-bits.js';
 import { apart, modern, oldHouse, shopHouse } from './jp-house.js';
 import { izakaya, mansion, office, screenTower, zakkyo } from './jp-town.js';
@@ -35,6 +36,7 @@ export function cell(P, a, b) {
   const kind = kindOf(a, b), r = seeded(cellSeed(a, b)), cu = a * CX + CX / 2, cv = b * CZ + CZ / 2; if (kind === 'none') return;
   if (!isRiver(b)) P.box(0x696760, cu, -0.3, cv, CX, 0.6, CZ, { m: 'street' }); if (kind === 'edge') return void edgeHill(P, cu, cv, r); roads(P, a, b, r); if (kind === 'river') return void river(P, a, b, r);
   const l = lotOf(a, b), [u0, u1, v0, v1] = l.r, W = u1 - u0, D = v1 - v0, u = (u0 + u1) / 2, v = (v0 + v1) / 2, x0 = a * CX + HALF[l.w], x1 = (a + 1) * CX - HALF[l.e], z0 = b * CZ + HALF[l.n], z1 = (b + 1) * CZ - HALF[l.s], wide = Math.max(l.w, l.e, l.n, l.s) > 1;
+  if (kind === 'town') return;   // 人の住む町は、集落のしくみが建てる（site-list3.js）
   if (kind === 'zone') { P.floor(zoneOf(a, b).ground, (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 2, 'concrete'); return; }
   P.floor(wide ? 0xa3a19a : 0x8d8c86, (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 2, 'concrete');
   if (kind === 'rail') return void jpRail(P, a, b, railCell(a, b) === 'h' ? 'u' : 'v', r, (Q, along, x, y) => { for (const s of [-1, 1]) { const k = 'h' + pickOf(FOOD, r); if (along === 'u') Q.art(k, x, 3.4, y + s * 3.5, 4.4, 1.1, s > 0 ? 0 : Math.PI); else Q.art(k, x + s * 3.5, 3.4, y, 4.4, 1.1, (s * Math.PI) / 2); } });
@@ -44,6 +46,8 @@ export function cell(P, a, b) {
   else if (kind === 'yoko') { const h = D / 2 - 1.1; for (const s of [-1, 1]) izakaya(turned(P, u, v + s * (h / 2 + 1.1), s > 0 ? 2 : 0), W, h, r, artist(r, FOOD)); P.floor(0x77736a, u, v, W, 2.2, 5, 'stone'); for (let k = 0; k < 4; k++) P.box(0xd8481e, u - W / 2 + 2 + k * (W / 4), 3.3, v, 0.34, 0.46, 0.34, { m: 'neon' }); P.pipe(0x17191c, 0.02, [u0, 3.6, v], [u1, 3.6, v], 'plain'); } else building(P, kind, l, a, b, r);
   if (r() < 0.24 && l.s) vending(P, u1 - 1, v1 + 0.5, 0, Math.floor(r() * 4)); if (r() < 0.12 && l.w) vending(P, u0 - 0.5, v0 + 2, 3, Math.floor(r() * 4));
 }
+/** 人の住む町の塀の中にかかる、道ばたの物（電柱など）は置かない。道の面だけ残す */
+const outOfTown = (p) => { const x = p.x ?? (p.a[0] + p.b[0]) / 2, z = p.z ?? (p.a[2] + p.b[2]) / 2, t = jpTownAt(Math.floor((x - JX) / CX), Math.floor((z - JZ) / CZ)); return !t || (p.t === 'box' && p.y + p.h / 2 < 0.3); };
 /** 目印（一度だけ作って、区画ごとに分ける）と、マスの部品 */
 export function createJpBuild() {
   let marks = null; const cache = new Map();
@@ -51,7 +55,7 @@ export function createJpBuild() {
   return {
     landmarks,
     /** 区画 (n, t) の部品と看板 { list, arts } */
-    chunk(n, t) { const [a, b] = chunkCell(n, t), P = jpKit(), k = n + ',' + t, L = landmarks(); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) cell(P, a + i, b + j); const out = { list: [...P.out.list, ...(L.by.get(k) || [])], arts: [...P.arts, ...(L.arts.get(k) || [])], loot: P.out.loot }; cache.set(k, out.arts); return out; },
+    chunk(n, t) { const [a, b] = chunkCell(n, t), P = jpKit(), k = n + ',' + t, L = landmarks(); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) cell(P, a + i, b + j); const town = JP_SITES.some((s) => a + 2 >= s.a0 && a - 1 <= s.a1 && b + 2 >= s.b0 && b - 1 <= s.b1), out = { list: [...(town ? P.out.list.filter(outOfTown) : P.out.list), ...(L.by.get(k) || [])], arts: [...P.arts, ...(L.arts.get(k) || [])], loot: P.out.loot }; cache.set(k, out.arts); return out; },
     drop(k) { cache.delete(k); }, arts: cache,
   };
 }

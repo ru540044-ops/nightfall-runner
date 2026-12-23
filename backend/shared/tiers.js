@@ -5,7 +5,8 @@ export const TIERS = ['petit', 'normal', 'full', 'head', 'admin', 'super', 'gran
 export const TIER_NAMES = { petit: 'プチ管理者', normal: '普通管理者', full: '完全管理者', head: 'ヘッドadmin', admin: 'admin', super: 'スーパー', grand: 'グランド', over: 'オーバー', creator: 'Creator' };
 // 定型文（自由入力は付けない）
 export const PHRASES = ['こんにちは！', '助けて！', 'ありがとう！', 'こっちに来て', '気をつけて', 'おつかれさま'];
-export const PRESENCE = { maxOthers: 20, freshMs: 8000, range: 300, pollMs: 2000, sayMs: 6000, coordMax: 3000, yMax: 400 };
+// coordMax: 今の街は ±2 km、日本の街は東の 2.3〜5.7 km にある（external/nightfall-html/addons/world-list.js）
+export const PRESENCE = { maxOthers: 20, freshMs: 8000, range: 300, pollMs: 2000, sayMs: 6000, coordMax: 9000, yMax: 400 };
 
 export function validateTier(b) {
   if (b == null || typeof b !== 'object') return bad('bad_body');

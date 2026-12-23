@@ -65,6 +65,7 @@ export function createHome({ G, X, admin, doc, storage, now = () => Date.now(), 
       if (!enabled()) return { ok: false, msg: '今は使えません' };
       if (!ensureBuilt() && !st.custom) return { ok: false, msg: '家の準備中です。少し待ってからもう一度' };
       const h = homePoint(); if (!h) return { ok: false, msg: '家がありません' };
+      const W = window.__nrCity && window.__nrCity.world; if (!free && W && W.at(P().x) !== W.at(h.x)) { const msg = '家は別の国です。空港の受付から飛行機で帰ってください'; toast(msg); return { ok: false, msg }; }
       const last = Number(storage.getItem(LAST)) || 0;
       const c = homeCheck({ deep: X.deepOn(), driving: !!G.driving, chased: !!G.chased, atHome: api.atHome(), last, now: now(), free }); if (!c.ok) { toast(c.msg); return c; }
       const f = overlay(); f.style.opacity = '1';
