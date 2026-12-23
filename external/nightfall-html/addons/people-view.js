@@ -6,9 +6,9 @@ import { lookOf, pickNear, inView } from './people-shape.js';
 import { createAssets, PEOPLE_FRAG, PEOPLE_VARY } from './people-asset.js';
 
 const FAR_MAX = 120, CAP_FAR = 80;
-export function createPeople({ X, data, doc = globalThis.document }) {
-  const looks = new Map(), sets = {}; let root = null, dummy = null, list = [], ok = !!(data && doc), clock = 0, last = 0, stat = { near: 0, far: 0, tris: 0, draws: 0 };
-  const uClock = { value: 0 }, assets = createAssets({ X, data, doc }), touch = !!(doc && doc.defaultView.matchMedia && doc.defaultView.matchMedia('(pointer: coarse)').matches), NEAR = touch ? { range: 10, max: 7 } : { range: 15, max: 14 };
+export function createPeople({ X, data, doc = globalThis.document, assets = createAssets({ X, data, doc }) }) {
+  const looks = new WeakMap(), sets = {}; let root = null, dummy = null, list = [], ok = !!(data && doc), clock = 0, last = 0, stat = { near: 0, far: 0, tris: 0, draws: 0 };
+  const uClock = { value: 0 }, touch = !!(doc && doc.defaultView.matchMedia && doc.defaultView.matchMedia('(pointer: coarse)').matches), NEAR = touch ? { range: 10, max: 7 } : { range: 15, max: 14 };
 
   function make(kind) {   // 初めて使う姿だけ、形と絵を読み込む
     const kit = X.kit(), A = assets.get(kind), d = A.d, q = { get on() { return A.on; }, meshes: [] }, U = { ...A.U, uClock };
@@ -29,6 +29,8 @@ export function createPeople({ X, data, doc = globalThis.document }) {
   const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));
   return {
     get ready() { return ok && !!X.kit() && !!X.scene(); }, get stat() { return stat; }, assets,
+    /** この人の体が、もう描けるか（絵の読み込みが終わったか） */
+    shows(E) { const s = sets[look(E).kind]; return !!(s && s.on); },
     /** 町の住人を今のフレームの一覧に入れる。y = 地面の高さ、P = プレイヤーの位置、talk = 話している相手 */
     town(people, y, P, talk) { for (const E of people) { const d = Math.hypot(E.x - P.x, E.z - P.z, y - P.y); if (d < FAR_MAX) list.push({ E, d, y, talk: E === talk, P }); } },
     commit(now = 0) {

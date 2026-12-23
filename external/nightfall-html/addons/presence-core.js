@@ -18,6 +18,15 @@ export function visibleOthers(list, me, max = 20, range = 220) {
     .sort((a, b) => Math.hypot(a.x - me.x, a.z - me.z) - Math.hypot(b.x - me.x, b.z - me.z)).slice(0, max);
 }
 export const labelText = (o) => (o.tier && TIER_LABEL[o.tier] ? `【${TIER_LABEL[o.tier]}】${o.name}${o.duel ? ' ⚔' : ''}` : o.name);   // ⚔ は殴れる印
+// 他の人の体: ID から姿と服の色を決める（同じ人は、いつも・誰の画面でも同じ姿）。階級を持つ人は、飾りが映える暗い服
+export const BODY_KINDS = ['manA', 'ladyA', 'jacket', 'ladyB', 'worker', 'suit'], RANK_KINDS = ['suit', 'ladyB', 'jacket', 'ladyA'], BODY_TALL = 1.76;
+const WEAR = [0x5a4636, 0x3f5068, 0x57604a, 0x6a3f38, 0x4d4a55, 0x7a6a48, 0x35505a, 0x6b6660], PANTS = [0x2f343d, 0x3a332c, 0x3b3d33, 0x26282d];
+export function bodyOf(o, heights) {
+  let h = 7; for (const c of String(o.id)) h = (h * 31 + c.charCodeAt(0)) >>> 0; const rank = !!o.tier && !!TIER_COLOR[o.tier] && o.tier !== 'petit', list = rank ? RANK_KINDS : BODY_KINDS, kind = list[h % list.length];
+  return { kind, seed: h % 9973, scale: BODY_TALL / heights[kind].h, wear: { top: rank ? 0x23242b : WEAR[(h >>> 5) % WEAR.length], bot: rank ? 0x17181c : PANTS[(h >>> 9) % PANTS.length] } };
+}
+/** 歩いて見えるか: 前の場所からの速さ（毎秒 m）と、足の動き。乗り物の人は歩かない */
+export function stride(E, dx, dz, dt, ride) { const v = Math.hypot(dx, dz) / Math.max(1e-3, dt); E.moving = !ride && v > (E.moving ? 0.25 : 0.6) && v < 30; if (E.moving) E.phase = (E.phase + Math.min(v, 6) * dt * 3.2) % 6283; return E; }
 export const colorOf = (o) => TIER_COLOR[o.tier] || DEFAULT_COLOR;
 // 送る間隔: 通常 2 秒。失敗が続いたら 10 秒まで延ばす。タブが隠れている間は送らない
 export function nextDelay(fails, hidden, base = 2000) { if (hidden) return 10000; return Math.min(10000, base * (1 + Math.max(0, fails) * 2)); }

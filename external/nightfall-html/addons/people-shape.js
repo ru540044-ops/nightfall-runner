@@ -22,8 +22,9 @@ const HAIRS = [0x17110d, 0x2a1b12, 0x3b2718, 0x5a3b22, 0x1c1a1a];
 const ROLE_TOP = { doctor: 0xefebe2, cook: 0xf0ece2, guard: 0x3f4a38, smith: 0x4a3f38, merchant: 0xa07c3c, leader: 0x4d4a48, grocer: 0x2f7d4f };
 const ROLE_BOT = { doctor: 0xb9b3a8, guard: 0x2f3329, grocer: 0x2b3440 };
 
-/** person: { name, role, seed, scale } / have: 使える姿の表（people.json のキー） → { kind, top, bot, hair, scale } */
+/** person: { name, role, seed, scale }（kind・wear = { top, bot } があれば、姿と服の色はそれを使う）/ have: 使える姿の表（people.json のキー） → { kind, top, bot, hair, scale } */
 export function lookOf(p, have) {
+  if (p.kind && have[p.kind]) return { kind: p.kind, top: p.wear.top, bot: p.wear.bot, hair: HAIRS[Math.abs(p.seed | 0) % HAIRS.length], scale: p.scale || 1 };
   const fem = isFemale(p.name), sd = Math.abs(p.seed | 0), F = p.site && FOLK_LOOK[p.site.cls], own = F && p.role === 'resident' ? [F.male, F.female] : ROLE[p.role] || ROLE.resident, list = own[fem ? 1 : 0].filter((k) => have[k]), kind = list[sd % (list.length || 1)] || Object.keys(have)[0];
   const old = kind === 'elder' || kind === 'ladyC', pick = (a, n) => a[Math.floor(sd / n) % a.length];
   return { kind, top: ROLE_TOP[p.role] ?? pick(F ? F.tops : TOPS, 7), bot: ROLE_BOT[p.role] ?? pick(F ? F.bots : BOTS, 77), hair: old ? [0x948b80, 0x6f675e, 0xb8aea0][sd % 3] : pick(HAIRS, 11), scale: (p.scale || 1) / (p.role === 'child' ? 0.66 : 1) };
