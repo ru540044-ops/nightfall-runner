@@ -19,7 +19,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms)); const errs = []; co
     // 4 つの入口とも、足元が街の地面で、壁や建物に押し出されない（置き場所の検査。入口の自動作動は止めておく）
     await p.evaluate(() => { window.__nrGate.hold = true; });
     for (const g of await p.evaluate(() => window.__nrGate.gates)) {
-      await p.evaluate((g) => { const P = window.__nrG.player; P.p.set(g.x, g.y + 3, g.z); P.v.set(0, 0, 0); }, g); await sleep(2500); await until(() => window.__nrG.player.ground, null, 30000); await sleep(800);
+      await p.evaluate((g) => { const P = window.__nrG.player; P.p.set(g.x, g.y + 3, g.z); P.v.set(0, 0, 0); }, g); await until((y) => window.__nrG.player.ground && window.__nrG.player.p.y < y + 2.5, g.y, 30000); await sleep(800);   /* 機械が遅い時に、落ちる前に測らない */
       const r = await p.evaluate((g) => { const P = window.__nrG.player; return { d: Math.hypot(P.p.x - g.x, P.p.z - g.z), y: P.p.y }; }, g);
       R['place_' + g.id] = r.d.toFixed(1) + '/' + r.y.toFixed(1); assert.ok(r.d < 2.5 && Math.abs(r.y - g.y) < 1, '入口が壁や建物の中: ' + g.id + ' ' + JSON.stringify(r));
     }
