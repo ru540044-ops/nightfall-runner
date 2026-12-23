@@ -1,6 +1,6 @@
 """街を 2 km 四方 → 4 km 四方に広げる差し込み（高速道路・新しい場所 15・集落の周り・道ばたの見どころ・外側の UV 拠点・地図）。patch.py から呼ぶ。
 もとの街（|i|≤41・|j|≤38 のマス）の建物・集落・拠点の番号は変えない。拠点は後ろに足す（保存は番号なので、今までの記録がそのまま使える）。"""
-MODULES = ['ruin-list.js', 'ruin-style.js', 'site-list2.js', 'site-list.js', 'city-bounds.js', 'city-parts.js', 'city-road.js', 'city-airport.js', 'city-port.js', 'city-factory.js', 'city-hospital.js', 'city-forest.js',
+MODULES = ['ruin-list.js', 'ruin-green.js', 'ruin-style.js', 'site-list2.js', 'site-list.js', 'city-bounds.js', 'city-parts.js', 'city-road.js', 'city-airport.js', 'city-port.js', 'city-factory.js', 'city-hospital.js', 'city-forest.js',
            'city-kit.js', 'city-spots.js', 'city-amuse2.js', 'city-amuse.js', 'city-mall.js', 'city-school.js', 'city-stadium.js', 'city-prison.js', 'city-base.js', 'city-station.js', 'city-power.js', 'city-lab.js', 'city-grave.js',
            'site-style2.js', 'city-room.js', 'site-rich.js', 'site-rich2.js', 'site-poor.js', 'site-poor2.js', 'site-style.js', 'city-shops.js', 'city-depart.js', 'city-outlet.js', 'city-arcade.js', 'city-aqua.js', 'city-hotel.js', 'city-cinema.js', 'city-zoo.js', 'city-onsen.js', 'city-build.js', 'city-signs.js', 'city-far.js', 'city-loot.js', 'city-lift.js', 'city-main.js']
 BOOT = 'if(!window.__nrCity.on&&window.__nrHome){window.__nrCity.on=!0;window.__nrCity.boot({G,X:window.__nrX,storage:localStorage,yen:()=>window.__nrHome&&window.__nrHome.yen})}window.__nrCity.tick(dt);'

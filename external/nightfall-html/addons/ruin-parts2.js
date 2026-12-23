@@ -2,6 +2,7 @@
 import { RUINS, ruinOf } from './ruin-list.js';
 import { createKit, pick } from './ruin-kit.js';
 import { PARTS1, common } from './ruin-parts.js';
+import { lawns } from './ruin-green.js';
 
 function ekimae(K) {
   const { b, ok, full, v } = K, T = [[-27, -27, 24, 18, 5, 's', 'orange', 1], [27, -28, 26, 16, 4, 's', 'blue', 0], [-28, 35, 26, 12, 4, 'n', 'cloth', 0], [28, 36, 26, 12, 3, 'n', 'leaf', -1]];
@@ -71,5 +72,5 @@ const PARTS = { ...PARTS1, ekimae, oldblock, ichiba, dorm, workers }, memo = new
 /** その段階の、跡地の部品の表 */
 export function ruinBoxes(id, stage) {
   const s = ruinOf(id); if (!s) return []; const key = id + stage; if (memo.has(key)) return memo.get(key); const hw = ((s.i1 - s.i0 + 1) * 24) / 2, hd = ((s.j1 - s.j0 + 1) * 26) / 2, K = createKit(stage, 1 + RUINS.indexOf(s) * 7, hw, hd);
-  common(K, hw, hd, s.posts); PARTS[id](K); if (memo.size > 3) memo.clear(); memo.set(key, K.out); return K.out;
+  common(K, hw, hd, s.posts); lawns(K, id); PARTS[id](K); if (memo.size > 3) memo.clear(); memo.set(key, K.out); return K.out;
 }

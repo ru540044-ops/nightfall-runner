@@ -1,6 +1,6 @@
 """跡地 10 か所の差し込み。patch.py から、patch_sites・patch_site_quests・patch_city の後に呼ぶ。
 段階 0（ゾンビの巣）の間は、集落のしくみ（安全地帯・敵を押し出す・行く・噂・人口の看板）を止める。もとの集落と人が住む街には効かない。"""
-MODULES = ['ruin-list.js', 'ruin-kit.js', 'ruin-parts.js', 'ruin-parts2.js', 'ruin-core.js', 'ruin-folk.js', 'ruin-nest.js', 'ruin-main.js']
+MODULES = ['ruin-list.js', 'ruin-kit.js', 'ruin-parts.js', 'ruin-green.js', 'ruin-parts2.js', 'ruin-core.js', 'ruin-folk.js', 'ruin-nest.js', 'ruin-main.js']
 BOOT = 'window.__nrRuin&&window.__nrRuin.tick(dt);'
 
 

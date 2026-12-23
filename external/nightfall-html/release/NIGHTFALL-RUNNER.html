@@ -5903,13 +5903,13 @@ const RUINS = [
 const ruinOf = (id) => RUINS.find((r) => r.id === id) || null;
 
 // 跡地の建物を、段階ごとに作る道具（純ロジック）。部品は [x, 底の高さ, z, 幅, 高さ, 奥行, 材質, 当たり判定]（跡地の中心から）。
-// 材質は集落の家と同じ名前 ＋ 跡地だけの 5 つ（ruinMats）。場所ごとの乱数は座標から決めるので、段階が変わっても同じ窓は同じ窓のまま直っていく。
+// 材質は集落の家と同じ名前 ＋ 跡地だけの 6 つ（ruinMats）。場所ごとの乱数は座標から決めるので、段階が変わっても同じ窓は同じ窓のまま直っていく。
 const frac = (v) => v - Math.floor(v);
 const pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r * a.length))];
 /** 跡地だけの材質。e = 集落の材質（模様を使い回す） */
 function ruinMats(e, Std) {
   const map = (k) => e[k] && e[k].map, m = (color, o) => new Std({ color, roughness: 0.92, ...o });
-  return { conc: m(0xa3a49f, { map: map('plaster') }), soot: m(0x857d72, { map: map('plaster'), roughness: 1 }), brick: m(0xa9654c, { map: map('stone') }), pane: m(0x22313c, { roughness: 0.14, metalness: 0.45 }), win: m(0xffe6bd, { emissive: 0xffa64a, emissiveIntensity: 0.62, roughness: 0.6 }) };
+  return { conc: m(0xa3a49f, { map: map('plaster') }), soot: m(0x857d72, { map: map('plaster'), roughness: 1 }), brick: m(0xa9654c, { map: map('stone') }), grass: m(0x5b7a3c, { map: map('plaster'), roughness: 1 }), pane: m(0x22313c, { roughness: 0.14, metalness: 0.45 }), win: m(0xffe6bd, { emissive: 0xffa64a, emissiveIntensity: 0.62, roughness: 0.6 }) };
 }
 
 function createKit(stage, seed = 1, hw = 1e3, hd = 1e3) {
@@ -6085,7 +6085,33 @@ const PARTS1 = {
   cityhall, church,
 };
 
+// 跡地の木と芝生（純ロジック）。木はずっと同じ所に生えていて、足元だけが段階で変わる: 荒れた土 → 芝生と縁石 → 花とベンチ。
+// 場所は、どの段階の建物・屋台・通りにも重ならない所を計算して並べた表（[x, z, 芝生の半分の大きさ（省くと 3）]。建物を動かしたら tests/ruin-parts.test.mjs が知らせる）
+const GREEN = {
+  bankhq: [[-15, 12], [50, 24], [34, -20], [12, 45], [-53, 25], [23, 12], [-16, 41], [12, -15], [53, -12], [-30, 25], [13, 27], [34, 24], [-12, 27], [-47, 12], [-33, 12], [47, 12], [26, -12], [-42, 25], [23, 23], [14, -46, 2.2]],
+  bankport: [[-15, 12], [29, -14], [20, 32], [29, 12], [12, 15], [17, -12], [29, 24], [-30, 17, 2.2], [19, 22, 2.2]],
+  bankhill: [[-15, 12], [29, -14], [20, 32], [29, 12], [12, 17], [29, 24], [18, -12]],
+  cityhall: [[12, 15], [38, -45], [-41, -16], [-32, 45], [-22, 12], [33, -12], [41, 24], [13, 45], [12, -45], [-41, 22], [-12, 45], [-22, -12], [25, 24], [18, -15], [-12, 23], [41, -23]],
+  ekimae: [[-19, 12], [19, -45], [41, 24], [-38, -42], [41, -14], [12, 19], [-12, -45], [-29, -12], [-41, 23], [38, -41], [22, -12], [26, 24], [-12, 24], [-25, -44], [23, 12], [-37, 12]],
+  oldblock: [[-18, -12], [35, 28], [41, -33], [-41, 28], [-41, -33], [-12, 21], [20, -12], [12, 20], [-12, -33], [-40, -12], [20, -33], [41, -12], [41, 12], [-26, 27], [-23, 12], [22, 12]],
+  ichiba: [[-12, 15], [41, 27], [12, 45], [-41, 22], [12, 20], [29, 12], [-28, 12], [25, 26], [12, 32], [-24, 22], [-33, 46, 2.2], [37, 18, 2.2]],
+  church: [[-12, 15], [29, -14], [26, 24], [-29, 12], [12, 32], [29, 12]],
+  dorm: [[12, 15], [-29, -13], [29, -14], [-20, 17], [29, 12], [18, -12], [-30, 11, 2.2], [-19, -11, 2.2]],
+  workers: [[12, 15], [29, 22], [30, -21, 2.2]],
+};
+/** 足元。K = ruin-kit の道具 */
+function lawns(K, id) {
+  const { b, ok, fine, full, v } = K;
+  for (const [x, z, R = 3] of GREEN[id] || []) {
+    b(x, 0, z, R * 2, 0.07, R * 2, ok ? 'grass' : 'soil'); const n = fine ? 7 : ok ? 4 : 7;
+    for (const s of [-1, 1]) { if (ok || v(x, z, s) < 0.6) b(x, 0, z + s * (R + 0.1), R * 2 + 0.4, ok ? 0.2 : 0.12, 0.2, 'stone'); if (ok || v(x, z, s, 1) < 0.6) b(x + s * (R + 0.1), 0, z, 0.2, ok ? 0.2 : 0.12, R * 2, 'stone'); }
+    for (let k = 0; k < n; k++) { const a = v(x, z, k) * 6.28, q = R * (0.45 + v(x, z, k, 1) * 0.4), h = 0.16 + v(x, z, k, 2) * (ok ? 0.2 : 0.45); b(x + Math.cos(a) * q, 0.06, z + Math.sin(a) * q, 0.24, h, 0.24, fine && k % 3 ? ['orange', 'gem', 'gold', 'white', 'cloth'][Math.floor(v(x, z) * 5)] : 'leaf'); }
+    if (full && R === 3 && v(x, z, 9) < 0.55) K.bench(x, z + (z > 0 ? -1 : 1) * 3.9);
+  }
+}
+
 // 跡地の形 その 2: 駅前ビル街・第二団地・中央卸売市場・学生寮・工員宿舎と、まとめ（純ロジック）。
+
 
 
 
@@ -6158,7 +6184,7 @@ const PARTS = { ...PARTS1, ekimae, oldblock, ichiba, dorm, workers }, memo = new
 /** その段階の、跡地の部品の表 */
 function ruinBoxes(id, stage) {
   const s = ruinOf(id); if (!s) return []; const key = id + stage; if (memo.has(key)) return memo.get(key); const hw = ((s.i1 - s.i0 + 1) * 24) / 2, hd = ((s.j1 - s.j0 + 1) * 26) / 2, K = createKit(stage, 1 + RUINS.indexOf(s) * 7, hw, hd);
-  common(K, hw, hd, s.posts); PARTS[id](K); if (memo.size > 3) memo.clear(); memo.set(key, K.out); return K.out;
+  common(K, hw, hd, s.posts); lawns(K, id); PARTS[id](K); if (memo.size > 3) memo.clear(); memo.set(key, K.out); return K.out;
 }
 
 // 跡地の進み具合（純ロジック）。倒した数・段階・住人・家賃・夜の襲撃・銀行の金庫。
@@ -8602,12 +8628,39 @@ const RUINS = [
 ];
 const ruinOf = (id) => RUINS.find((r) => r.id === id) || null;
 
+// 跡地の木と芝生（純ロジック）。木はずっと同じ所に生えていて、足元だけが段階で変わる: 荒れた土 → 芝生と縁石 → 花とベンチ。
+// 場所は、どの段階の建物・屋台・通りにも重ならない所を計算して並べた表（[x, z, 芝生の半分の大きさ（省くと 3）]。建物を動かしたら tests/ruin-parts.test.mjs が知らせる）
+const GREEN = {
+  bankhq: [[-15, 12], [50, 24], [34, -20], [12, 45], [-53, 25], [23, 12], [-16, 41], [12, -15], [53, -12], [-30, 25], [13, 27], [34, 24], [-12, 27], [-47, 12], [-33, 12], [47, 12], [26, -12], [-42, 25], [23, 23], [14, -46, 2.2]],
+  bankport: [[-15, 12], [29, -14], [20, 32], [29, 12], [12, 15], [17, -12], [29, 24], [-30, 17, 2.2], [19, 22, 2.2]],
+  bankhill: [[-15, 12], [29, -14], [20, 32], [29, 12], [12, 17], [29, 24], [18, -12]],
+  cityhall: [[12, 15], [38, -45], [-41, -16], [-32, 45], [-22, 12], [33, -12], [41, 24], [13, 45], [12, -45], [-41, 22], [-12, 45], [-22, -12], [25, 24], [18, -15], [-12, 23], [41, -23]],
+  ekimae: [[-19, 12], [19, -45], [41, 24], [-38, -42], [41, -14], [12, 19], [-12, -45], [-29, -12], [-41, 23], [38, -41], [22, -12], [26, 24], [-12, 24], [-25, -44], [23, 12], [-37, 12]],
+  oldblock: [[-18, -12], [35, 28], [41, -33], [-41, 28], [-41, -33], [-12, 21], [20, -12], [12, 20], [-12, -33], [-40, -12], [20, -33], [41, -12], [41, 12], [-26, 27], [-23, 12], [22, 12]],
+  ichiba: [[-12, 15], [41, 27], [12, 45], [-41, 22], [12, 20], [29, 12], [-28, 12], [25, 26], [12, 32], [-24, 22], [-33, 46, 2.2], [37, 18, 2.2]],
+  church: [[-12, 15], [29, -14], [26, 24], [-29, 12], [12, 32], [29, 12]],
+  dorm: [[12, 15], [-29, -13], [29, -14], [-20, 17], [29, 12], [18, -12], [-30, 11, 2.2], [-19, -11, 2.2]],
+  workers: [[12, 15], [29, 22], [30, -21, 2.2]],
+};
+/** 足元。K = ruin-kit の道具 */
+function lawns(K, id) {
+  const { b, ok, fine, full, v } = K;
+  for (const [x, z, R = 3] of GREEN[id] || []) {
+    b(x, 0, z, R * 2, 0.07, R * 2, ok ? 'grass' : 'soil'); const n = fine ? 7 : ok ? 4 : 7;
+    for (const s of [-1, 1]) { if (ok || v(x, z, s) < 0.6) b(x, 0, z + s * (R + 0.1), R * 2 + 0.4, ok ? 0.2 : 0.12, 0.2, 'stone'); if (ok || v(x, z, s, 1) < 0.6) b(x + s * (R + 0.1), 0, z, 0.2, ok ? 0.2 : 0.12, R * 2, 'stone'); }
+    for (let k = 0; k < n; k++) { const a = v(x, z, k) * 6.28, q = R * (0.45 + v(x, z, k, 1) * 0.4), h = 0.16 + v(x, z, k, 2) * (ok ? 0.2 : 0.45); b(x + Math.cos(a) * q, 0.06, z + Math.sin(a) * q, 0.24, h, 0.24, fine && k % 3 ? ['orange', 'gem', 'gold', 'white', 'cloth'][Math.floor(v(x, z) * 5)] : 'leaf'); }
+    if (full && R === 3 && v(x, z, 9) < 0.55) K.bench(x, z + (z > 0 ? -1 : 1) * 3.9);
+  }
+}
+
 // 跡地の、ずっと同じ物（建物の名前の看板・木）を街の部品に足す（純ロジック）。段階で変わる物は ruin-parts*.js。
+
 
 const NAMES = { bankhq: [-30, 9.62, -11.55, 15], bankport: [-19, 6.98, -6.7, 9], bankhill: [-19, 6.98, -6.7, 9], cityhall: [-15, 8.3, -20.5, 9], ekimae: [-8.4, 3.4, -11, 6], oldblock: [8.4, 3.4, 42, 6], ichiba: [-26, 5.3, -9.5, 9], church: [-19, 4.6, -7.5, 5], dorm: [-20, 5.1, -18.5, 8], workers: [8.4, 3.4, 33, 5.6] };   // [x, y, z, 幅]
 function ruinStyle(P, id, rnd) {
   const s = ruinOf(id), [x, y, z, w] = NAMES[id], hw = ((s.i1 - s.i0 + 1) * 24) / 2, hd = ((s.j1 - s.j0 + 1) * 26) / 2; if (y < 4) for (const e of [-1, 1]) P.pipe(0x3a4048, 0.1, [x + e * w * 0.42, 0, z - 0.2], [x + e * w * 0.42, y + 1, z - 0.2]);
   P.sign(s.bank ? '第4銀行' : s.name, s.bank ? 'FOURTH BANK' : s.sub, x, y, z, w, 0, s.bank ? '#123a63' : '#3b3f44'); for (const [a, c] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) P.tree('leaf', a * (hw - 4), c * (hd - 9), 5 + rnd() * 3, 1 + Math.floor(rnd() * 1e6));
+  for (const [x, z] of GREEN[id]) P.tree('leaf', x, z, 4.6 + rnd() * 2.6, 1 + Math.floor(rnd() * 1e6));
 }
 
 // 人が住む街 6 か所（豪華 3・貧しい 3）の表（純データ）。site-list.js の集落と同じしくみに載る。建物は site-rich*.js / site-poor*.js。

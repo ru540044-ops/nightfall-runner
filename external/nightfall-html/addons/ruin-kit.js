@@ -1,11 +1,11 @@
 // 跡地の建物を、段階ごとに作る道具（純ロジック）。部品は [x, 底の高さ, z, 幅, 高さ, 奥行, 材質, 当たり判定]（跡地の中心から）。
-// 材質は集落の家と同じ名前 ＋ 跡地だけの 5 つ（ruinMats）。場所ごとの乱数は座標から決めるので、段階が変わっても同じ窓は同じ窓のまま直っていく。
+// 材質は集落の家と同じ名前 ＋ 跡地だけの 6 つ（ruinMats）。場所ごとの乱数は座標から決めるので、段階が変わっても同じ窓は同じ窓のまま直っていく。
 const frac = (v) => v - Math.floor(v);
 export const pick = (a, r) => a[Math.min(a.length - 1, Math.floor(r * a.length))];
 /** 跡地だけの材質。e = 集落の材質（模様を使い回す） */
 export function ruinMats(e, Std) {
   const map = (k) => e[k] && e[k].map, m = (color, o) => new Std({ color, roughness: 0.92, ...o });
-  return { conc: m(0xa3a49f, { map: map('plaster') }), soot: m(0x857d72, { map: map('plaster'), roughness: 1 }), brick: m(0xa9654c, { map: map('stone') }), pane: m(0x22313c, { roughness: 0.14, metalness: 0.45 }), win: m(0xffe6bd, { emissive: 0xffa64a, emissiveIntensity: 0.62, roughness: 0.6 }) };
+  return { conc: m(0xa3a49f, { map: map('plaster') }), soot: m(0x857d72, { map: map('plaster'), roughness: 1 }), brick: m(0xa9654c, { map: map('stone') }), grass: m(0x5b7a3c, { map: map('plaster'), roughness: 1 }), pane: m(0x22313c, { roughness: 0.14, metalness: 0.45 }), win: m(0xffe6bd, { emissive: 0xffa64a, emissiveIntensity: 0.62, roughness: 0.6 }) };
 }
 
 export function createKit(stage, seed = 1, hw = 1e3, hd = 1e3) {
