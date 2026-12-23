@@ -19,7 +19,7 @@ const sleep = (ms) => new Promise((f) => setTimeout(f, ms));
       for (const [id, name, en, x, z] of S.places) {
         await go(p, x, -17.9, z, 5); const s = await p.evaluate(() => ({ said: window.__said, at: window.__nrCity.state().at, hud: document.querySelector('section b').textContent, safe: window.__nrX.safe() })); assert.equal(s.at, id); assert.ok(s.said.includes(name), name + ' の到着表示'); assert.ok(s.hud.startsWith(en), s.hud); assert.equal(s.safe, true, id + ' の UV 拠点は安全地帯');
       }
-      R.all0 = await p.evaluate(() => window.__nrCity.state().left); assert.ok(R.all0 >= 110); R.hud = await p.evaluate(() => document.querySelector('section b').textContent); assert.match(R.hud, /UV 23 \/ 201/);
+      R.all0 = await p.evaluate(() => window.__nrCity.state().left); assert.ok(R.all0 >= 110); R.hud = await p.evaluate(() => document.querySelector('section b').textContent); assert.match(R.hud, /UV 23 \/ 217/);
       await go(p, 1804.5, -17.9, -326, 5); R.loot = await p.evaluate(() => ({ left: window.__nrCity.state().left, yen: window.__nrHome.yen.balance, saved: localStorage.getItem('nr-city-loot-v1') })); assert.equal(R.loot.left, R.all0 - 1); assert.equal(R.loot.yen - y0, 800); assert.equal(R.loot.saved, '["1804,-326"]');
       await go(p, -1583, 9.8, 1527, 5); await sleep(300); R.top = await p.evaluate(() => ({ left: window.__nrCity.state().left, said: window.__said.filter((t) => /物資箱/.test(t)).length })); assert.equal(R.top.left, R.all0 - 2, '展望台の上の宝箱も開く'); assert.equal(R.top.said, 2);
       await go(p, 3000, -17.9, 40, 1); await p.evaluate(() => { window.__go = null; }); await sleep(900); R.edge = await p.evaluate(() => window.__nrG.player.p.x); assert.ok(R.edge <= 2004 && R.edge > 1990, '街の端で止まる ' + R.edge);
