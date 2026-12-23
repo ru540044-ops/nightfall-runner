@@ -15,7 +15,7 @@ setScans(props)
 const ARG = {
   roof: { w: 14, d: 10, wall: [10, 6], rise: 3 }, dormer: { w: 5, h: 1.6, dp: 3 }, gable: { w: 9, d: 6, rise: 2 }, thatch: { w: 12, d: 8, rise: 6, out: 1 }, torii: { w: 5, h: 5, c: 0xc23a26, rope: 1, plate: 1 }, toro: { s: 1 },
   hei: { len: 8, h: 2.2 }, koshi: { w: 1, h: 1.2 }, shoji: { w: 1.4, h: 2, lit: 1 }, hashira: { r: 0.2, h: 4, c: 0xb23422 }, tokyo: { len: 8, step: 2 }, shachi: { s: 1 }, jewel: {}, bell: {}, koma: { s: 1, open: 1 }, rope: { w: 3, r: 0.1 },
-  take: { h: 12, seed: 3 }, bush: { h: 1, seed: 4 }, weed: { h: 0.8, a: 0.5 }, hill: { w: 20, h: 8, d: 18, c: 0x557240, seed: 1 }, car: { c: 0xffffff, len: 4, kind: 'van' }, pole: { h: 9.4, tank: 1 }, lamp: { h: 8 }, signal: { on: 1 }, glow: { w: 0.2, h: 0.3 }, scan: { id: 'bench' }, rock: { w: 1.4, h: 0.8, d: 1.2, seed: 2 },
+  take: { h: 12, seed: 3 }, bush: { h: 1, seed: 4 }, weed: { h: 0.8, a: 0.5 }, hill: { w: 20, h: 8, d: 18, c: 0x557240, seed: 1 }, car: { c: 0xffffff, len: 4, kind: 'van' }, pole: { h: 9.4, tank: 1 }, lamp: { h: 8 }, vend: { c: 0xc8262c, k: 1 }, bus: { c: 0x2f7a5a }, train: { len: 46.8, k: 1 }, bike: { c: 0x2f6fae }, signal: { on: 1 }, glow: { w: 0.2, h: 0.3 }, scan: { id: 'bench' }, rock: { w: 1.4, h: 0.8, d: 1.2, seed: 2 },
 }
 const make = (kind, o) => { const M = createMesher(), F = createMesher(); SHAPES[kind](M.at(0, 0, 0, 0.4), o, F.at(0, 0, 0, 0.4)); return [M, F].filter((q) => q.verts).map((q) => q.done()) }
 const sound = (g, name) => {
@@ -34,7 +34,7 @@ test('どの形も、壊れた頂点や裏返った向きがない', () => {
 })
 test('車・電柱・木・室外機は、数が多いので軽い（三角形の上限）', () => {
   const tris = (kind, o) => make(kind, o).reduce((s, g) => s + g.tris, 0)
-  assert.ok(tris('car', ARG.car) <= 950); assert.ok(tris('pole', ARG.pole) <= 720); assert.ok(tris('pole', { h: 9.4 }) <= 480); assert.ok(tris('signal', ARG.signal) <= 560); assert.ok(tris('lamp', ARG.lamp) <= 200); assert.ok(tris('scan', { id: 'aircon' }) <= 200)
+  assert.ok(tris('car', ARG.car) <= 950); assert.ok(tris('pole', ARG.pole) <= 720); assert.ok(tris('pole', { h: 9.4 }) <= 480); assert.ok(tris('signal', ARG.signal) <= 560); assert.ok(tris('lamp', ARG.lamp) <= 200); assert.ok(tris('scan', { id: 'aircon' }) <= 200); assert.ok(tris('vend', ARG.vend) <= 1100, tris('vend', ARG.vend)); assert.ok(tris('bus', ARG.bus) <= 1700, tris('bus', ARG.bus)); assert.ok(tris('train', ARG.train) <= 3200, tris('train', ARG.train)); assert.ok(tris('bike', ARG.bike) <= 900, tris('bike', ARG.bike))
   for (const k of ['sakura', 'maple', 'leaf', 'ginkgo', 'pine']) assert.ok(tris('tree', { kind: k, h: 7, seed: 5 }) <= 900, k)
 })
 test('車は地面の上にあり、大きさが合っている。外から見て表が外を向く', () => {

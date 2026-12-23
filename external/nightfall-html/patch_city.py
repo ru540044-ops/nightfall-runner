@@ -3,7 +3,7 @@
 from pathlib import Path
 from patch_world import MODULES as WORLD
 
-SHAPES = ['jp-layers.js', 'jp-mesh.js', 'jp-roof.js', 'jp-solid.js', 'jp-props.js', 'jp-trees.js', 'jp-shapes.js', 'jp-surface.js', 'jp-leaves.js']   # 日本の細かい形と写真の質感
+SHAPES = ['jp-layers.js', 'jp-mesh.js', 'jp-roof.js', 'jp-solid.js', 'jp-props.js', 'jp-machines.js', 'jp-trees.js', 'jp-shapes.js', 'jp-surface.js', 'jp-leaves.js']   # 日本の細かい形と写真の質感
 MODULES = ['ruin-list.js', 'ruin-green.js', 'ruin-style.js', 'site-list2.js', 'site-list3.js', 'site-list.js', 'city-bounds.js', 'city-parts.js', 'city-road.js', 'city-airport.js', 'city-port.js', 'city-factory.js', 'city-hospital.js', 'city-forest.js',
            'city-kit.js', 'city-spots.js', 'city-amuse2.js', 'city-amuse.js', 'city-mall.js', 'city-school.js', 'city-stadium.js', 'city-prison.js', 'city-base.js', 'city-station.js', 'city-power.js', 'city-lab.js', 'city-grave.js',
            'site-style2.js', 'city-room.js', 'site-rich.js', 'site-rich2.js', 'site-poor.js', 'site-poor2.js', 'site-style.js', 'city-shops.js', 'city-depart.js', 'city-outlet.js', 'city-arcade.js', 'city-aqua.js', 'city-hotel.js', 'city-cinema.js', 'city-zoo.js', 'city-onsen.js', *SHAPES, 'city-build.js', 'city-signs.js', 'city-far.js', 'city-loot.js', 'city-lift.js'] + WORLD + ['city-main.js']

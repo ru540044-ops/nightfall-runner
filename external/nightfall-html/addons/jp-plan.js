@@ -24,6 +24,8 @@ export const ZONES = [
 ];
 /** 見どころではない所の拠点 [u, v, 名前]。道の線の交わる所（道の上）に置く */
 export const TOWN_PADS = [[96, 104, '星渡繁華街'], [432, 208, 'かみなり電気街'], [-480, 390, '西の住宅街'], [-1128, 312, '山手の住宅街'], [1200, 650, '東の住宅街'], [-624, -780, '北の住宅街']];
+/** 夜にライトアップする見どころ */
+export const LIT_UP = new Set(['castle', 'shrine', 'temple', 'tower']);
 export const zoneOf = (a, b) => ZONES.find((q) => a >= q.a0 && a <= q.a1 && b >= q.b0 && b <= q.b1) || null;
 export const zoneAt = (x, zz, pad = 0) => { const u = x - JX, v = zz - JZ; return ZONES.find((q) => u > q.u0 - pad && u < q.u1 + pad && v > q.v0 - pad && v < q.v1 + pad) || null; };
 /** 拠点の場所（世界の座標） */

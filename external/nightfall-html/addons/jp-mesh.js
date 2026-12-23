@@ -5,15 +5,18 @@ import { LAYERS, LAYER_NAMES, layerOf } from './jp-layers.js';
 const SIZES = LAYER_NAMES.map((n) => LAYERS[n].size), sizeOf = (l) => SIZES[l] || [1, 1];
 const v3 = { sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], cross: (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], len: (a) => Math.hypot(a[0], a[1], a[2]), norm: (a) => { const l = Math.hypot(a[0], a[1], a[2]) || 1; return [a[0] / l, a[1] / l, a[2] / l]; } };
 
+export const FLOOD = 32;
 /** ox, oz = 区画の中心（位置はここからの差で持つ） */
 export function createMesher(ox = 0, oz = 0) {
   let cap = 6000, icap = 18000, n = 0, m = 0, pos = new Float32Array(cap * 3), nor = new Int8Array(cap * 4), uvs = new Float32Array(cap * 2), col = new Uint8Array(cap * 4), idx = new Uint32Array(icap);
-  let X = 0, Y = 0, Z = 0, C = 1, S = 0;
+  let X = 0, Y = 0, Z = 0, C = 1, S = 0, up = 0;
   const grow = (a, k) => { const b = new a.constructor(k); b.set(a); return b; };
   const M = {
     get verts() { return n; }, get tris() { return m / 3; },
     /** 置き場所と向き（yaw: 0 = 正面が +z、π/2 = +x） */
     at(x, y, z, yaw = 0) { X = x - ox; Y = y; Z = z - oz; C = Math.cos(yaw); S = Math.sin(yaw); return M; },
+    /** これから作る物を、夜のライトアップで照らすか（質感の番号に 32 を足して覚える） */
+    flood(on) { up = on ? FLOOD : 0; return M; },
     /** 今の置き場所から (x, y, z) ずらして f を作る */
     at2(x, y, z, f) { const o = [X, Y, Z]; X += x * C + z * S; Y += y; Z += z * C - x * S; f(); [X, Y, Z] = o; return M; },
     /** 頂点 1 つ。u, v は「枚」の数（実寸 ÷ size）、c 色、l 質感の番号、k 明るさ（0..1.2） */
@@ -21,7 +24,7 @@ export function createMesher(ox = 0, oz = 0) {
       if (n === cap) { cap *= 2; pos = grow(pos, cap * 3); nor = grow(nor, cap * 4); uvs = grow(uvs, cap * 2); col = grow(col, cap * 4); }
       const p = n * 3, q = n * 4; pos[p] = X + x * C + z * S; pos[p + 1] = Y + y; pos[p + 2] = Z - x * S + z * C;
       nor[q] = Math.round((nx * C + nz * S) * 127); nor[q + 1] = Math.round(ny * 127); nor[q + 2] = Math.round((nz * C - nx * S) * 127); uvs[n * 2] = u; uvs[n * 2 + 1] = v;
-      col[q] = Math.min(255, (c >> 16) * k); col[q + 1] = Math.min(255, ((c >> 8) & 255) * k); col[q + 2] = Math.min(255, (c & 255) * k); col[q + 3] = l; return n++;
+      col[q] = Math.min(255, (c >> 16) * k); col[q + 1] = Math.min(255, ((c >> 8) & 255) * k); col[q + 2] = Math.min(255, (c & 255) * k); col[q + 3] = l + up; return n++;
     },
     tri(a, b, c) { if (m + 3 > icap) { icap *= 2; idx = grow(idx, icap); } idx[m] = a; idx[m + 1] = b; idx[m + 2] = c; m += 3; return M; },
     /** 平らな 4 角形（a → b → c → d は、表から見て左回り）。uv は各点 [m, m]。k = 明るさ（1 つか、4 点分） */

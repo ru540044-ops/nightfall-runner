@@ -1,7 +1,7 @@
 // 日本の遠景: 雪をかぶった大きな山・まわりの山なみ・町なかのビルの影（純ロジックで形を作る）
 import { CX, CZ, GY } from './city-bounds.js';
 import { seeded } from './city-parts.js';
-import { JX, JZ, ZONES, cellSeed, kindOf } from './jp-plan.js';
+import { JX, JZ, LIT_UP, ZONES, cellSeed, kindOf } from './jp-plan.js';
 
 export const FUJI = { u: -2700, v: 1500, r: 1500, h: 820 };   // 南西の外
 const jpLin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; }, jpRgb = (c) => [jpLin(c >> 16), jpLin((c >> 8) & 255), jpLin(c & 255)];
@@ -14,7 +14,7 @@ export function jpHills() {
   return { pos: new Float32Array(pos), col: new Float32Array(col), mark: new Float32Array(mark) };
 }
 /** 遠くから見える所: 目印の場所と、町なかのビル街 */
-export const JP_FAR = [...ZONES.map((z) => ({ id: z.id, x0: z.u0 + JX, x1: z.u1 + JX, z0: z.v0 + JZ, z1: z.v1 + JZ })), ...[[-22, -1], [0, 21]].flatMap(([a0, a1], i) => [[-7, 3], [4, 13]].map(([b0, b1], j) => ({ id: `town${i}${j}`, x0: a0 * CX + JX, x1: (a1 + 1) * CX + JX, z0: b0 * CZ + JZ, z1: (b1 + 1) * CZ + JZ })))];
+export const JP_FAR = [...ZONES.map((z) => ({ id: z.id, flood: LIT_UP.has(z.id), x0: z.u0 + JX, x1: z.u1 + JX, z0: z.v0 + JZ, z1: z.v1 + JZ })), ...[[-22, -1], [0, 21]].flatMap(([a0, a1], i) => [[-7, 3], [4, 13]].map(([b0, b1], j) => ({ id: `town${i}${j}`, x0: a0 * CX + JX, x1: (a1 + 1) * CX + JX, z0: b0 * CZ + JZ, z1: (b1 + 1) * CZ + JZ })))];
 export const jpFarAt = (x, z) => JP_FAR.find((p) => x > p.x0 && x < p.x1 && z > p.z0 && z < p.z1);
 /** 町なかのビルの影（1 マス = 箱 1〜2 個）。本物と同じ場所に置き、近づくと入れ替わる */
 export function skyline() {

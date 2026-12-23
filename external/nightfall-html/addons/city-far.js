@@ -23,11 +23,11 @@ export function farParts(list, spots = FAR_SPOTS, find = farAt) {
 }
 const lin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 const rgb = (c) => [lin(c >> 16), lin((c >> 8) & 255), lin(c & 255)];
-/** 部品の並びを、三角形の配列にする。mark = [区画の中心 x, z, 光る物か, 部品の上の高さ] */
-export function farMesh(parts) {
+/** 部品の並びを、三角形の配列にする。flood = 夜にライトアップする所。mark = [区画の中心 x, z, 光る物か, 部品の上の高さ] */
+export function farMesh(parts, flood = false) {
   const pos = [], col = [], mark = [];
   for (const p of parts) {
-    const glow = GLOW.has(p.m) ? 1 : 0, c = rgb(glow && p.m === 'red' ? 0xff5038 : p.t !== 'mesh' ? p.c : p.kind === 'roof' ? 0x3c444b : 0x6d5a3c), cen = [(Math.floor((p.x + 12) / (2 * CX)) * 2 + 0.5) * CX, (Math.floor((p.z + 13) / (2 * CZ)) * 2 + 0.5) * CZ, glow, top(p)];
+    const glow = GLOW.has(p.m) ? 1 : 0, c = rgb(glow && p.m === 'red' ? 0xff5038 : p.t !== 'mesh' ? p.c : p.kind === 'roof' ? 0x3c444b : 0x6d5a3c), cen = [(Math.floor((p.x + 12) / (2 * CX)) * 2 + 0.5) * CX, (Math.floor((p.z + 13) / (2 * CZ)) * 2 + 0.5) * CZ, glow || (flood ? 0.3 : 0), top(p)];
     const quad = (a, b, d, e) => { const u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], v = [e[0] - a[0], e[1] - a[1], e[2] - a[2]], n = [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], L = Math.hypot(...n) || 1, s = glow ? 1 : 0.66 + 0.26 * (n[1] / L) - 0.12 * (n[0] / L) - 0.1 * (n[2] / L); for (const q of [a, b, d, a, d, e]) { pos.push(q[0], GY + q[1], q[2]); col.push(c[0] * s, c[1] * s, c[2] * s); mark.push(...cen); } };
     if (p.t === 'mesh') {
       const o = p.o, sw = Math.abs(Math.sin(p.yaw || 0)) > 0.5, e = p.kind === 'thatch' ? 1 : 0, W = o.w + e * 2, D = o.d + e * 2, tw = o.tw ?? Math.max(0, W - D), td = o.td ?? 0, R = [[W, D, 0], [W + (tw - W) * 0.5, D + (td - D) * 0.5, 0.4], [tw, td, 1]].map(([a, b, y]) => [(sw ? b : a) / 2, (sw ? a : b) / 2, p.y + o.rise * y]), at = (q, i, k) => [p.x + R[q][0] * i, R[q][2], p.z + R[q][1] * k];
@@ -49,7 +49,7 @@ export function farMesh(parts) {
 const VERT = [['#include <common>', '#include <common>\nattribute vec4 nrMark; uniform vec4 nrF; float nrD;'],
   // 遠くのビルの影絵（約 160 m より先）のすぐ手前へ寄せる。見える向きと大きさは変わらない
   ['#include <begin_vertex>', 'vec3 nrCam = -(transpose(mat3(viewMatrix)) * viewMatrix[3].xyz); vec3 nrRel = position - nrCam; nrD = length(nrRel); vec3 transformed = nrCam + nrRel * min(1., (150. + nrD * .006) / nrD);'],
-  ['#include <fog_vertex>', '#ifdef USE_FOG\nfloat nrH = min(1. - exp(-nrD * nrD * nrF.x * nrF.x), mix(.34, .7, smoothstep(140., 1100., nrD))); if (nrMark.z > .5) nrH *= .45;\nvFogDepth = sqrt(-log(1. - nrH)) / nrF.x;\n#endif\nvColor.rgb *= nrMark.z > .5 ? nrF.w : nrF.z;\nfloat nrP = distance(nrMark.xy, nrCam.xz); if (nrP < nrF.y || nrMark.w < nrP * .035) gl_Position = vec4(2., 2., 2., 1.);']];
+  ['#include <fog_vertex>', '#ifdef USE_FOG\nfloat nrH = min(1. - exp(-nrD * nrD * nrF.x * nrF.x), mix(.34, .7, smoothstep(140., 1100., nrD))); if (nrMark.z > .5) nrH *= .45; else if (nrMark.z > .2) nrH *= .75;\nvFogDepth = sqrt(-log(1. - nrH)) / nrF.x;\n#endif\nvColor.rgb *= nrMark.z > .5 ? vec3(nrF.w) : nrMark.z > .2 ? max(vec3(nrF.z), vec3(.3, .22, .13)) : vec3(nrF.z);\nfloat nrP = distance(nrMark.xy, nrCam.xz); if (nrP < nrF.y || nrMark.w < nrP * .035) gl_Position = vec4(2., 2., 2., 1.);']];
 export function createFar({ three, parts, spots = FAR_SPOTS, find = farAt, name = 'nr-far-' }) {
   let mat = null, by = null, slow = 0; const F = { value: null }, made = new Map();
   const near = (p, q) => Math.hypot(Math.max(p.x0 - q.x, 0, q.x - p.x1), Math.max(p.z0 - q.z, 0, q.z - p.z1));
@@ -65,7 +65,7 @@ export function createFar({ three, parts, spots = FAR_SPOTS, find = farAt, name 
       if (slow-- > 0) return; slow = 6; by ||= farParts(parts().list, spots, find); const high = eye.y > GY + 130; let one = false;
       for (const [d, p] of spots.map((q) => [near(q, eye), q]).sort((a, b) => a[0] - b[0])) {
         const on = !high && d < REACH; let m = made.get(p.id);
-        if (on && !m && !one) { one = true; const q = farMesh(by.get(p.id)), g = new three.Geometry(); g.setAttribute('position', new three.Attribute(q.pos, 3)); g.setAttribute('color', new three.Attribute(q.col, 3)); g.setAttribute('nrMark', new three.Attribute(q.mark, 4)); m = new three.Mesh(g, mat); m.frustumCulled = false; m.name = name + p.id; made.set(p.id, m); root.add(m); }
+        if (on && !m && !one) { one = true; const q = farMesh(by.get(p.id), p.flood), g = new three.Geometry(); g.setAttribute('position', new three.Attribute(q.pos, 3)); g.setAttribute('color', new three.Attribute(q.col, 3)); g.setAttribute('nrMark', new three.Attribute(q.mark, 4)); m = new three.Mesh(g, mat); m.frustumCulled = false; m.name = name + p.id; made.set(p.id, m); root.add(m); }
         if (m) m.visible = on;
       }
     },

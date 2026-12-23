@@ -20,7 +20,7 @@ export function park(P, u, v, W, D, r) {
 export function parkingLot(T, W, D, r) {
   T.floor(0x55585b, 0, 0, W - 0.3, D - 0.3, 3, 'street'); const n = Math.floor((W - 1) / 2.8); for (let k = 0; k <= n; k++) T.box(0xe8e6de, -W / 2 + 0.6 + k * 2.8, 0.13, -D / 4, 0.1, 0.02, 4.8, {}); for (let k = 0; k < n; k++) { T.box(0xe6c52e, -W / 2 + 2 + k * 2.8, 0.18, -D / 4 - 1.6, 1.8, 0.14, 0.2, {}); if (r() < 0.5) T.car(pickOf(JP_CARS, r), -W / 2 + 2 + k * 2.8, -D / 4, 'z'); }
   T.block(0xa5a29a, 0, 0, -D / 2 + 0.2, W - 0.4, 1, 0.16); T.block(0xe6c52e, W / 2 - 1.4, 0, D / 4, 0.7, 1.5, 0.5).box(0x23272b, W / 2 - 1.4, 1.1, D / 4 + 0.27, 0.5, 0.4, 0.03, {}); T.pipe(0x9aa1a6, 0.08, [W / 2 - 0.9, 0, D / 2 - 1], [W / 2 - 0.9, 5, D / 2 - 1]); T.box(0x1b1d20, W / 2 - 0.9, 4.6, D / 2 - 1, 1.5, 1.5, 0.2, {}).art('park', W / 2 - 0.9, 4.6, D / 2 - 0.88, 1.4, 1.4);
-  vending({ box: (...a) => T.box(...a), block: (...a) => T.block(...a), solid: (...a) => T.solid(...a) }, -W / 2 + 1.2, D / 2 - 1.2, 0, Math.floor(r() * 4));
+  vending({ box: (...a) => T.box(...a), solid: (...a) => T.solid(...a), mesh: (...a) => T.mesh(...a), low: (f) => T.low(f) }, -W / 2 + 1.2, D / 2 - 1.2, 0, Math.floor(r() * 4));
 }
 /** 町の小さなお社 */
 export function hokora(P, u, v, W, D, r) {

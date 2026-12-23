@@ -510,4 +510,10 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - 人の住む町 4 つは集落のしくみ（`site-list.js` の最後に `JP_SITES`）。飾りは `site-jp.js`、当たり判定は `site-list3.js` の `keep`（同じ位置に置く）。
 - 飛行機の受付は `world-ui.js`（`window.__nrFly.go('jp')`）。拠点・見どころ・集落を足す時は、必ず最後に足す（番号と保存がずれないように）。
 - テスト: `tests/world.test.mjs`、`backend/tests/world-local.cjs [fly|town|stay]`（1 つずつ回す）。
+### 日本の細かい形と質感
+- 部品の一覧に `P.mesh('名前', x, y, z, 大きさ, 向き)` を置くと、細かい形になる。前の箱の形は `P.low(() => …)` に残す（軽量の時に使う）。当たり判定は `P.solid` だけで決まり、見た目を変えても動かない。
+- 形: `jp-mesh.js` 道具 / `jp-roof.js` 屋根 / `jp-solid.js` 石垣・鳥居・灯籠 / `jp-halls.js` 本殿・塔・民家 / `jp-trees.js` 木 / `jp-props.js` 車・電柱・街灯・スキャンした物 / `jp-machines.js` バス・電車・自販機・自転車。名前の表と、区画 1 つ分をまとめる所は `jp-shapes.js`。
+- 質感: `jp-layers.js`（写真 10 枚の一覧・実寸・ざらつき）/ `jp-surface.js`（配列テクスチャ 1 つと材質）/ `jp-leaves.js`（葉の絵と材質）。1 区画 = 建物 1 回 + 葉 1 回の描画。遠い区画と影では、小さい物（`SMALL`）を描かない。
+- 夜のライトアップ: `jp-plan.js` の `LIT_UP` に見どころの id を足す。桜はどこでも光る。
+- 素材を作り直す道具: `tools/make_japan_assets.mjs`（写真）`tools/make_japan_props.mjs`（スキャンした物）。出どころは `assets/japan/LICENSE.txt`。`?oldjapan` で前の箱の見た目。テストは `tests/japan-shapes.test.mjs`。
 

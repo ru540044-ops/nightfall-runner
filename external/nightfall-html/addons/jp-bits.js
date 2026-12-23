@@ -41,9 +41,12 @@ export const JP_CARS = [0xe8e8e4, 0xe8e8e4, 0x2a2d31, 0x9aa1a6, 0x8c1f22, 0x2f4d
 
 /** 自動販売機。dir = 向き（turned と同じ） */
 export function vending(P, u, v, dir, k = 0) {
-  const T = turned(P, u, v, dir), c = [0xc8262c, 0xeef0f0, 0x1f5fae, 0x1d6b48][k % 4]; T.block(c, 0, 0, 0, 1.05, 1.86, 0.74, { m: 'plain' });
+  const T = turned(P, u, v, dir), c = [0xc8262c, 0xeef0f0, 0x1f5fae, 0x1d6b48][k % 4]; T.mesh('vend', 0, 0, 0, { c, k }).solid(0, 0.93, 0, 1.05, 1.86, 0.74); T.low(() => vendingLow(T, c, k)); return P;
+}
+function vendingLow(T, c, k) {
+  T.box(c, 0, 0.93, 0, 1.05, 1.86, 0.74, { m: 'plain' });
   T.box(0xeaf6ff, 0, 1.34, 0.375, 0.9, 0.74, 0.03, { m: 'neon' }); for (let q = 0; q < 2; q++) for (let i = 0; i < 6; i++) T.box([0xd8432e, 0x2f8f57, 0x2a62b8, 0xe6b52e, 0x5a3a28, 0xf0f0f0][(i * 5 + q * 3 + k) % 6], -0.36 + i * 0.145, 1.5 - q * 0.33, 0.395, 0.085, 0.2, 0.03, {});
-  T.box(0x23272b, 0, 0.36, 0.38, 0.72, 0.2, 0.02, {}).box(0x1b1d20, 0.32, 0.86, 0.38, 0.16, 0.24, 0.02, {}).box(0x6fe08a, 0.32, 0.92, 0.395, 0.1, 0.05, 0.01, { m: 'neon' }); return P;
+  T.box(0x23272b, 0, 0.36, 0.38, 0.72, 0.2, 0.02, {}).box(0x1b1d20, 0.32, 0.86, 0.38, 0.16, 0.24, 0.02, {}).box(0x6fe08a, 0.32, 0.92, 0.395, 0.1, 0.05, 0.01, { m: 'neon' });
 }
 /** 赤ちょうちん */
 export const chochin = (P, u, y, v, c = 0xff4a2a, s = 1) => P.pipe(c, 0.23 * s, [u, y - 0.27 * s, v], [u, y + 0.27 * s, v], 'neon').box(0x17181a, u, y + 0.3 * s, v, 0.28 * s, 0.07, 0.28 * s, {}).box(0x17181a, u, y - 0.3 * s, v, 0.28 * s, 0.07, 0.28 * s, {});
@@ -71,7 +74,8 @@ function toriiLow(P, u, v, w, h, along, y, c) {
   B(c, 0, h + r * 0.2, w * 1.36, r * 2, r * 2.4); B(0x23211f, 0, h + r * 1.7, w * 1.46, r * 1.1, r * 3); for (const s of [-1, 1]) B(0x23211f, s * w * 0.71, h + r * 2.4, w * 0.1, r * 0.9, r * 3); B(c, 0, h * 0.8, w * 1.14, r * 1.7, r * 1.3); B(c, 0, h * 0.9, r * 2, h * 0.13, r); return P;
 }
 /** 自転車 */
-export function bicycle(T, x, z, c) { for (const s of [-0.5, 0.5]) { T.box(0x17181a, x, 0.33, z + s, 0.05, 0.62, 0.24, {}).box(0x17181a, x, 0.33, z + s, 0.05, 0.24, 0.62, {}); } T.pipe(c, 0.03, [x, 0.36, z - 0.48], [x, 0.78, z - 0.1]).pipe(c, 0.03, [x, 0.34, z], [x, 0.8, z + 0.4]).pipe(c, 0.03, [x, 0.78, z - 0.1], [x, 0.84, z + 0.4]).pipe(0x9aa1a6, 0.025, [x - 0.26, 1, z + 0.44], [x + 0.26, 1, z + 0.44]).box(0x23272b, x, 0.86, z - 0.12, 0.16, 0.07, 0.26, {}).box(0x9aa1a6, x, 0.88, z + 0.62, 0.32, 0.24, 0.26, {}); return T; }
+export const bicycle = (T, x, z, c) => T.mesh('bike', x, 0.08, z, { c }).low(() => bicycleLow(T, x, z, c));
+function bicycleLow(T, x, z, c) { for (const s of [-0.5, 0.5]) { T.box(0x17181a, x, 0.33, z + s, 0.05, 0.62, 0.24, {}).box(0x17181a, x, 0.33, z + s, 0.05, 0.24, 0.62, {}); } T.pipe(c, 0.03, [x, 0.36, z - 0.48], [x, 0.78, z - 0.1]).pipe(c, 0.03, [x, 0.34, z], [x, 0.8, z + 0.4]).pipe(c, 0.03, [x, 0.78, z - 0.1], [x, 0.84, z + 0.4]).pipe(0x9aa1a6, 0.025, [x - 0.26, 1, z + 0.44], [x + 0.26, 1, z + 0.44]).box(0x23272b, x, 0.86, z - 0.12, 0.16, 0.07, 0.26, {}).box(0x9aa1a6, x, 0.88, z + 0.62, 0.32, 0.24, 0.26, {}); return T; }
 /** かわら屋根（切妻）。すじ・棟・妻の白壁つき。棟は x の向き。y = 軒の高さ */
 export function kawara(T, x, y, z, w, d, rise, c, gableC = 0xe9e4d6, ribs = 7) {
   T.mesh('gable', x, y, z, { w, d, rise, caps: 0.8, c: litTile(c), wall: gableC }).solid(x, y + rise * 0.14, z, w, rise * 0.28, d * 0.86).solid(x, y + rise * 0.4, z, w, rise * 0.8, d * 0.42); return T.low(() => kawaraLow(T, x, y, z, w, d, rise, c, gableC, ribs));

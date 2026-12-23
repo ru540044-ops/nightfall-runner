@@ -41,7 +41,10 @@ function scramble(P) {
   for (const s of [-1, 1]) for (const q of [-1, 1]) { P.block(0x5a4030, s * 12.4, 0, q * 12.4, 1.8, 0.5, 0.6, {}); signal(P, s * 8.3, q * 8.3, 'u'); P.box(0x2a2d31, s * 11, 1.5, q * 9.2, 1.6, 2.6, 0.3, { s: 1 }).art('big', s * 11, 1.6, q * 9.2 + 0.17, 1.4, 1.05).art('screen0', s * 11, 1.6, q * 9.2 - 0.17, 1.4, 1.05, Math.PI); }
 }
 export function bus(P, u, v, r) {
-  const c = r() < 0.5 ? 0x2f7a5a : 0xb5402e; P.box(0xeae8de, u, 1.75, v, 2.5, 2.4, 10.4, {}).box(c, u, 1.05, v, 2.54, 0.7, 10.44, {}).box(0x22303a, u, 2.2, v, 2.56, 0.9, 9.4, { m: 'glass' }).box(0x22303a, u, 2, v - 5.22, 2.2, 1.4, 0.06, { m: 'glass' }).box(0x22303a, u, 2, v + 5.22, 2.2, 1.4, 0.06, { m: 'glass' }); for (const s of [-1, 1]) for (const q of [-3.2, 3]) P.box(0x141518, u + s * 1.16, 0.5, v + q, 0.3, 1, 1, {}); P.box(0xffb03a, u, 2.86, v - 5.24, 1.8, 0.24, 0.05, { m: 'neon' }); return P.solid(u, 1.5, v, 2.5, 3, 10.4);
+  const c = r() < 0.5 ? 0x2f7a5a : 0xb5402e; P.mesh('bus', u, 0.05, v, { c }, Math.PI).low(() => busLow(P, u, v, c)); return P.solid(u, 1.5, v, 2.5, 3, 10.4);
+}
+function busLow(P, u, v, c) {
+  P.box(0xeae8de, u, 1.75, v, 2.5, 2.4, 10.4, {}).box(c, u, 1.05, v, 2.54, 0.7, 10.44, {}).box(0x22303a, u, 2.2, v, 2.56, 0.9, 9.4, { m: 'glass' }).box(0x22303a, u, 2, v - 5.22, 2.2, 1.4, 0.06, { m: 'glass' }).box(0x22303a, u, 2, v + 5.22, 2.2, 1.4, 0.06, { m: 'glass' }); for (const s of [-1, 1]) for (const q of [-3.2, 3]) P.box(0x141518, u + s * 1.16, 0.5, v + q, 0.3, 1, 1, {}); P.box(0xffb03a, u, 2.86, v - 5.24, 1.8, 0.24, 0.05, { m: 'neon' });
 }
 
 /** さくら川のマス（列 31 と 32）。岸の道・桜・ぼんぼり・階段・橋。橋は、線 a の道の幅 */
@@ -69,7 +72,7 @@ export function jpRail(P, a, b, along, r, art) {
   for (const q of [-L / 4, L / 4]) { for (const t of [-3.1, 3.1]) B(0x9b9c97, q, (DECK - 1.2) / 2, t, 1.1, DECK - 1.2, 1.1, { m: 'concrete', s: 1 }); B(0x9b9c97, q, DECK - 1.3, 0, 1.2, 0.7, 8, { m: 'concrete' }); }
   for (const s of [-1, 1]) pipe(0x6d7276, 0.11, [0, DECK, s * 4.4], [0, DECK + 6, s * 4.4]); pipe(0x6d7276, 0.08, [0, DECK + 5.7, -4.4], [0, DECK + 5.7, 4.4]); for (const t of [-2.1, 2.1]) for (const [y, rr] of [[DECK + 4.6, 0.02], [DECK + 5.5, 0.02]]) pipe(0x17191c, rr, [-L / 2, y, t], [L / 2, y, t]);
   if (r() < 0.5) { if (along === 'u') P.ladder(cu + 3, cv + 4.8, 0, 1, DECK + 1); else P.ladder(cu + 4.8, cv + 3, 1, 0, DECK + 1); }
-  const k = along === 'u' ? a - RING.a0 : b - RING.b0; if (k % 19 > 5 && k % 19 < 12) train(B, 2.1, L, k);
+  const k = along === 'u' ? a - RING.a0 : b - RING.b0; if (k % 19 > 5 && k % 19 < 12) { const o = { len: L - 1.2, k }, ty = DECK + 0.39; if (along === 'u') P.mesh('train', cu, ty, cv + 2.1, o, k % 2 ? Math.PI / 2 : -Math.PI / 2); else P.mesh('train', cu + 2.1, ty, cv, o, k % 2 ? 0 : Math.PI); P.low(() => train(B, 2.1, L, k)); }
   // 高架の下: 小さな店か、駐輪場
   if (r() < 0.55) { const col = pickOf([0xb5382a, 0x24406a, 0x2f6b48, 0xc8842a], r); B(0x4a4540, 0, 1.6, 0, L / 2 - 1.3, 3.2, 6.4, { s: 1 }); for (const s of [-1, 1]) { B(0xffd9a0, 0, 1.5, s * 3.23, L / 2 - 2.4, 2, 0.06, { m: 'lit' }); B(col, 0, 2.9, s * 3.7, L / 2 - 1.2, 0.12, 1.2, {}); for (let q = -2; q <= 2; q++) B(0xff4a2a, q * 2, 2.4, s * 4, 0.36, 0.5, 0.36, { m: 'neon' }); } art(P, along, cu, cv); }
 }
