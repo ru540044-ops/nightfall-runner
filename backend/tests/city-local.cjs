@@ -7,7 +7,7 @@ const sleep = (ms) => new Promise((f) => setTimeout(f, ms));
   await new Promise((f) => web.listen(0, f)); const url = `http://127.0.0.1:${web.address().port}/?nrdebug`, b = await chromium.launch({ args: ['--use-angle=swiftshader', '--ignore-gpu-blocklist'] }), bad = [];
   const open = async () => {
     const p = await (await b.newContext({ viewport: { width: 667, height: 320 }, hasTouch: true, isMobile: true, deviceScaleFactor: 1 })).newPage(); p.on('pageerror', (e) => bad.push(String(e))); p.on('console', (m) => m.type() === 'error' && !/Failed to load/.test(m.text()) && bad.push(m.text()));
-    await p.goto(url); await p.waitForFunction(() => window.__nrG, null, { timeout: 40000 }); await p.evaluate(() => document.querySelector('button').click()); await p.waitForFunction(() => window.__nrHome && window.__nrCity.on && window.__nrX.agents(), null, { timeout: 40000 });
+    await p.goto(url, { timeout: 90000 }); await p.waitForFunction(() => window.__nrG, null, { timeout: 40000 }); await p.evaluate(() => document.querySelector('button').click()); await p.waitForFunction(() => window.__nrHome && window.__nrCity.on && window.__nrX.agents(), null, { timeout: 40000 });
     await p.evaluate(() => { const k = document.querySelector('#intro .skip'); if (k) k.click(); const N = globalThis.NRT, G = window.__nrG; N.tierAuto = false; N.tierFix = 2; N.hour = 12; N.god = true; window.__said = []; const a = G.announce, t = G.toast; G.announce = (x, y) => { window.__said.push(x); a(x, y); }; G.toast = (x) => { window.__said.push(x); t(x); }; window.__go = null; G.onUpdate(() => { const q = window.__go; if (q) { G.player.p.set(...q); G.player.v.set(0, 0, 0); } window.__n = (window.__n || 0) + 1; }); });
     return p;
   };

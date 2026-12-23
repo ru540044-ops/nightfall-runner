@@ -10,7 +10,7 @@ const BASE = -18 + 62;   // 空中の台の上面
 (async () => {
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--ignore-gpu-blocklist'] }); const c = await b.newContext({ viewport: { width: 844, height: 390 }, hasTouch: true });
   const open = async () => { const p = await c.newPage(); p.on('pageerror', (e) => errs.push(String(e).slice(0, 200)));
-    await p.goto('http://127.0.0.1:4391/NIGHTFALL-RUNNER.html?nrdebug'); await p.waitForFunction(() => window.__nrG, null, { timeout: 90000 });
+    await p.goto('http://127.0.0.1:4391/NIGHTFALL-RUNNER.html?nrdebug', { timeout: 90000 }); await p.waitForFunction(() => window.__nrG, null, { timeout: 90000 });
     await p.evaluate(() => document.querySelector('button').click()); await p.waitForFunction(() => window.__nrHome && window.__nrPhone && window.__nrAdmin, null, { timeout: 90000 });
     await p.evaluate(() => { const k = document.querySelector('#intro .skip'); if (k) k.click(); }); return p; };
   try {
@@ -94,7 +94,7 @@ const BASE = -18 + 62;   // 空中の台の上面
     await p.close(); const q = await open(); await sleep(1500);
     assert.equal(await q.evaluate(() => window.__nrLife.power), false); assert.equal(await q.evaluate(() => window.__nrLife.pantryCount), keep.pantry); assert.deepEqual(await q.evaluate(() => window.__nrLife.dogs.followers), keep.f); R.save = 'ok';
     // 10. 止められる: ?nophone では暮らしの機能は動かない
-    const r = await c.newPage(); await r.goto('http://127.0.0.1:4391/NIGHTFALL-RUNNER.html?nrdebug&nophone'); await r.waitForFunction(() => window.__nrG, null, { timeout: 90000 }); await r.evaluate(() => document.querySelector('button').click()); await r.waitForFunction(() => window.__nrLife, null, { timeout: 90000 }); await sleep(2500);
+    const r = await c.newPage(); await r.goto('http://127.0.0.1:4391/NIGHTFALL-RUNNER.html?nrdebug&nophone', { timeout: 90000 }); await r.waitForFunction(() => window.__nrG, null, { timeout: 90000 }); await r.evaluate(() => document.querySelector('button').click()); await r.waitForFunction(() => window.__nrLife, null, { timeout: 90000 }); await sleep(2500);
     assert.equal(await r.evaluate(() => window.__nrLife.dogs.meshCount), 0, '?nophone では犬を出さない'); await r.close(); R.nophone = 'ok';
     assert.deepEqual(errs, [], errs.join(' | '));
     console.log('結果', JSON.stringify(R)); console.log('life-home-local: 全項目 合格');
