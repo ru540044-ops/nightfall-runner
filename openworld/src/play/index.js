@@ -9,6 +9,7 @@ import { createPals } from './pals.js';
 import { createFishing, waterAhead } from './fishing.js';
 import { createGarage } from './garage.js';
 import { createHomeUi } from './homeui.js';
+import { createHouse } from './house.js';
 import { createShopUi, TITLE } from './shopui.js';
 import { nearShop, shopOf } from './shops.js';
 import { setupPhone } from './phone-apps.js';
@@ -32,7 +33,7 @@ export function createPlay(X) {
     signs(list) { signs = []; for (const s of list) if (s[2] < 6.6 && shopOf(G.land.id, s[0])) signs.push(s); },
     /** 近くでできる事 */
     near(m) {
-      if (P.fish.on) return act(P.fish.label(), P.fish.use); const h = P.home.near(m); if (h) return act('家に入る', () => P.home.open(h)); if (target) return act(`${TITLE[target.kind]}に入る`, () => P.shop.open(target)); if ((m.speed || 0) < 0.4 && water) return act(P.fish.label(), P.fish.use); return null;
+      if (P.fish.on) return act(P.fish.label(), P.fish.use); const h = P.home.near(m); if (h) return act('家に入る', () => P.house.enter(h)); if (target) return act(`${TITLE[target.kind]}に入る`, () => P.shop.open(target)); if ((m.speed || 0) < 0.4 && water) return act(P.fish.label(), P.fish.use); return null;
     },
     /** 寝る・泊まる。to = 起きる時刻 */
     sleep(to = 7, text = '朝になりました') { const next = to <= clock.hour; veil.set(true, 'おやすみなさい', ''); P.hold = 2.6; P.after = () => { if (next) clock.addDays(1); if (!clock.real) clock.hour = to; save.mood = 100; save.food = Math.max(12, save.food - 22); clock.set(clock.weather); veil.set(false); hud.say(text, 3); X.keep(); }; },
@@ -49,9 +50,9 @@ export function createPlay(X) {
       if (clock.day !== day) { day = clock.day; const s = settle(save); P.cars.day(); if (s.due && s.paid) hud.say(`${day} 日目。家の支払い −${P.$(s.due)}`, 4); else if (s.lost.length) { hud.say('支払いが続けて止まったので、家を手ばなしました…。', 6); P.home.lay(); P.pins(); } else if (s.due) hud.say(`家の支払い（${P.$(s.due)}）が足りません。あと ${4 - save.miss} 日で、家を失います。`, 6); }
       look -= dt; if (look < 0) { look = 0.18; target = G.mode === 'walk' ? nearShop(G.land.id, signs, m.x, m.z, m.y) : null; water = G.mode === 'walk' && waterAhead(G.land, m); hud.life(save.food, save.mood); if (P.cops.units.length !== P.units) P.pins(); } if (mark && Math.hypot(mark.x - m.x, mark.z - m.z) < 7) { hud.say(`「${mark.name}」に着きました。`, 3); P.unmark(); }
       route -= dt; if (route < 0) { route = 1.6; const j = P.work.job, g = j ? goalOf(j) : mark; map.route = g && G.mode !== 'train' ? [[m.x, m.z], ...findRoute(G.land.roads, m.x, m.z, g.x, g.z, 900).slice(1, -1).map((n) => [n.x, n.z]), [g.x, g.z]] : null; }
-      if (P.again && (P.again.t -= dt) < 0) P.again = null; gauge.step(dt); P.fish.step(dt); P.work.step(dt); P.cops.step(dt); P.pals.step(dt);
+      if (P.again && (P.again.t -= dt) < 0) P.again = null; gauge.step(dt); P.house.step(dt); P.fish.step(dt); P.work.step(dt); P.cops.step(dt); P.pals.step(dt);
     },
-    draw(cars, D, see) { P.cops.draw(cars, null, D, see); beacon.begin(); P.work.draw(beacon); if (mark && !P.work.job) beacon.add(mark.x, 0.1, mark.z, 1.6, 34, 0xd8e6f4); for (const q of P.home.spots) if (Math.hypot(q.x - G.me.x, q.z - G.me.z) < 90) beacon.add(q.x, 0.1, q.z, 0.8, 1.6, 0x4a9fe0); beacon.end(); }, people: (people, D) => P.cops.people(people, D),
+    draw(cars, D, see) { P.cops.draw(cars, null, D, see); beacon.begin(); P.work.draw(beacon); if (mark && !P.work.job) beacon.add(mark.x, 0.1, mark.z, 1.6, 34, 0xd8e6f4); for (const q of P.home.spots) if (!G.room && Math.hypot(q.x - G.me.x, q.z - G.me.z) < 90) beacon.add(q.x, 0.1, q.z, 0.8, 1.6, 0x4a9fe0); beacon.end(); }, people: (people, D) => P.cops.people(people, D),
   }; let water = false; const act = (label, f) => ({ what: 'act', label, f });
-  P.cops = createCrime(X, P); P.work = createWork(X, P); P.pals = createPals(X, P); P.fish = createFishing(X, P); P.cars = createGarage(X, P); P.home = createHomeUi(X, P); P.shop = createShopUi(X, P); setupPhone({ ...X, phone }, P); void eat; return P;
+  P.cops = createCrime(X, P); P.work = createWork(X, P); P.pals = createPals(X, P); P.fish = createFishing(X, P); P.cars = createGarage(X, P); P.home = createHomeUi(X); P.house = createHouse(X, P); P.shop = createShopUi(X, P); setupPhone({ ...X, phone }, P); void eat; return P;
 }

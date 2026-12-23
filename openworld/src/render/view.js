@@ -23,9 +23,11 @@ export function createView(canvas, tier) {
   const target = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: tier.samples }), composer = new EffectComposer(renderer, target), bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.3, 0.7, 1.1), final = new ShaderPass(FINAL); composer.addPass(new RenderPass(scene, camera)); if (tier.bloom) composer.addPass(bloom); composer.addPass(final); let scale = 1;
   const resize = () => { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, r = Math.min(devicePixelRatio || 1, tier.dpr) * scale; renderer.setPixelRatio(r); renderer.setSize(w, h, false); composer.setPixelRatio(r); composer.setSize(w, h); if (tier.bloom) bloom.setSize(w * r * 0.5, h * r * 0.5); camera.aspect = w / h; camera.updateProjectionMatrix(); };
   resize(); addEventListener('resize', resize); addEventListener('orientationchange', () => setTimeout(resize, 200));
+  sun.layers.enable(1); let room = null;
   return {
+    /** 家の中の見え方。{ expo 明るさの倍率, env 空の映りこみ } か null */ set room(v) { room = v; },
     renderer, scene, camera, sun, bloom, final, resize, setScale(s) { scale = s; resize(); },
-    light(L) { sun.position.set(...L.dir); sun.color.setRGB(...L.color); sun.intensity = L.key; final.uniforms.uE.value = L.expo; final.uniforms.uN.value = L.night; bloom.strength = 0.07 + 0.36 * L.lamps; bloom.threshold = 3 - 2 * L.lamps; scene.environmentIntensity = 0.92 + 0.5 * L.night; },
+    light(L) { sun.position.set(...L.dir); sun.color.setRGB(...L.color); sun.intensity = L.key; final.uniforms.uE.value = L.expo; final.uniforms.uN.value = L.night; bloom.strength = 0.07 + 0.36 * L.lamps; bloom.threshold = 3 - 2 * L.lamps; scene.environmentIntensity = 0.92 + 0.5 * L.night; if (room) { final.uniforms.uE.value = L.expo * room.expo; scene.environmentIntensity = room.env; bloom.threshold = 2.2; } },
     draw(dt, speed = 0) { final.uniforms.uT.value = (final.uniforms.uT.value + dt * 60) % 997; final.uniforms.uSpeed.value = speed; renderer.info.reset(); composer.render(dt); },
   };
 }

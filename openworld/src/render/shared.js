@@ -6,6 +6,7 @@ const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black
 export const U = {
   uSky: { value: null }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uAir: { value: new THREE.Vector4(0.0004, 60, 0, 0) },   // 霧の濃さ・霧の厚み（高さ）・雲におおわれた割合・夜
   uLm: { value: black }, uLmR: { value: new THREE.Vector4(0, 0, 1, 0) }, uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uRain: { value: 0 }, uGlow: { value: new THREE.Color(0, 0, 0) },
+  uRoom: { value: 0 }, uRoomLit: { value: 0 }, uRoomSky: { value: new THREE.Color(0, 0, 0) }, uRoomB: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uRoomW: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uRoomN: { value: Array.from({ length: 8 }, () => new THREE.Vector2()) },   // 家の中: 電球（位置・強さ）と、窓（位置・広さ・向き）
 };
 export const SKY_GLSL = `
 uniform sampler2D uSky; uniform vec3 uSunD; uniform vec3 uSunC; uniform vec4 uAir; uniform vec3 uGlow;
@@ -24,7 +25,16 @@ const FOG = `#ifdef USE_FOG
 export const LAMP_GLSL = `
 uniform sampler2D uLm; uniform vec4 uLmR; uniform float uNight; uniform float uWet; uniform float uTime; uniform float uRain;
 vec3 lampAt(vec3 p) { vec2 q = (p.xz - uLmR.xy) * uLmR.z; vec2 e = smoothstep(vec2(0.), vec2(.04), q) * smoothstep(vec2(0.), vec2(.04), 1. - q); vec3 c = texture2D(uLm, q).rgb; return c * c * e.x * e.y * .62 * exp(-max(p.y - 4., 0.) * .22) * uNight; }
-vec3 lampOn(vec3 p, vec3 n) { return lampAt(p + n * vec3(1.6, 0., 1.6)) * (.62 + .38 * n.y) + vec3(.034, .031, .03) * uNight * (.7 + .3 * n.y); }
+uniform float uRoom; uniform float uRoomLit; uniform vec3 uRoomSky; uniform vec4 uRoomB[8]; uniform vec4 uRoomW[8]; uniform vec2 uRoomN[8];
+// 家の中の明かり: 電球は丸く広がり、窓の光は窓の前ほど明るい
+vec3 roomOn(vec3 p, vec3 n) {
+  vec3 c = uRoomSky * vec3(1.08, 1., .9) * (.075 + .025 * n.y) + vec3(1., .84, .64) * uRoomLit * (.16 + .03 * n.y);
+  for (int i = 0; i < 8; i++) {
+    vec4 b = uRoomB[i]; if (b.w > 0.) { vec3 d = b.xyz - p; float r = dot(d, d); c += vec3(1., .8, .57) * (b.w * uRoomLit * 1.05 * (max(dot(n, d) / sqrt(r + .001), 0.) * .82 + .18) / (r + .55)); }
+    vec4 w = uRoomW[i]; if (w.w > 0.) { vec3 d = w.xyz - p; float r = dot(d, d), q = inversesqrt(r + .001); c += uRoomSky * (w.w * max(-dot(d.xz, uRoomN[i]) * q, 0.) * (max(dot(n, d) * q, 0.) * .85 + .15) / (3.14 * (r + w.w * .22))); }
+  } return c;
+}
+vec3 lampOn(vec3 p, vec3 n) { if (uRoom > .5) return roomOn(p, n); return lampAt(p + n * vec3(1.6, 0., 1.6)) * (.62 + .38 * n.y) + vec3(.034, .031, .03) * uNight * (.7 + .3 * n.y); }
 `;
 /** 材質に、空の色の霧と、街の灯りを足す。edit(shader) でさらに書きかえる。lamps: false = 灯りを受けない */
 export function wire(mat, key, { edit = null, lamps = true } = {}) {

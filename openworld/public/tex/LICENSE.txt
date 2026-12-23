@@ -29,3 +29,8 @@ desert: dirt_aerial_03
 lawn: sparse_grass
 floor: laminate_floor_02
 scrub: grass_path_2
+cloth: rough_linen
+wool: poly_wool_herringbone
+tatami: tatami_mat
+oak: oak_veneer_01
+marble: marble_01

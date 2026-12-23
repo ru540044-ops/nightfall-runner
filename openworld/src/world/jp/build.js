@@ -8,6 +8,8 @@ import { izakaya, mansion, office, screenTower, zakkyo } from './town.js';
 import { edgeHill, field, hokora, konbini, park, parkingLot } from './park.js';
 import { jpRail, railCorners, river, roads } from './road.js';
 import { jpLandmarks } from './marks.js';
+import { siteAt } from '../shop/brands.js';
+import { flagship } from '../shop/house.js';
 
 /** 看板を選んで貼る関数を作る。kind 'h' = 横長（幅 w）・'v' = たて長（幅 w、高さは 4 倍）・それ以外 = 絵の名前（w × 指定） */
 export const artist = (r, set = null) => (T, kind, x, y, z, w, yaw = 0, n = null) => { if (kind === 'h') { const k = set ? pickOf(set, r) : Math.floor(r() * 32); T.art('h' + k, x, y, z, w, w / 4, yaw); } else if (kind === 'v') { const k = n === null ? Math.floor(r() * 16) : Math.abs(n * 5 + 3) % 16; T.art('v' + k, x, y, z, w, w * 4, yaw); } };
@@ -46,6 +48,7 @@ export function cell(P, a, b) {
   if (kind === 'rail') return void jpRail(P, a, b, railCell(a, b) === 'h' ? 'u' : 'v', r, (Q, along, x, y) => { for (const s of [-1, 1]) { const k = 'h' + pickOf(FOOD, r); if (along === 'u') Q.art(k, x, 3.4, y + s * 3.5, 4.4, 1.1, s > 0 ? 0 : Math.PI); else Q.art(k, x + s * 3.5, 3.4, y, 4.4, 1.1, (s * Math.PI) / 2); } });
   if (kind === 'railcorner') { P.floor(0x6f7a55, u, v, W, D, 3, 'concrete'); if (r() < 0.5) P.weeds(u0, u1, v0, v1, 12, r); return; }
   const f = jpFacing(l, a, b), q = plotOf(P, l.r, f);
+  const shop = siteAt('jp', a, b); if (shop) { P.floor(0xb0aca2, u, v, W, D, 3, 'granite'); return void flagship(q.T, q.W, q.D, shop); }
   if (kind === 'house') { P.floor(0x7f7d6c, u, v, W, D, 3, 'jari'); homes(P, l, r); } else if (kind === 'konbini') konbini(q.T, q.W, q.D, r); else if (kind === 'parking') parkingLot(q.T, q.W, q.D, r); else if (kind === 'park') park(P, u, v, W, D, r); else if (kind === 'shrine') hokora(P, u, v, W, D, r); else if (kind === 'field') field(P, u, v, W, D, r);
   else if (kind === 'yoko') { const h = D / 2 - 1.1; for (const s of [-1, 1]) izakaya(turned(P, u, v + s * (h / 2 + 1.1), s > 0 ? 2 : 0), W, h, r, artist(r, FOOD)); P.floor(0x77736a, u, v, W, 2.2, 5, 'stone'); for (let k = 0; k < 4; k++) P.box(0xd8481e, u - W / 2 + 2 + k * (W / 4), 3.3, v, 0.34, 0.46, 0.34, { m: 'neon' }); P.pipe(0x17191c, 0.02, [u0, 3.6, v], [u1, 3.6, v], 'plain'); } else building(P, kind, l, a, b, r);
   if (r() < 0.24 && l.s) vending(P, u1 - 1, v1 + 0.5, 0, Math.floor(r() * 4)); if (r() < 0.12 && l.w) vending(P, u0 - 0.5, v0 + 2, 3, Math.floor(r() * 4));

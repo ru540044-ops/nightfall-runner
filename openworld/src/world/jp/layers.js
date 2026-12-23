@@ -7,6 +7,7 @@ export const LAYERS = {
   metal: { size: [1.6, 1.6], bump: 1, rough: 0.8, metal: 0.35 }, shutter: { size: [2, 2], bump: 1.2, rough: 0.8, metal: 0.3 }, brick: { size: [1.6, 1.6], bump: 1.2 }, brickold: { size: [2.4, 2.4], bump: 1.2 }, tile: { size: [2, 2], bump: 1, rough: 0.55 },
   granite: { size: [2.4, 2.4], bump: 0.8, rough: 0.5 }, shingle: { size: [4.2, 4.2], bump: 1 }, siding: { size: [2.4, 2.4], bump: 1, rough: 0.8 }, sand: { size: [9, 9], bump: 1 }, desert: { size: [14, 14], bump: 1 }, lawn: { size: [2.4, 2.4], bump: 1 },
   floor: { size: [1.8, 1.8], bump: 0.5, rough: 0.6 }, scrub: { size: [5, 5], bump: 1 },
+  cloth: { size: [0.9, 0.9], bump: 0.7 }, wool: { size: [0.8, 0.8], bump: 1.1 }, tatami: { size: [1.82, 1.82], bump: 0.8 }, oak: { size: [1.7, 1.7], bump: 0.4, rough: 0.7, grain: 1 }, marble: { size: [2.6, 2.6], bump: 0.4, rough: 0.35 },
 };
 export const LAYER_NAMES = Object.keys(LAYERS);
 // 絵を使わない質感: gloss 塗った金属・つやのある物／glow いつもその色で光る／flat つや消し／window 部屋の見える窓／lamp 夜だけ光る灯り／neon 夜に強く光る看板／water 水面
