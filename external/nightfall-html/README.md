@@ -463,3 +463,21 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - 値段が動くと画面を描き直すが、指を置いている間と送っている間は待つ（押したボタンが消えないように）。
 - 命令: 管理窓口 `money`（cur・n）と `market`（op = up / down / news / reset）。`/money` `/stock`、ボタンは `cmd-feat-money.js`。
 - 確認: `tests/market.test.mjs`（もうけの幅を 1,000 通りの試算で守る）・`wallet.test.mjs`・`phone-money.test.mjs`、`backend/tests/market-local.cjs`（play = 指で売り買い・保存・命令 / world = 箱・ボス・夜・頼みごと・町の品物）。
+
+## 部隊の兵隊（`addons/squad-*.js`、差し込み `patch_squad.py`）
+- 人数・動き・体力・攻撃・援軍は元のゲーム（`$M`）のまま。**描く所だけ**を `squad-view.js` に替えた。毎フレーム `add(兵, 距離)` → 最後に `commit(dt, 時刻)`。`?nopeople` で元の箱の兵隊に戻る。
+- `squad-pose.js` … 構えの表（`POSES`: 隊 × idle / walk / ready / wind / hit）と、手の場所から肩とひじを逆算する計算（純ロジック）。両手の武器は、左手が必ず柄にある（テストで守る）。
+- `squad-fit.js` … 住人の体を測る（肩・首・頭・胴の太さ）。`squad-gear.js` … かぶと・鎧・頭巾・外套。体を測ってから作るので、どの体にも合う。`squad-arms.js` … 剣と盾・槍・弓と矢・銃剣つきの銃。
+- `squad-skin.js` … 鉄・布・革の材質と旗（きずや汚れはシェーダーの計算。絵は旗の紋章だけ）。
+- 近い兵（タッチ機は 9 m 以内の 5 人まで）= 住人の体 + 細かい装備。遠い兵 = 体と装備を 1 つにした軽い形。形は初めて使う時に、1 コマに 1 つずつ作る。
+- `people-asset.js` … 体の形と絵の読み込み（住人・兵隊・オンラインの人で使い回す）。
+- 確認: `tests/squad.test.mjs`、`backend/tests/squad-local.cjs`（look / old）。
+
+## オンラインの他の人の体（`presence-main.js`・`presence-core.js` の `bodyOf`・`outfit-view.js`）
+- 円柱と球の代わりに、住人と同じ人間の体。姿と服は ID から決める（誰の画面でも同じ）。階級を持つ人は暗い服で、飾り（金の縁のマント・肩当て・冠・光の羽根・長いコート）は背の高さ 1.76 m の体に合わせてある。
+- 歩いた分だけ足が動く。乗り物の人は歩かない。体を読み込むまでと `?nopeople` は、円柱と球のまま。
+
+## 縦画面のボタン（`addons/hud-portrait.js`、差し込み `patch_hud.py`）
+- 縦に持ったスマホ（幅 600px まで）だけ、ボタンを置き直す。横画面と iPad は前の位置のまま。持ち物の段の高さを測り（`--nr-tools`）、下の目標・依頼・宝箱・DEV をずらす。
+- 画面の下に新しいボタンを足す時は、`backend/tests/hud-local.cjs` の `force` に加えて「重なり 0」を確かめる（縦 5 種類 × ふつう / 家 / 地下、横 1 種類）。
+
