@@ -1,18 +1,7 @@
-// 日本の街の機械の形: 自動販売機・路線バス・電車・自転車。1 つずつ、区画の大きな 1 つの形にまぜて描く（純ロジック）
+// 日本の街の機械の形: 路線バス・電車・自転車。1 つずつ、区画の大きな 1 つの形にまぜて描く（純ロジック）
 import { layerOf } from './jp-layers.js';
 
 const MG = layerOf('gloss'), ML = layerOf('glow'), MF = layerOf('flat'), INKY = 0x1a2127, CHROME = 0xa9aeb1;
-const CANS = [0xd8432e, 0x2f8f57, 0x2a62b8, 0xe6b52e, 0x5a3a28, 0xf0f0f0];
-/** 自動販売機。正面 = +z。c = 色、k = 飲み物の並び */
-export function vendShape(M, { c, k = 0 }) {
-  const w = 1.05, h = 1.86, d = 0.74, z = d / 2, white = 0xf2f4f4; M.box(0, h / 2 + 0.05, 0, w, h - 0.02, d, c, MG).box(0, 0.05, 0, w - 0.12, 0.1, d - 0.12, 0x202326, MF);
-  for (const s of [-1, 1]) M.box(s * (w / 2 - 0.03), h / 2 + 0.07, z + 0.02, 0.06, h - 0.1, 0.05, c, MG, null, [0.8, 1.05]); M.box(0, h + 0.01, z + 0.02, w, 0.07, 0.06, c, MG).box(0, 1.71, z + 0.01, 0.92, 0.13, 0.03, white, ML);
-  // 見本の棚: 白く光る奥の板の前に、缶とペットボトルが 3 段
-  M.box(0, 1.28, z + 0.002, 0.93, 0.72, 0.006, 0xdff0fa, ML); for (let q = 0; q < 3; q++) { const y = 1.4 - q * 0.23; M.box(0, y - 0.012, z + 0.045, 0.93, 0.018, 0.085, 0xc9ced0, MG).box(0, y - 0.035, z + 0.088, 0.93, 0.03, 0.006, white, MF); for (let i = 0; i < 7; i++) { const x = -0.39 + i * 0.13, tall = (i + q + k) % 3 === 0, H = tall ? 0.18 : 0.13; M.tube([[x, y, z + 0.045], [x, y + H * 0.78, z + 0.045], [x, y + H, z + 0.045]], [0.032, 0.032, tall ? 0.013 : 0.026], 5, CANS[(i * 5 + q * 3 + k) % 6], MG, { cap: [0, 1] }); if (i !== 3) M.box(x, y - 0.035, z + 0.094, 0.05, 0.016, 0.006, (i + q * 2 + k) % 9 ? 0x3f7fd0 : 0xd83a2a, ML); } }
-  // 下の扉・お金の口・取り出し口
-  M.box(-0.12, 0.62, z + 0.012, 0.66, 0.2, 0.02, white, MF).box(-0.12, 0.62, z + 0.024, 0.42, 0.1, 0.004, c, MF).box(0.36, 0.66, z + 0.015, 0.2, 0.36, 0.03, 0x2b3034, MG).box(0.36, 0.77, z + 0.034, 0.12, 0.05, 0.008, 0x6fe08a, ML).box(0.32, 0.67, z + 0.034, 0.09, 0.02, 0.01, CHROME, MG).box(0.42, 0.66, z + 0.034, 0.03, 0.06, 0.012, CHROME, MG).box(0.36, 0.54, z + 0.034, 0.1, 0.07, 0.01, 0x0f1113, MG);
-  return M.box(-0.08, 0.32, z + 0.006, 0.7, 0.24, 0.02, 0x0f1113, MG).box(-0.08, 0.34, z + 0.03, 0.72, 0.2, 0.02, 0x3a4147, MG, [-0.22, 0, 0]);
-}
 /** 丸い角の細長い車体。ring = 右の下 → 屋根の [x, y]、zs = 前からの割合と細さ */
 function shellBody(M, ring, L, zs, c, shade) { const n = ring.length - 1; return M.sheet(n * 2, zs.length - 1, (i, j) => { const [t, f] = zs[j], q = i <= n ? ring[i] : ring[2 * n - i], s = i <= n ? 1 : -1, y0 = ring[0][1]; return [s * q[0] * f, y0 + (q[1] - y0) * (1 - (1 - f) * 0.5), L / 2 - t * L, i, t * L, shade[i <= n ? i : 2 * n - i]]; }, c, MG, true); }
 function wheelAt(M, x, z, r, s, hub = CHROME) { M.tube([[x - s * 0.1, r, z], [x + s * 0.12, r, z]], r, 12, 0x0c0d0e, MF, { cap: [0, 1] }).tube([[x, r, z], [x + s * 0.135, r, z]], r * 0.6, 9, hub, MG, { cap: [0, 1] }).tube([[x, r, z], [x + s * 0.17, r, z]], r * 0.22, 6, 0x33383b, MG, { cap: [0, 1] }); }

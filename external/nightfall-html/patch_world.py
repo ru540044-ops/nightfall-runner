@@ -1,6 +1,6 @@
 """外国のマップ（日本）の差し込み。patch.py から、patch_city の後に呼ぶ。部品は addons/world-*.js・jp-*.js（今の街と同じ束 NRCITY に入る）。
 いる国は x の位置だけで決まる。今の街のマス・拠点の番号・セーブは変えない（日本の拠点は番号の最後に足す）。"""
-MODULES = ['world-list.js', 'jp-plan.js', 'jp-bits.js', 'jp-house.js', 'jp-town.js', 'jp-park.js', 'jp-road.js', 'jp-castle.js', 'jp-halls.js', 'site-jp.js', 'jp-station.js', 'jp-old.js', 'jp-port.js', 'jp-marks.js', 'jp-build.js', 'jp-art.js', 'jp-signs.js', 'jp-far.js', 'jp-map.js', 'world-main.js']
+MODULES = ['world-list.js', 'jp-plan.js', 'jp-bits.js', 'jp-house.js', 'jp-town.js', 'jp-park.js', 'jp-road.js', 'jp-castle.js', 'jp-halls.js', 'site-jp.js', 'jp-station.js', 'jp-old.js', 'jp-port.js', 'jp-marks.js', 'jp-build.js', 'jp-art.js', 'jp-vend-art.js', 'jp-signs.js', 'jp-far.js', 'jp-map.js', 'world-main.js']
 UI = ['world-ui.js']   # スマホの画面の部品（phone-ui.js）より後に置く
 BOOT = ('if(!window.__nrFly&&window.__nrHome){window.__nrFly=NRHOME.createFlights({G,X:window.__nrX,world:NRCITY.world,home:window.__nrHome,doc:document,'
         'jet:()=>!!(window.__nrRides&&window.__nrRides.owned("jet"))})}window.__nrFly&&window.__nrFly.tick(dt);')

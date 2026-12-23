@@ -34,7 +34,7 @@ test('どの形も、壊れた頂点や裏返った向きがない', () => {
 })
 test('車・電柱・木・室外機は、数が多いので軽い（三角形の上限）', () => {
   const tris = (kind, o) => make(kind, o).reduce((s, g) => s + g.tris, 0)
-  assert.ok(tris('car', ARG.car) <= 950); assert.ok(tris('pole', ARG.pole) <= 720); assert.ok(tris('pole', { h: 9.4 }) <= 480); assert.ok(tris('signal', ARG.signal) <= 560); assert.ok(tris('lamp', ARG.lamp) <= 200); assert.ok(tris('scan', { id: 'aircon' }) <= 200); assert.ok(tris('vend', ARG.vend) <= 1100, tris('vend', ARG.vend)); assert.ok(tris('bus', ARG.bus) <= 1700, tris('bus', ARG.bus)); assert.ok(tris('train', ARG.train) <= 3200, tris('train', ARG.train)); assert.ok(tris('bike', ARG.bike) <= 900, tris('bike', ARG.bike))
+  assert.ok(tris('car', ARG.car) <= 950); assert.ok(tris('pole', ARG.pole) <= 720); assert.ok(tris('pole', { h: 9.4 }) <= 480); assert.ok(tris('signal', ARG.signal) <= 560); assert.ok(tris('lamp', ARG.lamp) <= 200); assert.ok(tris('scan', { id: 'aircon' }) <= 200); assert.ok(tris('vend', ARG.vend) <= 2000, tris('vend', ARG.vend)); assert.ok(tris('bus', ARG.bus) <= 1700, tris('bus', ARG.bus)); assert.ok(tris('train', ARG.train) <= 3200, tris('train', ARG.train)); assert.ok(tris('bike', ARG.bike) <= 900, tris('bike', ARG.bike))
   for (const k of ['sakura', 'maple', 'leaf', 'ginkgo', 'pine']) assert.ok(tris('tree', { kind: k, h: 7, seed: 5 }) <= 900, k)
 })
 test('車は地面の上にあり、大きさが合っている。外から見て表が外を向く', () => {
@@ -69,4 +69,10 @@ test('遠い区画と影では、小さい物（室外機・草・狛犬）を�
   const same = {}; nearOnly(same, { idx: { length: 9 }, main: 9 }, 0, 0); assert.equal(same.onBeforeRender, undefined)
   const { solid } = buildFine(createJpBuild().chunk(81, 7).list, 81 * 48, 7 * 52); assert.ok(solid.main < solid.idx.length * 0.6, '室外機の多い区画は、遠くで半分近くになる ' + solid.main / solid.idx.length)
   class Raw {} class Inst extends Raw {} assert.equal(plainAttr({ InstAttr: Inst, Attribute: 1 }), Raw); assert.equal(plainAttr({ Attribute: 1 }), 1)
+})
+test('自動販売機: 印刷物は 1 台 7 枚。絵の場所が重ならず、機械の表面のすぐ前にある', async () => {
+  const { vendPrints } = await import('../addons/jp-vend.js'), { VEND_ART, vendRect } = await import('../addons/jp-vend-art.js'), ids = [...[0, 1, 2, 3].flatMap((n) => ['jh' + n, 'ja' + n, 'js' + n]), ...Array.from({ length: 8 }, (_, i) => 'jp' + i)], R = ids.map((id) => vendRect(id).map((v) => Math.round(v * VEND_ART)))
+  for (const [x, y, w, h] of R) assert.ok(x >= 0 && y >= 0 && w > 0 && h > 0 && x + w <= VEND_ART && y + h <= VEND_ART)
+  for (let i = 0; i < R.length; i++) for (let j = i + 1; j < R.length; j++) { const [a, b] = [R[i], R[j]]; assert.ok(a[0] + a[2] <= b[0] || b[0] + b[2] <= a[0] || a[1] + a[3] <= b[1] || b[1] + b[3] <= a[1], ids[i] + ' と ' + ids[j] + ' が重なる') }
+  for (const yaw of [0, Math.PI / 2, Math.PI]) for (let k = 0; k < 8; k++) { const L = vendPrints({ x: 100, y: 0, z: 50, yaw, o: { k } }); assert.equal(L.length, 7); for (const [id, x, y, z, w, h, a] of L) { assert.ok(ids.includes(id)); const d = (x - 100) * Math.sin(a) + (z - 50) * Math.cos(a), side = id[1] === 's'; assert.ok(d > (side ? 0.525 : 0.36) && d < 0.54, id + ' ' + d); assert.ok(y + 18 - h / 2 > 0.1 && y + 18 + h / 2 < 1.87 && w < 1) } }
 })

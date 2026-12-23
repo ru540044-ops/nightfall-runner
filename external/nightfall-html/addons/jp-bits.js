@@ -2,6 +2,7 @@
 import { createParts, shift } from './city-parts.js';
 import { GY } from './city-bounds.js';
 import { JX, JZ } from './jp-plan.js';
+import { VEND_COLOR } from './jp-vend.js';
 
 /** 部品置き場。city-parts の道具に、看板の絵 art と、丸い土の山 hill を足したもの */
 export function jpKit() {
@@ -41,7 +42,7 @@ export const JP_CARS = [0xe8e8e4, 0xe8e8e4, 0x2a2d31, 0x9aa1a6, 0x8c1f22, 0x2f4d
 
 /** 自動販売機。dir = 向き（turned と同じ） */
 export function vending(P, u, v, dir, k = 0) {
-  const T = turned(P, u, v, dir), c = [0xc8262c, 0xeef0f0, 0x1f5fae, 0x1d6b48][k % 4]; T.mesh('vend', 0, 0, 0, { c, k }).solid(0, 0.93, 0, 1.05, 1.86, 0.74); T.low(() => vendingLow(T, c, k)); return P;
+  const T = turned(P, u, v, dir), c = VEND_COLOR[k % 4]; T.mesh('vend', 0, 0, 0, { c, k }).solid(0, 0.93, 0, 1.05, 1.86, 0.74); T.low(() => vendingLow(T, c, k)); return P;
 }
 function vendingLow(T, c, k) {
   T.box(c, 0, 0.93, 0, 1.05, 1.86, 0.74, { m: 'plain' });

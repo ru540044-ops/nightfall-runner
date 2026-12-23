@@ -5,7 +5,8 @@ import { createMesher } from './jp-mesh.js';
 import { dormer, gableRoof, thatchRoof, tileRoof } from './jp-roof.js';
 import { bell, corner, hashira, hei, jewel, koma, koshi, rice, shachi, shoji, slope, tokyo, toriiShape, toroShape } from './jp-solid.js';
 
-import { bikeShape, busShape, trainShape, vendShape } from './jp-machines.js';
+import { bikeShape, busShape, trainShape } from './jp-machines.js';
+import { vendShape } from './jp-vend.js';
 import { carShape, lampShape, poleShape, rockShape, scanShape, signalShape } from './jp-props.js';
 import { LIT_UP, zoneAt } from './jp-plan.js';
 import { bushShape, takeShape, treeShape, weedShape } from './jp-trees.js';
