@@ -20,3 +20,8 @@ export function boardable({ to, at, deep, chased, driving, jet, yen, free = fals
   if (free) return { ok: true, cost: 0 }; if (chased) return { ok: false, msg: '追われている間は、飛行機に乗れません' }; if (driving) return { ok: false, msg: '乗り物から降りてください' };
   const cost = jet ? 0 : FARE; return yen < cost ? { ok: false, msg: `yen が足りません（切符は ¥${FARE.toLocaleString('en-US')}）` } : { ok: true, cost };
 }
+/** 倒れた後に起きる拠点。pads = 全部の拠点・last = 最後に寄った拠点の番号（-1 = まだ無い）・from = 倒れた場所（null = 最初からやり直し）。null = 出発点 */
+export function reviveAt(pads, last, from) {
+  const p = last >= 0 ? pads[last] : null; if (!from) return p; const w = worldAt(from.x); if (p && worldAt(p.x) === w) return p; if (w === 'home') return null;
+  let best = null, bd = Infinity; for (const q of pads) { const d = worldAt(q.x) === w ? Math.hypot(q.x - from.x, q.z - from.z) : Infinity; if (d < bd) { bd = d; best = q; } } return best;
+}

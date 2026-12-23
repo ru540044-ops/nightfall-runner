@@ -25,6 +25,19 @@ def patch_world(html, sub_once):
              f'const y=40;let nrU=null,d,C,B,S;const nrS=()=>{{const u={W}box(n.p.x);if(u===nrU)return;nrU=u,d=u.x1-u.x0+y*2,C=u.z1-u.z0+y*2,B=u.x0-y,S=u.z0-y,p=null}};nrS();let nrC;', 'map box')
     html = s('E=Math.max(Ue.x0,Math.min(Ue.x1,E)),b=Math.max(Ue.z0,Math.min(Ue.z1,b))', 'E=Math.max(nrU.x0,Math.min(nrU.x1,E)),b=Math.max(nrU.z0,Math.min(nrU.z1,b))', 'map clamp')
     html = s('!i()||!a.hidden||(a.hidden=!1,_=innerWidth,', '!i()||!a.hidden||(nrS(),a.hidden=!1,_=innerWidth,', 'map open')
+    # 地図には、いる国の物だけを描く（横長の画面では、もう 1 つの国まで画面に入ってしまう）
+    html = s('nrS();let nrC;', 'nrS();const nrI=T=>T.x>nrU.x0-60&&T.x<nrU.x1+60;let nrC;', 'map same world')
+    html = s('for(const T of s){gt(T.x0),mt(T.z0);', 'for(const T of s){if(!nrI(T))continue;', 'map sites')
+    html = s('for(const T of s){const U=k&&k.place===T.name,', 'for(const T of s){if(!nrI(T))continue;const U=k&&k.place===T.name,', 'map site names')
+    html = s('nt=T.kind==="tower"?9:5;U<-12||', 'nt=T.kind==="tower"?9:5;!nrI(T)||U<-12||', 'map marks')
+    html = s('const J=gt(T.x),nt=mt(T.z);J<-12||', 'const J=gt(T.x),nt=mt(T.z);!nrI(T)||J<-12||', 'map pads')
+    html = s('for(const T of X){const U=gt(T.x),J=mt(T.z);c.fillStyle="#4db8ff"', 'for(const T of X){if(!nrI(T))continue;const U=gt(T.x),J=mt(T.z);c.fillStyle="#4db8ff"', 'map homes')
+    html = s('N>.5&&Tt("大穴"', 'N>.5&&nrU.x0<0&&Tt("大穴"', 'map hole')
+    html = s('if(J<Ue.x0||J>Ue.x1||', 'if(nrU.x0>0||J<Ue.x0||J>Ue.x1||', 'map districts')
+    html = s('const R=(o.marks?.()||[]).map(', f'const R=(o.marks?.()||[]).filter(T=>{W}at(T.x)==={W}at(D)).map(', 'radar marks')
+    # 倒れた後: 倒れた国の拠点で起きる
+    html = s('function lo(n=!1){if(', 'function lo(n=!1){const nrD=n?{x:Ut.p.x,z:Ut.p.z}:null;if(', 'death place')
+    html = s('Ln.size,hl>=0){const t=ts[hl];Ut.p.set(t.x,t.y,t.z)}', f'Ln.size,1){{const t={W}revive(ts,hl,nrD);t&&Ut.p.set(t.x,t.y,t.z)}}', 'revive')
     # 別の国の町は、うわさ話・行き先の一覧に出さない
     html = s('l(ro.filter(L=>L.id!==i.site.id&&!L.off))', f'l(ro.filter(L=>L.id!==i.site.id&&!L.off&&{W}at(L.x)==={W}at(i.site.x)))', 'gossip')
     html = s('</h3>"+ro.filter(i=>!i.off).map(', f'</h3>"+ro.filter(i=>!i.off&&{W}at(i.x)==={W}at(e.x)).map(', 'town list')

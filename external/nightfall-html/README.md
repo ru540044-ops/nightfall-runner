@@ -503,3 +503,11 @@ Poly Haven の glTF（1k）を取り、`python3 -I tools/make_props.py <フォ�
 - どれも InstancedMesh で、1 種類 1 回の描画。プレイヤーのマスが変わった時だけ置き直す。広告を足す時は `future-art.js` の `WIDE` / `TALL` と、`future-plan.js` の `SIGN_WIDE` / `SIGN_TALL` を合わせる。
 - `?noai` で街の光を出さない（重さの比較用）。結合テストは `backend/tests/ai-local.cjs [app|city]`。
 
+## 日本のマップ（`addons/world-*.js` `jp-*.js` `site-list3.js` `site-jp.js`、差し込み `patch_world.py`）
+- 国は x の位置だけで決まる（`world-list.js` の `worldAt`。`SPLIT_X` より東が日本）。範囲・区画の読み込み・地図・遠景・起きる拠点は、ここを見て切り替わる。
+- 街の形は `jp-plan.js`（どのマスが何か・見どころ・拠点）。日本のマス (a, b) = 世界のマス (i = a + 172, j = b)。区画は近づいた時に `jp-build.js` がその場で作る（いつ作っても同じ形）。
+- 見どころは `jp-marks.js` が一度だけ作って区画に分ける: 駅・塔・空港 `jp-station.js` / 城 `jp-castle.js` / 神社・寺・竹・里 `jp-old.js` / 港・団地 `jp-port.js`。看板の絵 `jp-art.js` `jp-signs.js`、遠景 `jp-far.js`、地図 `jp-map.js`。
+- 人の住む町 4 つは集落のしくみ（`site-list.js` の最後に `JP_SITES`）。飾りは `site-jp.js`、当たり判定は `site-list3.js` の `keep`（同じ位置に置く）。
+- 飛行機の受付は `world-ui.js`（`window.__nrFly.go('jp')`）。拠点・見どころ・集落を足す時は、必ず最後に足す（番号と保存がずれないように）。
+- テスト: `tests/world.test.mjs`、`backend/tests/world-local.cjs [fly|town|stay]`（1 つずつ回す）。
+

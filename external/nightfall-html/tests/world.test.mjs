@@ -1,7 +1,7 @@
 // 日本のマップ（設計・配置・行き来の決まり）
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { FARE, JP, SPLIT_X, boardable, boxAt, chunkIn, isJpChunk, worldAt } from '../addons/world-list.js';
+import { reviveAt, FARE, JP, SPLIT_X, boardable, boxAt, chunkIn, isJpChunk, worldAt } from '../addons/world-list.js';
 import { A0, A1, AVE_H, AVE_V, B0, B1, BANK, TOWN_PADS, ZONES, chunkCell, isRiver, jpPads, kindOf, lotOf, railCell, zoneOf } from '../addons/jp-plan.js';
 import { BOUNDS, NEW } from '../addons/city-bounds.js';
 import { createJpBuild } from '../addons/jp-build.js';
@@ -9,7 +9,7 @@ import { JP_SITES } from '../addons/site-list3.js';
 import { cityParts } from '../addons/city-build.js';
 import { generateLayout, siteBox } from '../addons/layout.js';
 import { splitBig } from '../addons/jp-marks.js';
-import { GATES } from '../addons/world-main.js';
+import { GATES, createWorld } from '../addons/world-main.js';
 import { JP_FAR, jpFarAt, jpHills, skyline } from '../addons/jp-far.js';
 
 test('日本: 今の街とは重ならず、広さは約 3 km 四方', () => {
@@ -60,4 +60,14 @@ test('日本: 人の住む町 4 か所。マスと世界の場所が合い、日
     for (const p of deco) for (const k of ['x', 'y', 'z']) if (p[k] !== undefined) assert.ok(Number.isFinite(p[k])); assert.ok(generateLayout(s).store && generateLayout(s).homes.length >= 6, s.id + ' 店と家');
   }
   assert.equal(cityParts().loot.filter((c) => c.x > SPLIT_X).length, 0, '日本の物資箱は、日本の数に入れる');
+});
+test('倒れた後: 倒れた国の中で起きる。最後に寄った拠点がその国に無ければ、日本はいちばん近い拠点・今の街は今まで通り', () => {
+  const home = [{ x: 0, y: 1, z: 0 }, { x: 300, y: 1, z: 0 }], jp = [{ x: 4000, y: -18, z: 0 }, { x: 5000, y: -18, z: 0 }], pads = [...home, ...jp];
+  assert.equal(reviveAt(pads, 1, { x: 250, z: 9 }), home[1]); assert.equal(reviveAt(pads, -1, { x: 250, z: 9 }), null); assert.equal(reviveAt(pads, 2, { x: 250, z: 9 }), null, '日本の拠点では起きない');
+  assert.equal(reviveAt(pads, 3, { x: 4100, z: 9 }), jp[1]); assert.equal(reviveAt(pads, 1, { x: 4100, z: 9 }), jp[0]); assert.equal(reviveAt(pads, -1, { x: 4900, z: 9 }), jp[1]);
+  assert.equal(reviveAt(pads, -1, null), null, '最初からやり直す時は、今まで通り'); assert.equal(reviveAt(pads, 0, null), home[0]);
+});
+test('保存: 日本にいたまま閉じたら、次は日本の空港から始まる。今の街に帰っていれば、今まで通り', () => {
+  const start = (saved) => { const m = { 'nr-world-v1': saved }, W = createWorld({ three: {}, builder: {}, doc: {}, win: {} }), P = { p: { x: 0, y: 0, z: 6, set(x, y, z) { this.x = x; this.y = y; this.z = z; } }, yaw: 0 }; W.boot({ G: { player: P }, X: { scene: () => null, deepOn: () => false }, storage: { getItem: (k) => m[k] ?? null, setItem: (k, v) => { m[k] = v; } }, give() {} }); return { P, W, m }; };
+  assert.ok(start('{"jp":1,"at":"jp"}').P.p.x > SPLIT_X); assert.equal(start('{"jp":1,"at":"home"}').P.p.x, 0); assert.equal(start('{"jp":1}').P.p.x, 0); assert.equal(start('こわれた').P.p.x, 0);
 });

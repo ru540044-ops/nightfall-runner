@@ -33,7 +33,7 @@ export function createParts() {
       return P;
     },
     ladder(x, z, nx, nz, top) { list.push({ t: 'ladder', x, z, nx, nz, top }); return P; },
-    tree(kind, x, z, h, seed) { list.push({ t: 'tree', kind, x, z, h, seed }); P.solid(x, h * 0.4, z, 0.5, h * 0.8, 0.5); return P; },
+    tree(kind, x, z, h, seed, y0 = 0) { list.push({ t: 'tree', kind, x, z, h, seed, y0 }); P.solid(x, y0 + h * 0.4, z, 0.5, h * 0.8, 0.5); return P; },
     /** 地面に生えた草。範囲 (x0..x1, z0..z1) に n 株 */
     weeds(x0, x1, z0, z1, n, rnd) { for (let k = 0; k < n; k++) list.push({ t: 'weed', x: x0 + rnd() * (x1 - x0), z: z0 + rnd() * (z1 - z0), h: 0.6 + rnd() * rnd() * 1.4, a: rnd() }); return P; },
     /** 低い茂み（葉のかたまり）。当たり判定なし */

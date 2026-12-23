@@ -3,7 +3,7 @@ import { CX, CZ, GY, PLACES } from './city-bounds.js';
 import { createFar } from './city-far.js';
 import { createLifts } from './city-lift.js';
 import { createLoot, createLootView } from './city-loot.js';
-import { JP, SPLIT_X, WORLDS, boardable, boxAt, chunkIn, isJpChunk, worldAt } from './world-list.js';
+import { JP, SPLIT_X, WORLDS, boardable, boxAt, chunkIn, isJpChunk, worldAt, reviveAt } from './world-list.js';
 import { BANK, BED, JX, JZ, ZONES, jpPads, zoneAt } from './jp-plan.js';
 import { createJpBuild } from './jp-build.js';
 import { JP_FAR, jpFarAt, jpHills, skyline } from './jp-far.js';
@@ -19,7 +19,7 @@ export function createWorld({ three, builder, doc, win }) {
   const outAt = (x, z) => { const b = boxAt(x); return x < b.x0 || x > b.x1 || z < b.z0 || z > b.z1; };
   const marksOnMap = () => solids || (solids = jp.landmarks().P.out.list.filter((p) => p.t === 'solid' && p.w * p.d > 24 && p.h > 1.6));
   const api = {
-    JP, WORLDS, GATES, at: worldAt, box: boxAt, chunkIn, own: isJpChunk, pads: jpPads, get here() { return here; }, get visited() { return visited; },
+    JP, WORLDS, GATES, at: worldAt, box: boxAt, chunkIn, own: isJpChunk, pads: jpPads, revive: reviveAt, get here() { return here; }, get visited() { return visited; },
     /** 日本の地面の当たり判定（川の所だけ低い） */
     ground: () => { const x = JP.x0 - 20, X = JP.x1 + 20, g = (z, Z, Y) => ({ x, X, y: GY - 8, Y: GY + Y, z, Z }); return [g(JP.z0 - 20, BANK[0] + JZ, 0), g(BANK[1] + JZ, JP.z1 + 20, 0), g(BANK[0] + JZ, BANK[1] + JZ, BED)]; },
     chunk(kit, n, t, { ladder, ladders, uv }) { const c = jp.chunk(n, t); builder.place(kit, [...c.list, ...builder.extra(n, t)], ladder, ladders); for (const p of jpPads()) if (Math.floor((p.x + 12) / 48) === n && Math.floor((p.z + 13) / 52) === t) uv(p.x, p.y, p.z); stamp = ''; return c.list.length; },
@@ -41,10 +41,9 @@ export function createWorld({ three, builder, doc, win }) {
     /** 移る。黒い画面の裏で呼ぶ */
     move(G, to) { const g = GATES[to], P = G.player; P.p.set(g.x + 3.4, g.y + 0.1, g.z + 3.4); if (P.v && P.v.set) P.v.set(0, 0, 0); P.peak = P.p.y; P.fallDamage = 0; P.yaw = g.yaw; P.pitch = 0; stamp = ''; },
     boot({ G, X, storage, give }) {
-      try { visited = !!JSON.parse(storage.getItem(WORLD_KEY) || '{}').jp; } catch { /* 壊れた保存は無視 */ }
+      let last = 'home'; try { const v = JSON.parse(storage.getItem(WORLD_KEY) || '{}') || {}; visited = !!v.jp; if (v.at === 'jp') { last = 'jp'; api.move(G, 'jp'); } } catch { /* 壊れた保存は無視 */ }   // 日本にいたまま閉じたら、日本の空港から始まる
       api.tick = (dt) => {
-        if ((slow += dt) < 0.2) return; slow = 0; const p = G.player.p, scene = X.scene(), on = !!scene && !X.deepOn() && worldAt(p.x) === 'jp'; if (view) view.show(on); signs.show(on); if (!on) { at = null; return; }
-        if (!visited) { visited = true; try { storage.setItem(WORLD_KEY, JSON.stringify({ jp: 1 })); } catch { /* 保存できなくても遊べる */ } }
+        if ((slow += dt) < 0.2) return; slow = 0; const p = G.player.p, scene = X.scene(), on = !!scene && !X.deepOn() && worldAt(p.x) === 'jp'; if (scene && !X.deepOn() && worldAt(p.x) !== last) { last = worldAt(p.x); visited = visited || last === 'jp'; try { storage.setItem(WORLD_KEY, JSON.stringify({ jp: visited ? 1 : 0, at: last })); } catch { /* 保存できなくても遊べる */ } } if (view) view.show(on); signs.show(on); if (!on) { at = null; return; }
         if (!loot) { loot = createLoot({ crates: jp.landmarks().loot, storage, key: JP_LOOT, give: (q, c) => { give(q, c, loot.left(), '日本を制覇'); if (view) view.refresh(); return c; } }); view = createLootView({ three, scene, loot }); view.show(true); }
         loot.step(p); lifts = lifts || createLifts({ lifts: jp.landmarks().lifts, move(x, y, z) { p.set(x, y, z); if (G.player.v && G.player.v.set) G.player.v.set(0, 0, 0); G.sound(520, 780, 0.3, 0.12); } }); const to = G.driving ? null : lifts.step(p, 0.2); if (to) G.toast(`エレベーター: ${to}`);
         const key = Math.round(p.x / 14) + ',' + Math.round(p.z / 14); if (key !== stamp) { stamp = key; for (const k of jp.arts.keys()) { const [n, t] = k.split(',').map(Number); if (Math.hypot((n * 2 + 0.5) * CX - p.x, (t * 2 + 0.5) * CZ - p.z) > 320) jp.drop(k); } signs.set(scene, nearSigns(jp.arts.values(), p)); }

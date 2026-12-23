@@ -57,7 +57,7 @@ export function createBuilder({ three }) {
     return [Math.atan2(dz / L, dy / L), 0, -Math.asin(Math.max(-1, Math.min(1, dx / L)))];
   };
   function tree(kit, o, t) {
-    const r = seeded(t.seed + 7), { put, plain } = kit, y = GY, h = t.h;
+    const r = seeded(t.seed + 7), { put, plain } = kit, y = GY + (t.y0 || 0), h = t.h;
     put(o.cyl, plain, t.kind === 'pine' ? 0x4a3a2c : 0x5d4a38, t.x, y + h * 0.3, t.z, 0.13 + h * 0.014, h * 0.6, 0.13 + h * 0.014);
     if (t.kind === 'pine') {
       const c = [0x27422c, 0x2f4d30, 0x213a2a][Math.floor(r() * 3)];
@@ -78,7 +78,7 @@ export function createBuilder({ three }) {
       else if (p.t === 'ladder') ladder(ladders, p.x, p.z, p.nx, p.nz, GY + p.top);
       else if (p.t === 'weed') for (let k = 0; k < 2; k++) put(...tuft, p.a < 0.4 ? 0x9a8c54 : p.a < 0.75 ? 0x6b7a44 : 0x54663a, p.x + k * 0.3, GY + 0.24 * p.h + 0.03, p.z + k * 0.22, 0.3 + p.h * 0.2, p.h, 0.3 + p.h * 0.2, [p.a - 0.5, k * 1.7, (p.a - 0.5) * 1.2]);
       else if (p.t === 'bush') { const r = seeded(p.seed), c = Math.floor(r() * 3); for (let k = 0; k < 9; k++) { const a = k * 0.7, q = p.h * (0.2 + r() * 0.55); put(...kit.twig, [0x5a6e3c, 0x7d8248, 0x4b5f36][(c + (k & 1)) % 3], p.x + Math.cos(a) * q, GY + p.h * (0.25 + r() * 0.4), p.z + Math.sin(a) * q, p.h * 0.62, p.h * 0.62, p.h * 0.62, [r() * 3, k, 0]); } }
-      else if (p.t === 'tree') { tree(kit, o, p); const r = seeded(p.seed + 3); for (let k = 0; k < 5; k++) put(...tuft, r() < 0.5 ? 0x5c7340 : 0x46602f, p.x + (r() - 0.5) * 7, GY + 0.2, p.z + (r() - 0.5) * 7, 0.2, 0.5 + r() * 0.6, 0.2, [r() - 0.5, 0, r() * 1.6 - 0.8]); }
+      else if (p.t === 'tree') { tree(kit, o, p); const r = seeded(p.seed + 3); for (let k = 0; k < 5; k++) put(...tuft, r() < 0.5 ? 0x5c7340 : 0x46602f, p.x + (r() - 0.5) * 7, GY + (p.y0 || 0) + 0.2, p.z + (r() - 0.5) * 7, 0.2, 0.5 + r() * 0.6, 0.2, [r() - 0.5, 0, r() * 1.6 - 0.8]); }
     }
   }
   return {
