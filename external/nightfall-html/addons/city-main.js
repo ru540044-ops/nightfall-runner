@@ -10,12 +10,12 @@ import { createWorld } from './world-main.js';
 
 const GRID = 6;
 
-export function createCity({ kit, doc, win, photos = null, light = () => false }) {
+export function createCity({ kit, doc, win, photos = null, props = null, light = () => false }) {
   // kit は本体の three のクラス。使う時に読む（起動の順番に左右されない）
   let cls = null; const three = new Proxy({}, { get: (_, k) => (cls || (cls = kit()))[k] });
   const builder = createBuilder({ three });
   const far = createFar({ three, parts: () => builder.parts() });
-  const world = createWorld({ three, builder, doc, win, photos, light }), abroad = (x) => worldAt(x) !== 'home';   // 外国（日本）
+  const world = createWorld({ three, builder, doc, win, photos, props, light }), abroad = (x) => worldAt(x) !== 'home';   // 外国（日本）
   let signs = null, loot = null, view = null, at = null, slow = 0, shapes = null, near = null, lifts = null; const seen = new Set();
   const outside = (x, z, m = 0) => Math.abs(x) > OLD.i * CX + 12 - m || Math.abs(z) > OLD.j * CZ + 13 - m;
   const api = {

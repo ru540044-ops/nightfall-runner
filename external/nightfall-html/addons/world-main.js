@@ -12,12 +12,14 @@ import { createJpMap } from './jp-map.js';
 import { createJpSigns, nearSigns } from './jp-signs.js';
 import { createSurface } from './jp-surface.js';
 import { buildFine } from './jp-shapes.js';
+import { setScans } from './jp-props.js';
 import { createLeaves } from './jp-leaves.js';
 
 export const GATES = { home: { x: 1264, y: GY, z: -92, yaw: 0 }, jp: { x: 892 + JX, y: GY, z: -1196 + JZ, yaw: Math.PI } };   // 飛行機の受付
 const WORLD_KEY = 'nr-world-v1', JP_LOOT = 'nr-jp-loot-v1';
 
-export function createWorld({ three, builder, doc, win, photos = null, light = () => false }) {
+export function createWorld({ three, builder, doc, win, photos = null, props = null, light = () => false }) {
+  setScans(props);
   const surf = photos && !/oldjapan/.test(win.location ? win.location.search : '') ? createSurface({ three, doc, data: photos }) : null, leaves = surf ? createLeaves({ three, doc }) : null; let dress = null;
   /** 細かい形と写真の質感を使うか（画質「軽量」の時は使わない） */
   const fineOn = () => !!surf && surf.state !== 'failed' && !light();

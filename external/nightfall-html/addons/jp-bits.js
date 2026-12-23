@@ -8,6 +8,9 @@ export function jpKit() {
   const W = createParts(), Q = shift(W, JX, JZ); Q.out = W; Q.arts = []; Q.zones = [];
   /** 絵 id を、中心 (u, y, v)・幅 w・高さ h・向き yaw（0 = 南向き）で貼る。flat = 地面に寝かせる */
   Q.art = (id, u, y, v, w, h, yaw = 0, flat = 0) => { Q.arts.push([id, u + JX, y + GY, v + JZ, w, h, yaw, flat]); return Q; };
+  // 車と街灯は、細かい形の時は jp-props.js の形で描く
+  const car = Q.car, lamp = Q.lamp; Q.car = (c, u, v, along = 'z', o = {}) => { const L = o.len || 4, s = Math.abs(Math.round(u * 3 + v * 5)); Q.mesh('car', u, 0, v, { c, len: L, kind: L < 3.6 ? 'kei' : s % 5 < 2 ? 'van' : s % 5 === 2 ? 'kei' : 'sedan' }, (along === 'x' ? Math.PI / 2 : 0) + (s % 2 ? Math.PI : 0)); return Q.low(() => car(c, u, v, along, o)); };
+  Q.lamp = (u, v, h = 8, dx = 1, dz = 0) => { if (h < 5) Q.mesh('scan', u, 0, v, { id: 'lampA', s: h / 3.9 }).mesh('glow', u, h * 0.86, v, { w: 0.2, h: 0.26 }); else Q.mesh('lamp', u, 0, v, { h }, Math.atan2(-dz, dx)); return Q.low(() => lamp(u, v, h, dx, dz)); };
   Q.hill = (c, u, y, v, w, h, d, turn = 0) => { W.list.push({ t: 'hill', c, x: u + JX, y, z: v + JZ, w, h, d, r: [0, turn, 0] }); return Q; };
   return Q;
 }
@@ -47,10 +50,11 @@ export const chochin = (P, u, y, v, c = 0xff4a2a, s = 1) => P.pipe(c, 0.23 * s, 
 /** のれん（店の入口の布） */
 export function noren(T, x, y, z, w, c) { const n = Math.max(3, Math.round(w / 0.62)); T.pipe(0x6b4a34, 0.03, [x - w / 2 - 0.1, y, z], [x + w / 2 + 0.1, y, z]); for (let k = 0; k < n; k++) T.box(c, x - w / 2 + (w / n) * (k + 0.5), y - 0.36, z, w / n - 0.05, 0.7, 0.03, { r: [((k * 7) % 5) * 0.02 - 0.04, 0, 0] }); return T; }
 /** エアコンの室外機 */
-export const aircon = (T, x, y, z) => T.box(0xd9d9d2, x, y, z, 0.8, 0.58, 0.32, {}).box(0x3a3f44, x - 0.12, y, z + 0.165, 0.44, 0.44, 0.02, {});
+export const aircon = (T, x, y, z) => T.mesh('scan', x, y - 0.29, z - 0.02, { id: 'aircon', s: [0.78, 0.94, 1.3], k: 1.12 }).low(() => T.box(0xd9d9d2, x, y, z, 0.8, 0.58, 0.32, {}).box(0x3a3f44, x - 0.12, y, z + 0.165, 0.44, 0.44, 0.02, {}));
 /** 電柱（変圧器つき） */
-export function pole(P, u, v, h = 9.4, tank = 0) {
-  P.pipe(0x9a978e, 0.15, [u, 0, v], [u, h, v], 'plain').solid(u, 2, v, 0.34, 4, 0.34); for (const [y, w] of [[h - 0.4, 1.7], [h - 1.3, 1.9]]) P.box(0x6d7276, u, y, v, w, 0.1, 0.1, { m: 'plain' }); for (const y of [h - 0.4, h - 1.3]) for (const s of [-0.75, 0, 0.75]) P.box(0xdedbd2, u + s, y + 0.13, v, 0.1, 0.2, 0.1, {});
+export function pole(P, u, v, h = 9.4, tank = 0) { P.mesh('pole', u, 0, v, { h, tank: tank ? 1 : 0, seed: Math.abs(Math.round(u + v)) }).solid(u, 2, v, 0.34, 4, 0.34); return P.low(() => poleLow(P, u, v, h, tank)); }
+function poleLow(P, u, v, h, tank) {
+  P.pipe(0x9a978e, 0.15, [u, 0, v], [u, h, v], 'plain'); for (const [y, w] of [[h - 0.4, 1.7], [h - 1.3, 1.9]]) P.box(0x6d7276, u, y, v, w, 0.1, 0.1, { m: 'plain' }); for (const y of [h - 0.4, h - 1.3]) for (const s of [-0.75, 0, 0.75]) P.box(0xdedbd2, u + s, y + 0.13, v, 0.1, 0.2, 0.1, {});
   if (tank) P.pipe(0xa3a69f, 0.27, [u + 0.45, h - 3.1, v], [u + 0.45, h - 2.2, v], 'plain'); P.box(0xe0b92e, u, 1.3, v, 0.36, 0.9, 0.36, {}).box(0x23272b, u, 1.3, v, 0.37, 0.2, 0.37, {}); return P;
 }
 /** 電線 4 本。たるみのある 3 本つなぎ */
@@ -70,6 +74,11 @@ function toriiLow(P, u, v, w, h, along, y, c) {
 export function bicycle(T, x, z, c) { for (const s of [-0.5, 0.5]) { T.box(0x17181a, x, 0.33, z + s, 0.05, 0.62, 0.24, {}).box(0x17181a, x, 0.33, z + s, 0.05, 0.24, 0.62, {}); } T.pipe(c, 0.03, [x, 0.36, z - 0.48], [x, 0.78, z - 0.1]).pipe(c, 0.03, [x, 0.34, z], [x, 0.8, z + 0.4]).pipe(c, 0.03, [x, 0.78, z - 0.1], [x, 0.84, z + 0.4]).pipe(0x9aa1a6, 0.025, [x - 0.26, 1, z + 0.44], [x + 0.26, 1, z + 0.44]).box(0x23272b, x, 0.86, z - 0.12, 0.16, 0.07, 0.26, {}).box(0x9aa1a6, x, 0.88, z + 0.62, 0.32, 0.24, 0.26, {}); return T; }
 /** かわら屋根（切妻）。すじ・棟・妻の白壁つき。棟は x の向き。y = 軒の高さ */
 export function kawara(T, x, y, z, w, d, rise, c, gableC = 0xe9e4d6, ribs = 7) {
+  T.mesh('gable', x, y, z, { w, d, rise, caps: 0.8, c: litTile(c), wall: gableC }).solid(x, y + rise * 0.14, z, w, rise * 0.28, d * 0.86).solid(x, y + rise * 0.4, z, w, rise * 0.8, d * 0.42); return T.low(() => kawaraLow(T, x, y, z, w, d, rise, c, gableC, ribs));
+}
+/** 写真の瓦に掛ける色。簡単な形の色より明るくする */
+export const litTile = (c) => [16, 8, 0].reduce((s, q) => s + (Math.min(255, ((c >> q) & 255) * 1.6) << q), 0);
+function kawaraLow(T, x, y, z, w, d, rise, c, gableC, ribs) {
   const half = d / 2 + 0.55, a = Math.atan2(rise, d / 2), L = half / Math.cos(a), W = w + 1.1, top = y + rise;
   for (const s of [-1, 1]) {
     const cy = top - (Math.sin(a) * L) / 2, cz = z + (s * half) / 2; T.box(c, x, cy, cz, W, 0.16, L, { r: [s * a, 0, 0] }); for (let k = 0; k <= ribs; k++) T.box(c, x - W / 2 + (W / ribs) * k, cy + 0.12 * Math.cos(a), cz + s * 0.12 * Math.sin(a), 0.13, 0.1, L, { r: [s * a, 0, 0] });
@@ -77,5 +86,5 @@ export function kawara(T, x, y, z, w, d, rise, c, gableC = 0xe9e4d6, ribs = 7) {
   }
   T.box(c, x, top + 0.16, z, W + 0.2, 0.34, 0.34, {}); for (const s of [-1, 1]) T.box(c, x + (s * W) / 2, top + 0.3, z, 0.24, 0.6, 0.5, {});
   const n = Math.max(3, Math.round(rise / 0.5)); for (const s of [-1, 1]) for (let k = 0; k < n; k++) T.box(gableC, x + s * (w / 2 - 0.1), y + (rise / n) * (k + 0.5), z, 0.2, rise / n + 0.01, d * (1 - (k + 0.62) / n), {});
-  T.solid(x, y + rise * 0.14, z, w, rise * 0.28, d * 0.86).solid(x, y + rise * 0.4, z, w, rise * 0.8, d * 0.42); return T;
+  return T;
 }

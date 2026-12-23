@@ -1,6 +1,7 @@
 // 葉の絵（1 枚に 8 種類。起動後に 1 回だけ canvas で描く）と、葉の材質。
-import { CELLS, COLS, ROWS } from './jp-trees.js';
+import { CELLS, LEAF_COLS, LEAF_ROWS } from './jp-trees.js';
 import { seeded } from './city-parts.js';
+import { nearOnly, plainAttr } from './jp-surface.js';
 
 const CS = 256, hsl = (h, s, l) => `hsl(${h},${s}%,${l}%)`;
 /** 1 種類の葉を、(0, 0) を中心に描く道具。a = 向き、s = 長さ、l = 明るさ */
@@ -17,16 +18,16 @@ function cluster(c, kind, r) {   // 小枝と、奥（暗い）から手前（�
   for (let i = 0; i < n; i++) { const t = tuft[Math.floor(r() * 15)], a = r() * 6.28319, d = Math.sqrt(r()) * t[2]; c.save(); c.translate(t[0] + Math.cos(a) * d, t[1] + Math.sin(a) * d); c.rotate(r() * 6.28); LEAFS[kind](c, s * (0.75 + r() * 0.5), r, (i / n) * 0.75 + r() * 0.25); c.restore(); }
 }
 const needles = (c, x, y, a, L, n, spread, r, h, l) => { for (let k = 0; k < n; k++) { const b = a + (r() - 0.5) * spread; c.strokeStyle = hsl(h + r() * 16, 28 + r() * 12, l + r() * 15); c.lineWidth = 1.5; c.beginPath(); c.moveTo(x, y); c.lineTo(x + Math.cos(b) * L * (0.7 + r() * 0.4), y + Math.sin(b) * L * (0.7 + r() * 0.4)); c.stroke(); } };
-const PAINT = {
+const LEAF_PAINT = {
   matsu(c, r) { for (let k = 0; k < 34; k++) { const a = r() * 6.28, d = Math.sqrt(r()) * 82; needles(c, Math.cos(a) * d, Math.sin(a) * d, a, 40, 26, 5, r, 96, 13 + (k / 34) * 14); } },
   sugi(c, r) { c.strokeStyle = 'rgb(84,62,44)'; for (let k = -4; k <= 4; k++) { const x = k * 9; c.lineWidth = 2.5; c.beginPath(); c.moveTo(0, -118); c.quadraticCurveTo(x * 0.8, -40, x * 2.7, 92 - Math.abs(k) * 12); c.stroke(); } for (let i = 0; i < 210; i++) { const t = Math.sqrt(r()), k = (r() - 0.5) * 2, x = k * (18 + t * 86), y = -112 + t * (204 - Math.abs(k) * 40); needles(c, x, y, 1.5708 + k * 0.7, 26, 9, 1.5, r, 84, 13 + (i / 210) * 15); } },
   take(c, r) { c.strokeStyle = 'rgb(120,130,70)'; for (let k = -2; k <= 2; k++) { c.lineWidth = 1.8; c.beginPath(); c.moveTo(0, -116); c.quadraticCurveTo(k * 12, -20, k * 38, 60); c.stroke(); } for (let i = 0; i < 88; i++) { const t = r(), k = (r() - 0.5) * 2, x = k * (14 + t * 84), y = -106 + t * 170, a = 1.5708 + k * 0.55 + (r() - 0.5) * 0.8, L = 36 + r() * 26; c.save(); c.translate(x, y); c.rotate(a - 1.5708); c.fillStyle = hsl(74 + r() * 18, 40 + r() * 14, 24 + (i / 88) * 24); c.beginPath(); c.moveTo(0, 0); c.quadraticCurveTo(5.4, L * 0.35, 0, L); c.quadraticCurveTo(-5.4, L * 0.35, 0, 0); c.fill(); c.restore(); } },
   grass(c, r) { for (let i = 0; i < 120; i++) { const x = (r() - 0.5) * 190, L = 110 + r() * 125, b = (r() - 0.5) * 90; c.fillStyle = hsl(70 + r() * 28, 34 + r() * 14, 20 + (i / 120) * 22); c.beginPath(); c.moveTo(x - 3, 126); c.quadraticCurveTo(x + b * 0.2, 126 - L * 0.6, x + b, 126 - L); c.quadraticCurveTo(x + b * 0.2 + 4, 126 - L * 0.55, x + 4, 126); c.fill(); } },
 };
 export function paintLeaves(doc) {
-  const cv = doc.createElement('canvas'); cv.width = CS * COLS; cv.height = CS * ROWS; const c = cv.getContext('2d'), r = seeded(9137); CELLS.forEach((kind, i) => { c.save(); c.beginPath(); c.rect((i % COLS) * CS + 2, Math.floor(i / COLS) * CS + 2, CS - 4, CS - 4); c.clip(); c.translate(((i % COLS) + 0.5) * CS, (Math.floor(i / COLS) + 0.5) * CS); if (PAINT[kind]) PAINT[kind](c, r); else cluster(c, kind, r); c.restore(); });
+  const cv = doc.createElement('canvas'); cv.width = CS * LEAF_COLS; cv.height = CS * LEAF_ROWS; const c = cv.getContext('2d'), r = seeded(9137); CELLS.forEach((kind, i) => { c.save(); c.beginPath(); c.rect((i % LEAF_COLS) * CS + 2, Math.floor(i / LEAF_COLS) * CS + 2, CS - 4, CS - 4); c.clip(); c.translate(((i % LEAF_COLS) + 0.5) * CS, (Math.floor(i / LEAF_COLS) + 0.5) * CS); if (LEAF_PAINT[kind]) LEAF_PAINT[kind](c, r); else cluster(c, kind, r); c.restore(); });
   // 透明な所にも葉の色を入れておく（縁が黒くにじまないように）
-  const im = c.getImageData(0, 0, cv.width, cv.height), d = im.data; CELLS.forEach((_, i) => { const x0 = (i % COLS) * CS, y0 = Math.floor(i / COLS) * CS, s = [0, 0, 0]; let n = 0; for (let y = 0; y < CS; y += 2) for (let x = 0; x < CS; x += 2) { const q = ((y0 + y) * cv.width + x0 + x) * 4; if (d[q + 3] > 200) { for (let j = 0; j < 3; j++) s[j] += d[q + j]; n++; } } const m = s.map((v) => v / Math.max(1, n)); for (let y = 0; y < CS; y++) for (let x = 0; x < CS; x++) { const q = ((y0 + y) * cv.width + x0 + x) * 4, a = d[q + 3]; if (a < 250) { const k = a / 255; for (let j = 0; j < 3; j++) d[q + j] = d[q + j] * k + m[j] * (1 - k); d[q + 3] = Math.max(a, 1); } } });
+  const im = c.getImageData(0, 0, cv.width, cv.height), d = im.data; CELLS.forEach((_, i) => { const x0 = (i % LEAF_COLS) * CS, y0 = Math.floor(i / LEAF_COLS) * CS, s = [0, 0, 0]; let n = 0; for (let y = 0; y < CS; y += 2) for (let x = 0; x < CS; x += 2) { const q = ((y0 + y) * cv.width + x0 + x) * 4; if (d[q + 3] > 200) { for (let j = 0; j < 3; j++) s[j] += d[q + j]; n++; } } const m = s.map((v) => v / Math.max(1, n)); for (let y = 0; y < CS; y++) for (let x = 0; x < CS; x++) { const q = ((y0 + y) * cv.width + x0 + x) * 4, a = d[q + 3]; if (a < 250) { const k = a / 255; for (let j = 0; j < 3; j++) d[q + j] = d[q + j] * k + m[j] * (1 - k); d[q + 3] = Math.max(a, 1); } } });
   return { data: d, width: cv.width, height: cv.height };
 }
 export function createLeaves({ three, doc }) {
@@ -43,6 +44,6 @@ export function createLeaves({ three, doc }) {
   }
   return {
     step(dt, day) { U.uLw.value = (U.uLw.value + dt * 1.3) % 628.3; U.uLd.value = 0.015 + 0.16 * day; },
-    mesh(g, cx, cz) { const geo = new three.Geometry(), att = (a, k, n) => new three.Attribute(a, k, n); geo.setAttribute('position', att(g.pos, 3)); geo.setAttribute('normal', att(g.nor, 4, true)); geo.setAttribute('uv', att(g.uv, 2)); geo.setAttribute('nrCol', att(g.col, 4, true)); geo.setIndex(new three.Attribute(g.idx, 1)); geo.computeBoundingSphere(); const m = new three.Mesh(geo, material()); m.position.set(cx, 0, cz); m.name = 'nr-jp-leaf'; m.castShadow = m.receiveShadow = true; m.dispose = () => geo.dispose(); return m; },
+    mesh(g, cx, cz) { const geo = new three.Geometry(), Attr = plainAttr(three), att = (a, k, n) => new Attr(a, k, n); geo.setAttribute('position', att(g.pos, 3)); geo.setAttribute('normal', att(g.nor, 4, true)); geo.setAttribute('uv', att(g.uv, 2)); geo.setAttribute('nrCol', att(g.col, 4, true)); geo.setIndex(att(g.idx, 1)); geo.computeBoundingSphere(); const m = new three.Mesh(geo, material()); m.position.set(cx, 0, cz); m.name = 'nr-jp-leaf'; m.castShadow = m.receiveShadow = true; m.dispose = () => geo.dispose(); return nearOnly(m, g, cx, cz); },
   };
 }

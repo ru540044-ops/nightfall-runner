@@ -14,3 +14,19 @@
 
 加工: tools/make_japan_assets.py（512×512 に縮小・色のむらを平均化・高さの情報を付けて 1 つのファイルにまとめた）
 建物・木・鳥居・灯籠・狛犬などの形と、葉の絵は、このゲームのために自作（addons/jp-*.js）。
+
+写し取ったモデル（props.json）: 同じく Poly Haven・CC0。三角形を減らし、色を頂点に焼き込んだ（tools/make_japan_props.mjs）
+  exterior_aircon_unit  https://polyhaven.com/a/exterior_aircon_unit
+  street_lamp_01  https://polyhaven.com/a/street_lamp_01
+  security_camera_01  https://polyhaven.com/a/security_camera_01
+  utility_box_01  https://polyhaven.com/a/utility_box_01
+  utility_box_02  https://polyhaven.com/a/utility_box_02
+  metal_trash_can  https://polyhaven.com/a/metal_trash_can
+  trashbag  https://polyhaven.com/a/trashbag
+  painted_wooden_bench  https://polyhaven.com/a/painted_wooden_bench
+  planter_box_01  https://polyhaven.com/a/planter_box_01
+  wooden_picnic_table  https://polyhaven.com/a/wooden_picnic_table
+  boulder_01  https://polyhaven.com/a/boulder_01
+  rock_07  https://polyhaven.com/a/rock_07
+  rock_09  https://polyhaven.com/a/rock_09
+  rock_moss_set_01  https://polyhaven.com/a/rock_moss_set_01

@@ -1,9 +1,9 @@
 // 月影城（日本の目印。配置だけ。純ロジック）。堀・石垣・橋・大手門・白い天守 5 段・桜
 import { seeded } from './city-parts.js';
 import { stairs, yard } from './city-kit.js';
-import { toro } from './jp-bits.js';
+import { litTile, toro } from './jp-bits.js';
 
-const JC_WHITE = 0xf1eee4, JC_TILE = 0x3c444b, JC_STONE = 0x8b877a, JC_WOOD = 0x4a3526, ST = { m: 'stone' }, litTile = (c) => [16, 8, 0].reduce((s, q) => s + (Math.min(255, ((c >> q) & 255) * 1.6) << q), 0);   // 写真の瓦は、簡単な形の色より明るくする
+const JC_WHITE = 0xf1eee4, JC_TILE = 0x3c444b, JC_STONE = 0x8b877a, JC_WOOD = 0x4a3526, ST = { m: 'stone' };
 /** 反りのある瓦屋根 1 段。(u, v) = 中心、w × d = 下の壁の大きさ、y = 軒の高さ。o = 細かい形の時の足し算（jp-roof.js の tileRoof） */
 export function tiled(P, u, y, v, w, d, rise, out = 1.7, c = JC_TILE, o = {}) {
   const long = d > w, [a, b] = long ? [d, w] : [w, d], top = o.top ? { rise: o.rise || rise * 1.35, tw: a * 0.72, td: 0, gable: 0.46, ...o } : { rise: rise * 1.2, tw: a - 2.4, td: b - 2.4, ...o };

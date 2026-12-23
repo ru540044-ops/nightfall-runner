@@ -5,16 +5,22 @@ import { LAYERS, LAYER_NAMES } from './jp-layers.js';
 const SURF_VERT = [['#include <common>', '#include <common>\nattribute vec2 nrUv; attribute vec4 nrCol; varying vec2 vPu; varying vec3 vPt; flat varying float vPl;'],
   ['#include <uv_vertex>', '#include <uv_vertex>\nvPu = nrUv; vPt = pow(nrCol.rgb, vec3(2.2)); vPl = floor(nrCol.a * 255. + .5);']];
 const SURF_FRAG = [['#include <common>', '#include <common>\nuniform highp sampler2DArray uPh; uniform vec3 uPhG[10]; uniform float uPhR[10]; uniform float uPhD[10]; uniform float uPhE; varying vec2 vPu; varying vec3 vPt; flat varying float vPl;'],
-  ['#include <map_fragment>', `vec2 pdx = dFdx(vPu), pdy = dFdy(vPu); int pi = int(min(vPl, 9.)); float pl = float(pi), pon = step(vPl, 13.5); vec4 ph = texture(uPh, vec3(vPu, pl));
+  ['#include <map_fragment>', `vec2 pdx = dFdx(vPu), pdy = dFdy(vPu); int pi = int(min(vPl, 9.)); float pl = float(pi), pon = step(vPl, 9.5); vec4 ph = texture(uPh, vec3(vPu, pl));
   vec3 pbase = min(ph.rgb * uPhG[pi], vec3(3.)); vec3 pfar = texture(uPh, vec3(vPu * .137 + .31, pl)).rgb * uPhG[pi]; pbase *= mix(1., clamp(dot(pfar, vec3(.333)), .55, 1.5), .42);
   diffuseColor.rgb *= vPt * mix(vec3(1.), pbase, pon);`],
-  ['#include <roughnessmap_fragment>', 'float roughnessFactor = pon > .5 ? clamp(uPhR[pi] + (.5 - ph.a) * .16, .2, 1.) : .8;'],
+  ['#include <roughnessmap_fragment>', 'float roughnessFactor = pon > .5 ? clamp(uPhR[pi] + (.5 - ph.a) * .16, .2, 1.) : vPl < 13.5 ? .24 : .85;'],
   ['#include <normal_fragment_maps>', `#include <normal_fragment_maps>
   { vec3 sx = -dFdx(vViewPosition), sy = -dFdy(vViewPosition); float pd = uPhD[pi] * pon * (1. - smoothstep(30., 75., vViewPosition.z));
     if (pd > .0005) { vec2 dh = vec2(textureGrad(uPh, vec3(vPu + pdx, pl), pdx, pdy).a - ph.a, textureGrad(uPh, vec3(vPu + pdy, pl), pdx, pdy).a - ph.a) * pd; vec3 r1 = cross(sy, normal), r2 = cross(normal, sx); float det = dot(sx, r1); vec3 g = sign(det) * (dh.x * r1 + dh.y * r2), nn = abs(det) * normal - g; float nl = dot(nn, nn); if (nl > 1e-16) normal = nn / sqrt(nl); } }`],
   ['#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nif (vPl > 13.5 && vPl < 14.5) totalEmissiveRadiance += vPt * uPhE;']];
 const surfLin = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; };
 
+/** 頂点の入れ物。ゲームの Attribute は数を Float32 に直してしまうので、その親（そのままの型で持つ物）を使う */
+export const plainAttr = (three) => (three.InstAttr ? Object.getPrototypeOf(three.InstAttr) : three.Attribute);
+/** 遠い区画（まん中まで 78 m より先）と影では、小さい物を描かない。g.main = 小さい物を除いた番号の数 */
+export function nearOnly(m, g, cx, cz) {
+  const all = g.idx.length, main = g.main ?? all; if (main === all) return m; m.onBeforeRender = (r, s, cam) => { const e = cam.matrixWorld.elements; m.geometry.setDrawRange(0, Math.hypot(e[12] - cx, e[14] - cz) > 78 ? main : all); }; m.onBeforeShadow = () => m.geometry.setDrawRange(0, main); return m;
+}
 export function createSurface({ three, doc, data }) {
   const n = LAYER_NAMES.length, U = { uPh: { value: null }, uPhG: { value: new Float32Array(n * 3).fill(1) }, uPhR: { value: LAYER_NAMES.map((k) => LAYERS[k].rough) }, uPhD: { value: LAYER_NAMES.map((k) => LAYERS[k].bump * 1.5) }, uPhE: { value: 0.4 } }; let mat = null, state = 'none';
   const stack = (size, bytes, mips) => { const t = new three.Texture({ data: bytes, width: size, height: size, depth: n }); t.isDataArrayTexture = true; t.layerUpdates = new Set(); t.wrapS = t.wrapT = 1000; t.wrapR = 1001; t.flipY = false; t.unpackAlignment = 1; t.generateMipmaps = mips; t.minFilter = mips ? 1008 : 1003; t.magFilter = mips ? 1006 : 1003; t.anisotropy = 4; t.colorSpace = 'srgb'; t.needsUpdate = true; return t; };
@@ -38,8 +44,8 @@ export function createSurface({ three, doc, data }) {
     load, get state() { return state; }, night(k) { U.uPhE.value = 0.25 + 1.35 * k; },
     /** 頂点（jp-mesh.js の done()）→ 画面に出す物 */
     mesh(g, cx, cz) {
-      const geo = new three.Geometry(), att = (a, k, norm) => new three.Attribute(a, k, norm); geo.setAttribute('position', att(g.pos, 3)); geo.setAttribute('normal', att(g.nor, 4, true)); geo.setAttribute('nrUv', att(g.uv, 2)); geo.setAttribute('nrCol', att(g.col, 4, true)); geo.setIndex(new three.Attribute(g.idx, 1)); geo.computeBoundingSphere();
-      const m = new three.Mesh(geo, material()); m.position.set(cx, 0, cz); m.name = 'nr-jp-fine'; m.castShadow = m.receiveShadow = true; m.dispose = () => geo.dispose(); return m;
+      const geo = new three.Geometry(), Attr = plainAttr(three), att = (a, k, norm) => new Attr(a, k, norm); geo.setAttribute('position', att(g.pos, 3)); geo.setAttribute('normal', att(g.nor, 4, true)); geo.setAttribute('nrUv', att(g.uv, 2)); geo.setAttribute('nrCol', att(g.col, 4, true)); geo.setIndex(att(g.idx, 1)); geo.computeBoundingSphere();
+      const m = new three.Mesh(geo, material()); m.position.set(cx, 0, cz); m.name = 'nr-jp-fine'; m.castShadow = m.receiveShadow = true; m.dispose = () => geo.dispose(); return nearOnly(m, g, cx, cz);
     },
   };
 }

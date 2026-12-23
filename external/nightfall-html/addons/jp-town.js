@@ -23,7 +23,7 @@ function shopFront(T, w, f, r, art) {
 /** 雑居ビル。w × d の細いビル。階ごとの看板と、横に突き出た長い看板 */
 export function zakkyo(T, w, d, n, r, art, o = {}) {
   const c = pickOf(SKIN, r), h = 4.1 + (n - 1) * 3.3, f = d / 2, side = r() < 0.5 ? -1 : 1, W = w - 0.8, style = Math.floor(r() * 3), dark = r() < 0.5 ? 0x3a4046 : 0xcfccc2;
-  T.box(c, 0, h / 2, 0, w, h, d, { m: style === 1 ? 'concrete' : 'plain', s: 1 }); shopFront(T, w, f, r, art);
+  T.box(c, 0, h / 2, 0, w, h, d, { m: style === 1 ? 'concrete' : 'shikkui', s: 1 }); shopFront(T, w, f, r, art);
   for (let k = 1; k < n; k++) {
     const y = 4.1 + (k - 1) * 3.3, on = r() < 0.42, m = on ? 'lit' : 'glass', g = on ? pickOf(JP_LITS, r) : 0x33454f;
     if (style === 0) { T.box(g, 0, y + 1.7, f + 0.04, W, 1.75, 0.1, { m }); for (let q = 0; q <= 4; q++) T.box(dark, -W / 2 + (q * W) / 4, y + 1.7, f + 0.1, 0.1, 1.75, 0.06, {}); }
@@ -49,12 +49,12 @@ export function office(T, w, d, n, r, art, o = {}) {
 /** マンション: 南（正面）にベランダ、裏に廊下 */
 export function mansion(T, w, d, n, r, o = {}) {
   const c = pickOf([0xd8cfbc, 0xb98f74, 0xc9c6be, 0x9aa19a, 0xa77a62, 0xe2ddd0], r), c2 = r() < 0.5 ? 0xe9e6de : 0x8a4f3c, h = 3.4 + (n - 1) * 3, D = d - 3.4, z = -0.2, f = z + D / 2, b = z - D / 2, bay = Math.max(2, Math.round(w / 5.4)), p = w / bay, glassy = r() < 0.4;
-  T.box(c, 0, h / 2, z, w, h, D, { s: 1 }); T.box(0x6b5a48, 0, 1.5, f + 0.05, w * 0.92, 2.6, 0.1, {}).box(JP_LITS[0], 0, 1.4, f + 0.1, 3, 2.3, 0.06, { m: 'lit' }).box(c2, 0, 2.9, f + 0.8, 4.4, 0.2, 1.6, {}); for (const s of [-1, 1]) T.box(0x5f7d3f, s * w * 0.32, 0.4, f + 0.9, w * 0.26, 0.8, 0.7, {});
+  T.box(c, 0, h / 2, z, w, h, D, { s: 1, m: 'shikkui' }); T.box(0x6b5a48, 0, 1.5, f + 0.05, w * 0.92, 2.6, 0.1, {}).box(JP_LITS[0], 0, 1.4, f + 0.1, 3, 2.3, 0.06, { m: 'lit' }).box(c2, 0, 2.9, f + 0.8, 4.4, 0.2, 1.6, {}); for (const s of [-1, 1]) T.box(0x5f7d3f, s * w * 0.32, 0.4, f + 0.9, w * 0.26, 0.8, 0.7, {});
   for (let k = 1; k < n; k++) {
     const y = 0.4 + k * 3; T.box(c2, 0, y, f + 0.75, w, 0.18, 1.5, { s: 1 }).box(glassy ? 0x9ab4ba : c2, 0, y + 0.62, f + 1.45, w, 1.05, 0.09, { m: glassy ? 'glass' : 'plain', s: 1 }).box(0xc9cbc8, 0, y + 1.2, f + 1.45, w, 0.07, 0.12, {}); T.box(c2, 0, y, b - 0.6, w, 0.16, 1.2, { s: 1 }).box(c, 0, y + 0.6, b - 1.15, w, 1.05, 0.1, { s: 1 });
     for (let q = 0; q < bay; q++) { const x = -w / 2 + p * (q + 0.5), on = r() < 0.3; T.box(on ? pickOf(JP_LITS, r) : 0x33454f, x, y + 1.25, f + 0.04, p * 0.66, 2.05, 0.08, { m: on ? 'lit' : 'glass' }).box(0xd6d6d0, x, y + 1.25, f + 0.1, 0.08, 2.05, 0.05, {}).box(c2, -w / 2 + p * q, y + 1.4, f + 0.75, 0.1, 2.6, 1.4, {}); if (r() < 0.5) aircon(T, x + p * 0.36, y + 0.4, f + 0.4); if (r() < 0.36) for (let t = 0; t < 3; t++) T.box(pickOf([0xf2f0ea, 0x8fb0d0, 0xd88a8a, 0xe8d08a, 0x6a7a9a], r), x - 0.8 + t * 0.7, y + 1.5, f + 1.2, 0.56, 0.8, 0.03, {}); T.box(0x5a6b6e, x, y + 1.05, b - 0.04, 0.9, 1.95, 0.07, {}); if (r() < 0.8) T.box(0xffe8c0, x + 0.8, y + 2.1, b - 0.08, 0.2, 0.2, 0.12, { m: 'lit' }); }
   }
-  T.box(c2, w / 2 + 0.05, h / 2 + 0.6, b - 0.5, 2.2, h + 1.2, 2.6, { s: 1 }); if (o.ladder) T.ladder(-w / 2, z, -1, 0, h); roofTop(T, w, D, h, c, r, null); return h;
+  T.box(c2, w / 2 + 0.05, h / 2 + 0.6, b - 0.5, 2.2, h + 1.2, 2.6, { s: 1, m: 'shikkui' }); if (o.ladder) T.ladder(-w / 2, z, -1, 0, h); roofTop(T, w, D, h, c, r, null); return h;
 }
 /** 大交差点の角のビル: 壁いっぱいの大きな画面 */
 export function screenTower(T, w, d, n, r, art, k) {
@@ -63,7 +63,7 @@ export function screenTower(T, w, d, n, r, art, k) {
 /** のんべえ横丁: 向かい合う小さな飲み屋。w = 間口の並びの長さ */
 export function izakaya(T, w, d, r, art) {
   const n = Math.max(2, Math.round(w / 3.6)), p = w / n; for (let k = 0; k < n; k++) {
-    const x = -w / 2 + p * (k + 0.5), h = 4.6 + r() * 1.6, c = pickOf([0x6b4a34, 0x5a4a3a, 0x8a7a60, 0x4a3a30, 0x7a5a42], r), f = d / 2, col = pickOf([0xb5382a, 0x24406a, 0x2f5a3a, 0x8a2f2a], r); T.block(c, x, 0, 0, p - 0.08, h, d);
+    const x = -w / 2 + p * (k + 0.5), h = 4.6 + r() * 1.6, c = pickOf([0x6b4a34, 0x5a4a3a, 0x8a7a60, 0x4a3a30, 0x7a5a42], r), f = d / 2, col = pickOf([0xb5382a, 0x24406a, 0x2f5a3a, 0x8a2f2a], r); T.block(c, x, 0, 0, p - 0.08, h, d, { m: 'ita' });
     T.box(0x3a2a20, x, 1.35, f + 0.03, p - 0.4, 2.4, 0.06, {}).box(k % 2 ? 0xc98a48 : 0x8a5c34, x, 1.4, f + 0.07, p - 0.8, 1.7, 0.04, { m: 'lit' }); for (let q = 0; q < 6; q++) T.box(0x4a3224, x - (p - 0.8) / 2 + (q * (p - 0.8)) / 5, 1.4, f + 0.11, 0.06, 1.7, 0.04, {}); noren(T, x, 2.35, f + 0.3, p * 0.56, col); T.box(0x4a4038, x, 2.8, f + 0.5, p - 0.1, 0.1, 1.2, { r: [0.24, 0, 0] });
     T.box(0xd8381e, x + (k % 2 ? 1 : -1) * p * 0.36, 2.25, f + 0.66, 0.3, 0.44, 0.3, { m: 'neon' }); art(T, 'h', x, 3.4, f + 0.12, p * 0.84); if (r() < 0.7) art(T, 'v', x + p * 0.42, 3.9, f + 0.6, 0.5, r() < 0.5 ? Math.PI / 2 : -Math.PI / 2, k); T.box(0x3f4448, x, h + 0.08, 0, p + 0.1, 0.16, d + 0.5, { m: 'metal' }); aircon(T, x - p * 0.2, h + 0.5, -d / 4); if (r() < 0.6) T.box(0xb9762e, x + p * 0.3, 0.3, f + 0.6, 0.5, 0.6, 0.4, {}).box(0x3a6a4a, x + p * 0.3, 0.7, f + 0.6, 0.12, 0.3, 0.12, {});
   }

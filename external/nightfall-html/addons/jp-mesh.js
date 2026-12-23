@@ -14,6 +14,8 @@ export function createMesher(ox = 0, oz = 0) {
     get verts() { return n; }, get tris() { return m / 3; },
     /** 置き場所と向き（yaw: 0 = 正面が +z、π/2 = +x） */
     at(x, y, z, yaw = 0) { X = x - ox; Y = y; Z = z - oz; C = Math.cos(yaw); S = Math.sin(yaw); return M; },
+    /** 今の置き場所から (x, y, z) ずらして f を作る */
+    at2(x, y, z, f) { const o = [X, Y, Z]; X += x * C + z * S; Y += y; Z += z * C - x * S; f(); [X, Y, Z] = o; return M; },
     /** 頂点 1 つ。u, v は「枚」の数（実寸 ÷ size）、c 色、l 質感の番号、k 明るさ（0..1.2） */
     vert(x, y, z, nx, ny, nz, u, v, c, l, k = 1) {
       if (n === cap) { cap *= 2; pos = grow(pos, cap * 3); nor = grow(nor, cap * 4); uvs = grow(uvs, cap * 2); col = grow(col, cap * 4); }

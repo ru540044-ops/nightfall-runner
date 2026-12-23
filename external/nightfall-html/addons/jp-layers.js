@@ -12,8 +12,9 @@ export const LAYERS = {
   jari: { size: [2.6, 2.6], rough: 0.96, bump: 0.03, low: 'concrete' },       // 砂利
   kawa: { size: [1.6, 1.6], rough: 1, bump: 0.05, low: 'plain' },             // 木の皮
 };
-export const LAYER_NAMES = Object.keys(LAYERS), GLOW_LAYER = 14, FLAT_LAYER = 15;   // 14 = その色で光る・15 = 絵なし
-export const layerOf = (name) => (name === 'glow' ? GLOW_LAYER : name === 'flat' ? FLAT_LAYER : LAYER_NAMES.indexOf(name));
-export const isPhoto = (m) => m in LAYERS;
+// 絵を使わない質感: gloss 塗った金属・つやのある物／glow その色で光る／flat つや消し
+export const LAYER_NAMES = Object.keys(LAYERS), PLAIN = { gloss: 13, glow: 14, flat: 15 };
+export const layerOf = (name) => PLAIN[name] || LAYER_NAMES.indexOf(name);
+export const isPhoto = (m) => m in LAYERS || m === 'gloss';
 /** 質感を使わない時の材質 */
-export const lowMat = (m) => (LAYERS[m] ? LAYERS[m].low : m);
+export const lowMat = (m) => (LAYERS[m] ? LAYERS[m].low : m === 'gloss' ? 'plain' : m);
