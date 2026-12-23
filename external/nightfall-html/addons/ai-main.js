@@ -24,6 +24,7 @@ export function createAiCity({ G, X, kit, doc, storage, yen, bank = () => null, 
     return { night: X.ls() < 0.35, bio: api.bioLeft(), debt: b ? b.debt : 0, dueIn: b ? b.dueIn : null, yen: yen.balance, bank: b ? b.balance : 0, ruin: r, unread: mail() ? mail().unread : 0 };
   };
   const ui = createAiUi({ ai, look: seen }), hide = () => { if (view) view.group.visible = fly.group.visible = false; };
+  const size = (a) => ((X.ne() || {})[a.type] || {}).size || 1;
   const show = () => (quality() >= 3 && ai.show === 'many' ? 'few' : ai.show);   // 自動で画質が下がっている時は、光も減らす
   const api = {
     core: ai, ui, bioLeft: () => 1, get stage() { return ai.stage; }, get ready() { return readyParts(ai); }, get bio() { return ai.bio; }, get plan() { return plan; },
@@ -39,7 +40,7 @@ export function createAiCity({ G, X, kit, doc, storage, yen, bank = () => null, 
       if (k !== key) { key = k; view.build(plan = planCity({ x: p.x, z: p.z, stage: st, show: mode, cell, road, extra: extra || (extra = oldBlocks(X.solids(), ladders())) })); near = boxes().filter((b) => b.x1 > p.x - NEAR && b.x0 < p.x + NEAR && b.z1 > p.z - NEAR && b.z0 < p.z + NEAR); }
       if (st >= 2 && (spot += dt) >= SPOT.every) { spot = 0; marked = spotted(X.agents(), p); if (marked.length) G.sound(1250, 1700, 0.07, 0.03); } if (marked.length && spot > SPOT.keep) marked = [];
       if (st >= 4 && (slow += dt) >= SLOW.every) { const a = slowOne(X.agents(), p); if (a) { slow = 0; a.stun = Math.max(a.stun || 0, SLOW.stun); if (!marked.includes(a)) marked = [a, ...marked]; G.sound(1500, 300, 0.12, 0.04); } else slow = SLOW.every; }
-      if (mode !== 'off') view.update(t, night); fly.update({ t, night, stage: st, show: mode, p, marked, boxes: near });
+      if (mode !== 'off') view.update(t, night); fly.update({ t, night, stage: st, show: mode, p, marked, size, boxes: near });
     },
   };
   return api;

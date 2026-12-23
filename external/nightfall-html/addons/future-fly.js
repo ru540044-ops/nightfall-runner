@@ -36,12 +36,12 @@ export function createFutureFly({ three, scene, camera }) {
   };
   return {
     group, counts: () => Object.fromEntries(Object.entries(parts).map(([k, m]) => [k, m.count])),
-    /** s: { t 時刻, night, stage, show, p プレイヤー, marked 印を付ける敵, boxes 高い建物のある所 } */
+    /** s: { t 時刻, night, stage, show, p プレイヤー, marked 印を付ける敵, size(敵) = 背の高さの倍率, boxes 高い建物のある所 } */
     update(s) {
       const { t, night, stage, show, p } = s; glow.value = 0.6 + 1.3 * night;
       if (stage >= 2) {
         const d = inst('drone', () => boxGeo(three, droneBoxes()), mat, FLY.drones), M = d.instanceMatrix.array; for (let k = 0; k < FLY.drones; k++) { const [x, y, z] = droneAt(k, t), [a, , b] = droneAt(k, t + 0.1); putYaw(M, k, p.x + x, p.y + y, p.z + z, Math.atan2(a - x, b - z), 1.15, 1.15, 1.15); } done(d, FLY.drones);
-        const m = inst('mark', () => markGeo(three), new three.Basic({ color: 0xff4a2a, transparent: true, opacity: 0.92, depthTest: false, depthWrite: false, fog: false }), FLY.marks), l = s.marked || []; m.renderOrder = 6; let n = 0; for (const a of l) { if (a.dead || a.gone || n >= FLY.marks) continue; const h = (a.size || 1) * 2.25 + 0.3 + Math.sin(t * 5 + n) * 0.07, far = Math.min(2.4, Math.max(1, Math.hypot(a.p.x - p.x, a.p.z - p.z) / 14)); putYaw(m.instanceMatrix.array, n++, a.p.x, a.p.y + h, a.p.z, t * 2.4, 0.26 * far, 0.3 * far, 0.26 * far); } done(m, n);
+        const m = inst('mark', () => markGeo(three), new three.Basic({ color: 0xff4a2a, transparent: true, opacity: 0.92, depthTest: false, depthWrite: false, fog: false }), FLY.marks), l = s.marked || []; m.renderOrder = 6; let n = 0; for (const a of l) { if (a.dead || a.gone || n >= FLY.marks) continue; const h = s.size(a) * 2.25 + 0.3 + Math.sin(t * 5 + n) * 0.07, far = Math.min(2.4, Math.max(1, Math.hypot(a.p.x - p.x, a.p.z - p.z) / 14)); putYaw(m.instanceMatrix.array, n++, a.p.x, a.p.y + h, a.p.z, t * 2.4, 0.26 * far, 0.3 * far, 0.26 * far); } done(m, n);
       } else for (const k of ['drone', 'mark']) if (parts[k]) parts[k].count = 0;
       const cars = stage >= 4 ? FLY.cars[show] || 0 : 0;
       if (cars) {

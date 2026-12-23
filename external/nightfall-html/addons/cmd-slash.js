@@ -52,7 +52,7 @@ const LOCAL = {
   ruin: { min: 3, usage: '/ruin all|1〜10 0〜3（または /ruin raid）', desc: '跡地の段階を変える（0 = 巣・1 = 避難所・2 = 住まい・3 = 町）・夜の襲撃を始める', build: (a) => {
     if (a[0] === 'raid' && a.length === 1) return [m('ruin', { op: 'raid' })]; const no = a[0] === 'all' ? 0 : intIn(a[0], 1, 10), stage = intIn(a[1], 0, 3); return no === null || stage === null || a.length !== 2 ? bad('/ruin all 3・/ruin 1 0・/ruin raid') : [m('ruin', { op: 'set', no, stage })]; } },
   ai: { min: 3, usage: '/ai 0〜5（または /ai data 数）', desc: 'AI の段階を決めて、街を未来の街にする（0 = 元の街）・データを増やす', build: (a) => {
-    const d = a[0] === 'data', v = intIn(a[d ? 1 : 0], d ? 1 : 0, d ? 99999 : 5); return v === null || a.length !== (d ? 2 : 1) ? bad('/ai 0〜5（または /ai data 1〜99999）') : [m('ai', { op: d ? 'data' : 'set', n: v })]; } },
+    const d = a[0] === 'data', v = intIn(a[d ? 1 : 0], d ? 1 : 0, d ? 99999 : 5); return v === null || a.length !== (d ? 2 : 1) ? bad('/ai 0〜5（または /ai data 1〜99999）') : [m('brain', { op: d ? 'data' : 'set', n: v })]; } },
   time: { min: 2, usage: '/time 0.25〜3 | pause | resume', desc: '時間の流れ', build: (a) => {
     if (a[0] === 'pause') return [m('time', { paused: true })]; if (a[0] === 'resume') return [m('time', { paused: false })];
     const v = num(a[0]); return v !== null && v >= 0.25 && v <= 3 ? [m('time', { scale: v })] : bad('/time 0.25〜3 / pause / resume'); } },

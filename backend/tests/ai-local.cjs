@@ -11,7 +11,7 @@ const web = http.createServer((q, r) => { if (q.url.startsWith('/online-config')
     await p.evaluate(() => { const k = document.querySelector('#intro .skip'); if (k) k.click(); const N = globalThis.NRT, G = window.__nrG; N.tierAuto = false; N.tierFix = 0; N.hour = 12; N.god = true; window.__go = null; window.__say = []; for (const k of ['announce', 'toast']) { const f = G[k].bind(G); G[k] = (...a) => { window.__say.push(a.join('｜')); return f(...a); }; } G.onUpdate(() => { const q = window.__go; if (q) { G.player.p.set(...q); if (G.player.v) G.player.v.set(0, 0, 0); } }); }); return p;
   };
   const P = '.nrPnl.on button', hit = async (p, text) => { const ok = await p.evaluate(([sel, text]) => { const x = [...document.querySelectorAll(sel)].find((e) => e.textContent.startsWith(text) && !e.disabled); if (x) x.click(); return !!x; }, [P, text]); assert.ok(ok, 'ボタンがない: ' + text); };
-  const st = (p) => p.evaluate(() => ({ ...window.__nrAi.state(), data: window.__nrAi.core.data })), text = (p) => p.evaluate(() => document.querySelector('.nrPnl.on .body').textContent), set = (p, n) => p.evaluate((n) => window.__nrAdmin.exec({ cmd: 'ai', op: 'set', n }), n);
+  const st = (p) => p.evaluate(() => ({ ...window.__nrAi.state(), data: window.__nrAi.core.data })), text = (p) => p.evaluate(() => document.querySelector('.nrPnl.on .body').textContent), set = (p, n) => p.evaluate((n) => window.__nrAdmin.exec({ cmd: 'brain', op: 'set', n }), n);
   try {
     let p = await open();
     if (on('app')) {
@@ -24,17 +24,19 @@ const web = http.createServer((q, r) => { if (q.url.startsWith('/online-config')
       if (process.env.SHOT) await p.screenshot({ path: process.env.SHOT + '-app.png' }); assert.ok(await p.evaluate(() => window.__say.some((t) => t.startsWith('AI 段階 1')))); assert.ok(await p.evaluate(() => window.__nrMail.list().some((m) => m.title === '道が光ってる！')));
       await hit(p, '少ない'); assert.equal(await p.evaluate(() => window.__nrAi.core.show), 'few'); await hit(p, '多い'); await p.evaluate(() => window.__nrPc.close());
       // 命令: 決まった数だけ
-      const ex = (c) => p.evaluate((c) => { try { return { ok: true, msg: window.__nrAdmin.exec(c) }; } catch (e) { return { ok: false, msg: e.message }; } }, c); assert.match(JSON.stringify(await ex({ cmd: 'ai', op: 'set', n: 3 })), /段階 3/); assert.doesNotMatch(JSON.stringify(await ex({ cmd: 'ai', op: 'set', n: 9 })), /段階 9/);
+      const ex = (c) => p.evaluate((c) => { try { return { ok: true, msg: window.__nrAdmin.exec(c) }; } catch (e) { return { ok: false, msg: e.message }; } }, c); assert.match(JSON.stringify(await ex({ cmd: 'brain', op: 'set', n: 3 })), /段階 3/); assert.doesNotMatch(JSON.stringify(await ex({ cmd: 'brain', op: 'set', n: 9 })), /段階 9/);
       // かせぎは銀行へ
       const b0 = await p.evaluate(() => window.__nrBank.balance); await p.evaluate(() => window.__nrAi.core.tick(381)); assert.equal(await p.evaluate(() => window.__nrBank.balance), b0 + 300);
       await p.close(); p = await open(); assert.equal((await st(p)).stage, 3, '開き直しても残る');
     }
     if (on('city')) {
-      const wait = (f, a) => p.waitForFunction(f, a, { timeout: 40000 }); await p.evaluate(() => { window.__go = [36, -16.2, -240]; }); await set(p, 0); await wait(() => !window.__nrAi.state().on); const solids = await p.evaluate(() => window.__nrX.solids().length);
+      const wait = (f, a) => p.waitForFunction(f, a, { timeout: 40000 }); await p.evaluate(() => { window.__go = [36, -16.2, -240]; }); await set(p, 0); await wait(() => !window.__nrAi.state().on);
       await set(p, 1); await wait(() => window.__nrAi.state().lines > 60); const a1 = await st(p); assert.equal(a1.walls, 0); await set(p, 2); await wait(() => window.__nrAi.state().signs > 8 && window.__nrAi.state().drone === 4);
       // ドローンの印と、しびれ
       await p.evaluate(() => { const a = window.__nrX.agents().filter((q) => !q.dead && !q.gone && q.type === 'walker').slice(0, 2); window.__two = a; const G = window.__nrG; G.onUpdate(() => { if (window.__two) window.__two.forEach((q, k) => { q.p.set(G.player.p.x + 6 + k * 3, G.player.p.y - 1.7, G.player.p.z - 6); }); }); }); await wait(() => window.__nrAi.state().marked > 0 && window.__nrAi.state().mark > 0);
       await set(p, 4); await wait(() => window.__two.some((a) => a.stun > 0.5)); await wait(() => window.__nrAi.state().car > 3); const a4 = await st(p); assert.ok(a4.lines > a1.lines); assert.equal(a4.walls, 0); await p.evaluate(() => { window.__two = null; });
+      // 街の読み込みが終わってから、当たり判定の数を比べる
+      let solids = -1; for (let k = 0; k < 20; k++) { const n = await p.evaluate(() => window.__nrX.solids().length); if (n === solids) break; solids = n; await p.waitForTimeout(2500); }
       await set(p, 5); await wait(() => window.__nrAi.state().walls > 60); R.five = await st(p); assert.equal(await p.evaluate(() => window.__nrX.solids().length), solids, '当たり判定は増えない'); await p.evaluate(() => { globalThis.NRT.hour = 23; }); await wait(() => window.__nrX.ls() < 0.1); assert.ok(await p.evaluate(() => window.__nrAi.lift() > 1.4 && window.__nrAi.bio < 1));
       // 動くと置き直す・設定・地下
       const made = (await st(p)).made; await p.evaluate(() => { window.__go = [60, -16.2, -300]; }); await wait((m) => window.__nrAi.state().made > m, made); await p.evaluate(() => window.__nrAi.core.look('off')); await wait(() => !window.__nrAi.state().on); assert.equal(await p.evaluate(() => window.__nrAi.lift()), 1); await p.evaluate(() => window.__nrAi.core.look('many')); await wait(() => window.__nrAi.state().on);

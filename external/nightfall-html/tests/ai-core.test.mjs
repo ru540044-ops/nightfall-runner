@@ -41,3 +41,9 @@ test('話す文: いちばん大事な事を先に言う。どの状態でも空
   assert.match(advice({ ...base, debt: 5000, dueIn: -1, ruin: { name: 'x', dist: 5, dir: '北' } }), /借金/); assert.match(advice({ ...base, bio: 0.2, night: true }), /感染/); assert.match(advice({ ...base, yen: 90000 }), /銀行/); assert.match(advice({ ...base, ruin: { name: '市役所', dist: 300, dir: '北' } }), /市役所.*300 m/);
   for (let s = 0; s <= 5; s++) { assert.ok(greeting(s).length > 10); assert.ok(advice({ ...base, stage: s }).length > 5); } for (let s = 1; s <= 5; s++) { const l = LETTERS['ai' + s]('', s); assert.equal(l.length, 3); assert.ok(l.every((t) => t.length > 1)); }
 });
+
+test('命令: /ai と、敵を止める命令（前からある ai）は別の物', async () => {
+  const { validate } = await import('../addons/admin-bridge-core.js'), v = (o) => validate({ nr: 'admin', ...o }, []);
+  assert.deepEqual(v({ cmd: 'ai', frozen: true }).cmd, { type: 'ai', frozen: true }); assert.deepEqual(v({ cmd: 'brain', op: 'set', n: 5 }).cmd, { type: 'brain', op: 'set', n: 5 }); assert.deepEqual(v({ cmd: 'brain', op: 'data', n: 500 }).cmd, { type: 'brain', op: 'data', n: 500 });
+  for (const bad of [{ op: 'set', n: 6 }, { op: 'set', n: -1 }, { op: 'set' }, { op: 'data', n: 1e6 }, { op: 'x', n: 1 }]) assert.equal(v({ cmd: 'brain', ...bad }).ok, false);
+});
