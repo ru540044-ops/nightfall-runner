@@ -1,5 +1,7 @@
 // 区画 1 つ分の「部品の一覧」を、描くための頂点・当たり判定・灯りの表に変える（純ロジック。Worker の中で動く）
 import { FLOOD, layerOf } from './jp/layers.js';
+import { BEND } from './bend.js';
+import { bendPack } from './bend-mesh.js';
 import { createMesher } from './jp/mesh.js';
 import { card } from './jp/trees.js';
 import { CHUNK_D, CHUNK_W, chunkCenter } from './jp/grid.js';
@@ -77,12 +79,13 @@ export function lightsOf(list, arts) {
 }
 export const solidsOf = (list) => { const s = list.filter((p) => p.t === 'solid'), o = new Float32Array(s.length * 6); s.forEach((p, i) => o.set([p.x, p.y, p.z, p.w, p.h, p.d], i * 6)); return o; };
 /** 近景 1 区画。src = { chunk(n, t) → { list, arts }, shapes, lit(x, z) } */
-export function nearChunk(src, n, t) { const c = src.chunk(n, t), [x, z] = chunkCenter(n, t), g = meshChunk(c.list, src.shapes, x, z, src.lit(x, z)); return { n, t, x, z, ...g, arts: c.arts, solids: solidsOf(c.list), lights: lightsOf(c.list, c.arts), marks: c.list.filter((p) => p.t === 'ladder' || (p.t === 'mesh' && (p.kind === 'vend' || p.kind === 'car' || p.kind === 'hoop'))).map((p) => ({ t: p.t, kind: p.kind, x: p.x, y: p.y || 0, z: p.z, yaw: p.yaw || 0, o: p.o, nx: p.nx, nz: p.nz, top: p.top })) }; }
+export function nearChunk(src, n, t) { BEND.use(src.id); const c = src.chunk(n, t), [x, z] = chunkCenter(n, t), g = meshChunk(c.list, src.shapes, x, z, src.lit(x, z)); for (const k of ['solid', 'leaf']) if (g[k]) g[k] = bendPack(g[k], x, z, [g[k].big, g[k].main]); return { n, t, x, z, ...g, arts: c.arts, solids: solidsOf(c.list), lights: lightsOf(c.list, c.arts), marks: c.list.filter((p) => p.t === 'ladder' || (p.t === 'mesh' && (p.kind === 'vend' || p.kind === 'car' || p.kind === 'hoop'))).map((p) => ({ t: p.t, kind: p.kind, x: p.x, y: p.y || 0, z: p.z, yaw: p.yaw || 0, o: p.o, nx: p.nx, nz: p.nz, top: p.top })) }; }
 /** 遠景 1 枚（4 × 4 区画） */
 export const FAR = 4;
 export function farTile(src, N, T) {
+  BEND.use(src.id);
   const x = (N + 0.5) * FAR * CHUNK_W, z = (T + 0.5) * FAR * CHUNK_D, cuts = [[0], [0]]; const arts = []; let M, F;   // cuts = 区画ごとの番号の切れ目（近景に替わった区画だけ消せるように）
   for (let i = 0; i < FAR; i++) for (let j = 0; j < FAR; j++) { const c = src.chunk(N * FAR + i, T * FAR + j); for (const a of c.arts) if (a[4] * a[5] > 12) arts.push(a); [M, F] = meshFar(c.list, src.shapes, x, z, M, F); cuts[0].push(M.tris * 3); cuts[1].push(F.tris * 3); }
-  return { N, T, x, z, solid: pack(M), leaf: pack(F), cuts, arts };
+  const solid = bendPack(pack(M), x, z, cuts[0], true), leaf = bendPack(pack(F), x, z, cuts[1], true); return { N, T, x, z, solid, leaf, cuts: [solid?.cuts || cuts[0], leaf?.cuts || cuts[1]], arts };
 }
 export { FLOOD };

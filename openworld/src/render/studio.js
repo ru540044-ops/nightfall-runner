@@ -10,17 +10,18 @@ import { createMesher } from '../world/jp/mesh.js';
 import { DISHES } from '../world/shop/dishes.js';
 import { drawBrandArt, RECT } from '../world/shop/art.js';
 import { GOODS3D } from '../world/shop/fixtures.js';
+import { lookLens, setLens } from './lens.js';
 import { U } from './shared.js';
 
 const TOP = 900, BACK = [0xd8c8b4, 0xb8c8d0, 0xe0c0b8, 0xc0ccb0, 0xd0c0d8, 0xe4d4a8], TABLE = [[0x9a7048, 'oak'], [0xe8e4dc, 'marble'], [0x4a3626, 'oak'], [0xd8c8a8, 'oak']];
 export function createStudio({ view, G, surface, interior, light, frames = 8, every = 3 }) {
   const { renderer, scene, camera } = view, dom = renderer.domElement, cv = document.createElement('canvas'), c2 = cv.getContext('2d'), queue = [], was = { p: new THREE.Vector3(), r: new THREE.Euler() }; let tick = 0, grab = null;
   const rand = (s) => { let v = Math.floor(s * 2147483646) + 1; return () => ((v = (v * 16807) % 2147483647) / 2147483647); };
-  const hold = () => { was.p.copy(camera.position); was.r.copy(camera.rotation); was.fov = camera.fov; was.far = camera.far; was.near = camera.near; was.mask = camera.layers.mask; was.room = view.room; }, back = () => { camera.position.copy(was.p); camera.rotation.copy(was.r); camera.fov = was.fov; camera.far = was.far; camera.near = was.near; camera.layers.mask = was.mask; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); view.room = was.room; view.light(light()); G.extra.length = 0; };
+  const hold = () => { was.p.copy(camera.position); was.r.copy(camera.rotation); was.at = { ...camera.at }; was.fov = camera.fov; was.far = camera.far; was.near = camera.near; was.mask = camera.layers.mask; was.room = view.room; }, back = () => { camera.position.copy(was.p); camera.rotation.copy(was.r); Object.assign(camera.at, was.at); camera.fov = was.fov; camera.far = was.far; camera.near = was.near; camera.layers.mask = was.mask; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); view.room = was.room; view.light(light()); G.extra.length = 0; };
   /** 今の画面のまん中を、w × h に切り取る */
   const crop = (w, h, q = 0.74) => { const W = dom.width, H = dom.height, k = Math.min(W / w, H / h); cv.width = w; cv.height = h; c2.imageSmoothingQuality = 'high'; c2.drawImage(dom, (W - w * k) / 2, (H - h * k) / 2, w * k, h * k, 0, 0, w, h); return cv.toDataURL('image/jpeg', q); };
   const shoot = (s, fov) => { const k = Math.min(dom.width / s.w, dom.height / s.h), f = (dom.height / (s.h * k)) * Math.tan((fov * Math.PI) / 360); camera.fov = (Math.atan(f) * 360) / Math.PI; camera.updateProjectionMatrix(); camera.updateMatrixWorld(); if (s.k === 'self' || s.what === 'dance') view.final.uniforms.uE.value *= 1.32; G.draw(); view.draw(0, 0); return crop(s.w, s.h); };
-  const aim = (x, y, z, tx, ty, tz) => { camera.position.set(x, y, z); camera.rotation.set(Math.atan2(ty - y, Math.hypot(tx - x, tz - z)), Math.atan2(x - tx, z - tz), 0); };
+  const aim = (x, y, z, tx, ty, tz) => lookLens(camera, x, y, z, tx, ty, tz);
   /** 近くの歩道から、見通しのよい所をさがす */
   function spot(r, far = 16) {
     const S = G.solids, m = G.me, R = G.land.roads, o = G.room?.out || [m.x, 0, m.z]; let b = null, best = 0;
@@ -29,7 +30,7 @@ export function createStudio({ view, G, surface, interior, light, frames = 8, ev
   }
   const head = (kind) => G.people.kinds.get(kind)?.k?.piv?.[4]?.[1] || 1.5, person = (p, x, y, z, yaw, clip, t) => ({ kind: p.kind, x, y, z, yaw, clip, t, fromT: 0, blend: 1, from: null, size: 1, skin: p.look?.skin || 1, top: p.look?.top, low: p.look?.low, hair: p.look?.hair || null });
   const outside = (f) => { view.room = null; view.light(light()); camera.layers.set(0); return interior.outside(f); };
-  const city = (s, i = 0) => outside(() => { const r = rand(s.seed), q = (s.at ||= spot(r)), st = i * 0.42; camera.position.set(q.x - Math.sin(q.yaw) * st, q.y + Math.sin(i * 1.3) * 0.02, q.z - Math.cos(q.yaw) * st); camera.rotation.set(0.02 + r() * 0.14, q.yaw, 0); return shoot(s, 46 + r() * 24); });
+  const city = (s, i = 0) => outside(() => { const r = rand(s.seed), q = (s.at ||= spot(r)), st = i * 0.42; setLens(camera, q.x - Math.sin(q.yaw) * st, q.y + Math.sin(i * 1.3) * 0.02, q.z - Math.cos(q.yaw) * st, 0.02 + r() * 0.14, q.yaw); return shoot(s, 46 + r() * 24); });
   const self = (s, i = 0) => outside(() => {
     const r = rand(s.seed), p = s.p, q = (s.at ||= spot(r, 6)), full = s.k === 'clip', d = full ? 2.9 : 0.74 + r() * 0.5, H = head(p.kind), dx = -Math.sin(q.yaw), dz = -Math.cos(q.yaw), y = G.solids.ground(q.x + dx * d, q.z + dz * d, 1, 0.2), clip = full ? ['jog', 'wave', 'walk', 'talk'][Math.floor(r() * 4)] : r() < 0.4 ? 'wave' : r() < 0.6 ? 'talk' : 'idle'; const S = full ? q : { x: q.x, z: q.z };
     G.extra.push(person(p, S.x + dx * d, y, S.z + dz * d, q.yaw + (r() - 0.5) * 0.6, clip, full ? i * 0.13 : 0.8)); aim(S.x, y + H + (full ? -0.4 : 0.16 + r() * 0.12), S.z, S.x + dx * d + dz * 0.06, y + H + (full ? -0.62 : -0.03), S.z + dz * d); return shoot(s, full ? 46 : 50);

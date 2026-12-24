@@ -1,9 +1,14 @@
 // 看板と自販機の印刷: 1 枚の絵から切り出して、近くの分をまとめて 1 回で描く。夜は光る
 import * as THREE from 'three';
+import { BEND, ROOF } from '../world/bend.js';
 import { wire } from './shared.js';
 
 const plane = () => { const g = new THREE.PlaneGeometry(1, 1); return g; };
-export function signMatrix(out, i, [, x, y, z, w, h, yaw, flat]) { const o = i * 16, c = Math.cos(yaw), s = Math.sin(yaw); out.fill(0, o, o + 16); out[o] = w * c; out[o + 2] = -w * s; if (flat) { out[o + 4] = -h * s; out[o + 6] = -h * c; out[o + 9] = 1; } else { out[o + 5] = h; out[o + 8] = s; out[o + 10] = c; } out[o + 12] = x; out[o + 13] = y; out[o + 14] = z; out[o + 15] = 1; }
+const AT = {}, I = [1, 0, 0, 1, 0, 0];
+export function signMatrix(out, i, [, x, y, z, w, h, yaw, flat]) {
+  const o = i * 16, c = Math.cos(yaw), s = Math.sin(yaw), J = BEND.on && y <= ROOF ? BEND.cell(x, z) : I, ax = J[0] * c - J[1] * s, ay = J[4] * c - J[5] * s, az = J[2] * c - J[3] * s; out.fill(0, o, o + 16); out[o] = w * ax; out[o + 1] = w * ay; out[o + 2] = w * az;
+  if (flat) { out[o + 4] = -h * (J[0] * s + J[1] * c); out[o + 5] = -h * (J[4] * s + J[5] * c); out[o + 6] = -h * (J[2] * s + J[3] * c); out[o + 9] = 1; } else { const l = Math.hypot(ax, az) || 1; out[o + 5] = h; out[o + 8] = -az / l; out[o + 10] = ax / l; } BEND.to(x, y, z, AT); out[o + 12] = AT.x; out[o + 13] = AT.y; out[o + 14] = AT.z; out[o + 15] = 1;
+}
 /** sheet = { size, draw(c), rect(id) → [u, v, w, h], cap, dim }。tex があれば、その絵を借りて使う */
 export function createSigns(scene, sheet, key, layer = 0) {
   let tex = sheet.tex; if (!tex) { const cv = document.createElement('canvas'); cv.width = sheet.size; cv.height = sheet.tall || sheet.size; sheet.draw(cv.getContext('2d')); tex = new THREE.CanvasTexture(cv); tex.colorSpace = THREE.SRGBColorSpace; tex.anisotropy = 8; }

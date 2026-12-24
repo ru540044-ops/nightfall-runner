@@ -1,4 +1,5 @@
 // 家の中を見せる: 部屋の形・明かり・窓の外の本物の街（窓から見える景色は、外に置いたカメラで 1 面ずつ写し続ける）
+import { BEND } from '../world/bend.js';
 import * as THREE from 'three';
 import { U } from './shared.js';
 
@@ -17,9 +18,9 @@ export function createInterior({ scene, renderer, camera, surface, clouds = null
     get on() { return !!home; }, get eye() { return eye; },
     /** h = buildHome の結果、at = 窓の景色を写す場所、open(dx, dz) = その向きの見通し（m）、sky = 雲の上（街のかわりに、空と雲だけを写す） */
     enter(h, at, open, sky = false) {
-      this.leave(); home = { h, env: 1, wet: 0, air: 0, sky }; eye = at; cam.layers.set(sky ? 2 : 0); cam.far = sky ? 14000 : 4200; cam.updateProjectionMatrix(); clouds?.show(sky); if (sky) clouds?.at(...at, 0); mesh = surface.mesh(h.solid, h.at[0], h.at[2]); mesh.layers.set(1); scene.add(mesh); rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); panes = h.wins.map(quad);
+      this.leave(); home = { h, env: 1, wet: 0, air: 0, sky }; const J = BEND.to(at[0], at[1], at[2], {}), turn = BEND.yaw(at[0], at[1], at[2], 0); eye = [J.x, J.y, J.z]; cam.layers.set(sky ? 2 : 0); cam.far = sky ? 14000 : 30000; cam.updateProjectionMatrix(); clouds?.show(sky); if (sky) clouds?.at(...eye, 0); mesh = surface.mesh(h.solid, h.at[0], h.at[2]); mesh.layers.set(1); scene.add(mesh); rt = new THREE.WebGLCubeRenderTarget(size, { type: THREE.HalfFloatType, generateMipmaps: true, minFilter: THREE.LinearMipmapLinearFilter }); panes = h.wins.map(quad);
       // 窓の外がすぐ壁の時は、見通しのよい向きの景色に替える
-      const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]], far = dirs.map(([x, z]) => open(x, z)), id = { E: 0, S: 1, W: 2, N: 3 }, best = far.indexOf(Math.max(...far)), used = new Set([2]); h.wins.forEach((w, i) => { const own = id[w.side], to = far[own] > 14 ? own : best, k = ((to - own) * Math.PI) / 2, m = panes[i].material.uniforms; m.tOut.value = rt.texture; m.uTurn.value.set(Math.cos(k), -Math.sin(k)); m.uMid.value.set(w.x, w.y, w.z); for (const q of [to, (to + 1) % 4, (to + 3) % 4]) used.add(SIDE['ESWN'[q]]); }); used.add(3); faces = [...used];
+      const dirs = [[1, 0], [0, 1], [-1, 0], [0, -1]], far = dirs.map(([x, z]) => open(x, z)), id = { E: 0, S: 1, W: 2, N: 3 }, best = far.indexOf(Math.max(...far)), used = new Set([2]); h.wins.forEach((w, i) => { const own = id[w.side], to = far[own] > 14 ? own : best, k = ((to - own) * Math.PI) / 2 - turn, m = panes[i].material.uniforms; m.tOut.value = rt.texture; m.uTurn.value.set(Math.cos(k), -Math.sin(k)); m.uMid.value.set(w.x, w.y, w.z); for (const q of [to, (to + 1) % 4, (to + 3) % 4]) used.add(SIDE['ESWN'[q]]); }); used.add(3); faces = [...used];
       for (let i = 0; i < 8; i++) { const b = h.bulbs[i], w = (h.glow || h.wins)[i]; U.uRoomB.value[i].set(b?.x || 0, b?.y || 0, b?.z || 0, b?.k || 0); U.uRoomW.value[i].set(w?.x || 0, w?.y || 0, w?.z || 0, w ? w.w * w.h : 0); U.uRoomN.value[i].set(w?.nx || 0, w?.nz || 0); }
       camera.layers.set(1); quick = 2;
     },

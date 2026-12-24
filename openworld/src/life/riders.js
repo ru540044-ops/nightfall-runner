@@ -7,7 +7,7 @@ export function createRiders(people) {
   const R = {
     /** r = 乗り物 { kind, x, y, z, yaw, lean }、who = { kind, top, low, hair, tier } */
     put(r, who, t, dist) {
-      const m = MODELS[r.kind], q = m.seat, s = Math.sin(r.yaw), c = Math.cos(r.yaw), x = m.bike ? 0 : (m.hand || 1) * m.W * 0.42; p.hair = p.tier = p.top = p.low = null; Object.assign(p, who); p.x = r.x + s * q[1] + c * x; p.y = (r.y || 0) + q[0]; p.z = r.z + c * q[1] - s * x; p.yaw = r.yaw; p.lean = m.bike ? r.lean || 0 : 0; p.sit = true; p.clip = m.bike ? 'ride' : 'drive'; p.t = t; p.blend = 1; people.add(p, dist);
+      const m = MODELS[r.kind], q = m.seat, s = Math.sin(r.yaw), c = Math.cos(r.yaw), x = m.bike ? 0 : (m.hand || 1) * m.W * 0.42; p.hair = p.tier = p.top = p.low = null; Object.assign(p, who); p.x = r.x + s * q[1] + c * x; p.y = (r.y || 0) + q[0]; p.z = r.z + c * q[1] - s * x; p.yaw = r.yaw; p.lean = m.bike ? r.lean || 0 : 0; p.sit = p.ride = true; p.clip = m.bike ? 'ride' : 'drive'; p.t = t; p.blend = 1; people.add(p, dist);
     },
     /** 街を走る車の、乗っている人 */
     draw(G, see, D) { for (const L of [G.traffic.cars, G.flow?.cars]) if (L) for (const c of L) { const m = MODELS[c.kind]; if (!m.seat) continue; const d = D(c); if (d > 90 || !see(c.x, c.z, 4)) continue; const who = (c.rider ||= { kind: WHO[c.id % WHO.length], top: TOPS[(c.id * 5) % TOPS.length] }); c.yaw = Math.atan2(c.hx, c.hz); c.lean = m.bike ? Math.max(-0.5, Math.min(0.5, -(c.steer || 0) * c.v * 0.12)) : 0; R.put(c, who, G.time + c.id, d); } },

@@ -1,11 +1,12 @@
 // 信号の灯り: 光る丸だけを、1 回の描画でまとめて出す（柱と箱は街の形の中にある）
 import * as THREE from 'three';
+import { BEND } from '../world/bend.js';
 import { signalState } from '../life/signals.js';
 
 const POLES = [[1, 1, Math.PI, 'v'], [-1, -1, 0, 'v'], [1, -1, -Math.PI / 2, 'h'], [-1, 1, Math.PI / 2, 'h']], GREEN = [0.12, 1, 0.62], POLES_US = [[-1, 1, Math.PI, 'v'], [1, -1, 0, 'v'], [1, 1, -Math.PI / 2, 'h'], [-1, -1, Math.PI / 2, 'h']], WALK = [0.95, 0.97, 1], YEL = [1, 0.62, 0.08], RED = [1, 0.09, 0.05];
 export function createSignalLights(scene, roads, { cap = 900, arm = 0.62, over = 5.4 } = {}) {
   const geo = new THREE.CircleGeometry(0.135, 14), mat = new THREE.MeshBasicMaterial({ toneMapped: false, fog: true }), m = new THREE.InstancedMesh(geo, mat, cap), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(), C = new THREE.Color(); m.instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(cap * 3), 3); m.count = 0; m.frustumCulled = false; scene.add(m); let wait = 0, nodes = [], ax = 1e9, az = 1e9;
-  const put = (x, y, z, yaw, c, k, s) => { const i = m.count; if (i >= cap) return; m.setMatrixAt(i, M.compose(P.set(x, y, z), Q.setFromAxisAngle(Y, yaw), S.set(s, s, 1))); m.setColorAt(i, C.setRGB(c[0] * k, c[1] * k, c[2] * k)); m.count = i + 1; };
+  const put = (x, y, z, yaw, c, k, s) => { const i = m.count; if (i >= cap) return; m.setMatrixAt(i, M.compose(BEND.to(x, y, z, P), Q.setFromAxisAngle(Y, BEND.yaw(x, y, z, yaw, true)), S.set(s, s, 1))); m.setColorAt(i, C.setRGB(c[0] * k, c[1] * k, c[2] * k)); m.count = i + 1; };
   return {
     mesh: m,
     update(dt, x, z, time, night) {

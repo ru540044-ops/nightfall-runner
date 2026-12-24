@@ -1,4 +1,5 @@
 // 血: 飛ぶしぶき（1 回の描画）と、地面・壁のあと・血だまり（1 回の描画）。数は決まっていて、古い物から使い回す。光っては見えない、ふつうの材質
+import { BEND } from '../world/bend.js';
 import * as THREE from 'three';
 import { wire } from './shared.js';
 
@@ -19,9 +20,9 @@ diffuseColor.a = body * vS.w; if (diffuseColor.a < .01) discard; float thick = c
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = mix(.62, .16, thick);');
   } }), MARKS);
   for (const m of [dm, mm]) { m.count = 0; m.frustumCulled = false; m.receiveShadow = true; scene.add(m); } mm.renderOrder = 1;
-  const D = Array.from({ length: DROPS }, () => ({ on: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0.03, mark: 0 })), K = Array.from({ length: MARKS }, () => ({ on: 0, age: 0, life: 1, size: 1, grow: 0, pool: 0, seed: 0, m: new THREE.Matrix4() })), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), V = new THREE.Vector3(), R = Math.random; let at = 0, mark = 0, dirty = false;
+  const D = Array.from({ length: DROPS }, () => ({ on: 0, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, s: 0.03, mark: 0 })), K = Array.from({ length: MARKS }, () => ({ on: 0, age: 0, life: 1, size: 1, grow: 0, pool: 0, seed: 0, m: new THREE.Matrix4() })), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), V = new THREE.Vector3(), A = new THREE.Vector3(), R = Math.random; let at = 0, mark = 0, dirty = false;
   /** あとを 1 つ。n = 面の向き */
-  function put(x, y, z, size, life, pool = 0, n = UP) { const q = K[(mark = (mark + 1) % MARKS)]; q.on = 1; q.age = 0; q.life = life; q.size = size; q.pool = pool; q.grow = pool ? 0.12 : 1; q.seed = R(); q.m.compose(P.set(x + n.x * 0.012, y + n.y * (0.012 + 0.006 * q.seed), z + n.z * 0.012), Q.setFromUnitVectors(UP, n), S.set(size, 1, size)); dirty = true; }
+  function put(x, y, z, size, life, pool = 0, n = UP) { const q = K[(mark = (mark + 1) % MARKS)]; q.on = 1; q.age = 0; q.life = life; q.size = size; q.pool = pool; q.grow = pool ? 0.12 : 1; q.seed = R(); BEND.to(x + n.x * 0.012, y + n.y * (0.012 + 0.006 * q.seed), z + n.z * 0.012, P); if (n === UP) BEND.up(x, y, z, A); else { const w = BEND.yaw(x, y, z, Math.atan2(n.x, n.z), true); A.set(Math.sin(w), 0, Math.cos(w)); } q.m.compose(P, Q.setFromUnitVectors(UP, A), S.set(size, 1, size)); dirty = true; }
   const T = {
     on: true,
     /** しぶき。(dx, dz) = 飛ぶ向き、k = 量 0..1 */
@@ -37,7 +38,7 @@ diffuseColor.a = body * vS.w; if (diffuseColor.a < .01) discard; float thick = c
     pool(x, y, z, size = 1.7) { if (T.on) put(x, G.solids.ground(x, z, y + 0.4, 0.1), z, size * (0.85 + R() * 0.3), 150, 1); },
     clear() { for (const q of K) q.on = 0; for (const q of D) q.on = 0; dirty = true; }, get marks() { return K.reduce((a, q) => a + (q.on ? 1 : 0), 0); },
     update(dt) {
-      let n = 0; for (const q of D) { if (!q.on) continue; q.vy -= 9.8 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; const g = G.solids.ground(q.x, q.z, q.y + 0.5, 0.05); if (q.y <= g) { q.on = 0; if (q.mark) put(q.x, g, q.z, 0.1 + q.s * 7, 60); continue; } const v = Math.hypot(q.vx, q.vy, q.vz); if (v > 0.01) Q.setFromUnitVectors(UP, V.set(q.vx / v, q.vy / v, q.vz / v)); else Q.identity(); dm.setMatrixAt(n++, M.compose(P.set(q.x, q.y, q.z), Q, S.set(q.s, q.s * (1 + v * 0.35), q.s))); }
+      let n = 0; for (const q of D) { if (!q.on) continue; q.vy -= 9.8 * dt; q.x += q.vx * dt; q.y += q.vy * dt; q.z += q.vz * dt; const g = G.solids.ground(q.x, q.z, q.y + 0.5, 0.05); if (q.y <= g) { q.on = 0; if (q.mark) put(q.x, g, q.z, 0.1 + q.s * 7, 60); continue; } const v = Math.hypot(q.vx, q.vy, q.vz); if (v > 0.01) Q.setFromUnitVectors(UP, V.set(q.vx / v, q.vy / v, q.vz / v)); else Q.identity(); dm.setMatrixAt(n++, M.compose(BEND.to(q.x, q.y, q.z, P), Q, S.set(q.s, q.s * (1 + v * 0.35), q.s))); }
       if (dm.count || n) { dm.count = n; dm.instanceMatrix.needsUpdate = true; } let c = 0; for (const q of K) { if (!q.on) continue; q.age += dt; if (q.age > q.life) { q.on = 0; dirty = true; continue; } if (q.pool && q.grow < 1) q.grow = Math.min(1, q.grow + dt * (1.15 - q.grow) * 0.14); mm.setMatrixAt(c, q.m); iS.setXYZW(c, q.seed, q.grow, q.pool, Math.min(1, (q.life - q.age) / 12) * 0.96); c++; } if (c || mm.count || dirty) { mm.count = c; mm.instanceMatrix.needsUpdate = iS.needsUpdate = true; dirty = false; }
     },
   };

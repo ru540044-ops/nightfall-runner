@@ -1,0 +1,28 @@
+// 広い土地の、だいたいの使われ方（純ロジック）。遠くの景色と、街を広げる時の設計の両方で使う
+// 戻り値 o = { city 町の濃さ 0..1, tall 高いビルの多さ 0..1, field 田畑, wood 森, rock 岩・荒れ地, sand 砂浜, sea 海 0..1 }
+import { RELIEF, noise, step } from './relief.js';
+import { kindOf as jpKind, zoneOf as jpZone, inJp } from './jp/plan.js';
+import { CX, CZ } from './jp/grid.js';
+import * as us from './us/plan.js';
+
+const box = (u, v, x0, x1, z0, z1, soft) => 1 - step(0, soft, Math.hypot(Math.max(x0 - u, 0, u - x1), Math.max(z0 - v, 0, v - z1))), hump = (u, v, cx, cz, r) => 1 - step(0.3, 1, Math.hypot(u - cx, v - cz) / r);
+const JZ = { airport: [0.05, 0, 0.2, 0, 0.6], shrine: [0, 0, 0, 1, 0], bamboo: [0, 0, 0, 1, 0], village: [0.1, 0, 0.8, 0.3, 0], castle: [0, 0, 0.1, 0.8, 0], temple: [0.2, 0, 0.1, 0.6, 0], port: [0.35, 0.1, 0, 0, 0.6], tower: [0.2, 0, 0, 0.6, 0], danchi: [0.7, 0.35, 0, 0.3, 0], station: [0.8, 0.6, 0, 0, 0] };
+function jp(u, v, o) {
+  const a = Math.floor(u / CX), b = Math.floor(v / CZ), wild = RELIEF.jp.wild(u, v), sea = RELIEF.jp.sea(u, v), r = Math.hypot(u * 0.92, v + 150), n = noise(u / 620 + 3.1, v / 620 + 8.7, 41);
+  let city = Math.max(1 - step(1900, 3900, r), box(u, v, -1100, 1400, -3300, -1500, 500) * 0.8, box(u, v, 1900, 4400, 300, 1700, 400)), tall = Math.max(hump(u, v, 2650, 820, 620), hump(u, v, 0, 80, 520), hump(u, v, 1500, -100, 500) * 0.3);
+  city = Math.max(0, Math.min(1, city + (n - 0.5) * 0.5)) * (1 - step(0.02, 0.2, wild)); let wood = Math.max(step(0.04, 0.22, wild), step(0.7, 0.78, noise(u / 340, v / 340, 52)) * (1 - city)), field = (1 - city) * (1 - wood), rock = step(0.86, 1, wild) * 0.3;
+  const z = inJp(a, b) && jpZone(a, b); if (z) [city, tall, field, wood, rock] = JZ[z.id]; o.city = city; o.tall = tall; o.field = field; o.wood = wood; o.rock = rock; o.sand = step(-70, -20, v - (1470 + 0)) * 0; o.sea = sea; return o;
+}
+const UZ = { park: [0, 0, 0, 0.8, 0], hills: [0, 0, 0.2, 0.35, 0.6], airport: [0.05, 0, 0.2, 0, 0.7], port: [0.35, 0, 0, 0, 0.7], stadium: [0.4, 0, 0.3, 0, 0.3], school: [0.3, 0, 0.6, 0, 0] };
+function usa(u, v, o) {
+  const i = Math.floor(u / us.BW), j = Math.floor(v / us.BD), wild = RELIEF.us.wild(u, v), sea = RELIEF.us.sea(u, v), n = noise(u / 700 + 5.2, v / 700 + 1.3, 43), dry = step(900, 1500, u + (n - 0.5) * 500);
+  let city = Math.max(1 - step(2300, 4300, Math.hypot(Math.max(0, u) * 1.5, v * 0.9)), box(u, v, 2500, 3300, -500, 500, 300) * 0.9), tall = Math.max(hump(u, v, -40, -20, 560), hump(u, v, 2900, 0, 520) * 0.8, hump(u, v, -700, 2500, 420) * 0.5); city *= u > 900 && u < 2300 ? 1 - 0.85 * dry : 1;
+  city = Math.max(0, Math.min(1, city + (n - 0.5) * 0.4)) * (1 - step(0.05, 0.3, wild)); let rock = Math.max(dry, step(0.1, 0.5, wild)) * (1 - city), field = (1 - city) * (1 - rock), wood = step(0.62, 0.72, noise(u / 300, v / 300, 57)) * (1 - city) * (1 - dry) * 0.7; field *= 1 - wood;
+  const z = us.inUs(i, j) && us.zoneOf(i, j); if (z) [city, tall, field, wood, rock] = UZ[z.id]; o.city = city; o.tall = tall; o.field = field; o.wood = wood; o.rock = rock; o.sand = sea > 0 ? 1 : 0; o.sea = sea; return o;
+}
+export const REGION = { jp, us: usa };
+/** もう設計のある所の、高い建物の高さ（0 = 低い）。k = 0..1 の乱数 */
+export function planTall(id, u, v, k) {
+  if (id === 'jp') { const a = Math.floor(u / CX), b = Math.floor(v / CZ); if (!inJp(a, b)) return -1; const q = jpKind(a, b); return q === 'tower' || q === 'screen' ? 34 + 22 * k + 34 * Math.max(0, 1 - Math.hypot(a, b) / 16) : q === 'mansion' ? 16 + 14 * k : q === 'zakkyo' ? 13 + 8 * k : 0; }
+  const i = Math.floor(u / us.BW), j = Math.floor(v / us.BD); if (!us.inUs(i, j)) return -1; const q = us.kindOf(i, j); return q === 'towers' ? 70 + 80 * k : q === 'highrise' ? 40 + 35 * k : q === 'hotel' ? 22 : q === 'walkup' || q === 'brownstone' ? 13 + 5 * k : 0;
+}
