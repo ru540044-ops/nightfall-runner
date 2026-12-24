@@ -9,6 +9,9 @@ const THANKS = ['えっ、いいの？ ありがとう！', 'これ、ほしか�
 export function createPals(X, P) {
   const { G, save, hud, dialog, clock, sound } = X, pick = (a) => a[Math.floor(Math.random() * a.length)]; let pal = null, chatIn = 40;
   const F = () => save.friends, up = (id, n) => { const f = F()[id]; if (!f) return; const a = bond(f.v), k = warm(f, n, clock.day), b = bond(f.v); if (a !== b) { hud.say(`${f.name}と「${b}」になりました！`, 4.5); sound.blip(1); } return k; };
+  function bring(id, f) {
+    const m = G.me, near = G.crowd.nearest(m.x, m.z, 60); G.crowd.fill(m.x, m.z, true, G.crowd.list.length + 1); const p = G.crowd.list.find((q) => q.pal === id) || G.crowd.list[G.crowd.list.length - 1] || near; if (!p) return null; Object.assign(p, { kind: f.kind, top: f.top, low: f.low, hair: f.hair, skin: f.skin, size: f.size, seed: f.seed, pal: id, follow: m, talking: false, state: 'walk', on: 0, down: 0, fear: 0 }); if (Math.hypot(p.x - m.x, p.z - m.z) > 42) { const a = G.cam.yaw; p.x = m.x + Math.sin(a) * 24; p.z = m.z + Math.cos(a) * 24; } pal = p; P.pins(); return p;
+  }
   const S = {
     get pal() { return pal; }, bond,
     /** 話している時に増える選択肢 */
@@ -17,8 +20,10 @@ export function createPals(X, P) {
     },
     call(id) {
       const f = F()[id]; if (!f) return; if (pal) return hud.say('今は、ほかの人といっしょです。'); if (f.land !== G.land.id) return hud.say(`${f.name}は、${f.land === 'jp' ? '日本' : 'アメリカ'}にいます。`); if (clock.hour < 6) return hud.say('こんな時間に、電話は悪いですね。'); if (P.cops.level) return hud.say('今は、それどころではありません！');
-      const m = G.me, near = G.crowd.nearest(m.x, m.z, 60); G.crowd.fill(m.x, m.z, true, G.crowd.list.length + 1); const p = G.crowd.list.find((q) => q.pal === id) || G.crowd.list[G.crowd.list.length - 1] || near; if (!p) return; Object.assign(p, { kind: f.kind, top: f.top, low: f.low, hair: f.hair, skin: f.skin, size: f.size, seed: f.seed, pal: id, follow: m, talking: false, state: 'walk', on: 0, down: 0, fear: 0 }); if (Math.hypot(p.x - m.x, p.z - m.z) > 42) { const a = G.cam.yaw; p.x = m.x + Math.sin(a) * 24; p.z = m.z + Math.cos(a) * 24; } pal = p; hud.say(`${f.name}「${pick(CALL)}」`, 4); P.pins();
+      const m = G.me; if (bring(id, f)) hud.say(`${f.name}「${pick(CALL)}」`, 4);
     },
+    /** 待ち合わせの場所にいる。着いたら、いっしょに歩く */
+    meet(id, x, z, n = 12) { const f = F()[id]; if (!f) return null; if (pal && pal.pal !== id) S.bye(false); const p = pal || bring(id, f); if (p && Math.hypot(p.x - x, p.z - z) > 6) { p.x = x; p.z = z; } up(id, n); return p; }, up,
     bye(t = true) { if (!pal) return; const f = F()[pal.pal]; pal.follow = null; pal.hidden = false; pal.n = G.land.roads.nearest(pal.x, pal.z); pal.sx = pal.x > pal.n.x ? 1 : -1; pal.sz = pal.z > pal.n.z ? 1 : -1; pal.tx = pal.x; pal.tz = pal.z; pal.leg = { t: 'along', d: 0, n: pal.n, sx: pal.sx, sz: pal.sz }; if (t && f) hud.say(`${f.name}「今日はありがとう。またね！」`, 4); pal = null; P.pins(); },
     /** 店で食べたり歌ったりすると、いっしょに楽しむ */
     treat(it) { if (!pal) return; const f = F()[pal.pal]; if (!f) return; const yen = Math.round((it.yen || 0)); if (yen && P.can(yen)) { save.yen -= yen; hud.say(`${f.name}の分も、ごちそうしました。`, 3); } up(pal.pal, 5 + (it.mood || 0) * 0.25); },
