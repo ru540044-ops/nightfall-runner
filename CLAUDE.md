@@ -69,7 +69,7 @@
 ゾンビなしの、日本とアメリカのオープンワールド。`src/`（旧試作）とも `external/nightfall-html/`（ゾンビのゲーム）とも別で、互いに触らない。
 - `core/`=起動・時計・入力・保存（`ow-save-v1`、項目は足すだけ）/ `world/`=街・家・店・空港の形（DOM/three 非依存の純ロジック。`world/jp`・`world/us`・`world/home`・`world/shop`・`world/corner`・`world/air`）/ `render/`=描画 / `play/`=遊び（店・仕事・警察・飛行機・強盗・けんか・ヤンキー・生配信。決まりは `*-rules.js`）/ `market/`=株 / `admin/`=管理者（階級はサーバーの返事だけで決める。コマンドは `commands.js` の表に足す）/ `sns/`=SNS の中身（文は `lines-*.js` に足すだけ） / `audio/`=生成音 / `ui/`=画面。
 - 室内は全部 `play/room.js` + `world/home/build.js` の `buildRoom(間取り, 色, 位置, id)`。店を足す = 間取り（純データ）を 1 つ書く。会社名・ロゴ・柄は架空だけ。
-- 計算は「まっすぐで平らなマス目」の座標で行い、描く時だけ `world/bend.js` の `BEND.to` / `BEND.yaw` で、曲がりと坂を付ける。カメラは `render/lens.js` の `setLens` で置く。日本の外側（約 10 km 四方）の街区・道の網・高速は `world/jp/wide.js` が決め、`world/jp/outer.js` が建物に振り分ける。
+- 計算は「まっすぐで平らなマス目」の座標で行い、描く時だけ `world/bend.js` の `BEND.to` / `BEND.yaw` で、曲がりと坂を付ける。カメラは `render/lens.js` の `setLens` で置く。日本の外側（約 10 km 四方）の街区・道の網・高速は `world/jp/wide.js` が決め、`world/jp/outer.js` が建物に振り分ける。アメリカの外側は `world/us/wide.js` が決め、`world/us/build.js` が振り分ける。
 - `npm run ow:dev` で開発、`npm run ow:build` で `external/nightfall-html/release/world/` に出力（コミットする）。テスト = `tests/openworld/`。
 
 ## ストーリー（docs/STORY_BIBLE.md が正本）
