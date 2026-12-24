@@ -23,6 +23,8 @@ export function createPals(X, P) {
     /** 店で食べたり歌ったりすると、いっしょに楽しむ */
     treat(it) { if (!pal) return; const f = F()[pal.pal]; if (!f) return; const yen = Math.round((it.yen || 0)); if (yen && P.can(yen)) { save.yen -= yen; hud.say(`${f.name}の分も、ごちそうしました。`, 3); } up(pal.pal, 5 + (it.mood || 0) * 0.25); },
     step(dt) { if (!pal) return; if (P.cops.level >= 1) { const f = F()[pal.pal]; hud.say(`${f?.name}「ちょっと、何したの！？ 帰る！」`, 4); f && (f.v = Math.max(0, f.v - 6)); return S.bye(false); } pal.hidden = G.mode === 'car' && Math.hypot(pal.x - G.me.x, pal.z - G.me.z) < 9 || (pal.hidden && G.mode !== 'walk'); if (pal.hidden) { pal.x = G.me.x; pal.z = G.me.z; } chatIn -= dt; if (chatIn < 0) { chatIn = 45 + Math.random() * 40; hud.say(`${F()[pal.pal].name}「${pick(WITH)}」`, 3.5); up(pal.pal, 3); save.mood = Math.min(100, save.mood + 3); } },
+    /** 自分が友だちを殴った・撃った・はねた: 仲が悪くなって、いっしょの人は帰る */
+    hurt(p) { const f = F()[p.pal]; if (!f) return; f.v = Math.max(0, f.v - 12); hud.say(`${f.name}「なんでこんな事するの…」 仲が悪くなりました。`, 4); if (pal === p) S.bye(false); },
     lost() { pal = null; },
   };
   function withPal(p, again) {

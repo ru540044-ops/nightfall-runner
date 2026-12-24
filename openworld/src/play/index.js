@@ -63,9 +63,9 @@ export function createPlay(X) {
     ride(s, y, d, name) { if (!P.pay(y)) return; if (P.work.job) P.work.quit(); veil.set(true, 'タクシー', `${name}まで`); P.hold = 2.8; P.after = () => { clock.pass(Math.min(1.5, d / 30000 * 1.6 + 0.08)); G.place([s.x, 0.2, s.z, 0]); P.wait = 1; }; },
     photo() { P.sns.camera(); },
     /** 国が変わった時 */
-    go() { P.fight.reset(); P.toughs.clear(); mark = null; signs = []; target = null; P.pals.lost(); P.cops.go(); P.home.lay(); P.store.lay(); P.fence.lay(); P.ev.lay(); if (!P.up) { P.up = 1; P.heist.resume(); } P.fish.stop(); P.basket.stop(); if (P.work.job) P.work.quit(); P.pins(); },
+    go() { P.fight.reset(); P.fight.death.clear(); P.toughs.clear(); mark = null; signs = []; target = null; P.pals.lost(); P.cops.go(); P.home.lay(); P.store.lay(); P.fence.lay(); P.ev.lay(); if (!P.up) { P.up = 1; P.heist.resume(); } P.fish.stop(); P.basket.stop(); if (P.work.job) P.work.quit(); P.pins(); },
     onTalk(p) { if (p.tough) return P.toughs.talk(p); chat(G, p, { clock, dialog, picks: (q, again) => [...P.pals.picks(q, again), ...P.mug.picks(q)] }); if (p.pal && save.friends[p.pal]) save.mood = Math.min(100, save.mood + 1); },
-    onSteal: (kind) => P.cops.steal(kind), onHurt: (p, v) => { P.cops.hurt(v); if (v > 3.5) P.sns.event('hurt'); }, onCrash(r) { if (r.hitCar?.police) P.cops.crash({ police: 1 }); r.hitCar = null; P.work.crash(); }, onExit() { P.pins(); },
+    onSteal: (kind) => P.cops.steal(kind), onHurt: (p, v) => { P.cops.hurt(v); P.fight.death.run(p, v); if (v > 3.5) P.sns.event('hurt'); }, onCrash(r) { if (r.hitCar?.police) P.cops.crash({ police: 1 }); r.hitCar = null; P.work.crash(); }, onExit() { P.pins(); },
     step(dt) {
       const m = G.me; if (X.I.take('camera') && !(P.hold > 0)) P.photo(); if (P.hold > 0 && (P.hold -= dt) <= 0) { const f = P.after; P.after = null; f?.(); } if (P.wait && !(X.busy() > 0) && (P.wait -= dt * 0.8) <= 0) { P.wait = 0; veil.set(false); }
       live(save, dt, m.speed > 3 ? 1.7 : 1); m.fit = vigor(save); hungry -= dt; if (hungry < 0) { hungry = 100; if (save.food < 16) hud.say('おなかがすきました。何か食べましょう。', 3); else if (save.mood < 16) hud.say('疲れました。コーヒーを飲むか、寝ると元気が出ます。', 3); }
