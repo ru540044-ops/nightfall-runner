@@ -1,4 +1,5 @@
 // アメリカの街を、街区（96 × 104 m = 2 × 2 区画）ごとに組み立てる（純ロジック）。いつ作っても同じ形になる
+import { buildCharge, chargeAt } from '../charge.js';
 import { jpKit } from '../jp/bits.js';
 import { byChunk, seeded } from '../jp/city-parts.js';
 import { CX, CZ } from '../jp/grid.js';
@@ -35,7 +36,7 @@ const LOTS = {
 export function block(P, i, j) {
   if (!inUs(i, j)) return; const kind = kindOf(i, j), q = quarter(i, j), r = seeded(blockSeed(i, j)), cx = (i + 0.5) * BW, cz = (j + 0.5) * BD; if (q === 'sea') return void sea(P, i, j); if (q === 'edge') return void edgeUs(P, i, j, r); if (q === 'beach' && j >= 8 && j <= 12) { P.box(0x4e4e52, cx + BW / 2 - 4.4, -0.3, cz, 8.8, 0.6, BD, { m: 'street' }).box(0x9a9a94, cx - 7, -1.4, cz, BW - 14, 3, BD, { m: 'concrete', s: 1 }); roads(P, i, j, r); return; } if (q === 'beach') { P.box(0x4e4e52, cx + BW / 2 - 4.4, -0.3, cz, 8.8, 0.6, BD, { m: 'street' }); beach(P, i, j, r); roads(P, i, j, r); return; }
   P.box(q === 'desert' ? 0x6a655e : 0x56565a, cx, -0.3, cz, BW, 0.6, BD, { m: 'street' }); const l = roads(P, i, j, r); if (kind === 'hills') return void slope(P, i, j, r); if (q === 'freeway') return void freeway(P, j, r); if (q === 'zone') return;
-  if (q === 'downtown') return void downtown(P, kind, i, j, l.r, r); if (q === 'desert' && kind === 'sand') return void sand(P, l.r, r); if (STRIP[kind]) { const f = q === 'strip' ? (j === 4 ? 0 : 2) : Math.floor(r() * 4), t = plot(P, l.r, f); return void STRIP[kind](t.T, t.W, t.D, r); } LOTS[kind]?.(P, l.r, r, i, j);
+  if (q === 'downtown') return void downtown(P, kind, i, j, l.r, r); if (q === 'desert' && kind === 'sand') return void sand(P, l.r, r); { const c = chargeAt('us', i, j); if (c) { const t = plot(P, l.r, c.dir); return void buildCharge('us', i, j, [t.T, t.W, t.D], r); } } if (STRIP[kind]) { const f = q === 'strip' ? (j === 4 ? 0 : 2) : Math.floor(r() * 4), t = plot(P, l.r, f); return void STRIP[kind](t.T, t.W, t.D, r); } LOTS[kind]?.(P, l.r, r, i, j);
 }
 const MARKS = [lunaPark, hills, airport, port, stadium, school, pier];
 export function createUsBuild() {

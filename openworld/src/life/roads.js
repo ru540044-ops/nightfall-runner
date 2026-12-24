@@ -29,6 +29,6 @@ export function createRoads(plan) {
   function options(n, d, big = false) {
     const out = [], ave = d % 2 ? n.v : n.h, cross = d % 2 ? n.h : n.v; for (const e of [0, 1, 2, 3]) { if (e === (d + 2) % 4 || !n.arm[e]) continue; const w = n.arm[e], turn = (e - d + 4) % 4; if (big && turn) continue; if (!n.sig && Math.max(ave, cross) === 3 && turn !== 0 && turn !== near) continue; if (!n.sig && cross === 3 && turn === 0) continue; out.push([e, (turn === 0 ? 5 : 1.6) * [0, 0.35, 1.4, 3.4][w] * (ave === 3 && w === 1 ? 0.25 : 1)]); } return out;
   }
-  return { SPEED, WALK: plan.WALK, us: !!plan.us, node, to, mouth, point, straight, cross, pose, options, near, side, HALF, CX, CZ, dirs: { DX, DZ },
+  return { SPEED, WALK: plan.WALK, us: !!plan.us, node, to, mouth, point, straight, cross, pose, options, near, side, /** 道 w の車線の、まん中からの幅 */ lanes: (w) => LANES[w], HALF, CX, CZ, dirs: { DX, DZ },
     /** (x, z) のいちばん近い交差点 */ nearest: (x, z) => node(Math.round(x / CX), Math.round(z / CZ)) };
 }

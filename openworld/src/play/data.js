@@ -6,7 +6,7 @@ export const DYES = [['もとの色', null], ['黒', hex(0x15171a)], ['白', hex
 export const HAIRS = [['もとの色', null], ['黒', hex(0x14100d)], ['こげ茶', hex(0x3a2619)], ['茶', hex(0x6b4a26)], ['金', hex(0xb08a4a)], ['赤', hex(0x7a2a18)], ['青', hex(0x2a4a8a)], ['桃', hex(0xb85a7a)], ['銀', hex(0xa8a8a6)]];
 export const BODY = [['白', 0xeef0f0], ['銀', 0xa8adb0], ['黒', 0x15171a], ['赤', 0xa8141a], ['青', 0x1c4a9a], ['黄', 0xe0b010], ['緑', 0x1f5a40], ['橙', 0xd8601a], ['紫', 0x4a2a7a], ['桃', 0xd88aa4]];
 /** 車の店。kind は cars/models.js の名前。中古は安いが、色を選べない */
-export const NEW_CARS = { jp: ['scooter', 'bike', 'keitruck', 'kei', 'retro', 'sedan', 'wagon', 'van', 'drift', 'suv', 'jeep', 'truck', 'cabrio', 'ev', 'camper', 'sports', 'grand', 'limo', 'super'], us: ['scooter', 'bike', 'sedan', 'chopper', 'van', 'suv', 'jeep', 'pickup', 'muscle', 'cabrio', 'ev', 'camper', 'sports', 'grand', 'limo', 'super'] };
+export const NEW_CARS = { jp: ['scooter', 'bike', 'keitruck', 'kei', 'retro', 'coco', 'sedan', 'wagon', 'van', 'drift', 'suv', 'jeep', 'truck', 'cabrio', 'ev', 'camper', 'block', 'sports', 'mare', 'grand', 'limo', 'super'], us: ['scooter', 'bike', 'coco', 'sedan', 'chopper', 'van', 'suv', 'jeep', 'pickup', 'muscle', 'cabrio', 'ev', 'camper', 'block', 'sports', 'mare', 'grand', 'limo', 'super'] };
 /** [車種, 値段, 売っている国（無ければ両方）] */
 export const USED = [['scooter', 52000], ['bike', 140000], ['keitruck', 160000, 'jp'], ['kei', 180000], ['sedan', 420000], ['wagon', 540000, 'jp'], ['pickup', 680000, 'us'], ['drift', 980000, 'jp'], ['muscle', 1450000, 'us']];
 /** レンタカー 1 日分 */

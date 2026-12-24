@@ -1,7 +1,7 @@
 // 砂漠: 砂・サボテン・岩山・トレーラーハウス・風車・一本道の店・まわりの山（配置だけ。純ロジック）
 import { pickOf, plot } from './kit.js';
 import { gas } from './strip.js';
-import { BD, BW, hillY } from './plan.js';
+import { BD, BW, HALF, hillY, lotOf } from './plan.js';
 
 /** 風車の立つ所（街区の土地の中の割合）。羽根は render/spin.js が回す */
 export const MILLS = [[0.28, 0.3], [0.72, 0.7]];
@@ -18,6 +18,7 @@ export function wind(P, rect, r) { sand(P, rect, r, 0.7); const [x0, x1, z0, z1]
 /** 一本道ぞいの給油所と、大きな看板 */
 export function route(P, rect, r) { sand(P, rect, r, 0.4); const [x0, x1, z0, z1] = rect, q = plot(P, [x0 + 8, x1 - 8, z0 + 24, z1 - 4], 2); gas(q.T, q.W, q.D, r, { small: 1 }); }
 /** 山の街区: 地面 1 枚と、まばらな木・岩 */
-export function slope(P, i, j, r, n = 12) { const x = (i + 0.5) * BW, z = (j + 0.5) * BD; P.mesh('terra', x, 0, z, { x, z, w: BW, d: BD }); for (let k = 0; k < n; k++) { const a = x + (r() - 0.5) * BW, b = z + (r() - 0.5) * BD, y = hillY(a, b), t = r(); if (t < 0.7) P.tree(t < 0.4 ? 'leaf' : 'pine', a, b, 3 + r() * 5, 1 + Math.floor(r() * 9e5), y - 0.1); else { const q = 1 + r() * 2.6; P.mesh('rock', a, y - 0.3, b, { w: q * 1.5, h: q, d: q * 1.2, seed: r() * 6, c: 0xa8987a }, r() * 6); } } }
+export function slope(P, i, j, r, n = 12) { const x = (i + 0.5) * BW, z = (j + 0.5) * BD; P.mesh('terra', x, 0, z, { x, z, w: BW, d: BD }); const e = [lotOf(i - 1, j).e, lotOf(i + 1, j).w, lotOf(i, j - 1).s, lotOf(i, j + 1).n].map((w) => (w ? HALF[w] + 1.6 : 0)), road = (a, b) => a < i * BW + e[0] || a > (i + 1) * BW - e[1] || b < j * BD + e[2] || b > (j + 1) * BD - e[3];   // となりの道にはみ出す所には置かない
+  for (let k = 0; k < n; k++) { const a = x + (r() - 0.5) * BW, b = z + (r() - 0.5) * BD, y = hillY(a, b), t = r(); if (t < 0.7) { const h = 3 + r() * 5, id = 1 + Math.floor(r() * 9e5); if (!road(a, b)) P.tree(t < 0.4 ? 'leaf' : 'pine', a, b, h, id, y - 0.1); } else { const q = 1 + r() * 2.6; P.mesh('rock', a, y - 0.3, b, { w: q * 1.5, h: q, d: q * 1.2, seed: r() * 6, c: 0xa8987a }, r() * 6); } } }
 /** まわりの山なみ */
 export function edgeUs(P, i, j, r) { const x = (i + 0.5) * BW, z = (j + 0.5) * BD; if (i >= 13 && j > -14 && j < 13) { P.box(0xc8a274, x, -0.2, z, BW, 0.44, BD, { m: 'desert' }); mesa(P, x + 10, z + (r() - 0.5) * 30, 50 + r() * 30, 50 + r() * 30, 26 + r() * 34, r); return; } slope(P, i, j, r, 7); }

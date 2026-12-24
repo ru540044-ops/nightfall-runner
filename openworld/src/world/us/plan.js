@@ -56,7 +56,8 @@ export const shoreY = (x) => (x > BEACH.x1 ? 0 : Math.max(-3.4, ((BEACH.x1 - x) 
 /** 高速の坂の高さ（坂でなければ null） */
 export function rampY(x, zz) {
   const s = x > FWY.x ? 1 : -1, o = (x - FWY.x) * s; if (o < FWY.ramp[0] || o > FWY.ramp[1]) return null; const j = Math.floor(zz / BD), q = RAMPS.find((r) => r.side === s && r.j === j); if (!q) return null;
-  const t = (zz - j * BD - RUN[0]) / (RUN[1] - RUN[0]); if (t < 0 || t > 1) return (q.up > 0 ? t > 1 : t < 0) ? FWY.top : 0; return FWY.top * (q.up > 0 ? t : 1 - t);
+  const t = (zz - j * BD - RUN[0]) / (RUN[1] - RUN[0]); if (t < 0 || t > 1) return (q.up > 0 ? t > 1 : t < 0) ? null : 0;   // 上の端から先は「固い箱」の橋。下を通る道の高さは変えない
+  return FWY.top * (q.up > 0 ? t : 1 - t);
 }
 /** 固い箱が無い所の、地面の高さ */
 /** 山の高さ */

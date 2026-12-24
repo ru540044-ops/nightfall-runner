@@ -3,6 +3,7 @@ import { CX, CZ } from './grid.js';
 import { stairs } from './city-kit.js';
 import { BANK, BED, HALF, RING, WATER, isRiver, signalAt, streetH, streetV } from './plan.js';
 import { chochin, pickOf, pole, jpWires } from './bits.js';
+import { chargeAt } from '../charge.js';
 
 export const DECK = 6.6;   // 高架の床の高さ
 const WHITE = 0xe6e4da, YELLOW = 0xd9b13a, line = (P, u, v, w, d, c = WHITE, y = 0.055) => P.box(c, u, y, v, w, 0.02, d, {});
@@ -20,13 +21,15 @@ export function roads(P, a, b, r) {
     if (w === 3) { for (const s of [-0.16, 0.16]) line(P, u + s, m, 0.12, L, YELLOW); for (const s of [-1, 1]) { line(P, u + s * 6.8, m, 0.14, L); for (let k = 0; k < 3; k++) line(P, u + s * 3.5, y0 + (k + 0.5) * (L / 3), 0.14, L / 6); } }
     else if (w === 2) { for (let k = 0; k < 4; k++) line(P, u, y0 + (k + 0.5) * (L / 4), 0.12, L / 8); for (const s of [-1, 1]) line(P, u + s * 2.9, m, 0.12, L); }
     else for (const s of [-1, 1]) line(P, u + s * 2.2, m, 0.11, L);
-    if (w === 1) { if (r() < 0.34) P.art('stop', u + 1.2, 0.07, y1 - 4.2, 1.9, 4.6, Math.PI, 1); const go = streetV(a, b + 1) === 1 && !isRiver(b + 1); pole(P, u + 3.05, v + 5, 9.4, r() < 0.34); if (go) jpWires(P, u + 3.05, v + 5, v + CZ + 5); if (r() < 0.5) { P.box(0xffe8c0, u + 2.3, 5.3, v + 5, 0.9, 0.12, 0.2, { m: 'beacon' }); P.pipe(0x8d9296, 0.03, [u + 3, 5.2, v + 5], [u + 2, 5.35, v + 5], 'plain'); } }
-    if (w > 1) for (const s of [-1, 1]) { P.lamp(u + s * (HALF[w] + 0.5), v + (s > 0 ? 7 : 20), w === 3 ? 8.4 : 5.6, -s, 0); if (w === 3) for (let k = 0; k < 2; k++) { const t = v + 9.6 + k * 11; P.tree(((a * 3 + b) & 3) ? 'leaf' : 'ginkgo', u + s * 8, t, 6.4 + r() * 2, 1 + Math.floor(r() * 9e5)); P.floor(0x4a3f30, u + s * 8, t, 1.3, 1.3, 5, 'concrete'); } }
-    if (w === 3) for (const s of [-1, 1]) { P.floor(YELLOW, u + s * 9.1, m, 0.36, L, 6, 'concrete'); for (const y of [0.5, 0.86]) P.pipe(0xe9e9e4, 0.035, [u + s * 7.35, y, y0 + 1], [u + s * 7.35, y, y0 + L * 0.38], 'plain'); }
+    if (w === 1) { if (r() < 0.34) P.art('stop', u + 1.2, 0.07, y1 - 4.2, 1.9, 4.6, Math.PI, 1); const go = streetV(a, b + 1) === 1 && !isRiver(b + 1), p0 = v + (n === 3 ? 9.4 : 5); pole(P, u + 3.05, p0, 9.4, r() < 0.34); if (go) jpWires(P, u + 3.05, p0, v + CZ + (streetH(b + 1, a) === 3 ? 9.4 : 5));   // 大通りの車線に電柱を立てない
+      if (r() < 0.5) { P.box(0xffe8c0, u + 2.3, 5.3, p0, 0.9, 0.12, 0.2, { m: 'beacon' }); P.pipe(0x8d9296, 0.03, [u + 3, 5.2, p0], [u + 2, 5.35, p0], 'plain'); } }
+    const inV = (t) => Math.max(v + HALF[n] + 1.6, Math.min(v + CZ - HALF[s2] - 1.6, t));   // 交差する道にはみ出さない
+    if (w > 1) for (const s of [-1, 1]) { const open = w === 3 && chargeAt('jp', s > 0 ? a : a - 1, b); P.lamp(u + s * (HALF[w] + 0.5), inV(v + (s > 0 ? (open ? 5 : 7) : open ? 23 : 20)), w === 3 ? 8.4 : 5.6, -s, 0); if (w === 3) for (let k = 0; k < 2; k++) { const t = inV(v + 9.6 + k * 11), h = 6.4 + r() * 2, id = 1 + Math.floor(r() * 9e5); if (open) continue; P.tree(((a * 3 + b) & 3) ? 'leaf' : 'ginkgo', u + s * 8, t, h, id); P.floor(0x4a3f30, u + s * 8, t, 1.3, 1.3, 5, 'concrete'); } }
+    if (w === 3) for (const s of [-1, 1]) { P.floor(YELLOW, u + s * 9.1, m, 0.36, L, 6, 'concrete'); if (!chargeAt('jp', s > 0 ? a : a - 1, b)) for (const y of [0.5, 0.86]) P.pipe(0xe9e9e4, 0.035, [u + s * 7.35, y, y0 + 1], [u + s * 7.35, y, y0 + L * 0.38], 'plain'); }
   }
   if (n) {
     const x0 = u + (w ? HALF[w] + (signalAt(a, b) ? 5 : 1) : 0), e = streetV(a + 1, b), x1 = u + CX - (e ? HALF[e] + (signalAt(a + 1, b) ? 5 : 1) : 0), L = x1 - x0, m = (x0 + x1) / 2;
-    if (n === 3) { for (const s of [-0.16, 0.16]) line(P, m, v + s, L, 0.12, YELLOW); for (const s of [-1, 1]) { line(P, m, v + s * 6.8, L, 0.14); for (let k = 0; k < 3; k++) line(P, x0 + (k + 0.5) * (L / 3), v + s * 3.5, L / 6, 0.14); P.floor(YELLOW, m, v + s * 9.1, L, 0.36, 6, 'concrete'); P.tree(((a * 3 + b) & 3) ? 'leaf' : 'ginkgo', u + 12, v + s * 8, 6.4 + r() * 2, 1 + Math.floor(r() * 9e5)); P.lamp(u + (s > 0 ? 6 : 18), v + s * 7.7, 8.4, 0, -s); } }
+    if (n === 3) { for (const s of [-0.16, 0.16]) line(P, m, v + s, L, 0.12, YELLOW); for (const s of [-1, 1]) { line(P, m, v + s * 6.8, L, 0.14); for (let k = 0; k < 3; k++) line(P, x0 + (k + 0.5) * (L / 3), v + s * 3.5, L / 6, 0.14); P.floor(YELLOW, m, v + s * 9.1, L, 0.36, 6, 'concrete'); P.tree(((a * 3 + b) & 3) ? 'leaf' : 'ginkgo', u + 12, v + s * 8, 6.4 + r() * 2, 1 + Math.floor(r() * 9e5)); P.lamp(Math.max(u + HALF[w] + 1.6, Math.min(u + CX - HALF[streetV(a + 1, b)] - 1.6, u + (s > 0 ? 6 : 18))), v + s * 7.7, 8.4, 0, -s); } }
     else if (n === 2) { for (let k = 0; k < 4; k++) line(P, x0 + (k + 0.5) * (L / 4), v, L / 8, 0.12); for (const s of [-1, 1]) line(P, m, v + s * 2.9, L, 0.12); P.lamp(u + 12, v - 3.7, 5.6, 0, 1); } else for (const s of [-1, 1]) line(P, m, v + s * 2.2, L, 0.11);
   }
   // 交差点（線 a と線 b の交わる所）の横断歩道と信号
@@ -46,16 +49,17 @@ function scramble(P) {
 
 /** さくら川のマス（列 31 と 32）。岸の道・桜・ぼんぼり・階段・橋。橋は、線 a の道の幅 */
 export function river(P, a, b, r) {
-  const u = a * CX + CX / 2, top = b === 31, edge = top ? BANK[0] : BANK[1], s = top ? -1 : 1, mid = 32 * CZ, inner = (edge + mid) / 2, wide = Math.abs(mid - edge), walk = edge + s * 3.1;
+  const u = a * CX + CX / 2, top = b === 31, edge = top ? BANK[0] : BANK[1], s = top ? -1 : 1, mid = 32 * CZ, inner = (edge + mid) / 2, wide = Math.abs(mid - edge), walk = edge + s * 3.1, w = streetV(a, b), w1 = streetV(a + 1, b), gap = (q) => (q ? HALF[q] + (q > 1 ? 2.6 : 0.6) : 0), x0 = u - 12 + gap(w), x1 = u + 12 - gap(w1), cu = (x0 + x1) / 2, cw = x1 - x0, on = (x, k = 0.4) => x > x0 + k && x < x1 - k;   // x0〜x1 = 橋の入口をあけた、柵のある所
   P.box(0x5a6152, u, BED - 0.25, inner, CX, 0.5, wide, { m: 'plain' }).box(0x3f7480, u, WATER, inner, CX, 0.04, wide, { m: 'water' }); P.box(0x9a968a, u, BED / 2 - 0.05, edge + s * 0.3, CX, -BED + 0.1, 0.6, { m: 'ishi' }); for (let k = 0; k < 3; k++) P.box(0x807c70, u, BED + 0.8 + k * 0.9, edge - s * 0.02, CX, 0.07, 0.06, {});
-  P.box(0x8d8a7e, u, 0.05, edge + s * 0.45, CX, 0.24, 0.9, { m: 'plain' }).floor(0x837a66, u, walk, CX, 5.2, 4, 'jari'); for (let k = 0; k < 6; k++) P.pipe(0x7a3a2a, 0.06, [u - 10 + k * 4, 0, edge + s * 0.3], [u - 10 + k * 4, 1.15, edge + s * 0.3], 'plain'); for (const y of [0.62, 1.1]) P.pipe(0x7a3a2a, 0.045, [u - 12, y, edge + s * 0.3], [u + 12, y, edge + s * 0.3], 'plain');
-  const st = ((a % 7) + 7) % 7 === 2; if (st) { stairs(P, u - 4, edge - s * 0.9, 'x+', 9, -BED / 9, 0.5, 1.6, 0x98958a, BED); P.solid(u - 8, 0.55, edge + s * 0.3, 8, 1.1, 0.14).solid(u + 8, 0.55, edge + s * 0.3, 8, 1.1, 0.14); } else P.solid(u, 0.55, edge + s * 0.3, CX, 1.1, 0.14);
-  for (const q of [-7, 5]) P.tree('sakura', u + q, edge + s * (3.2 + r()), 6.6 + r() * 2.6, 1 + Math.floor(r() * 9e5)); for (let k = 0; k < 22; k++) P.box(0xf6d0dc, u + (r() - 0.5) * CX, r() < 0.5 ? WATER + 0.04 : 0.14, r() < 0.5 ? edge - s * r() * wide : edge + s * (1 + r() * 4.6), 0.18, 0.02, 0.13, { r: [0, r() * 3, 0] });
-  for (let k = 0; k < 4; k++) chochin(P, u - 9 + k * 6, 2.9, edge + s * 1.1, k % 2 ? 0xffb0c4 : 0xfff0d8, 0.9); P.pipe(0x2b2f33, 0.015, [u - 12, 3.3, edge + s * 1.1], [u + 12, 3.3, edge + s * 1.1], 'plain').pipe(0x5a4030, 0.06, [u - 12, 0, edge + s * 1.1], [u - 12, 3.4, edge + s * 1.1], 'plain'); if (r() < 0.4) P.block(0x7a5a3a, u, 0.1, edge + s * 5, 1.9, 0.4, 0.5, {});
-  const w = streetV(a, b); if (w) jpBridge(P, a * CX, b, w, a === 0);
+  P.box(0x8d8a7e, cu, 0.05, edge + s * 0.45, cw, 0.24, 0.9, { m: 'plain' }).floor(0x837a66, cu, walk, cw, 5.2, 4, 'jari'); for (let k = 0; k < 6; k++) if (on(u - 10 + k * 4, 0)) P.pipe(0x7a3a2a, 0.06, [u - 10 + k * 4, 0, edge + s * 0.3], [u - 10 + k * 4, 1.15, edge + s * 0.3], 'plain'); for (const y of [0.62, 1.1]) P.pipe(0x7a3a2a, 0.045, [x0, y, edge + s * 0.3], [x1, y, edge + s * 0.3], 'plain');
+  const st = ((a % 7) + 7) % 7 === 2; if (st) { stairs(P, u - 4, edge - s * 0.9, 'x+', 9, -BED / 9, 0.5, 1.6, 0x98958a, BED); P.solid((x0 + u - 4) / 2, 0.55, edge + s * 0.3, u - 4 - x0, 1.1, 0.14).solid((u + 4 + x1) / 2, 0.55, edge + s * 0.3, x1 - u - 4, 1.1, 0.14); } else P.solid(cu, 0.55, edge + s * 0.3, cw, 1.1, 0.14);
+  for (const q of [-7, 5]) { const tz = edge + s * (3.2 + r()), h = 6.6 + r() * 2.6, id = 1 + Math.floor(r() * 9e5); if (on(u + q, 1)) P.tree('sakura', u + q, tz, h, id); } for (let k = 0; k < 22; k++) P.box(0xf6d0dc, u + (r() - 0.5) * CX, r() < 0.5 ? WATER + 0.04 : 0.14, r() < 0.5 ? edge - s * r() * wide : edge + s * (1 + r() * 4.6), 0.18, 0.02, 0.13, { r: [0, r() * 3, 0] });
+  for (let k = 0; k < 4; k++) if (on(u - 9 + k * 6)) chochin(P, u - 9 + k * 6, 2.9, edge + s * 1.1, k % 2 ? 0xffb0c4 : 0xfff0d8, 0.9); P.pipe(0x2b2f33, 0.015, [x0, 3.3, edge + s * 1.1], [x1, 3.3, edge + s * 1.1], 'plain').pipe(0x5a4030, 0.06, [x0, 0, edge + s * 1.1], [x0, 3.4, edge + s * 1.1], 'plain'); if (r() < 0.4) P.block(0x7a5a3a, u, 0.1, edge + s * 5, 1.9, 0.4, 0.5, {});
+  if (w) jpBridge(P, a * CX, b, w, a === 0);
 }
 function jpBridge(P, u, b, w, red) {
-  const top = b === 31, v0 = top ? BANK[0] - 0.6 : 32 * CZ, v1 = top ? 32 * CZ : BANK[1] + 0.6, m = (v0 + v1) / 2, L = v1 - v0, W = (HALF[w] + (w > 1 ? 2.6 : 0.6)) * 2, c = red ? 0xc23a26 : w === 3 ? 0x9aa3a6 : 0x8a7a64;
+  const top = b === 31, v0 = top ? BANK[0] - 0.6 : 32 * CZ, v1 = top ? 32 * CZ : BANK[1] + 0.6, m = (v0 + v1) / 2, L = v1 - v0, f0 = top ? 31 * CZ : v1 - 0.1, f1 = top ? v0 + 0.1 : 33 * CZ, W = (HALF[w] + (w > 1 ? 2.6 : 0.6)) * 2, c = red ? 0xc23a26 : w === 3 ? 0x9aa3a6 : 0x8a7a64;
+  P.floor(0x55585b, u, (f0 + f1) / 2, W, f1 - f0, 3, 'street');   // 川の手前の、橋までの道
   P.box(0x55585b, u, -0.3, m, W, 0.6, L, { m: 'street', s: 1 }).box(c, u, -0.75, m, W + 0.3, 0.4, L, { m: 'plain' }); for (const s of [-1, 1]) { P.box(c, u + s * (W / 2), 0.95, m, 0.24, 0.18, L, { m: 'plain' }).box(c, u + s * (W / 2), 0.2, m, 0.3, 0.4, L, { m: 'plain' }).solid(u + s * (W / 2), 0.5, m, 0.3, 1.1, L); for (let k = 0; k < 7; k++) P.box(c, u + s * (W / 2), 0.55, v0 + (k + 0.5) * (L / 7), 0.16, 0.8, 0.16, {}); P.block(c, u + s * (W / 2), 0, top ? v0 : v1, 0.6, 1.7, 0.6, {}).box(red ? 0xd9b04a : 0xffe8b8, u + s * (W / 2), 1.9, top ? v0 : v1, 0.4, 0.4, 0.4, { m: red ? 'plain' : 'beacon' }); }
   P.box(0x8d8a80, u, (BED - 0.6) / 2, 32 * CZ + (top ? -0.7 : 0.7), W * 0.7, -BED - 0.5, 1.2, { m: 'plain' }); if (w === 3) { for (const s of [-1, 1]) P.floor(0xa9a69c, u + s * (HALF[3] + 1.4), m, 2.4, L, 5, 'concrete'); for (const s of [-0.16, 0.16]) line(P, u + s, m, 0.12, L, YELLOW); }
 }

@@ -1,4 +1,5 @@
 // アメリカの道: 白線・横断歩道・信号・街灯・標識・道ばたの駐車（配置だけ。純ロジック）。1 街区 = 西の道と北の道を受け持つ
+import { chargeAt } from '../charge.js';
 import { pickOf } from '../jp/bits.js';
 import { US_CARS } from './kit.js';
 import { BACK, BD, BW, HALF, N, armsAt, lotOf, quarter, signalAt } from './plan.js';
@@ -33,11 +34,12 @@ function walks(P, l, i, j, green) {
 /** 歩道の物: 街灯・木・消火栓・メーター・ごみ箱・標識・止めた車 */
 function furniture(P, l, i, j, r, q) {
   const city = q === 'downtown' || q === 'brick', palm = q === 'strip' || q === 'coast', x0 = i * BW, x1 = (i + 1) * BW, z0 = j * BD, z1 = (j + 1) * BD;
+  const VEC = [[0, 1], [1, 0], [0, -1], [-1, 0]].map(String), gate = chargeAt('us', i, j)?.dir ?? -1;   // 充電スタンドの出入口の前には、木を植えない
   // side: 道に沿った 1 辺。at(t, o) = 角から t m・道の真ん中から o m の所
   for (const [w, len, at, face, along] of [[l.w, BD, (t, o) => [x0 + o, z0 + t], [-1, 0], 'z'], [l.e, BD, (t, o) => [x1 - o, z0 + t], [1, 0], 'z'], [l.n, BW, (t, o) => [x0 + t, z0 + o], [0, -1], 'x'], [l.s, BW, (t, o) => [x0 + t, z1 - o], [0, 1], 'x']]) {
     if (!w) continue; const H = HALF[w], k0 = 20, [fx, fz] = face, yaw = Math.atan2(fx, fz), put = (kind, t, o, m = {}) => { const [x, z] = at(t, o); P.mesh(kind, x, 0.14, z, m, yaw); return [x, z]; };
     for (let q = 0, n = w === 1 ? 3 : 4; q < n; q++) { const t = 14 + (q * (len - 28)) / (n - 1); const [x, z] = at(t, H + 0.6); P.lamp(x, z, w === 1 ? 7 : 8.6, fx, fz); }
-    if (q !== 'desert' && (w > 1 || q === 'suburb')) for (let t = k0 - 4; t < len - 14; t += w === 1 ? 17 : 14) { if (r() < 0.2) continue; const [x, z] = at(t, H + (w === 1 ? 0.75 : 1.2)), kind = palm || (w === 3 && !city) ? 'palm' : 'leaf'; P.tree(kind, x, z, kind === 'palm' ? 9 + r() * 5 : 6.4 + r() * 2.8, 1 + Math.floor(r() * 9e5), 0.14); if (city) P.box(0x4a3f30, x, 0.155, z, 1.5, 0.02, 1.5, { m: 'scrub' }); }
+    if (q !== 'desert' && (w > 1 || q === 'suburb')) for (let t = k0 - 4; t < len - 14; t += w === 1 ? 17 : 14) { if (r() < 0.2) continue; const [x, z] = at(t, H + (w === 1 ? 0.75 : 1.2)), kind = palm || (w === 3 && !city) ? 'palm' : 'leaf', h = kind === 'palm' ? 9 + r() * 5 : 6.4 + r() * 2.8, id = 1 + Math.floor(r() * 9e5); if (gate === VEC.indexOf(String(face)) && Math.abs(t - len / 2) < 12) continue; P.tree(kind, x, z, h, id, 0.14); if (city) P.box(0x4a3f30, x, 0.155, z, 1.5, 0.02, 1.5, { m: 'scrub' }); }
     { const [x, z] = put('hydrant', 15 + r() * 3, H + 0.7, { c: r() < 0.5 ? 0xc8281c : 0xd8b030 }); P.solid(x, 0.5, z, 0.3, 0.8, 0.3); }
     if (w === 2) { for (let t = 17; t < len - 15; t += 6.4) { if (city && r() < 0.8) put('meter', t, H + 0.45); if (r() < (city ? 0.68 : 0.42)) { const [x, z] = at(t + 3, H - 1.15); P.car(pickOf(US_CARS, r), x, z, along, { len: r() < 0.3 ? 5 : 4.6 }); } } }
     if (w === 1) for (let t = 24; t < len - 18; t += 9) if (r() < 0.16) { const [x, z] = at(t, H - 1); P.car(pickOf(US_CARS, r), x, z, along, { len: 4.6 }); }

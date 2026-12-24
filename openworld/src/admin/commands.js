@@ -2,7 +2,7 @@
 import { NAMES, TIERS, rankOf } from './tiers.js';
 
 const num = (s, a, b, whole = false) => { if (!/^-?\d+(\.\d+)?$/.test(String(s ?? ''))) return null; const v = Number(s); return v >= a && v <= b && (!whole || Number.isInteger(v)) ? v : null; }, onoff = (s) => (s === 'on' ? true : s === 'off' ? false : null), man = (n) => n * 10000;
-const WEATHER = { clear: '快晴', fair: '晴れ', cloudy: 'くもり', rain: '雨', mist: 'もや' }, OWN = ['super', 'sports', 'drift', 'muscle', 'cabrio', 'limo', 'grand', 'ev', 'sedan', 'wagon', 'kei', 'retro', 'suv', 'jeep', 'van', 'camper', 'pickup', 'keitruck', 'truck', 'bike', 'chopper', 'scooter'], CARS = [...OWN, 'taxi', 'bus', 'school', 'ambulance', 'fire'];
+const WEATHER = { clear: '快晴', fair: '晴れ', cloudy: 'くもり', rain: '雨', mist: 'もや' }, OWN = ['super', 'sports', 'drift', 'muscle', 'cabrio', 'limo', 'grand', 'ev', 'coco', 'mare', 'block', 'sedan', 'wagon', 'kei', 'retro', 'suv', 'jeep', 'van', 'camper', 'pickup', 'keitruck', 'truck', 'bike', 'chopper', 'scooter'], CARS = [...OWN, 'taxi', 'bus', 'school', 'ambulance', 'fire'];
 /** 名前: { g 組, min いる階級 1..9, use 使い方, t 説明, quick ボタン [[文字, 引数]…]（関数なら A から作る）, run(引数, A) → 返事。null = 使い方がちがう } */
 export const COMMANDS = {
   hour: { g: '時間', min: 1, use: '/hour 0〜24', t: '時刻を変える', quick: [['朝 7 時', '7'], ['昼 12 時', '12'], ['夕方', '17.5'], ['夜 21 時', '21']], run: ([a], A) => { const v = num(a, 0, 24); return v === null ? null : A.hour(v); } },
