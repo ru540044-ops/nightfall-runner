@@ -8,13 +8,14 @@ export function createPolice(land, solids, { rnd = Math.random, max = 4 } = {}) 
     units, get level() { return level; }, get grab() { return grab; }, get calm() { return calm; }, get coming() { return call > 0; },
     /** 通報される。n = 重さ、wait = パトカーが来るまでの秒 */
     report(n = 1, wait = 3) { if (call <= 0 && !level) call = wait; next = Math.min(5, Math.max(next, level) + n); if (level) { level = next; calm = 0; } },
+    /** まぎれる: 見失うまでの時間を、sec 秒ぶん進める */ fade(sec) { if (level) calm += sec; },
     clear() { level = next = 0; call = calm = grab = 0; units.length = 0; },
     /** me = { x, y, z, v, car }。戻り値: null・'chase' 追跡開始・'lost' 逃げ切った・'busted' つかまった */
     step(dt, me) {
       let ev = null; if (call > 0 && (call -= dt) <= 0) { level = next; calm = 0; ev = 'chase'; } if (!level) { for (let i = units.length - 1; i >= 0; i--) { const u = units[i]; if (u.man) u.man = null; drive(u, dt, me, true); if (Math.hypot(u.x - me.x, u.z - me.z) > 150 || (u.away -= dt) < 0) units.splice(i, 1); } return ev; }
       spawnIn -= dt; if (units.length < Math.min(max, 1 + level) && spawnIn <= 0) { spawnIn = 4.5 - level * 0.5; spawn(me); }
       let seen = false, close = 1e9; for (const u of units) { const d = Math.hypot(u.x - me.x, u.z - me.z), see = d < 85 && Math.abs(u.y - me.y) < 5 && solids.ray(u.x, u.y + 1.5, u.z, me.x, me.y + 1.4, me.z, 0) > 0.97; u.see = see; if (see) seen = true; drive(u, dt, me, false); if (u.man) { const q = Math.hypot(u.man.x - me.x, u.man.z - me.z); if (q < close) close = q; } if (me.car && d < 7.5) close = Math.min(close, 1); }
-      if (seen) calm = 0; else calm += dt; if (calm > 9 + level * 4) { level = next = 0; calm = grab = 0; for (const u of units) u.away = 14; return 'lost'; }
+      if (seen || me.inside) calm = 0; else calm += dt; if (calm > 9 + level * 4) { level = next = 0; calm = grab = 0; for (const u of units) u.away = 14; return 'lost'; }
       if (close < 1.7 && me.v < 1.7 && Math.abs((units[0]?.y || 0) - me.y) < 5) { grab += dt; if (grab > 1.5) { const n = level; P.clear(); P.last = n; return 'busted'; } } else grab = Math.max(0, grab - dt * 1.5); return ev;
     },
     bump(u, ix, iz) { u.x += ix * 0.05; u.z += iz * 0.05; u.v *= 0.55; u.stun = 0.7; },

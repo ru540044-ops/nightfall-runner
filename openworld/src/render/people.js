@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { NB } from '../people/motion.js';
 import { bake, solve } from '../people/skeleton.js';
 import { capGeo } from './cap.js';
+import { maskGeo } from './mask.js';
 import { wire } from './shared.js';
 
 const VERT = `attribute vec4 aJ; attribute vec4 aW; attribute float aK; attribute vec4 iA; attribute vec4 iB; attribute vec3 iT; attribute vec3 iL; attribute vec3 iH; uniform sampler2D uBones; varying float vK; flat varying vec3 vT; flat varying vec3 vL; flat varying vec3 vH; flat varying float vSk;
@@ -43,16 +44,18 @@ export function createPeople(scene, { base, cap = 40, near = 9, mid = 30 } = {})
   // 警官の帽子: 頭（4）の骨に合わせる
   const cops = new THREE.InstancedMesh(capGeo(), wire(new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 0.6 }), 'cap'), 12); cops.count = 0; cops.frustumCulled = false; cops.castShadow = true; scene.add(cops);
   const wear = (s, row) => { const i = cops.count; if (i >= 12) return; const o = (row * NB + 4) * 12, d = s.data, h = s.k.piv[4]; HB.set(d[o], d[o + 1], d[o + 2], d[o + 3], d[o + 4], d[o + 5], d[o + 6], d[o + 7], d[o + 8], d[o + 9], d[o + 10], d[o + 11], 0, 0, 0, 1); cops.setMatrixAt(i, HL.makeRotationX(-0.06).setPosition(h[0], h[1] + 0.138, h[2] + 0.016).premultiply(HB).premultiply(dummy)); cops.count = i + 1; cops.instanceMatrix.needsUpdate = true; };
+  const masks = new THREE.InstancedMesh(maskGeo(), wire(new THREE.MeshStandardMaterial({ color: 0x15161a, roughness: 1, envMapIntensity: 0.35 }), 'mask'), 2); masks.count = 0; masks.frustumCulled = false; masks.layers.enable(1); scene.add(masks);
+  const hide = (s, row) => { const i = masks.count; if (i >= 2) return; const o = (row * NB + 4) * 12, d = s.data, h = s.k.piv[4]; HB.set(d[o], d[o + 1], d[o + 2], d[o + 3], d[o + 4], d[o + 5], d[o + 6], d[o + 7], d[o + 8], d[o + 9], d[o + 10], d[o + 11], 0, 0, 0, 1); masks.setMatrixAt(i, HL.makeTranslation(h[0], h[1] + 0.088, h[2] + 0.018).premultiply(HB).premultiply(dummy)); masks.count = i + 1; masks.instanceMatrix.needsUpdate = true; };
   // 荷物: 右手（12）と左手（8）の、指の先の場所
   const HP = [new THREE.Vector3(), new THREE.Vector3()], palm = (s, row, j, out) => { const o = (row * NB + j) * 12, d = s.data, h = s.k.piv[j], x = h[0], y = h[1] - 0.1, z = h[2] + 0.02; return out.set(d[o] * x + d[o + 1] * y + d[o + 2] * z + d[o + 3], d[o + 4] * x + d[o + 5] * y + d[o + 6] * z + d[o + 7], d[o + 8] * x + d[o + 9] * y + d[o + 10] * z + d[o + 11]); };
   return {
     carry: null,
     async load(list) { info = await (await fetch(base + 'people/people.json')).json(); parents = info.bones.map((b) => b[1]); await Promise.all(list.map(kind)); }, kind, kinds, get info() { return info; },
-    begin() { phones.count = 0; cops.count = 0; for (const s of kinds.values()) for (const q of s.meshes) q.m.count = 0; },
+    begin() { phones.count = 0; cops.count = 0; masks.count = 0; for (const s of kinds.values()) for (const q of s.meshes) q.m.count = 0; },
     /** c = { kind, x, y, z, yaw, size, clip, t 秒, from 前の動き, fromT, blend 0..1, top, low, hair（色。null = 元の色）, skin 明るさ } */
     add(c, dist = 0, prev = c.from) {
       const s = kinds.get(c.kind); if (!s || !s.ready) return false; let q = s.meshes[dist < near ? 0 : dist < mid ? 1 : 2]; if (q.m.count >= q.n) q = s.meshes[1]; const i = q.m.count; if (i >= q.n) return false; const a = s.clips[c.clip], f = frame(a, c.t); let r0 = f[0], r1 = f[1], w = f[2]; if (prev && c.blend < 1) { const b = frame(s.clips[prev], c.fromT); r1 = w > 0.5 ? r1 : r0; r0 = b[2] > 0.5 ? b[1] : b[0]; w = c.blend; }
-      const z = c.size || 1; q.m.setMatrixAt(i, dummy.compose(P.set(c.x, c.y || 0, c.z), c.lean || c.pitch ? Q.setFromEuler(E.set(c.pitch || 0, c.yaw, c.lean || 0)) : Q.setFromAxisAngle(Y, c.yaw), S.set(z, z, z))); q.inst.iA.setXYZW(i, r0, r1, w, c.skin || 1); for (const [n, v] of [['iT', c.top], ['iL', c.low], ['iH', c.hair]]) { if (v) q.inst[n].setXYZ(i, v[0], v[1], v[2]); else q.inst[n].setXYZ(i, -1, 0, 0); } q.m.count = i + 1; if (dist < mid && c.clip.startsWith('phone')) hold(s, c, f[0]); if (c.cap && dist < 60) wear(s, f[2] > 0.5 ? f[1] : f[0]); if (this.carry && dist < mid * 1.4 && (c.bag >= 0 || c.purse)) { const w1 = f[2] > 0.5 ? f[1] : f[0], [R, L] = HP; palm(s, w1, 12, R); palm(s, w1, 8, L); const a = R.z * 0.5, b = L.z * 0.5; this.carry(c, R.applyMatrix4(dummy), L.applyMatrix4(dummy), c.yaw, a, b); } return true;
+      const z = c.size || 1; q.m.setMatrixAt(i, dummy.compose(P.set(c.x, c.y || 0, c.z), c.lean || c.pitch ? Q.setFromEuler(E.set(c.pitch || 0, c.yaw, c.lean || 0)) : Q.setFromAxisAngle(Y, c.yaw), S.set(z, z, z))); q.inst.iA.setXYZW(i, r0, r1, w, c.skin || 1); for (const [n, v] of [['iT', c.top], ['iL', c.low], ['iH', c.hair]]) { if (v) q.inst[n].setXYZ(i, v[0], v[1], v[2]); else q.inst[n].setXYZ(i, -1, 0, 0); } q.m.count = i + 1; if (dist < mid && c.clip.startsWith('phone')) hold(s, c, f[0]); if (c.cap && dist < 60) wear(s, f[2] > 0.5 ? f[1] : f[0]); if (c.mask) hide(s, f[2] > 0.5 ? f[1] : f[0]); if (this.carry && dist < mid * 1.4 && (c.bag >= 0 || c.purse)) { const w1 = f[2] > 0.5 ? f[1] : f[0], [R, L] = HP; palm(s, w1, 12, R); palm(s, w1, 8, L); const a = R.z * 0.5, b = L.z * 0.5; this.carry(c, R.applyMatrix4(dummy), L.applyMatrix4(dummy), c.yaw, a, b); } return true;
     },
     end() { if (phones.count) phones.instanceMatrix.needsUpdate = true; for (const s of kinds.values()) for (const q of s.meshes) if (q.m.count) { q.m.instanceMatrix.needsUpdate = true; for (const a of Object.values(q.inst)) a.needsUpdate = true; } },
     solve, DEF,

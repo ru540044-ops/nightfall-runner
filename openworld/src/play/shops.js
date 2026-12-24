@@ -2,7 +2,7 @@ import { LUXE } from './goods.js';
 
 // 店の表（純データ）: 看板の絵の番号 → 店の種類。種類 → 売り物・できる事。値段は円（アメリカではドルに直して見せる）
 export const KIND_OF = {
-  jp: ['izakaya', 'ramen', 'karaoke', 'drug', 'cafe', 'gyudon', 'sushi', 'arcade', 'electro', 'books', 'yakiniku', 'clinic', 'mahjong', 'rest', 'hotel', 'estate', 'takoyaki', 'variety', 'phone', 'fortune', 'grocery', 'fish', 'bakery', 'laundry', 'bath', 'chinese', 'soba', 'electro', 'cafe', 'toys', 'curry', 'tutor'],
+  jp: ['izakaya', 'ramen', 'karaoke', 'drug', 'cafe', 'gyudon', 'sushi', 'arcade', 'electro', 'books', 'yakiniku', 'clinic', 'mahjong', 'rest', 'hotel', 'estate', 'takoyaki', 'variety', 'phone', 'fortune', 'grocery', 'fish', 'bakery', 'laundry', 'bath', 'chinese', 'soba', 'bank', 'cafe', 'toys', 'curry', 'tutor'],
   us: ['diner', 'mart', 'burger', 'pizza', 'mart', 'laundry', 'bank', 'donut', 'taco', 'pawn', 'music', 'cafe', 'tattoo', 'drug', 'flower', 'gym', 'books', 'deli', 'barber', 'surf', 'grill', 'italian', 'phone', 'hardware', 'chinese', 'grocery', 'hotel', 'variety', 'pizza', 'bar', 'auto', 'icecream'],
 };
 const f = (t, yen, food, mood = 4) => ({ t, yen, food, mood }), g = (t, yen, id) => ({ t, yen, gift: id });
@@ -38,7 +38,7 @@ export const FISH = ['aji', 'tai', 'hirame', 'maguro', 'boot'];
 /** 看板 id → 店の種類（店でなければ null） */
 export function shopOf(land, id) { if (id === 'mart' || id === 'mart2') return 'mart'; if (id[0] !== 'h' || id.length > 3) return null; return KIND_OF[land]?.[+id.slice(1)] || null; }
 /** 開いている時間。夜中に開いている店は限られる */
-export function isOpen(kind, hour) { const ALL = ['mart', 'gyudon', 'rest', 'hotel', 'diner', 'karaoke', 'variety', 'arcade'], NIGHT = ['izakaya', 'bar', 'ramen', 'mahjong', 'fortune']; if (ALL.includes(kind)) return true; if (NIGHT.includes(kind)) return hour >= 11 || hour < 3; return hour >= (kind === 'bakery' || kind === 'donut' || kind === 'cafe' || kind === 'fish' ? 6 : 9) && hour < 22; }
+export function isOpen(kind, hour) { const ALL = ['mart', 'gyudon', 'rest', 'hotel', 'diner', 'karaoke', 'variety', 'arcade'], NIGHT = ['izakaya', 'bar', 'ramen', 'mahjong', 'fortune']; if (ALL.includes(kind)) return true; if (NIGHT.includes(kind)) return hour >= 11 || hour < 3; if (kind === 'bank') return hour >= 9 && hour < 18; return hour >= (kind === 'bakery' || kind === 'donut' || kind === 'cafe' || kind === 'fish' ? 6 : 9) && hour < 22; }
 /** 近くの店の看板。signs = [[id, x, y, z, w, h, yaw]…]。正面に立っている物だけ */
 export function nearShop(land, signs, x, z, y = 0) {
   let b = null, d = 3.4; for (const s of signs) { if (s[7] || s[2] - y > 6.4 || s[2] - y < 1.2) continue; const k = shopOf(land, s[0]); if (!k) continue; const S = Math.sin(s[6]), C = Math.cos(s[6]), dx = x - s[1], dz = z - s[3], f = dx * S + dz * C, a = Math.abs(dx * C - dz * S); if (f < -0.3 || a > s[4] * 0.6 + 0.6) continue; const q = f + a * 0.3; if (q < d) { d = q; b = { kind: k, id: s[0], x: s[1], z: s[3], yaw: s[6] }; } } return b;

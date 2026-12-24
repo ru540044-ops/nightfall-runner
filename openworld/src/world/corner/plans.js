@@ -1,10 +1,13 @@
 // 街の店の間取り（純データ）。手前（z = d）が通り。決まりは shop/plans.js と同じ
 //   seats: 座れる席 [x, z, 向き, 料理を置く x, z, 机の高さ]　spots: [する事, x, z, 案内]　sign: 看板の絵 '*' = その店の看板
+import { BANK } from './bank.js';
+
 const S = 0, E = Math.PI / 2, N = Math.PI, W = -Math.PI / 2, KC = [0.72, 0.72, 0.7], RED = [0.45, 0.04, 0.03], INK = [0.05, 0.05, 0.06], GRN = [0.06, 0.24, 0.14];
 const T = (o) => ({ a: 0x8a3a2a, b: 0xe0cfae, wood: 0x8a5a34, wall: 0xf0ebdd, cab: 0x5a3a24, top: 0x3a3a3c, tile: 0xf4f4f0, rug: 0x8a3a2a, curtain: 0xe6e0d2, dark: 0x2a2c2e, ceil: 0xf2efe6, floor: 0xb08a5a, bath: 0xc4ccce, wl: 'paint', cl: 'flat', ...o });
 const shell = (w, d, wins, floor, fc) => ({ w, d, shop: 1, view: 1.75, walls: [[0, 0, w, 0], [0, 0, 0, d], [w, 0, w, d], [0, d, w, d, ['d', w / 2, 1.8], ...wins.map(([a, b]) => ['w', a, b, 0.5, 2.5])]], floors: [[0, w, 0, d, floor, fc]], door: [w / 2, d - 0.55, N] });
 const panels = (xs, zs, y, w = 2.2) => zs.flatMap((z) => xs.map((x) => ['panel', x, z, S, { w, d: 0.24, y }]));
 export const CORNERS = {
+  bank: BANK,
   mart: { ...shell(12, 9, [[3, 4.6], [9, 4.6]], 'granite', 0xe6e6e2), h: 3, tone: T({ wall: 0xf6f7f5, wl: 'flat', ceil: 0xf8f8f6 }),
     items: [['cooler', 3.1, 0.42, S, { w: 5.6 }], ['cooler', 8.5, 0.42, S, { w: 4.8 }], ['opencase', 0.42, 4.1, E, { w: 4 }], ['gondola', 3, 4.1, E, { w: 3.6 }], ['gondola', 5.2, 4.1, E, { w: 3.6 }], ['gondola', 7.4, 4.1, E, { w: 3.6 }], ['mcounter', 10.3, 4.6, W, { w: 4.8 }], ['backbar', 11.7, 4.6, W, { w: 4, h: 1.6 }], ['mags', 3, 8.55, N, { w: 4 }], ['print', 11.86, 4.6, W, { id: '*', w: 3.4, h: 0.85, frame: 0 }, 2.35], ...panels([2.2, 5.2, 8.2], [2, 4.6, 7.2], 2.94)],
     seats: [], spots: [['menu', 9.45, 4.6, 'レジへ行く'], ['menu', 1.3, 4.1, 'おにぎりとお弁当を見る'], ['menu', 3.1, 1.35, '飲み物を見る'], ['menu', 8.4, 1.35, '飲み物を見る'], ['read', 3, 7.7, '雑誌を立ち読みする']], staff: [['worker', 11.05, 3.7, W, GRN, INK], ['ladyB', 11.05, 5.6, W, GRN, INK]], guests: [['suit', 4.1, 2.2, N], ['kid', 6.3, 5.4, W], ['casual', 2, 7.7, S]], bulbs: [[3, 2.6, 3, 2.1], [8, 2.6, 3, 2.1], [3, 2.6, 6.4, 2.1], [8, 2.6, 6.4, 2.1]] },
@@ -22,7 +25,7 @@ export const CORNERS = {
     seats: [], spots: [['menu', 9.6, 2.1, '太鼓ゲームで遊ぶ'], ['menu', 2.7, 7.6, 'クレーンゲームで遊ぶ'], ['menu', 2.7, 4.2, 'クレーンゲームで遊ぶ']], staff: [['sporty', 8, 6.4, E, [0.6, 0.08, 0.3], INK]], guests: [['sit', 2, 1.45, N, 'tee'], ['sit', 4.7, 1.45, N, 'kid'], ['kidG', 3.3, 4.25, S], ['ladyB', 1.2, 7.55, N]], bulbs: [[2.8, 2.6, 5.9, 2.1], [9.6, 2.5, 2.2, 2], [3.4, 2.5, 1.8, 1.7], [10.6, 2.5, 6, 1.7], [6.6, 2.5, 7.6, 1.6]] },
 };
 /** 店の種類 → 店内 */
-export const ROOM_OF = { mart: 'mart', drug: 'mart', variety: 'mart', grocery: 'mart', cafe: 'cafe', bakery: 'cafe', bar: 'cafe', grill: 'cafe', italian: 'cafe', diner: 'diner', burger: 'diner', pizza: 'diner', taco: 'diner', donut: 'diner', deli: 'diner', icecream: 'diner', ramen: 'noodle', gyudon: 'noodle', soba: 'noodle', izakaya: 'noodle', yakiniku: 'noodle', chinese: 'noodle', curry: 'noodle', sushi: 'noodle', arcade: 'arcade' };
+export const ROOM_OF = { bank: 'bank', mart: 'mart', drug: 'mart', variety: 'mart', grocery: 'mart', cafe: 'cafe', bakery: 'cafe', bar: 'cafe', grill: 'cafe', italian: 'cafe', diner: 'diner', burger: 'diner', pizza: 'diner', taco: 'diner', donut: 'diner', deli: 'diner', icecream: 'diner', ramen: 'noodle', gyudon: 'noodle', soba: 'noodle', izakaya: 'noodle', yakiniku: 'noodle', chinese: 'noodle', curry: 'noodle', sushi: 'noodle', arcade: 'arcade' };
 /** 店ごとの色ちがい */
 export const TINT = { sushi: { a: 0xd8b078, wood: 0xe0bc84, wall: 0xf0e8d4 }, soba: { a: 0x2f4a5a, wood: 0x8a6240 }, gyudon: { a: 0xd8741c }, curry: { a: 0xc8901c }, chinese: { a: 0x8a1a1a, wood: 0x6a2a1c }, izakaya: { a: 0x23304a, wood: 0x7a4a28 }, bakery: { a: 0xc88a4a, wall: 0xf4ead4, wood: 0xb88650 }, bar: { a: 0x23283a, wall: 0x4a3a34, wood: 0x4a2c1c }, italian: { a: 0x2f5a3a, wall: 0xe8cfa8 }, grill: { a: 0x3a2420, wall: 0xc8b494 }, burger: { a: 0xe0a41c }, pizza: { a: 0x2f7a45 }, taco: { a: 0xe07a1c, wall: 0xf4e0b8, wl: 'paint' }, donut: { a: 0xe07aa0 }, icecream: { a: 0x7ac8c0 }, deli: { a: 0x2f4a6a } };
 /** 料理の形 */

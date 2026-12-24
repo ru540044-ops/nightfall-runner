@@ -8,11 +8,11 @@ export function createLightmap({ size = 512, span = 384 } = {}) {
   let ox = 1e9, oz = 1e9, dirty = true;
   return {
     texture: tex, touch() { dirty = true; },
-    /** lists = 区画ごとの灯り Float32Array [x, z, r, g, b, 半径]… */
+    /** 看板の色がつきすぎないように、4 割は白に寄せる。lists = 区画ごとの灯り Float32Array [x, z, r, g, b, 半径]… */
     update(x, z, lists) {
       const g = 48, nx = Math.round(x / g) * g - span / 2, nz = Math.round(z / g) * g - span / 2; if (!dirty && nx === ox && nz === oz) return false; ox = nx; oz = nz; dirty = false; const s = size / span;
       c.globalCompositeOperation = 'source-over'; c.fillStyle = '#000'; c.fillRect(0, 0, size, size); c.globalCompositeOperation = 'lighter';
-      for (const a of lists) for (let i = 0; i < a.length; i += 6) { const r = a[i + 5], px = a[i] - ox, pz = a[i + 1] - oz; if (px < -r || pz < -r || px > span + r || pz > span + r) continue; c.drawImage(blob([a[i + 2], a[i + 3], a[i + 4]]), (px - r) * s, (pz - r) * s, 2 * r * s, 2 * r * s); }
+      for (const a of lists) for (let i = 0; i < a.length; i += 6) { const r = a[i + 5], px = a[i] - ox, pz = a[i + 1] - oz; if (px < -r || pz < -r || px > span + r || pz > span + r) continue; const m = (a[i + 2] + a[i + 3] + a[i + 4]) / 3; c.drawImage(blob([a[i + 2] * 0.6 + m * 0.4, a[i + 3] * 0.6 + m * 0.4, a[i + 4] * 0.6 + m * 0.4]), (px - r) * s, (pz - r) * s, 2 * r * s, 2 * r * s); }
       tex.needsUpdate = true; U.uLmR.value.set(ox, oz, 1 / span, 0); return true;
     },
   };

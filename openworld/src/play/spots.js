@@ -5,6 +5,11 @@ export function cornerOf(land, n, sx = 1, sz = 1) { return { x: n.x + sx * wide(
 const usable = (land, n) => { const b = land.bounds; return n.arm.filter(Boolean).length >= 2 && n.x > b.x0 + 120 && n.x < b.x1 - 120 && n.z > b.z0 + 120 && n.z < b.z1 - 120 && land.busy(n.x, n.z) > 0.2; };
 /** (x, z) から r0〜r1 m 離れた、歩道の点 */
 export function spotAround(land, rnd, x, z, r0, r1) { let last = null; for (let k = 0; k < 90; k++) { const a = rnd() * 6.28319, r = r0 + rnd() * (r1 - r0), n = land.roads.nearest(x + Math.cos(a) * r, z + Math.sin(a) * r), d = Math.hypot(n.x - x, n.z - z); if (!usable(land, n) || d < r0 * 0.75) continue; last = cornerOf(land, n, rnd() < 0.5 ? 1 : -1, rnd() < 0.5 ? 1 : -1); if (d < r1 * 1.15) return last; } return last || { x, z }; }
+/** 裏通りの、道のとちゅうの歩道（角や大通りをさける）。店はあるけれど、にぎやかすぎない所を選ぶ */
+export function alleyAround(land, rnd, x, z, r0, r1) {
+  const R = land.roads; let best = null, m = 9; for (let k = 0; k < 60; k++) { const a = rnd() * 6.28319, r = r0 + rnd() * (r1 - r0), n = R.nearest(x + Math.cos(a) * r, z + Math.sin(a) * r), d = Math.hypot(n.x - x, n.z - z), v = rnd() < 0.5 ? 1 : 0, w = n.arm[v], s = rnd() < 0.5 ? 1 : -1, t = 0.35 + rnd() * 0.3; if (!w || !usable(land, n) || d < r0 * 0.75 || d > r1 * 1.15) continue; const H = land.roads.HALF[w], o = s * (H + Math.min(1.3, (land.BACK[w] - H) * 0.5)), p = v ? { x: n.x + o, z: n.z + R.CZ * t, yaw: s > 0 ? -1.5708 : 1.5708 } : { x: n.x + R.CX * t, z: n.z + o, yaw: s > 0 ? Math.PI : 0 }, q = Math.abs(land.busy(p.x, p.z) - 0.8) + w * 0.12; if (q < m) { m = q; best = p; } }
+  return best || { ...spotAround(land, rnd, x, z, r0, r1), yaw: 0 };
+}
 /** (x, z) に近い、歩道の点 */
 export function spotAt(land, x, z) { const R = land.roads, c = R.nearest(x, z); let b = c, m = 1e9; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const n = R.node(c.a + i, c.b + j); if (n.arm.filter(Boolean).length < 2) continue; const d = Math.hypot(n.x - x, n.z - z); if (d < m) { m = d; b = n; } } return cornerOf(land, b, x >= b.x ? 1 : -1, z >= b.z ? 1 : -1); }
 /** 車を置ける、道の端の点 [x, z, yaw] */

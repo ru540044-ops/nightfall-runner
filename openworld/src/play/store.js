@@ -21,13 +21,16 @@ export function createStore(X, P) {
     door(m) { return m.y < 3 ? doors.find((d) => Math.hypot(d.x - m.x, d.z - m.z) < 2.3) || null : null; },
     open(k, h = clock.hour) { const [a, b] = hoursOf(BRANDS[k].rank); return h >= a && h < b; },
     enter(d) {
-      const B = BRANDS[d.id], [a, b] = hoursOf(B.rank), T = (h) => `${Math.floor(h)}:${h % 1 ? '30' : '00'}`; if (P.cops.level >= 1) return hud.say('警察に追われている間は、店に入れません。', 3); if (!S.open(d.id)) return hud.say(`${B.name}は閉まっています。（${T(a)}〜${T(b)}）`, 4);
+      const B = BRANDS[d.id], [a, b] = hoursOf(B.rank), T = (h) => `${Math.floor(h)}:${h % 1 ? '30' : '00'}`; if (P.cops.level > 0) return hud.say('警察に追われている間は、店に入れません。', 3); if (P.heist.shut(d)) return hud.say(P.heist.shut(d), 3.5); if (!S.open(d.id)) return hud.say(`${B.name}は閉まっています。（${T(a)}〜${T(b)}）`, 4);
       R.from([d.x, 0.2, d.z, d.yaw]); sound.bell(); P.fade(B.en, B.name, 0.9, () => { id = d.id; const Q = { ...SHOPS[id], shop: 1 }, o = [d.x - Q.door[0], UP, d.z - Q.door[1]]; cart = []; hello = false; const man = ([kind, x, z, yaw = 0, top, low], g) => ({ kind, x: o[0] + x, y: UP, z: o[2] + z, yaw, home: yaw, clip: 'idle', t: x * 1.7 + z, fromT: 0, blend: 1, from: null, size: 1, skin: 1, top, low, hair: null, guest: g, wait: 4 + x, to: null }); staff = Q.staff.map((q) => man(q)); guests = Q.guests.map((q) => { const m = man(q.slice(0, 4), 1); G.people.kind(m.kind); return m; }); for (const s of staff) G.people.kind(s.kind); R.open(buildRoom(Q, Q.tone, o, id), { x: d.x, z: d.z, view: Q.view, lit: 1, stand: 1.75, near: S.near, people: S.people, step: S.step, leave: S.leave }); hud.say(`「${B.hi}」`, 4.5); });
     },
-    leave() { cart = []; staff = []; guests = []; G.trying = null; id = ''; },
+    run() { P.fade('', '', 0.35, () => R.back()); },
+    /** 強盗: 店の人は手を上げ、お客はしゃがむ */
+    panic() { for (const p of [...staff, ...guests]) { p.hold = 0; p.to = null; p.scared = 1; play(p, p.guest ? 'cower' : 'hands'); } },
+    leave() { P.heist.out(); cart = []; staff = []; guests = []; G.trying = null; id = ''; },
     exit() { const go = () => P.fade('', '', 0.6, () => R.back()); if (!cart.length) return go(); say('まだ、お会計がすんでいません。', [{ t: 'お会計をする', f: S.till }, { t: '棚にもどして、出る', f: () => { cart = []; go(); } }, { t: '買い物を続ける' }]); },
     near(m) {
-      const h = R.data, O = h.at, Q = SHOPS[id]; if (R.atDoor(m, 1)) return act('店を出る', S.exit); if (Math.hypot(O[0] + Q.till[0] - m.x, O[2] + Q.till[1] - m.z) < 1.2) return act(cart.length ? `お会計（${cart.length} 点・${P.$(sum())}）` : '店員さんと話す', cart.length ? S.till : S.ask);
+      const h = R.data, O = h.at, Q = SHOPS[id], raid = P.heist.on; if (R.atDoor(m, 1)) return act(raid ? '外へ逃げる' : '店を出る', raid ? S.run : S.exit); if (raid) { if (raid.stage !== 'grab') return null; let q = null, e = 1.25; for (const [k, x, z] of Q.sell) { const v = Math.hypot(O[0] + x - m.x, O[2] + z - m.z); if (v < e) { e = v; q = [k, x + z]; } } return q ? P.heist.grab(...q) : null; } if (Math.hypot(O[0] + Q.till[0] - m.x, O[2] + Q.till[1] - m.z) < 1.2) return act(cart.length ? `お会計（${cart.length} 点・${P.$(sum())}）` : '店員さんと話す', cart.length ? S.till : S.ask);
       let b = null, d = 1.25; for (const [k, x, z] of Q.sell) { const v = Math.hypot(O[0] + x - m.x, O[2] + z - m.z); if (v < d) { d = v; b = k; } } if (b) return act(`${STOCK[b].n}を見る`, () => S.look(b)); return staff.some((s) => Math.hypot(s.x - m.x, s.z - m.z) < 1.5) ? act('店員さんと話す', S.ask) : null;
     },
     /** 商品を見る */
@@ -45,12 +48,12 @@ export function createStore(X, P) {
     },
     /** 買った物を、自分の物にする */
     take(k) { const g = STOCK[k]; if (DEV[k]) getDev(save, k); else if (g.wear) { if (!save.closet.includes(k)) save.closet.push(k); } else { add(save, k); if (g.bag) save.hand = k; } },
-    ask() { const L = SHOPS[id].sell.map((q) => q[0]).filter((k) => !mine(k)), k = L[Math.floor(Math.random() * L.length)]; say(k ? `おすすめは、「${STOCK[k].n}」です。${DEV[k]?.text || STOCK[k].text}` : 'いつも、ありがとうございます。', [...(cart.length ? [{ t: 'お会計をする', f: S.till }] : []), { t: 'ありがとう' }]); },
+    ask() { const L = SHOPS[id].sell.map((q) => q[0]).filter((k) => !mine(k)), k = L[Math.floor(Math.random() * L.length)]; say(k ? `おすすめは、「${STOCK[k].n}」です。${DEV[k]?.text || STOCK[k].text}` : 'いつも、ありがとうございます。', [...(cart.length ? [{ t: 'お会計をする', f: S.till }] : []), { t: '強盗をする', f: () => { const d = doors.find((q) => q.id === id); P.heist.ask('lux', { kind: id, x: d.x, z: d.z }, BRANDS[id].name); } }, { t: 'ありがとう' }]); },
     /** 家に着いた時: 紙袋を片づける */
     putAway() { const n = save.bags.length; save.bags = []; return n; },
     step(dt) {
       const m = G.me, SO = G.solids, turn = (p, a) => { let d = a - p.yaw; d -= Math.round(d / 6.28319) * 6.28319; p.yaw += d * Math.min(1, dt * 4); };
-      for (const p of [...staff, ...guests]) { p.t += dt; if (p.blend < 1) p.blend = Math.min(1, p.blend + dt * 4); if (p.hold > 0) { p.hold -= dt; if (p.hold <= 0) play(p, 'idle'); continue; } const d = Math.hypot(m.x - p.x, m.z - p.z); if (!p.guest) { turn(p, d < 4 ? Math.atan2(m.x - p.x, m.z - p.z) : p.home); continue; }
+      for (const p of [...staff, ...guests]) { p.t += dt; if (p.blend < 1) p.blend = Math.min(1, p.blend + dt * 4); if (p.scared) { turn(p, Math.atan2(m.x - p.x, m.z - p.z)); continue; } if (p.hold > 0) { p.hold -= dt; if (p.hold <= 0) play(p, 'idle'); continue; } const d = Math.hypot(m.x - p.x, m.z - p.z); if (!p.guest) { turn(p, d < 4 ? Math.atan2(m.x - p.x, m.z - p.z) : p.home); continue; }
         if (p.to) { const a = Math.atan2(p.to[0] - p.x, p.to[1] - p.z), q = Math.hypot(p.to[0] - p.x, p.to[1] - p.z); turn(p, a); if (d < 0.9) { play(p, 'idle'); continue; } play(p, 'walk'); p.x += Math.sin(p.yaw) * dt * 0.8; p.z += Math.cos(p.yaw) * dt * 0.8; SO.push(p, 0.25, UP + 0.4, UP + 1.6); if (q < 0.4 || (p.late -= dt) < 0) { p.to = null; p.wait = 5 + Math.random() * 9; play(p, Math.random() < 0.3 ? 'phone' : 'idle2'); } }
         else if ((p.wait -= dt) < 0) { p.wait = 3; const O = R.data.at, [, x, z] = SHOPS[id].sell[Math.floor(Math.random() * SHOPS[id].sell.length)], X1 = O[0] + x, Z1 = O[2] + z + 0.3; if (Math.hypot(X1 - p.x, Z1 - p.z) > 1 && SO.ray(p.x, UP + 0.6, p.z, X1, UP + 0.6, Z1, 0.2) >= 1) { p.to = [X1, Z1]; p.late = 12; } } }
       if (!hello && staff[0]) { hello = true; const s = staff.reduce((a, b) => (Math.hypot(a.x - m.x, a.z - m.z) < Math.hypot(b.x - m.x, b.z - m.z) ? a : b)); s.clip = 'bow'; s.t = 0; s.hold = 2.2; }
