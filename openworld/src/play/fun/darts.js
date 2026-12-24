@@ -24,7 +24,7 @@ export function createDarts(F) {
       if (!stage || stage === 'end') return; t += dt; clock += dt; const I = X.I, w = me(), k = 0.5 + 0.5 * Math.sin(clock * 2.1), r = 0.006 + k * 0.03; sway.u = Math.sin(clock * 3.3) * r; sway.v = Math.cos(clock * 2.57) * r;
       if (stage === 'aim') { aim.u = Math.max(-0.2, Math.min(0.2, aim.u + I.lookX * 0.12 + I.x * dt * 0.12)); aim.v = Math.max(-0.2, Math.min(0.2, aim.v - I.lookY * 0.12 + I.y * dt * 0.12)); if (I.take('jump') || I.take('hit')) S.near().f(); }
       if (stage === 'foe' && t > 0.9) { const [u, v] = aimFor(mode, w.score), [a, b] = spread(w.skill); fire(u + a, v + b); } if (stage === 'fly' && t > 0.3) land(); if (stage === 'pull' && t > 1.6) next(); if (stage === 'end' || !F.game) return;
-      const [x, z] = B(); F.cam(x - 2.05, 1.76, z - 0.12, x, 1.71, z, 17.5); F.put(x - 2.5, z + 0.7, Math.PI / 2);
+      const [x, z] = B(); F.cam(x - 2.05, 1.76, z - 0.12, x, 1.71, z, [17.5, 17]); F.put(x - 2.5, z + 0.7, Math.PI / 2);
       stuck.forEach(([u, v], i) => { const o = world(u, v, 0.012); toys.put('s' + i, w.foe ? 'dart2' : 'dart', o[0], o[1], o[2], 0.12, Math.PI / 2, 0); }); if (stage === 'fly') { const q = Math.min(1, t / 0.3), o = world(fly.u * q, fly.v * q - 0.12 * (1 - q) + Math.sin(q * Math.PI) * 0.05, (1 - q) * 1.7 + 0.012); toys.put('fly', w.foe ? 'dart2' : 'dart', o[0], o[1], o[2], 0.12 - (1 - q) * 0.2, Math.PI / 2, 0); }
       if (stage === 'aim') { const o = world(aim.u + sway.u, aim.v + sway.v, 0.03); toys.put('ret', 'ret', o[0], o[1], o[2], 0, Math.PI / 2, 0, 0.55 + k * 1.2); toys.put('dot', 'dot', o[0], o[1], o[2]); }
     }, stop() { stage = ''; },

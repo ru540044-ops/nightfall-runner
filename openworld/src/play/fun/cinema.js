@@ -12,7 +12,7 @@ export function createCinema(F) {
     near: () => null,
     step(dt) {
       if (!film) return; const s = F.plan.games.screen, [x, z] = F.plan.seat; if (lead > 0) { lead -= dt; P.rooms.opt.lit = Math.max(0.05, lead / 2.2); screen.paint(dt, (c, W, H) => { c.fillStyle = '#05060a'; c.fillRect(0, 0, W, H); }); if (lead <= 0) { P.rooms.opt.lit = 0.05; sound.radio.stage(MUSIC[film.p] || 'lofi', 0.2); ui.info(film.sub); } } else { t += dt; let go = true; screen.paint(dt, (c, W, H) => { go = drawFilm(c, W, H, film, t); }); if (t >= lengthOf(film) || !go) return finish(); if (corn && t > ate + 7) { ate = t; save.food = Math.min(100, save.food + 2); } }
-      const a = innerWidth / innerHeight, fov = Math.max(33, Math.min(82, (2 * Math.atan(Math.tan(0.47) / a) * 180) / Math.PI)); F.cam(x, 1.62, z - 0.05, s[0], s[2] - 0.15, s[1], fov / (a < 1 ? 1.28 : 1)); F.put(x, z, Math.PI);
+      F.cam(x, 1.62, z - 0.05, s[0], s[2] - 0.15, s[1], [33, 53]); F.put(x, z, Math.PI);
     },
     stop() { film = null; screen.hide(); if (P.rooms.opt) P.rooms.opt.lit = 1; sound.radio.tune(was); },
   };

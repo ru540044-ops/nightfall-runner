@@ -31,8 +31,8 @@ export function createFun(X, P) {
     leave() { F.stop(); id = ''; Q = null; folk = []; toys.clear(); }, exit() { P.fade('', '', 0.5, () => R.back()); },
     /** 部屋の中の座標 → 世界 */
     at: (x, y, z) => { const o = O(); return [o[0] + x, UP + y, o[2] + z]; },
-    /** 遊びのカメラ。部屋の中の座標で、(x, y, z) から (tx, ty, tz) を見る */
-    cam(x, y, z, tx, ty, tz, fov = 55) { const o = O(), c = (G.cam.fix ||= {}); c.x = o[0] + x; c.y = UP + y; c.z = o[2] + z; c.tx = o[0] + tx; c.ty = UP + ty; c.tz = o[2] + tz; c.fov = fov * (innerHeight > innerWidth ? 1.28 : 1); },
+    /** 遊びのカメラ。部屋の中の座標で、(x, y, z) から (tx, ty, tz) を見る。fov = 縦の角度、または [縦, 横に必ず入れる角度] */
+    cam(x, y, z, tx, ty, tz, fov = 55) { const o = O(), c = (G.cam.fix ||= {}); c.x = o[0] + x; c.y = UP + y; c.z = o[2] + z; c.tx = o[0] + tx; c.ty = UP + ty; c.tz = o[2] + tz; c.fov = fov.length ? Math.min(84, Math.max(fov[0], (Math.atan(Math.tan((fov[1] * Math.PI) / 360) / (innerWidth / innerHeight)) * 360) / Math.PI)) : fov * (innerHeight > innerWidth ? 1.28 : 1); },
     put(x, z, yaw, y = 0) { const m = G.me, o = O(); m.y = UP + y; m.x = o[0] + x; m.z = o[2] + z; m.vx = m.vz = 0; m.speed = 0; m.yaw = yaw; },
     near(m) {
       if (game) return game.near?.(m) || null; if (R.atDoor(m, 1)) return act('外に出る', F.exit); const o = O(); let b = null, d = 1.5; for (const [k, x, z, t] of Q.spots) { const v = Math.hypot(o[0] + x - m.x, o[2] + z - m.z); if (v < d) { d = v; b = act(t, () => F.open(k)); } } return b;
