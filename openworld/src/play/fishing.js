@@ -4,7 +4,7 @@ import { GOODS } from './shops.js';
 import { add } from './wallet.js';
 
 /** 目の前（5〜13 m）に水があるか */
-export function waterAhead(land, m) { const s = Math.sin(m.yaw), c = Math.cos(m.yaw); if (m.y > 4.5) return false; let n = 0; for (const d of [5, 8, 11, 14]) if (land.floor(m.x + s * d, m.z + c * d) < -0.9) n++; return n >= 2; }
+export function waterAhead(land, m) { const s = Math.sin(m.yaw), c = Math.cos(m.yaw); if (m.y > 4.5) return false; let n = 0; for (const d of [5, 8, 11, 14]) { const x = m.x + s * d, z = m.z + c * d; if (land.floor(x, z) < -0.9 || land.water?.(x, z)) n++; } return n >= 2; }
 export function createFishing(X, P) {
   const { G, save, hud, sound, gauge } = X; let on = false, wait = 0, bite = 0; const S = {
     get on() { return on; }, start() { on = true; wait = 3 + Math.random() * 7; bite = 0; hud.say('糸をたらしました。ひいたら、すぐに押しましょう。', 3.5); G.me.play('idle2', 3); }, stop() { if (on) { on = false; hud.goal(''); } },

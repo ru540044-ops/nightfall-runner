@@ -65,6 +65,12 @@
 ## コード構成（src/）
 `story/`=章・選択・サイド依頼・ログ・セーブ（DOM/three 非依存の純ロジック、1ファイル400行まで）/ `main.js`=配線のみ / `config/`=数値の定義元 / `core/`=renderer・loop・events・state / `input/`=タッチ・キーボード / `world/`=ビル・衝突(AABB)・UVゾーン・大気 / `player/`=移動・マントル・スタミナ・近接 / `enemies/`=敵4種+スポナー / `systems/`=昼夜・バイオマーカー・チェイス・無線台本 / `audio/`=Web Audio 生成音 / `ui/`=HUD・無線・画面・設定・チュートリアル。`core/settings.js`=ユーザー設定（localStorage `nightfall.settings.v1`、難易度は `config/difficulty.js`）。モジュール間は `core/events.js` の bus で通信する。`gfx/`=描画品質ティア（LOW/MID/HIGH）・ポスト処理（Bloom 等）・空/天候・手続き生成テクスチャ・ネオン光（予算は `docs/THREEJS_RULES.md`）。物理は自作 AABB（cannon-es は未使用）。デプロイは Vercel（`vercel.json`、Vite ビルド → dist）。
 
+## 新しいゲーム FREE WORLD（openworld/）
+ゾンビなしの、日本とアメリカのオープンワールド。`src/`（旧試作）とも `external/nightfall-html/`（ゾンビのゲーム）とも別で、互いに触らない。
+- `core/`=起動・時計・入力・保存（`ow-save-v1`、項目は足すだけ）/ `world/`=街・家・店・空港の形（DOM/three 非依存の純ロジック。`world/jp`・`world/us`・`world/home`・`world/shop`・`world/corner`・`world/air`）/ `render/`=描画 / `play/`=遊び（店・仕事・警察・飛行機）/ `sns/`=SNS の中身 / `audio/`=生成音 / `ui/`=画面。
+- 室内は全部 `play/room.js` + `world/home/build.js` の `buildRoom(間取り, 色, 位置, id)`。店を足す = 間取り（純データ）を 1 つ書く。会社名・ロゴ・柄は架空だけ。
+- `npm run ow:dev` で開発、`npm run ow:build` で `external/nightfall-html/release/world/` に出力（コミットする）。テスト = `tests/openworld/`。
+
 ## ストーリー（docs/STORY_BIBLE.md が正本）
 - 全6章・選択分岐・サイド依頼・環境ログ・5 エンディングはデータ駆動。**章を足す**=`src/story/data/chN.js` + `chapters.js` に 1 行。**セリフ**=`story/radio.js`、**ログ**=`story/logs.js` + `world/story-layout.js` の `TERMINALS`、**サイド依頼**=`story/sideQuests.js`、**分岐/結末**=`choices.js` / `endings.js`。
 - ストーリー層は bus イベント（pickup / enemy:killed / safe:enter / phase / interact / log:found）だけを入力にする。ゲーム内部を直接触らない。`systems/story-bridge.js` が支援(perks)・報酬・復元を世界へ反映する。

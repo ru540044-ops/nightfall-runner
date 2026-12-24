@@ -21,3 +21,7 @@ test('太鼓ゲーム: 譜面は拍に合い、ぴったりたたけば 100 点�
   for (const L of LEVELS) for (const seed of [1, 7, 300]) { const c = chartOf(L.id, 124, seed), s = 60 / 124 / 4; assert.ok(c.length > 18 && c.length < 160, L.id + c.length); for (let i = 0; i < c.length; i++) { const k = c[i].t / s; assert.ok(Math.abs(k - Math.round(k)) < 1e-6); if (i) assert.ok(c[i].t - c[i - 1].t > 0.1, '近すぎる'); } const J = createJudge(c); for (const n of c) { J.step(n.t); assert.equal(J.tap(n.t + 0.02, n.kind), '良'); } J.step(1e3); assert.equal(J.score, 100); assert.equal(J.best, c.length); assert.ok(J.done); const Z = createJudge(c); assert.equal(Z.tap(c[0].t, 1 - c[0].kind), c[1] && c[1].kind !== c[0].kind && c[1].t - c[0].t < 0.12 ? '良' : ''); Z.step(1e3); assert.equal(Z.score, 0); assert.equal(Z.miss, c.length); }
   assert.ok(chartOf('hard', 124, 3).length > chartOf('easy', 124, 3).length); assert.equal(rankOf(96), 'S'); assert.equal(rankOf(10), 'C');
 });
+test('釣りは、川・港・アメリカの浜と桟橋でできて、街の中ではできない', async () => {
+  const { waterAhead } = await import('../../openworld/src/play/fishing.js'), { LANDS: L } = await import('../../openworld/src/world/lands.js'), jp = L.jp(), us = L.us(), at = (l, x, y, z, yaw) => waterAhead(l, { x, y, z, yaw });
+  assert.ok(at(jp, 120, 0, 812, 0) || at(jp, 80, 0, 820, 0), '川'); assert.ok(at(jp, 560, 0.1, 1193, 0), '港'); assert.ok(at(us, -1100, -0.7, 60, -Math.PI / 2), '浜'); assert.ok(!at(jp, 9, 0.1, 30, 0)); assert.ok(!at(jp, 560, 0.1, 1193, Math.PI)); assert.ok(!at(us, 11, 0.1, 40, 0));
+});

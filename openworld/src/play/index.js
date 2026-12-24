@@ -17,6 +17,7 @@ import { createFlight } from './flight.js';
 import { createBasket } from './basket.js';
 import { createDrifting } from './drift.js';
 import { createMusic } from './music.js';
+import { createCorner, hasRoom } from './corner.js';
 import { createSns } from './sns.js';
 import { drain } from './devices.js';
 import { BRANDS } from '../world/shop/brands.js';
@@ -43,7 +44,7 @@ export function createPlay(X) {
     signs(list) { signs = []; for (const s of list) if (s[2] < 6.6 && shopOf(G.land.id, s[0])) signs.push(s); },
     /** 近くでできる事 */
     near(m) {
-      if (P.fish.on) return act(P.fish.label(), P.fish.use); const h = P.home.near(m); if (h) return act('家に入る', () => P.house.enter(h)); const b = P.basket.near(m); if (b) return b; const s = P.store.door(m); if (s) return act(`${BRANDS[s.id].name}に入る`, () => P.store.enter(s)); if (target) return act(`${TITLE[target.kind]}に入る`, () => P.shop.open(target)); if ((m.speed || 0) < 0.4 && water) return act(P.fish.label(), P.fish.use); return null;
+      if (P.fish.on) return act(P.fish.label(), P.fish.use); const h = P.home.near(m); if (h) return act('家に入る', () => P.house.enter(h)); const b = P.basket.near(m); if (b) return b; const s = P.store.door(m); if (s) return act(`${BRANDS[s.id].name}に入る`, () => P.store.enter(s)); if (target) return act(`${TITLE[target.kind]}に入る`, () => (hasRoom(target.kind) ? P.corner.enter(target) : P.shop.open(target))); if ((m.speed || 0) < 0.4 && water) return act(P.fish.label(), P.fish.use); return null;
     },
     /** 寝る・泊まる。to = 起きる時刻 */
     sleep(to = 7, text = '朝になりました') { const next = to <= clock.hour; veil.set(true, 'おやすみなさい', ''); P.hold = 2.6; P.after = () => { if (next) clock.addDays(1); if (!clock.real) clock.hour = to; save.mood = 100; save.food = Math.max(12, save.food - 22); clock.set(clock.weather); veil.set(false); hud.say(text, 3); X.keep(); }; },
@@ -66,5 +67,5 @@ export function createPlay(X) {
     /** 画面を暗くして、場面を切り替える */
     fade(title, text, sec, f) { dialog.close(); veil.set(true, title, text); P.hold = sec; P.after = () => { f(); veil.set(false); }; },
   }; let water = false, hours = clock.day * 24 + clock.hour; const act = (label, f) => ({ what: 'act', label, f });
-  P.cops = createCrime(X, P); P.work = createWork(X, P); P.pals = createPals(X, P); P.fish = createFishing(X, P); P.basket = createBasket(X, P); P.drift = createDrifting(X, P); P.music = createMusic(X, P); P.cars = createGarage(X, P); P.home = createHomeUi(X); P.rooms = createRooms(X); P.house = createHouse(X, P); P.store = createStore(X, P); P.desk = createDesk(X, P); P.flight = createFlight(X, P); P.shop = createShopUi(X, P); P.sns = createSns(X, P); setupPhone({ ...X, phone }, P); void eat; return P;
+  P.cops = createCrime(X, P); P.work = createWork(X, P); P.pals = createPals(X, P); P.fish = createFishing(X, P); P.basket = createBasket(X, P); P.drift = createDrifting(X, P); P.music = createMusic(X, P); P.cars = createGarage(X, P); P.home = createHomeUi(X); P.rooms = createRooms(X); P.house = createHouse(X, P); P.store = createStore(X, P); P.corner = createCorner(X, P); P.desk = createDesk(X, P); P.flight = createFlight(X, P); P.shop = createShopUi(X, P); P.sns = createSns(X, P); setupPhone({ ...X, phone }, P); void eat; return P;
 }

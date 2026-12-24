@@ -17,6 +17,7 @@ const jp = () => { const roads = createRoads(JP_ROADS); return {
   bounds: { x0: A0 * CX, x1: (A1 + 1) * CX, z0: B0 * CZ, z1: (B1 + 1) * CZ }, colors: { ground: '#d9d6cb', sea: '#9cc4dc', road: ['', '#ffffff', '#ffffff', '#ffd98a'] },
   areas: [{ color: '#c7c9d6', x0: -14 * CX, x1: 14 * CX, z0: -7 * CZ, z1: 14 * CZ, name: '' }, { color: '#8fc0de', x0: A0 * CX, x1: (A1 + 1) * CX, z0: BANK[0], z1: BANK[1], name: 'さくら川' }, ...ZONES.map((q) => ({ color: q.map + '99', x0: q.u0, x1: q.u1, z0: q.v0, z1: q.v1, name: q.name }))],
   ring, rail: createLoop(ring, 0), railY: DECK + 0.39, stations: [[0, -195, '星渡駅']],
+  /** 港の海（地面の高さでは分からない水） */ water: (x, z) => z > 1200 && z < 1440 && x > 50 && x < 1436,
   /** 固い箱が無い所の、地面の高さ */ floor: (x, z) => (isRiver(Math.floor(z / CZ)) && z > BANK[0] && z < BANK[1] && !streetV(Math.round(x / CX), Math.floor(z / CZ)) ? BED : 0),
   busy: (x, z) => ({ downtown: 1, denki: 1, yoko: 1, inner: 0.62, outer: 0.4 })[quarter(Math.floor(x / CX), Math.floor(z / CZ))],
   /** 木や草の多さ 0..1（鳥や虫の声に使う） */ green: (x, z) => ({ shrine: 1, bamboo: 1, village: 0.9, castle: 0.75, tower: 0.7, temple: 0.6, danchi: 0.5, port: 0.25, station: 0.05, airport: 0.35 })[zoneAt(x, z)?.id] ?? { downtown: 0.08, denki: 0.05, yoko: 0.1, inner: 0.3 }[quarter(Math.floor(x / CX), Math.floor(z / CZ))] ?? 0.55,
