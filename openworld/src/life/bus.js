@@ -20,7 +20,7 @@ export function createBuses(id, R, traffic, paint = 0) {
   /** 街の車の列に入れる */
   function join(b) { const j = b.L.find(b.s); b.push = j; const c = traffic.join({ kind, len: 10.6, wide: 2.5, paint, path: [b.L.seg(j)], s: b.L.wrap(b.s) - b.L.start[j], v: b.wait > 0 ? 0 : 6 }, () => b.L.seg(++b.push)); if (c) b.car = c; return !!c; }
   const B = {
-    lines, list: buses, gap,
+    lines, list: buses, gap, /** 街の車を 0 にした時は、走らせない（管理者の /traffic 0） */ off: false,
     step(dt, x, z) {
       if (Math.hypot(x - px, z - pz) > 60) fresh = 1.5; px = x; pz = z; fresh -= dt;
       for (const b of buses) {
@@ -30,7 +30,7 @@ export function createBuses(id, R, traffic, paint = 0) {
         if (b.wait > 0) { b.wait -= dt; b.at = b.L.stops[b.next]; if (c) c.halt = true; if (b.wait <= 0) { b.at = null; b.next = (b.next + 1) % b.L.stops.length; if (c) { c.halt = false; c.dock = undefined; } } }
         else if (c) { c.dock = d + 1.6; if (c.v < 0.25 && Math.abs(d) < 1.8) b.wait = DWELL; }
         else { b.s = b.L.wrap(b.s + Math.min(CRUISE * dt, Math.max(0.01, d))); if (d < 0.3) b.wait = DWELL; }
-        if (!c) { const q = Math.hypot(b.x - x, b.z - z); if (q < REACH && (q > 70 || fresh > 0)) join(b); }
+        if (!c && !B.off) { const q = Math.hypot(b.x - x, b.z - z); if (q < REACH && (q > 70 || fresh > 0)) join(b); }
       }
     },
     /** 停留所 q に、つぎに来るバス { b, sec } */

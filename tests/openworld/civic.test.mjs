@@ -54,3 +54,6 @@ test('道ばたの物: 街の中で見つかる。歩道橋は大通りの上', 
   const count = (land, kinds) => { const seen = new Set(); for (let x = -420; x <= 420; x += 24) for (let z = -300; z <= 420; z += 26) for (const q of usable(land, x, z)) { assert.ok(Number.isFinite(q.x + q.z + q.yaw)); seen.add(q.kind + Math.round(q.x) + ',' + Math.round(q.z)); } return kinds.map((k) => [...seen].filter((s) => s.startsWith(k)).length); };
   const [k, b, w] = count('jp', ['kitchen', 'booth', 'wc']); assert.ok(k >= 5 && b >= 3 && w >= 2, [k, b, w].join()); assert.ok(count('us', ['dog'])[0] >= 8); for (const s of BRIDGES) { const [a, c] = s.split(',').map(Number); assert.ok(bridgeAt(a, c) && streetH(c, a) === 3 && !['river', 'rail', 'zone'].includes(kindOf(a, c)), s); }
 });
+test('管理者が車を 0 にしたら、バスも出てこない', () => {
+  const R = LANDS.jp().roads, T = createTraffic(R, { rnd: seeded(3), cap: 0, reach: 210 }), B = createBuses('jp', R, T), q = B.lines[0].stops[2]; B.off = true; for (let i = 0; i < 900; i++) { B.step(1 / 30, q.px, q.pz); T.step(1 / 30, q.px, q.pz); } assert.equal(T.cars.length, 0); B.off = false; for (let i = 0; i < 30 * 240 && !T.cars.length; i++) { B.step(1 / 30, q.px, q.pz); T.step(1 / 30, q.px, q.pz); } assert.ok(T.cars.length > 0);
+});
