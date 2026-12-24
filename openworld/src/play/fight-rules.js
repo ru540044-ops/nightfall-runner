@@ -19,7 +19,7 @@ export const ARMS = {
   bat: { n: '金属バット', yen: 4800, dmg: 28, text: '重くて、よく飛ばす' },
   sword: { n: '木刀', yen: 3600, dmg: 22, quick: 0.82, text: '軽くて、早く振れる' },
   pistol: { n: 'ハンドガン', yen: 98_000, gun: 1, hold: 'pistol', dmg: 45, range: 45, rays: 1, spread: 0.012, gap: 0.24, mag: 12, box: 2400, load: 1.3, kick: 0.35, text: '12 発' },
-  shotgun: { n: 'ショットガン', yen: 168_000, gun: 1, hold: 'rifle', dmg: 26, range: 24, rays: 7, spread: 0.06, gap: 0.9, mag: 6, box: 3600, load: 1.9, kick: 1, text: '6 発・近くに強い' },
+  shotgun: { n: 'ショットガン', yen: 168_000, gun: 1, hold: 'rifle', dmg: 26, range: 24, rays: 7, spread: 0.04, gap: 0.9, mag: 6, box: 3600, load: 1.9, kick: 1, text: '6 発・近くに強い' },
   ak: { n: 'AK47', yen: 380_000, gun: 1, hold: 'rifle', auto: 1, dmg: 34, range: 80, rays: 1, spread: 0.024, gap: 0.105, mag: 30, box: 7200, load: 2.1, kick: 0.45, text: '30 発・続けて撃てる' },
 };
 export const freshArms = () => ({ have: [], now: '', in: {}, box: {} });

@@ -1,6 +1,6 @@
 // 街のヤンキー・ギャング: たむろ → 寄ってくる →「金を貸せ」→ 払う・断る・逃げる・銃を見せる → けんか。crowd の人として動く
 import { demandOf } from './fight-rules.js';
-import { alleyAround } from './spots.js';
+import { alleyAround, spotAround } from './spots.js';
 import { CHANCE, MOST, SIGHT, crewOf, dropOf, groupsAt, lineFor, refuse, roughness, shotChance, showGun } from './tough-rules.js';
 import { CHUNK_D, CHUNK_W } from '../world/jp/grid.js';
 
@@ -21,13 +21,15 @@ export function createToughs(X, P) {
     /** 話しかけた時 */ talk(p) { const g = p.crew; if (g.mode === 'hang' || g.mode === 'come') ask(g); },
     calm(h = 3) { peace = now() + h; },
     step(dt) {
-      const m = G.me, L = G.land; for (let i = crews.length - 1; i >= 0; i--) { const g = crews[i]; if (Math.hypot(g.men[0].x - m.x, g.men[0].z - m.z) > 105 || (g.mode === 'gone' && (g.t += dt) > 12)) { for (const p of g.men) p.keep = 0; crews.splice(i, 1); continue; } run(g, dt); }
+      const m = G.me, L = G.land; for (let i = crews.length - 1; i >= 0; i--) { const g = crews[i]; const gx = g.men[0].x - m.x, gz = g.men[0].z - m.z, gd = Math.hypot(gx, gz); if (gd > 105 || (gd > 50 && g.mode === 'hang' && -Math.sin(G.cam.yaw) * gx - Math.cos(G.cam.yaw) * gz < 0) || (g.mode === 'gone' && (g.t += dt) > 12)) { for (const p of g.men) p.keep = 0; crews.splice(i, 1); continue; } run(g, dt); }
       // 話しかけられたら、相手の方へ向く
       if (eye > 0 && dialog.open && dialog.at.near?.tough) { eye -= dt; const p = dialog.at.near, f = Math.atan2(p.x - m.x, p.z - m.z), w = (a) => a - Math.round(a / 6.28319) * 6.28319, k = Math.min(1, dt * 9); m.yaw += w(f - m.yaw) * k; G.cam.yaw += w(f + Math.PI + 0.35 - G.cam.yaw) * k; G.cam.pitch += (-0.08 - G.cam.pitch) * k; }
       if ((wait -= dt) > 0 || G.mode === 'fly' || G.mode === 'train' || G.room) return; wait = 2.5; if (T.count > MOST - 4 || crews.length >= groupsAt(L.id, L.zoneAt(m.x, m.z), clock.hour)) return;
-      const a = alleyAround(L, Math.random, m.x, m.z, 38, 78), d = Math.hypot(a.x - m.x, a.z - m.z), dx = a.x - m.x, dz = a.z - m.z, ahead = -Math.sin(G.cam.yaw) * dx - Math.cos(G.cam.yaw) * dz > 0; if (d < 28 || d > 95 || !roughness(L.id, L.zoneAt(a.x, a.z)) || crews.some((g) => Math.hypot(g.x - a.x, g.z - a.z) < 30) || !G.loaded.has(Math.floor(a.x / CHUNK_W) + ',' + Math.floor(a.z / CHUNK_D)) || (ahead && d < 60 && G.solids.ray(m.x, 1.6, m.z, a.x, 1.5, a.z) > 0.95)) { wait = 0.4; return; } T.put(a);
+      const a = Math.random() < 0.3 ? alleyAround(L, Math.random, m.x, m.z, 38, 78) : onWay(m), d = Math.hypot(a.x - m.x, a.z - m.z), dx = a.x - m.x, dz = a.z - m.z, ahead = -Math.sin(G.cam.yaw) * dx - Math.cos(G.cam.yaw) * dz > 0; if (d < 28 || d > 95 || !roughness(L.id, L.zoneAt(a.x, a.z)) || crews.some((g) => Math.hypot(g.x - a.x, g.z - a.z) < 30) || !G.loaded.has(Math.floor(a.x / CHUNK_W) + ',' + Math.floor(a.z / CHUNK_D)) || (ahead && d < 60 && G.solids.ray(m.x, 1.6, m.z, a.x, 1.5, a.z) > 0.95)) { wait = 0.4; return; } T.put(a);
     },
   };
+  /** 歩いて行く先の歩道。進む向きの線に、いちばん近い角を選ぶ */
+  function onWay(m) { const v = Math.hypot(m.vx, m.vz), sx = v > 0.6 ? m.vx / v : -Math.sin(G.cam.yaw), sz = v > 0.6 ? m.vz / v : -Math.cos(G.cam.yaw); let best = null, e = 1e9; for (let i = 0; i < 10; i++) { const a = spotAround(G.land, Math.random, m.x, m.z, 34, 80), dx = a.x - m.x, dz = a.z - m.z, f = dx * sx + dz * sz, w = Math.abs(dx * sz - dz * sx) + (f < 20 ? 60 : 0); if (w < e) { e = w; best = a; } } return best; }
   const free = () => F.ready && !(P.cops.level > 0) && now() > peace;
   /** 組の気持ち */
   function run(g, dt) {

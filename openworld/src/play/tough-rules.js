@@ -1,7 +1,7 @@
 // 繁華街のヤンキーと、アメリカのギャングの決まり（純ロジック）: いる場所・人数・見た目・持ち物・せりふ。組や国の名前、組の色は使わない。いろいろな人が混ざる
 import { HP } from './fight-rules.js';
 
-export const SIGHT = 9, CHANCE = 0.7, MOST = 12;
+export const SIGHT = 14, CHANCE = 0.7, MOST = 12;
 const hex = (c) => [(c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255].map((v) => v ** 2.2), LOOK = {
   jp: { kinds: ['jacket', 'tee', 'manA', 'jacket', 'sporty'], tops: [0x17171b, 0x3a2450, 0x5c1c22, 0xd9d4c8, 0x24303c, 0x7a6a3a], lows: [0x101114, 0x2a2c33, 0x4a4238, 0x1c2430], hair: [0xc9a04a, 0xb8863a, 0x7a3a1c, 0x14100d, 0xd8c48a, 0x8a2a24] },
   us: { kinds: ['tee', 'jacket', 'manA', 'worker', 'casual', 'jacket'], tops: [0x1a1b1e, 0x5b5f63, 0xd6d3ca, 0x4a4f38, 0x6b5a44, 0x2c2f36], lows: [0x23272e, 0x3a4658, 0x5a4c3c, 0x15171a], hair: [0x120d0a, 0x2b1c12, 0x5a3b20, 0x8a6a3a, 0x3a3634] },
