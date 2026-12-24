@@ -20,7 +20,7 @@ export function layerFor(p) {
     default: { const k = layerOf(m); return k < 0 ? L.flat : k; }
   }
 }
-const FARKIND = new Set(['roof', 'gable', 'thatch', 'torii', 'slope', 'corner', 'tokyo', 'ugable', 'uhip', 'dome', 'jet', 'tank', 'bun', 'terra']), SMALL = new Set(['koma', 'glow', 'rope', 'bike', 'vend', 'hydrant', 'meter', 'mailbox', 'basket']), PLANT = new Set(['tree', 'bush', 'weed', 'hill']), GROUND = new Set(['jari', 'kusa', 'ishidatami']);
+const FARKIND = new Set(['roof', 'gable', 'thatch', 'torii', 'slope', 'corner', 'tokyo', 'ugable', 'uhip', 'dome', 'jet', 'tank', 'bun', 'terra', 'rocky', 'bank', 'disc', 'yacht', 'column', 'bridge']), SMALL = new Set(['koma', 'glow', 'rope', 'bike', 'vend', 'hydrant', 'meter', 'mailbox', 'basket']), PLANT = new Set(['tree', 'bush', 'weed', 'hill']), GROUND = new Set(['jari', 'kusa', 'ishidatami']);
 /** 遠くでは描かない、小さい物か */
 const isSmall = (p) => p.t === 'weed' || (p.t === 'mesh' && (SMALL.has(p.kind) || (p.kind === 'scan' && p.o.id !== 'lampA'))) || (p.t === 'pipe' && p.r < 0.05) || (p.t === 'box' && Math.max(p.w, p.h, p.d) < 0.75);
 const THIN = new Set(['glass', 'lit', 'boutique', 'clothes']);
@@ -53,7 +53,7 @@ export function meshFar(list, shapes, cx, cz, M = createMesher(cx, cz), F = crea
   for (const p of list) {
     if (p.low) continue;
     if (p.t === 'box') { const a = [p.w, p.h, p.d].sort((x, y) => y - x); if (a[0] * a[1] < (THIN.has(p.m) ? 3.5 : 16) || (p.h < 0.1 && p.m !== 'street' && a[1] < 5)) continue; M.at(p.x, p.y - p.h / 2, p.z).box(0, p.h / 2, 0, p.w, p.h, p.d, p.c, layerFor(p), p.r, null, skipOf(p)); }
-    else if (p.t === 'mesh') { if (FARKIND.has(p.kind)) { F.at(p.x, p.y, p.z, p.yaw || 0); shapes[p.kind](M.at(p.x, p.y, p.z, p.yaw || 0), p.o, F); } }
+    else if (p.t === 'mesh') { if (FARKIND.has(p.kind) || (p.kind === 'rock' && p.o.h > 7)) { F.at(p.x, p.y, p.z, p.yaw || 0); shapes[p.kind](M.at(p.x, p.y, p.z, p.yaw || 0), p.o, F); } }
     else if (p.t === 'hill') shapes.hill(M.at(p.x, p.y, p.z, p.r ? p.r[1] : 0), { ...p, seed: (p.x * 0.37 + p.z * 0.19) % 6.28 });
     else if (p.t === 'pipe') { if (p.r > 0.4) M.at(p.x, 0, p.z).tube([p.a, p.b].map((q) => [q[0] - p.x, q[1], q[2] - p.z]), p.r, 8, p.c, L.paint); }
     else if (p.t === 'tree') { const cell = { sakura: 1, maple: 2, ginkgo: 3, pine: 5, palm: 9 }[p.kind] ?? 0, h = p.h; F.at(p.x, p.y0 || 0, p.z); for (const a of [0.3, 1.87]) card(F, cell, [0, cell === 9 ? h * 0.52 : h * 0.62, 0], cell === 9 ? h * 0.7 : h * 0.95, cell === 9 ? h * 1.06 : h * 0.85, a + p.seed, 0, 0, [0, h * 0.3, 0], 0.8); }

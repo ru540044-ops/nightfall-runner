@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CX, CZ } from '../world/jp/grid.js';
 import { wire } from './shared.js';
 
-const SIZE = 64, TW = CX * 8, TD = CZ * 8, HASH = 'float hh(vec2 p) { p = fract(p * vec2(.1031, .1373)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1., 0.)), f.x), mix(hh(i + vec2(0., 1.)), hh(i + 1.), f.x), f.y); }\n';
+const SIZE = 96, TW = CX * 8, TD = CZ * 8, HASH = 'float hh(vec2 p) { p = fract(p * vec2(.1031, .1373)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1., 0.)), f.x), mix(hh(i + vec2(0., 1.)), hh(i + 1.), f.x), f.y); }\n';
 const MASK = `uniform sampler2D uMask; bool loaded(vec2 q) { vec2 t = floor(q / vec2(${TW}., ${TD}.)) + ${SIZE / 2}.; if (any(lessThan(t, vec2(0.))) || any(greaterThan(t, vec2(${SIZE - 1}.)))) return false; return texture2D(uMask, (t + .5) / ${SIZE}.).r > .5; }\n`;
 /** 遠くの山が青くかすむ分（低い所の霧とは別） */
 const BLUE = `{ vec3 fr = vFogW - cameraPosition; float fd = length(fr); gl_FragColor.rgb = mix(gl_FragColor.rgb, airLight(fr / max(fd, .001)), 1. - exp(-fd * (.000048 + uAir.x * .035))); }`;
@@ -12,9 +12,9 @@ const LAND = `
   vec2 cq = q / vec2(12., 13.), cell = floor(cq), ce = abs(fract(cq) - .5); float r1 = hh(cell), r2 = hh(cell + 31.7), in1 = step(max(ce.x, ce.y), .34 + .1 * r2); vec2 st = abs(fract(q / vec2(24., 26.) + .5) - .5) * 24.; vec3 roof = r1 < .42 ? vec3(.1, .105, .115) : r1 < .56 ? vec3(.17, .1, .075) : r1 < .84 ? vec3(.26, .255, .245) : vec3(.085, .1, .14); roof = uUs > .5 ? mix(vec3(.22, .2, .18), vec3(.34, .31, .27), r2) : roof; vec3 yard = mix(vec3(.2, .195, .18), vec3(.08, .11, .05), step(.6, fract(r1 * 7.7))), town = mix(vec3(.155, .155, .145), mix(mix(yard, roof * (.75 + .5 * r2), in1), vec3(.11, .11, .115), step(min(st.x, st.y), 2.6)), fine);
   town = mix(town, vec3(.075, .115, .045), step(.76, n1) * .7);
   vec2 pd = floor(q / vec2(58., 31.)); float pr = hh(pd); vec3 crop = uUs > .5 ? mix(vec3(.34, .27, .13), vec3(.2, .19, .08), pr) : mix(vec3(.13, .19, .05), vec3(.27, .25, .09), pr * pr); crop = mix(mix(vec3(.18, .19, .07), vec3(.3, .25, .13), uUs), crop, fine);
-  float leaf = n1 * .6 + hh(floor(q / 7.)) * .4 * fine + .2 * (1. - fine); vec3 wood = mix(vec3(.022, .042, .016), vec3(.062, .1, .032), leaf) * (.8 + .5 * n2); if (uUs > .5) wood = mix(vec3(.07, .08, .035), vec3(.2, .17, .08), leaf);
-  float band = sin(vFogW.y * .16 + n0 * 2.4) * .5 + .5; vec3 rock = uUs > .5 ? mix(vec3(.36, .15, .075), vec3(.46, .27, .16), band) * (.8 + .4 * n1) : mix(vec3(.17, .16, .15), vec3(.24, .22, .19), n1);
-  if (uUs > .5) rock = mix(rock, vec3(.42, .29, .18), smoothstep(.72, .93, vUp) * .75);
+  float leaf = n1 * .6 + hh(floor(q / 7.)) * .4 * fine + .2 * (1. - fine); vec3 wood = mix(vec3(.022, .042, .016), vec3(.062, .1, .032), leaf) * (.8 + .5 * n2); if (uUs > .5) wood = mix(vec3(.034, .052, .02), vec3(.105, .12, .046), leaf);
+  float band = sin(vFogW.y * .16 + n0 * 2.4) * .5 + .5; vec3 rock = uUs > .5 ? mix(vec3(.4, .115, .042), vec3(.52, .25, .115), band) * (.8 + .4 * n1) : mix(vec3(.17, .16, .15), vec3(.24, .22, .19), n1);
+  if (uUs > .5) rock = mix(rock, vec3(.46, .27, .13), smoothstep(.72, .93, vUp) * .75);
   float s = dot(vKind, vec4(1.)) + 1e-4; vec4 k = vKind / s; vec3 c = town * k.x + crop * k.y + wood * k.z + rock * k.w; c = mix(c, vec3(.2, .19, .18), smoothstep(.9, .72, vUp) * .55 * (1. - uUs)); c = mix(c, vec3(.72, .76, .82), vMore.z * (uUs > .5 ? .55 : 1.));
   float sea = smoothstep(.45, .6, vMore.x); c = mix(c, vec3(.52, .44, .3), smoothstep(.08, .4, vMore.x) * vMore.y); diffuseColor.rgb = mix(c, vec3(.012, .045, .065), sea);
   // 夜の町の灯り: 近い所は点、遠い所は平均の明るさ

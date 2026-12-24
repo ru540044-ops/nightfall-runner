@@ -9,7 +9,7 @@ export function createStreamer({ scene, surface, leaves, scans, tier, onNear = (
   /** 遠くと影では、小さい物を描かない */
   const trim = (m, g) => { const all = g.idx.length, main = g.main, big = g.big, x = g.wx, z = g.wz; { m.onBeforeRender = (r, s, cam) => { const e = cam.matrixWorld.elements; m.geometry.setDrawRange(0, Math.hypot(e[12] - x, e[14] - z) > 78 ? main : all); }; m.onBeforeShadow = () => m.geometry.setDrawRange(0, big); } return m; };
   function addNear(c) { const o = { ...c, solidMesh: null, leafMesh: null }; if (c.solid) scene.add((o.solidMesh = trim(surface.mesh(c.solid, c.solid.wx, c.solid.wz), c.solid))); if (c.leaf) scene.add((o.leafMesh = trim(leaves.mesh(c.leaf, c.leaf.wx, c.leaf.wz), c.leaf))); o.solid = o.leaf = null; near.set(c.key, o); onNear(o); hideFar(); }
-  function addFar(f) { const o = { x: f.x, z: f.z, N: f.N, T: f.T, cuts: f.cuts, arts: f.arts, parts: [] }; if (f.solid) { const m = surface.mesh(f.solid, f.solid.wx, f.solid.wz); m.castShadow = false; scene.add(m); o.parts.push([m, 0]); } if (f.leaf) { const m = leaves.mesh(f.leaf, f.leaf.wx, f.leaf.wz); m.castShadow = false; scene.add(m); o.parts.push([m, 1]); } far.set(f.key, o); hideFar(); onFar(o); onCover(o.N, o.T, true); }
+  function addFar(f) { const o = { x: f.x, z: f.z, N: f.N, T: f.T, cuts: f.cuts, arts: f.arts, parts: [] }; if (f.solid) { const m = surface.mesh(f.solid, f.solid.wx, f.solid.wz); m.castShadow = false; scene.add(m); o.parts.push([m, 0]); } if (f.leaf) { const m = leaves.mesh(f.leaf, f.leaf.wx, f.leaf.wz); m.castShadow = false; scene.add(m); o.parts.push([m, 1]); } far.set(f.key, o); hideFar(); onFar(o); if (o.parts.length) onCover(o.N, o.T, true); }
   /** 近景がある区画を、遠景から消す */
   function hideFar() {
     for (const f of far.values()) {

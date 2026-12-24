@@ -7,7 +7,7 @@ const hex = (c) => [(c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255].ma
   us: { kinds: ['tee', 'jacket', 'manA', 'worker', 'casual', 'jacket'], tops: [0x1a1b1e, 0x5b5f63, 0xd6d3ca, 0x4a4f38, 0x6b5a44, 0x2c2f36], lows: [0x23272e, 0x3a4658, 0x5a4c3c, 0x15171a], hair: [0x120d0a, 0x2b1c12, 0x5a3b20, 0x8a6a3a, 0x3a3634] },
 };
 /** その場所に、どのくらい出るか 0..1。0 = 出ない */
-export const roughness = (land, zone) => ({ jp: { downtown: 1, denki: 0.7 }, us: { brick: 1, downtown: 0.55, strip: 0.6 } })[land]?.[zone] || 0;
+export const roughness = (land, zone) => ({ jp: { downtown: 1, denki: 0.7 }, us: { brick: 1, downtown: 0.55, strip: 0.6, harbor: 0.5, casino: 0.5, industry: 0.7 } })[land]?.[zone] || 0;
 export const isNight = (h) => h >= 19 || h < 5;
 /** 近くに、いくつの組がいるか */
 export const groupsAt = (land, zone, hour) => { const r = roughness(land, zone); return !r ? 0 : isNight(hour) ? (r > 0.9 ? 3 : 2) : hour >= 11 ? (r > 0.9 ? 2 : 1) : r > 0.9 ? 1 : 0; };

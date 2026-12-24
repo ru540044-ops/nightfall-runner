@@ -33,18 +33,23 @@ export function coastJp(u) { let v = SHORE[0][1]; for (const [x, a, b] of SHORE)
 
 /** 岩山の、段になった形 */
 const mesa = (r) => { const q = r * 5, i = Math.floor(q); return (i + step(0.55, 0.95, q - i)) / 5; };
-/** アメリカの海岸線 u（西が海） */
-export const coastUs = (v) => -1140 - 70 * wave(v, 3300, 0.4) * step(1500, 2600, Math.abs(v)) + 260 * step(1700, 4200, -v);
+/** アメリカの海岸線 u（西が海）。街のある所は砂浜の列に合わせてまっすぐ（曲がりは bend が付ける） */
+export const coastUs = (v) => -1140 - 90 * wave(v, 3300, 0.4) * step(5000, 6400, Math.abs(v)) + 300 * step(5000, 8000, -v);
+/** 赤い谷: 川の通るまん中の u と、道の通る谷の細さ */
+export const riverUs = (v) => 7576 + 90 * wave(v + 50, 2300, 0);
+const aside = (u, v) => step(4300, 5600, u) * step(120, 560, Math.abs(v + 20));
 /** アメリカ: 西が海、北が丘、東が赤い砂漠の山 */
 const US = {
-  still: [[[560, 1360, 610, 1360], 520], [[-1090, -740, 810, 1370], 380], [[-880, -660, -640, -500], 320]],
+  still: [[[560, 1360, 610, 1360], 520], [[-1090, -740, 810, 1370], 380], [[-880, -660, -640, -500], 320], [[1728, 2688, -3432, -2392], 420], [[2688, 3072, -416, 416], 420], [[-864, -192, 2080, 2808], 380], [[3936, 4128, -104, 104], 260], [[6912, 7110, -104, 0], 104]],
   bend(u, v, o) { o[0] = 58 * wave(v, 2700, 1.2) + 18 * wave(v - u * 0.3, 1150, 0.7) + 80 * wave(v, 7600, 0.5); o[1] = -50 * wave(u, 2450, 0.3) + 17 * wave(u + v * 0.3, 1040, 2.4) - 70 * wave(u, 7000, 1.4); },
   high(u, v) {
-    const low = step(-960, -380, u) * step(1500, 900, v + Math.max(0, -u - 500)), hill = 8 * wave(u - v * 0.35, 1240, 1.4) + 5.5 * wave(v + u * 0.3, 870, 0.3) + 11 * wave(u + v * 0.6, 3100, 0.9) + 22;
-    const wild = US.wild(u, v), r = wild > 0 ? ridges(u / 2500 + 3.7, v / 2500 + 9.4, 31) : 0;
-    return Math.max(0, hill) * low + wild * (60 + 580 * (u > 2600 ? mesa(r) : r));
+    const low = step(-960, -380, u), hill = 8 * wave(u - v * 0.35, 1240, 1.4) + 5.5 * wave(v + u * 0.3, 870, 0.3) + 11 * wave(u + v * 0.6, 3100, 0.9) + 22;
+    const est = step(-1060, -480, u) * step(900, 260, u) * step(-1700, -2400, v) * step(-4100, -3400, v), villa = est ? est * (24 + 9 * wave(u + v * 0.4, 1700, 0.8) + 6 * wave(v - u * 0.5, 1400, 2.2)) : 0;
+    const wild = US.wild(u, v), r = wild > 0 ? ridges(u / 2500 + 3.7, v / 2500 + 9.4, 31) : 0, red = step(3200, 4300, u), floor = Math.max(0, hill) * low * (1 - 0.7 * step(4300, 5600, u)) + villa + 150 * step(4900, 6880, u);
+    const h = floor + wild * (60 + 580 * (r + (mesa(r) - r) * red)) * (1 - 0.3 * red), d = Math.abs(u - riverUs(v)), cut = u > 6900 && d < 352 ? step(7000, 6000, Math.abs(v)) * (0.38 * step(352, 312, d) + 0.1 * step(312, 240, d) + 0.36 * step(240, 200, d) + 0.16 * step(200, 80, d)) : 0; return h + (14 - h) * cut;
   },
-  wild: (u, v) => Math.max(step(-3300, -6000, v) * step(-1400, 100, u + 600), step(3500, 6400, u)),
+  /** 水平にする所の高さ。港町は海の近くなので低い */ level: (u, v) => (u < 0 && v > 2000 ? 4 : Math.max(0, US.high(u, v))),
+  wild: (u, v) => Math.max(step(-3500, -6000, v) * step(-960, 300, u), aside(u, v)),
   sea: (u, v) => step(0, 300, coastUs(v) - u), peak: { x: 15500, z: -9000, h: 1900, r: 7600 },
 };
 export const RELIEF = { jp: JP, us: US };

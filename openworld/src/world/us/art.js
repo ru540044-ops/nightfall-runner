@@ -1,5 +1,5 @@
 // アメリカの看板の絵: 横長 32・たて長 16・大きな画面 2・道ばたの大看板 4・標識を 1 枚（2048 × 2048）にまとめる。店・会社の名前は、全部この世界の架空のもの。
-export const US_ART = 2048, US_TALLNESS = 2560;
+export const US_ART = 2048, US_TALLNESS = 3072;
 /** 横長 512 × 128: [文字, 小さい字, 地の色, 字の色, 字体（s = 筆記体・b = 太い角ゴシック・r = 明朝）] */
 export const US_WIDE = [
   ['Moon Pie Diner', 'OPEN 24 HOURS · BREAKFAST ALL DAY', '#b3202a', '#fff6dc', 's'], ['GAS & GO', 'FUEL · SNACKS · COFFEE', '#0f4f9c', '#ffe14a', 'b'], ['LUNA BURGER', 'FLAME GRILLED SINCE 1958', '#f2b01c', '#8a1a10', 'b'], ["Tony's Pizza", 'BY THE SLICE', '#1f6b3a', '#fff', 's'], ['LIQUOR', 'BEER · WINE · ICE', '#14161c', '#ff4a3a', 'b'], ['24H LAUNDROMAT', 'WASH · DRY · FOLD', '#2a7ab8', '#fff', 'b'], ['PACIFIC TRUST BANK', 'MEMBER SINCE 1902', '#123a2e', '#e8d9a0', 'r'], ['Donut Planet', 'FRESH EVERY MORNING', '#f49ac0', '#7a1f4a', 's'],
@@ -12,7 +12,11 @@ export const US_TALL = [['HOTEL', '#1a1420', '#ff5a4a'], ['DINER', '#103a5a', '#
 const pack = (x, y, w, h) => [x / US_ART, 1 - (y + h) / US_TALLNESS, w / US_ART, h / US_TALLNESS];
 /** 建物の名前と、高速道路の案内: [文字, 小さい字, 地の色, 幅, 矢印] */
 export const US_BOARD = { b0: ['SANTA LUNA INTERNATIONAL AIRPORT', 'DEPARTURES · ARRIVALS', '#143a6a', 1024], b1: ['SANTA LUNA PIER', 'EST. 1909', '#b3202a', 1024], b2: ['DOWNTOWN', 'EXIT 7 · 1/2 MILE', '#0c6a3c', 512], b3: ['AIRPORT', 'EXIT 12 · NEXT RIGHT', '#0c6a3c', 512], b4: ['OCEAN DR', 'BEACHES · PIER', '#0c6a3c', 512], b5: ['SUNSET BLVD', 'EXIT 9 · 1 MILE', '#0c6a3c', 512], b6: ['WELCOME TO SANTA LUNA', 'POP. 1,204,000', '#1f5a4a', 1024], b7: ['CITY HALL', 'SANTA LUNA', '#3a3428', 512], b8: ['LUNA PARK', 'OPEN DAWN TO DUSK', '#2a5a3a', 512] };
-const SPOT = { b0: [0, 2048], b1: [1024, 2048], b6: [0, 2176], b2: [1024, 2176], b3: [1536, 2176], b4: [0, 2304], b5: [512, 2304], b7: [1024, 2304], b8: [1536, 2304] };
+Object.assign(US_BOARD, {
+  b9: ['NEON MESA', 'THE CITY THAT GLOWS ALL NIGHT', '#3a0f4a', 1024], b10: ['LAKE SERENA', 'BOATS · CABINS · CAMPING', '#4a3422', 512], b11: ['RED CANYON', 'VISTA POINT', '#7a3420', 512], b12: ['THE PHARAOH', 'HOTEL · CASINO', '#5a3a10', 512], b13: ['STAR NEEDLE', 'OBSERVATION DECK', '#1a2a6a', 512], b14: ['KINGSGATE', 'CASTLE RESORT', '#7a1420', 512], b15: ['LAVA LAGOON', 'TIKI RESORT', '#0f5a4a', 512],
+  b16: ['THE ORB', 'LIVE TONIGHT', '#10143a', 512], b17: ['CRESCENT', 'HOTEL & SPA', '#2a2f5a', 512], b18: ['GOLD RUSH', 'RIDE THE MINE COASTER', '#8a4a10', 512], b19: ['BELLA LAGUNA', 'CANALS · SHOPS', '#8a5a3a', 512], b20: ['SALOON', 'EST. 1871', '#4a2c18', 512], b21: ['SHERIFF', 'DRY RIVER', '#3a3428', 512], b22: ['GENERAL STORE', 'FEED · TOOLS · DRY GOODS', '#5a4a2a', 512], b23: ['GRAND HOTEL', 'ROOMS 50¢', '#5a2420', 512], b24: ['CORAL HARBOR', 'MARINA · BOARDWALK', '#1f4f7a', 512],
+});
+const SPOT = { b9: [0, 2432], ...Object.fromEntries(Array.from({ length: 15 }, (_, k) => ['b' + (k + 10), [((k + 2) % 4) * 512, 2432 + Math.floor((k + 2) / 4) * 128]])), b0: [0, 2048], b1: [1024, 2048], b6: [0, 2176], b2: [1024, 2176], b3: [1536, 2176], b4: [0, 2304], b5: [512, 2304], b7: [1024, 2304], b8: [1536, 2304] };
 const MARK = { gas: [1536, 1536, 192, 256], stop: [1728, 1536, 128, 128], speed: [1856, 1536, 96, 128], oneway: [1728, 1664, 192, 64], park: [1728, 1728, 96, 128], shield: [1824, 1728, 128, 128], menu: [1536, 1792, 192, 256], st0: [1728, 1856, 320, 48], st1: [1728, 1904, 320, 48], st2: [1728, 1952, 320, 48], st3: [1728, 2000, 320, 48], fire: [1952, 1536, 96, 96], bus: [1952, 1632, 96, 224] };
 /** 絵の場所 [u, v, 幅, 高さ]。id: 'h12' 'v3' 'screen0' 'screen1' 'bb0'〜'bb3'（大看板 2:1）と、標識の名前 */
 export function usRect(id) {

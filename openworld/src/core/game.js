@@ -36,7 +36,7 @@ export function createGame({ view, surface, clock, tier, base, save, input: I, h
   /** 街の外へは出られない */
   const fence = (o) => { const b = G.land.bounds, x = Math.max(b.x0 + 30, Math.min(b.x1 - 30, o.x)), z = Math.max(b.z0 + 30, Math.min(b.z1 - 30, o.z)); if (x !== o.x || z !== o.z) { o.x = x; o.z = z; } };
   /** 落ちたり、おぼれたりした時に、もどす */
-  const rescue = (m) => { const R = G.land.rescue; say(R ? '海に入りすぎました。浜へもどります。' : '川に落ちました。岸へもどります。', 4); if (R) { const p = R(m.x, m.z); m.x = p[0]; m.y = p[1]; m.z = p[2]; } else { const n = G.land.roads.nearest(m.x, m.z - 60); m.x = n.x; m.z = n.z; m.y = 0.2; } G.cam.snap(); };
+  const rescue = (m) => { const R = G.land.rescue, p = R && R(m.x, m.z); say(p ? p[3] || '海に入りすぎました。浜へもどります。' : '川に落ちました。岸へもどります。', 4); if (R) { m.x = p[0]; m.y = p[1]; m.z = p[2]; } else { const n = G.land.roads.nearest(m.x, m.z - 60); m.x = n.x; m.z = n.z; m.y = 0.2; } G.cam.snap(); };
   const cap = (n) => Math.round(n * bustle(clock.hour, clock.w.rain) * (G.land.busy ? G.land.busy(G.me ? G.me.x : 0, G.me ? G.me.z : 0) : 1));
   /** 区画ができた時・消えた時 */
   G.loaded = new Set(); G.hoops = []; G.addChunk = (c) => { G.loaded.add(c.key); solids.add(c.key, c.solids); for (const m of c.marks) if (m.kind === 'hoop') G.hoops.push({ x: m.x, y: m.y, z: m.z, yaw: m.yaw, chunk: c.key }); for (const m of c.marks) if (m.kind === 'car') { if (G.rides.some((r) => Math.hypot(r.x - m.x, r.z - m.z) < 1.5) || G.taken?.has(m.x + ',' + m.z)) { solids.drop(m.x, m.z); continue; } const k = m.o.kind || 'sedan', s = Math.abs(Math.round(m.x * 7 + m.z * 13)); G.parked.push({ kind: m.o.kind ? k : G.land.park[s % G.land.park.length], x: m.x, y: m.y, z: m.z, yaw: m.yaw, color: FIXED[G.land.park[s % G.land.park.length]] ?? PAINTS[s % PAINTS.length], chunk: c.key }); } };

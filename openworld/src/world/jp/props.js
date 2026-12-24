@@ -53,13 +53,13 @@ let scanRaw = null; const scanned = new Map(), scanBytes = (b) => { const s = at
 export const setScans = (d) => { scanRaw = d; scanned.clear(); }, hasScan = (n) => !!(scanRaw && scanRaw[n]);
 const scanOf = (n) => { if (!scanned.has(n)) { const m = scanRaw[n]; scanned.set(n, { ...m, v: new Int16Array(scanBytes(m.v).buffer), nr: new Int8Array(scanBytes(m.nr).buffer), c: scanBytes(m.c), i: new Uint16Array(scanBytes(m.i).buffer) }); } return scanned.get(n); };
 /** 写し取ったモデルを置く。s = 倍率（数か [x, y, z]）、tint = 色を掛ける、stone = 石の質感も重ねる */
-export function scanShape(M, { id, s = 1, k = 1, tint = 0xffffff, stone = 0, gloss = 0 }) {
-  if (!hasScan(id)) return M; const m = scanOf(id), e = m.ext / 32767, [sx, sy, sz] = Array.isArray(s) ? s : [s, s, s], l = stone ? PK.stone : gloss ? PK.gloss : PK.flat, base = M.verts, T = [(tint >> 16) / 255, ((tint >> 8) & 255) / 255, (tint & 255) / 255];
+export function scanShape(M, { id, s = 1, k = 1, tint = 0xffffff, stone = 0, gloss = 0, mul = null }) {
+  if (!hasScan(id)) return M; const m = scanOf(id), e = m.ext / 32767, [sx, sy, sz] = Array.isArray(s) ? s : [s, s, s], l = stone ? PK.stone : gloss ? PK.gloss : PK.flat, base = M.verts, T = mul || [(tint >> 16) / 255, ((tint >> 8) & 255) / 255, (tint & 255) / 255];
   for (let i = 0; i < m.n; i++) { const a = i * 3, x = m.v[a] * e * sx, y = m.v[a + 1] * e * sy, z = m.v[a + 2] * e * sz; M.vert(x, y, z, m.nr[a] / 127, m.nr[a + 1] / 127, m.nr[a + 2] / 127, (x * 0.8 + z * 0.6) / 2.6, (y + (x * 0.6 - z * 0.8) * 0.5) / 2.6, (Math.min(255, m.c[a] * T[0]) << 16) | (Math.min(255, m.c[a + 1] * T[1]) << 8) | Math.min(255, m.c[a + 2] * T[2]), l, k); }
   for (let i = 0; i < m.i.length; i += 3) M.tri(base + m.i[i], base + m.i[i + 1], base + m.i[i + 2]); return M;
 }
-/** 岩 1 つ（w × h × d m）。どの岩かは seed で決まる */
-export function rockShape(M, { w, h, d, seed = 0, c = 0x8d897e }) {
-  const id = ['rockA', 'rockB', 'rockC', 'rockD', 'rockE'][Math.abs(Math.floor(seed * 7)) % 5]; if (hasScan(id)) { const b = scanOf(id).box; return scanShape(M, { id, s: [w / b[0], (h * 1.12) / b[1], d / b[2]], stone: 1, k: 1.15 }); }
+/** 岩 1 つ（w × h × d m）。どの岩かは seed で決まる。red = 赤い砂漠の岩 */
+export function rockShape(M, { w, h, d, seed = 0, c = 0x8d897e, red = 0 }) {
+  const id = ['rockA', 'rockB', 'rockC', 'rockD', 'rockE'][Math.abs(Math.floor(seed * 7)) % 5]; if (hasScan(id)) { const b = scanOf(id).box; return scanShape(M, { id, s: [w / b[0], (h * 1.12) / b[1], d / b[2]], stone: 1, k: 1.15, mul: red ? [2.3, 1.42, 1.02] : null }); }
   return M.sheet(9, 5, (i, j) => { const a = ((i % 9) / 9) * 6.283, b = (j / 5) * 1.5708, q = 1 + 0.14 * Math.sin(a * 3 + seed * 5 + b * 2); return [Math.sin(a) * Math.cos(b) * w * 0.5 * q, Math.sin(b) * h * q, Math.cos(a) * Math.cos(b) * d * 0.5 * q, i * 0.3, -j * 0.3, 0.75 + 0.05 * j]; }, c, PK.stone);
 }
