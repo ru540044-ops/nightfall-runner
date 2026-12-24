@@ -3,25 +3,31 @@ import { createRoads } from '../life/roads.js';
 import { createLoop } from '../life/rail.js';
 import { CX, CZ } from './jp/grid.js';
 import { JP_ROADS } from './jp/land.js';
-import { A0, A1, B0, B1, BANK, BED, RING, ZONES, isRiver, quarter, streetV, zoneAt } from './jp/plan.js';
+import { A0, A1, B0, B1, BANK, BED, RING, ZONES, quarter, riverAt, streetV, zoneAt } from './jp/plan.js';
+import { BIG_WHEEL } from './jp/bay.js';
+import { STOPS2 } from './jp/express.js';
+import { WINDMILLS } from './jp/industry.js';
+import { wideAreas } from './jp/wide-map.js';
+import { HWY, LINE2, RIVER_A, hwyY, typeAt } from './jp/wide.js';
 import { DECK } from './jp/road.js';
 import { MILLS } from './us/desert.js';
 import { US_ROADS } from './us/land.js';
 import { WHEEL } from './us/marks.js';
 import * as us from './us/plan.js';
 
-const { a0, a1, b0, b1, c } = RING, ring = { W: (a0 + 0.5) * CX, E: (a1 + 0.5) * CX, N: (b0 + 0.5) * CZ, S: (b1 + 0.5) * CZ, cw: (a0 + c) * CX, ce: (a1 + 1 - c) * CX, cn: (b0 + c) * CZ, cs: (b1 + 1 - c) * CZ };
+const ringOf = ({ a0, a1, b0, b1, c }) => ({ W: (a0 + 0.5) * CX, E: (a1 + 0.5) * CX, N: (b0 + 0.5) * CZ, S: (b1 + 0.5) * CZ, cw: (a0 + c) * CX, ce: (a1 + 1 - c) * CX, cn: (b0 + c) * CZ, cs: (b1 + 1 - c) * CZ }), ring = ringOf(RING), ring2 = ringOf(LINE2);
 const jp = () => { const roads = createRoads(JP_ROADS); return {
   id: 'jp', name: '日本・星渡市', country: '日本', air: { desk: [1008, -1183.4], out: [1008, 0.2, -1170, 0], name: 'あさひ空港', run: [1008, -1376, 780] },
   kinds: null, park: ['sedan', 'kei', 'van', 'wagon', 'suv', 'kei', 'sedan', 'keitruck', 'ev', 'sedan', 'coco', 'sports', 'kei', 'mare', 'drift', 'van', 'retro', 'suv', 'kei', 'limo', 'wagon', 'cabrio', 'sedan', 'grand', 'jeep'], paint: { taxi: 0x14202e, bus: 0x2f7a5c, truck: 0xf0f2f2, police: 0xf4f4f4 }, roads, BACK: JP_ROADS.BACK, start: [8.9, 0.14, 34, Math.PI], money: 'yen',
   bounds: { x0: A0 * CX, x1: (A1 + 1) * CX, z0: B0 * CZ, z1: (B1 + 1) * CZ }, colors: { ground: '#d9d6cb', sea: '#9cc4dc', road: ['', '#ffffff', '#ffffff', '#ffd98a'] },
-  areas: [{ color: '#c7c9d6', x0: -14 * CX, x1: 14 * CX, z0: -7 * CZ, z1: 14 * CZ, name: '' }, { color: '#8fc0de', x0: A0 * CX, x1: (A1 + 1) * CX, z0: BANK[0], z1: BANK[1], name: 'さくら川' }, ...ZONES.map((q) => ({ color: q.map + '99', x0: q.u0, x1: q.u1, z0: q.v0, z1: q.v1, name: q.name }))],
-  ring, rail: createLoop(ring, 0), railY: DECK + 0.39, stations: [[0, -195, '星渡駅']],
-  /** 港の海（地面の高さでは分からない水） */ water: (x, z) => z > 1200 && z < 1440 && x > 50 && x < 1436,
-  /** 固い箱が無い所の、地面の高さ */ floor: (x, z) => (isRiver(Math.floor(z / CZ)) && z > BANK[0] && z < BANK[1] && !streetV(Math.round(x / CX), Math.floor(z / CZ)) ? BED : 0),
+  areas: [...wideAreas(), { color: '#c7c9d6', x0: -14 * CX, x1: 14 * CX, z0: -7 * CZ, z1: 14 * CZ, name: '' }, { color: '#8fc0de', x0: RIVER_A * CX, x1: (A1 + 1) * CX, z0: BANK[0], z1: BANK[1], name: 'さくら川' }, ...ZONES.map((q) => ({ color: q.map + '99', x0: q.u0, x1: q.u1, z0: q.v0, z1: q.v1, name: q.name }))],
+  ring, tracks: [[createLoop(ring, 0), '#7fb93a'], [createLoop(ring2, 0), '#2f9ab8']], railY: DECK + 0.39, stations: [[0, -195, '星渡駅']], lines: [{ ring: ring2, stations: STOPS2.map(([x, z, , name]) => [x, z, name + '駅']), each: 4, top: 25 }],
+  /** 都市高速の車の流れと、地図の線 */ flow: { x: HWY.x, y: HWY.top, off: [2.65, 6.15], z0: (HWY.b0 + 4) * CZ, z1: (HWY.b1 - 3) * CZ, left: 1 }, ways: [{ color: '#f0a23a', w: 9, pts: [[HWY.x, HWY.b0 * CZ], [HWY.x, (HWY.b1 + 1) * CZ]] }], spins: [{ kind: 'wheel', ...BIG_WHEEL }, ...WINDMILLS],
+  /** 港の海（地面の高さでは分からない水） */ water: (x, z) => (z > 1200 && z < 1440 && x > 50 && x < 1436) || (z > 1440 && typeAt(Math.floor(x / CX), Math.floor(z / CZ)) === 'sea'),
+  /** 固い箱が無い所の、地面の高さ */ floor(x, z) { const a = Math.floor(x / CX), b = Math.floor(z / CZ); if (z > 1440 && typeAt(a, b) === 'sea') return BED; if (riverAt(a, b)) return z > BANK[0] && z < BANK[1] && !streetV(Math.round(x / CX), b) ? BED : 0; return Math.abs(x - HWY.x) < 14 ? (hwyY(x, z) ?? 0) : 0; },
   zoneAt: (x, z) => quarter(Math.floor(x / CX), Math.floor(z / CZ)),
-  busy: (x, z) => ({ downtown: 1, denki: 1, yoko: 1, inner: 0.62, outer: 0.4 })[quarter(Math.floor(x / CX), Math.floor(z / CZ))],
-  /** 木や草の多さ 0..1（鳥や虫の声に使う） */ green: (x, z) => ({ shrine: 1, bamboo: 1, village: 0.9, castle: 0.75, tower: 0.7, temple: 0.6, danchi: 0.5, port: 0.25, station: 0.05, airport: 0.35 })[zoneAt(x, z)?.id] ?? { downtown: 0.08, denki: 0.05, yoko: 0.1, inner: 0.3 }[quarter(Math.floor(x / CX), Math.floor(z / CZ))] ?? 0.55,
+  busy: (x, z) => ({ downtown: 1, denki: 1, yoko: 1, inner: 0.62, outer: 0.4, bay: 0.8, newtown: 0.42, industry: 0.3, onsen: 0.5, country: 0.14, shore: 0.4, forest: 0.1 })[quarter(Math.floor(x / CX), Math.floor(z / CZ))],
+  /** 木や草の多さ 0..1（鳥や虫の声に使う） */ green: (x, z) => ({ shrine: 1, bamboo: 1, village: 0.9, castle: 0.75, tower: 0.7, temple: 0.6, danchi: 0.5, port: 0.25, station: 0.05, airport: 0.35 })[zoneAt(x, z)?.id] ?? { downtown: 0.08, denki: 0.05, yoko: 0.1, inner: 0.3, bay: 0.3, newtown: 0.6, industry: 0.1, onsen: 0.7, country: 0.95, shore: 0.4, forest: 1 }[quarter(Math.floor(x / CX), Math.floor(z / CZ))] ?? 0.55,
 }; };
 /** アメリカ */
 function usAreas() {

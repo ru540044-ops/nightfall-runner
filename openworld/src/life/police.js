@@ -22,7 +22,7 @@ export function createPolice(land, solids, { rnd = Math.random, max = 4 } = {}) 
     bump(u, ix, iz) { u.x += ix * 0.05; u.z += iz * 0.05; u.v *= 0.55; u.stun = 0.7; },
   };
   function spawn(me) {
-    if (me.y > 5 && land.flow) { const s = me.x > land.flow.x ? 1 : -1; units.push(unit(land.flow.x + s * land.flow.off[1], land.flow.y, me.z + s * 95, s > 0 ? Math.PI : 0, 16)); return; }
+    if (me.y > 5 && land.flow && Math.abs(me.x - land.flow.x) < 40) { const e = me.x > land.flow.x ? 1 : -1, s = land.flow.left ? -e : e; units.push(unit(land.flow.x + e * land.flow.off[1], land.flow.y, me.z + s * 95, s > 0 ? Math.PI : 0, 16)); return; }
     for (let t = 0; t < 14; t++) { const a = rnd() * 6.283, r = 95 + rnd() * 55, n = R.nearest(me.x + Math.cos(a) * r, me.z + Math.sin(a) * r); if (n.arm.filter(Boolean).length < 2 || Math.hypot(n.x - me.x, n.z - me.z) < 70 || units.some((u) => Math.hypot(u.x - n.x, u.z - n.z) < 14)) continue; units.push(unit(n.x, 0, n.z, Math.atan2(me.x - n.x, me.z - n.z), 8)); return; }
   }
   const unit = (x, y, z, yaw, v) => ({ id: ++id, x, y, z, yaw, v, steer: 0, roll: 0, brake: 0, len: 4.7, wide: 1.8, path: [], i: 0, think: 0, man: null, away: 14, stun: 0, stuck: 0, see: false });

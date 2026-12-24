@@ -2,7 +2,7 @@
 import { createJpBuild } from './build.js';
 import { SHAPES } from './fine.js';
 import { LIT_UP, zoneAt } from './plan.js';
-import { jet } from '../us/shapes.js';
+import { dome, jet, parasol } from '../us/shapes.js';
 import { hoop } from '../hoop.js';
 
-export function createJp() { const b = createJpBuild(); return { id: 'jp', chunk: b.chunk, shapes: { ...SHAPES, jet, hoop }, lit: (x, z) => { const q = zoneAt(x, z); return !!q && LIT_UP.has(q.id); } }; }
+export function createJp() { const b = createJpBuild(); return { id: 'jp', chunk: b.chunk, shapes: { ...SHAPES, jet, hoop, dome, parasol }, lit: (x, z) => { const q = zoneAt(x, z); return !!q && LIT_UP.has(q.id); } }; }

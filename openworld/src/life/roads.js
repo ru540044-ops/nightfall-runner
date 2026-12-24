@@ -27,8 +27,10 @@ export function createRoads(plan) {
   const near = side > 0 ? 3 : 1;   // 対向車線を横切らない曲がり方（日本は左折 = 向き +3）
   /** 向き d で n に着いた車が、次に行ける向き [向き, 重み]。大通りの途中の、信号のない所では、手前側に曲がるだけ */
   function options(n, d, big = false) {
-    const out = [], ave = d % 2 ? n.v : n.h, cross = d % 2 ? n.h : n.v; for (const e of [0, 1, 2, 3]) { if (e === (d + 2) % 4 || !n.arm[e]) continue; const w = n.arm[e], turn = (e - d + 4) % 4; if (big && turn) continue; if (!n.sig && Math.max(ave, cross) === 3 && turn !== 0 && turn !== near) continue; if (!n.sig && cross === 3 && turn === 0) continue; out.push([e, (turn === 0 ? 5 : 1.6) * [0, 0.35, 1.4, 3.4][w] * (ave === 3 && w === 1 ? 0.25 : 1)]); } return out;
+    const out = [], ave = d % 2 ? n.v : n.h, cross = d % 2 ? n.h : n.v; for (const e of [0, 1, 2, 3]) { if (e === (d + 2) % 4 || !n.arm[e]) continue; const w = n.arm[e], turn = (e - d + 4) % 4; if (big && turn) continue; if (!n.sig && Math.max(ave, cross) === 3 && turn !== 0 && turn !== near) continue; if (!n.sig && cross === 3 && turn === 0) continue; out.push([e, (turn === 0 ? 5 : 1.6) * [0, 0.35, 1.4, 3.4][w] * (ave === 3 && w === 1 ? 0.25 : 1)]); } if (!out.length && !big) for (let e = 0; e < 4; e++) if (e !== (d + 2) % 4 && n.arm[e]) out.push([e, 1]); return out;   // 曲がり角（ほかに行き先が無い所）は、そのまま曲がる
   }
   return { SPEED, WALK: plan.WALK, us: !!plan.us, node, to, mouth, point, straight, cross, pose, options, near, side, /** 道 w の車線の、まん中からの幅 */ lanes: (w) => LANES[w], HALF, CX, CZ, dirs: { DX, DZ },
-    /** (x, z) のいちばん近い交差点 */ nearest: (x, z) => node(Math.round(x / CX), Math.round(z / CZ)) };
+    arms: armsAt, /** (x, z) にいちばん近い角（道が無い所もある） */ at: (x, z) => node(Math.round(x / CX), Math.round(z / CZ)),
+    /** (x, z) に近い、道のある交差点（300 m 以内に無ければ、ただの角） */
+    nearest(x, z) { const c = node(Math.round(x / CX), Math.round(z / CZ)); if (c.arm.some(Boolean)) return c; for (let q = 1; q < 13; q++) { let b = null, m = 1e9; for (let i = -q; i <= q; i++) for (let j = -q; j <= q; j += Math.abs(i) === q ? 1 : 2 * q) { const n = node(c.a + i, c.b + j), d = Math.hypot(n.x - x, n.z - z); if (d < m && n.arm.some(Boolean)) { m = d; b = n; } } if (b) return b; } return c; } };
 }

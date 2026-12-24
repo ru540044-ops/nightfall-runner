@@ -17,7 +17,7 @@ export function createTraffic(roads, { rnd = Math.random, cap = 40, reach = 200,
   }
   function spawn(px, pz, near) {
     for (let t = 0; t < 12; t++) {
-      const a = rnd() * 6.283, r = reach * (near ? 0.25 + rnd() * 0.7 : 0.72 + rnd() * 0.26), n = roads.nearest(px + Math.cos(a) * r, pz + Math.sin(a) * r), d = Math.floor(rnd() * 4), w = n.arm[d]; if (!w || rnd() > [0, 0.12, 0.5, 1][w]) continue;
+      const a = rnd() * 6.283, r = reach * (near ? 0.25 + rnd() * 0.7 : 0.72 + rnd() * 0.26), n = roads.at(px + Math.cos(a) * r, pz + Math.sin(a) * r), d = Math.floor(rnd() * 4), w = n.arm[d]; if (!w || rnd() > [0, 0.12, 0.5, 1][w]) continue;
       const kind = pick(kinds.map((k) => [k, w === 1 && k[2] > 5 ? 0 : k[1]])), g = roads.straight(n, d, w === 3 && kind[2] < 8 && rnd() < 0.55 ? 0 : 1), s = rnd() * g.len * 0.6; if (kind[2] > 8 && w !== 3) continue; roads.pose(g, s, P); if (cars.some((c) => Math.hypot(c.x - P[0], c.z - P[1]) < 9 + kind[2] * 0.5)) continue;
       const c = { id: ++id, kind: kind[0], y: 0, len: kind[2], wide: kind[3] || (kind[2] > 7 ? 2.5 : 1.8), paint: Math.floor(rnd() * paints), path: [g], s, v: roads.SPEED[w] * 0.6, x: P[0], z: P[1], hx: P[2], hz: P[3], brake: 0, steer: 0, stuck: 0, nerve: 0.86 + rnd() * 0.26, roll: 0, off: 0, offV: 0, spin: 0, turn: 0, hurt: 0 }; extend(c); if (c.end) continue; cars.push(c); return c;
     }

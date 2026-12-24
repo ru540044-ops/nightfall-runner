@@ -1,7 +1,7 @@
 // 日本の道・横断歩道・電柱・さくら川・環状線の高架（配置だけ。純ロジック）。(u, v) は日本の中の座標
 import { CX, CZ } from './grid.js';
 import { stairs } from './city-kit.js';
-import { BANK, BED, HALF, RING, WATER, isRiver, signalAt, streetH, streetV } from './plan.js';
+import { BANK, BED, HALF, RING, WATER, riverAt, signalAt, streetH, streetV } from './plan.js';
 import { chochin, pickOf, pole, jpWires } from './bits.js';
 import { chargeAt } from '../charge.js';
 
@@ -15,13 +15,13 @@ function signals(P, u, v, hw, hn) { for (const [s, q, yaw] of [[1, 1, Math.PI], 
 
 /** マス (a, b) の西の道（線 a）と北の道（線 b）を描く。土地と歩道は jp-build が敷く */
 export function roads(P, a, b, r) {
-  const u = a * CX, v = b * CZ, w = streetV(a, b), n = streetH(b, a), river = isRiver(b), up = streetV(a, b - 1), left = streetH(b, a - 1);
+  const u = a * CX, v = b * CZ, w = streetV(a, b), n = streetH(b, a), river = riverAt(a, b), up = streetV(a, b - 1), left = streetH(b, a - 1);
   if (w && !river) {
     const s2 = streetH(b + 1, a), y0 = v + (n ? HALF[n] + (signalAt(a, b) ? 5 : 1) : 0), y1 = v + CZ - (s2 ? HALF[s2] + (signalAt(a, b + 1) ? 5 : 1) : 0), L = y1 - y0, m = (y0 + y1) / 2;
     if (w === 3) { for (const s of [-0.16, 0.16]) line(P, u + s, m, 0.12, L, YELLOW); for (const s of [-1, 1]) { line(P, u + s * 6.8, m, 0.14, L); for (let k = 0; k < 3; k++) line(P, u + s * 3.5, y0 + (k + 0.5) * (L / 3), 0.14, L / 6); } }
     else if (w === 2) { for (let k = 0; k < 4; k++) line(P, u, y0 + (k + 0.5) * (L / 4), 0.12, L / 8); for (const s of [-1, 1]) line(P, u + s * 2.9, m, 0.12, L); }
     else for (const s of [-1, 1]) line(P, u + s * 2.2, m, 0.11, L);
-    if (w === 1) { if (r() < 0.34) P.art('stop', u + 1.2, 0.07, y1 - 4.2, 1.9, 4.6, Math.PI, 1); const go = streetV(a, b + 1) === 1 && !isRiver(b + 1), p0 = v + (n === 3 ? 9.4 : 5); pole(P, u + 3.05, p0, 9.4, r() < 0.34); if (go) jpWires(P, u + 3.05, p0, v + CZ + (streetH(b + 1, a) === 3 ? 9.4 : 5));   // 大通りの車線に電柱を立てない
+    if (w === 1) { if (r() < 0.34) P.art('stop', u + 1.2, 0.07, y1 - 4.2, 1.9, 4.6, Math.PI, 1); const go = streetV(a, b + 1) === 1 && !riverAt(a, b + 1), p0 = v + (n === 3 ? 9.4 : 5); pole(P, u + 3.05, p0, 9.4, r() < 0.34); if (go) jpWires(P, u + 3.05, p0, v + CZ + (streetH(b + 1, a) === 3 ? 9.4 : 5));   // 大通りの車線に電柱を立てない
       if (r() < 0.5) { P.box(0xffe8c0, u + 2.3, 5.3, p0, 0.9, 0.12, 0.2, { m: 'beacon' }); P.pipe(0x8d9296, 0.03, [u + 3, 5.2, p0], [u + 2, 5.35, p0], 'plain'); } }
     const inV = (t) => Math.max(v + HALF[n] + 1.6, Math.min(v + CZ - HALF[s2] - 1.6, t));   // 交差する道にはみ出さない
     if (w > 1) for (const s of [-1, 1]) { const open = w === 3 && chargeAt('jp', s > 0 ? a : a - 1, b); P.lamp(u + s * (HALF[w] + 0.5), inV(v + (s > 0 ? (open ? 5 : 7) : open ? 23 : 20)), w === 3 ? 8.4 : 5.6, -s, 0); if (w === 3) for (let k = 0; k < 2; k++) { const t = inV(v + 9.6 + k * 11), h = 6.4 + r() * 2, id = 1 + Math.floor(r() * 9e5); if (open) continue; P.tree(((a * 3 + b) & 3) ? 'leaf' : 'ginkgo', u + s * 8, t, h, id); P.floor(0x4a3f30, u + s * 8, t, 1.3, 1.3, 5, 'concrete'); } }
@@ -65,19 +65,19 @@ function jpBridge(P, u, b, w, red) {
 }
 
 /** 環状線のまっすぐな高架（マス 1 つ分）。along 'u' 東西・'v' 南北 */
-export function jpRail(P, a, b, along, r, art) {
+export function jpRail(P, a, b, along, r, art, open = false) {
   const cu = a * CX + CX / 2, cv = b * CZ + CZ / 2, L = along === 'u' ? CX : CZ, B = (c, q, y, t, l, h, w, o) => (along === 'u' ? P.box(c, cu + q, y, cv + t, l, h, w, o) : P.box(c, cu + t, y, cv + q, w, h, l, o)), pipe = (c, rr, p, q) => { const f = ([x, y, t]) => (along === 'u' ? [cu + x, y, cv + t] : [cu + t, y, cv + x]); P.pipe(c, rr, f(p), f(q), 'plain'); };
-  P.floor(0x7f817f, cu, cv, along === 'u' ? CX : 13, along === 'u' ? 13 : CZ, 3, 'concrete'); B(0xa7a8a3, 0, DECK - 0.45, 0, L, 0.9, 9.6, { m: 'concrete', s: 1 }); for (const s of [-1, 1]) { B(0xb3b4ae, 0, DECK + 0.5, s * 4.7, L, 1, 0.22, { m: 'concrete', s: 1 }); B(0x8d8f8a, 0, DECK - 0.9, s * 3.4, L, 0.5, 0.8, { m: 'plain' }); }
+  if (open !== 'water') P.floor(0x7f817f, cu, cv, along === 'u' ? CX : 13, along === 'u' ? 13 : CZ, 3, 'concrete'); else for (const q of [-L / 4, L / 4]) for (const t of [-3.1, 3.1]) B(0x9b9c97, q, BED / 2, t, 1.1, -BED, 1.1, { m: 'concrete' }); B(0xa7a8a3, 0, DECK - 0.45, 0, L, 0.9, 9.6, { m: 'concrete', s: 1 }); for (const s of [-1, 1]) { if (open !== true) B(0xb3b4ae, 0, DECK + 0.5, s * 4.7, L, 1, 0.22, { m: 'concrete', s: 1 }); B(0x8d8f8a, 0, DECK - 0.9, s * 3.4, L, 0.5, 0.8, { m: 'plain' }); }
   B(0x5e5a52, 0, DECK + 0.08, 0, L, 0.16, 8.6, { m: 'plain' }); for (const t of [-2.1, 2.1]) { for (const s of [-0.72, 0.72]) B(0x9a8a78, 0, DECK + 0.32, t + s, L, 0.14, 0.09, { m: 'metal' }); for (let k = 0; k < 8; k++) B(0x77746a, -L / 2 + (k + 0.5) * (L / 8), DECK + 0.2, t, 0.3, 0.12, 2.3, {}); }
   for (const q of [-L / 4, L / 4]) { for (const t of [-3.1, 3.1]) B(0x9b9c97, q, (DECK - 1.2) / 2, t, 1.1, DECK - 1.2, 1.1, { m: 'concrete', s: 1 }); B(0x9b9c97, q, DECK - 1.3, 0, 1.2, 0.7, 8, { m: 'concrete' }); }
   for (const s of [-1, 1]) pipe(0x6d7276, 0.11, [0, DECK, s * 4.4], [0, DECK + 6, s * 4.4]); pipe(0x6d7276, 0.08, [0, DECK + 5.7, -4.4], [0, DECK + 5.7, 4.4]); for (const t of [-2.1, 2.1]) for (const [y, rr] of [[DECK + 4.6, 0.02], [DECK + 5.5, 0.02]]) pipe(0x17191c, rr, [-L / 2, y, t], [L / 2, y, t]);
-  if (r() < 0.5) { if (along === 'u') P.ladder(cu + 3, cv + 4.8, 0, 1, DECK + 1); else P.ladder(cu + 4.8, cv + 3, 1, 0, DECK + 1); }
+  if (open) return; if (r() < 0.5) { if (along === 'u') P.ladder(cu + 3, cv + 4.8, 0, 1, DECK + 1); else P.ladder(cu + 4.8, cv + 3, 1, 0, DECK + 1); }
   // 高架の下: 小さな店か、駐輪場
   if (r() < 0.55) { const col = pickOf([0xb5382a, 0x24406a, 0x2f6b48, 0xc8842a], r); B(0x4a4540, 0, 1.6, 0, L / 2 - 1.3, 3.2, 6.4, { s: 1 }); for (const s of [-1, 1]) { B(0xffd9a0, 0, 1.5, s * 3.23, L / 2 - 2.4, 2, 0.06, { m: 'lit' }); B(col, 0, 2.9, s * 3.7, L / 2 - 1.2, 0.12, 1.2, {}); for (let q = -2; q <= 2; q++) B(0xff4a2a, q * 2, 2.4, s * 4, 0.36, 0.5, 0.36, { m: 'neon' }); } art(P, along, cu, cv); }
 }
-/** 環状線の角 4 か所。なめらかに曲がる高架 */
-export function railCorners(P) {
-  const { a0, a1, b0, b1, c } = RING, W = (a0 + 0.5) * CX, E = (a1 + 0.5) * CX, N = (b0 + 0.5) * CZ, S = (b1 + 0.5) * CZ;
+/** 線路の輪 R の角 4 か所。なめらかに曲がる高架 */
+export function railCorners(P, R = RING) {
+  const { a0, a1, b0, b1, c } = R, W = (a0 + 0.5) * CX, E = (a1 + 0.5) * CX, N = (b0 + 0.5) * CZ, S = (b1 + 0.5) * CZ;
   for (const [cu, cv, su, sv] of [[(a0 + c) * CX, (b0 + c) * CZ, -1, -1], [(a1 + 1 - c) * CX, (b0 + c) * CZ, 1, -1], [(a0 + c) * CX, (b1 + 1 - c) * CZ, -1, 1], [(a1 + 1 - c) * CX, (b1 + 1 - c) * CZ, 1, 1]]) {
     const ru = Math.abs((su < 0 ? W : E) - cu), rv = Math.abs((sv < 0 ? N : S) - cv), n = 16, at = (k, off = 0) => { const t = (k / n) * (Math.PI / 2); return [cu + su * Math.cos(t) * (ru + off), cv + sv * Math.sin(t) * (rv + off)]; };
     for (let k = 0; k < n; k++) {
