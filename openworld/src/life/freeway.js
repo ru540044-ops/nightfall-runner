@@ -1,5 +1,5 @@
 // 高架の高速道路の車の流れ（純ロジック）。まっすぐな車線を走り、前の車との間をあける。離れた車は反対の端へ回して使う
-export const FLOW_KINDS = [['sedan', 26, 4.6], ['suv', 22, 4.6], ['pickup', 16, 5.6], ['van', 9, 4.7], ['truck', 14, 6.2], ['sports', 6, 4.4]];
+export const FLOW_KINDS = [['sedan', 24, 4.6], ['suv', 20, 4.6], ['pickup', 16, 5.6], ['van', 9, 4.7], ['truck', 14, 6.2], ['muscle', 8, 4.9], ['ev', 8, 4.8], ['sports', 5, 4.4], ['jeep', 5, 4.1], ['camper', 5, 6.6], ['grand', 4, 5.2], ['chopper', 4, 2.4], ['cabrio', 3, 4.2], ['super', 1, 4.5]];
 /** way = { x まん中, y 高さ, off: [車線の、まん中からの幅], z0, z1 }。東側（+x）が北行き */
 export function createFlow(way, { rnd = Math.random, cap = 24, reach = 230, paints = 9 } = {}) {
   const cars = [], sum = FLOW_KINDS.reduce((s, k) => s + k[1], 0), pick = () => { let r = rnd() * sum; for (const k of FLOW_KINDS) { r -= k[1]; if (r <= 0) return k; } return FLOW_KINDS[0]; }; let id = 0;

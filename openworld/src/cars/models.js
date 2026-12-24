@@ -1,8 +1,12 @@
 // 車種の一覧（純データ）。会社名・車名はすべて架空。単位は m と km/h
-import { bikeBody } from './bike.js';
+import { bikeBody, cruiserBody, scooterBody } from './bike.js';
 import { trainBody } from './train.js';
 import { KIND } from './body.js';
+import { FAST } from './fast.js';
+import { FUN } from './fun.js';
+import { LUX } from './lux.js';
 import { ROYAL } from './royal.js';
+import { WORK } from './work.js';
 
 const lamp = (M, { cab }) => { const y = cab(0, 5)[1]; M.box(0, y + 0.1, 0, 0.56, 0.17, 0.2, 0xfff2c8, KIND.sign); };
 /** 荷台の箱 */
@@ -12,7 +16,9 @@ const destination = (side) => (M, { KIND: K }) => { M.box(0, 2.72, 5.27, 1.7, 0.
 /** ピックアップの荷台 */
 const bed = (M) => { M.box(0, 1.19, -1.78, 1.5, 0.05, 1.86, 0x17191b, KIND.dark); for (const s of [1, -1]) M.box(s * 0.8, 1.23, -1.78, 0.12, 0.07, 1.9, 0x2a2d30, KIND.dark); M.box(0, 1.23, -2.74, 1.6, 0.07, 0.1, 0x2a2d30, KIND.dark); };
 export const MODELS = {
-  bike: { name: 'トモエ・ツバメ 400', L: 2.05, W: 0.4, H: 1.2, R: 0.31, front: 0.72, rear: -0.7, build: bikeBody, bike: 1, speed: 180, accel: 5, price: 780_000 },
+  bike: { name: 'トモエ・ツバメ 400', L: 2.05, W: 0.4, H: 1.2, R: 0.31, front: 0.72, rear: -0.7, build: bikeBody, bike: 1, seat: [0.2, -0.3], speed: 180, accel: 5, price: 780_000 },
+  scooter: { name: 'ミツバチ・ポコ 125', L: 1.86, W: 0.38, H: 1.2, R: 0.235, front: 0.66, rear: -0.6, build: scooterBody, bike: 1, seat: [0.14, -0.36], voice: 1.9, speed: 96, accel: 3.2, price: 290_000 },
+  chopper: { name: 'ボールダー・ロードキャプテン', L: 2.42, W: 0.44, H: 1.2, R: 0.325, front: 0.9, rear: -0.82, build: cruiserBody, bike: 1, seat: [0.06, -0.32], voice: 0.85, speed: 188, accel: 5.2, price: 2_900_000 },
   train: { L: 19.5, W: 1.42, H: 3.7, R: 0.43, end: 1, line: 0x7fb93a, build: trainBody }, coach: { L: 19.5, W: 1.42, H: 3.7, R: 0.43, end: 0, line: 0x7fb93a, build: trainBody },
   sedan: { name: 'アサヒ・レガート', L: 4.62, W: 0.89, H: 1.44, R: 0.325, front: 1.38, rear: -1.36, belt: [[2.31, 0.66], [2.1, 0.76], [1.05, 0.93], [0, 0.955], [-1.4, 0.99], [-2.1, 1], [-2.31, 0.92]], cab: [1.12, 0.32, -0.82, -1.72], pillar: -0.16, tumble: 0.42, face: { grille: [0.5, 1.7, 3.7], intake: [0.62, 0.3, 1.1], head: [0.58, 1.12, 3.5, 4.75], tail: [0.55, 1.12, 3.6, 4.9], bar: [0.44, 2.7, 2.95] }, speed: 185, accel: 3.6, price: 2_800_000 },
   kei: { name: 'ミツバチ・ポンテ', L: 3.4, W: 0.74, H: 1.74, R: 0.29, front: 1.12, rear: -1.22, nose: 0.4, tail: 0.24, nf: 3.6, nr: 6, belt: [[1.7, 0.78], [1.5, 0.9], [1.08, 1.0], [0, 1.02], [-1.7, 1.03]], cab: [1.22, 0.66, -1.45, -1.66], pillar: -0.05, fw: 1.15, tumble: 0.1, glassW: 0.95, cp: 1.7, lean: [0.1, 0.02], face: { grille: [0.42, 2.0, 3.2], intake: [0.6, 0.4, 1.3], head: [0.6, 1.1, 3.4, 5], tail: [0.72, 1.04, 2.6, 5.2], bar: [0.44, 3.2, 3.45] }, speed: 130, accel: 2.3, price: 1_300_000 },
@@ -25,10 +31,12 @@ export const MODELS = {
   police: { name: 'パトカー', L: 4.72, W: 0.9, H: 1.46, R: 0.33, front: 1.42, rear: -1.38, belt: [[2.36, 0.68], [2.12, 0.78], [1.05, 0.95], [0, 0.97], [-1.4, 1.01], [-2.36, 0.94]], cab: [1.12, 0.32, -0.86, -1.76], pillar: -0.16, tumble: 0.4, face: { grille: [0.5, 1.7, 3.7], intake: [0.62, 0.3, 1.1], head: [0.58, 1.12, 3.5, 4.75], tail: [0.55, 1.12, 3.6, 4.9] }, extra: (M, { cab }) => { const y = cab(0, 5)[1]; M.box(0, y + 0.05, -0.1, 1.1, 0.05, 0.22, 0x1a1c1e, KIND.dark); for (const s of [1, -1]) M.box(s * 0.33, y + 0.13, -0.1, 0.44, 0.12, 0.2, 0xff2018, KIND.sign); }, speed: 210, accel: 4.6, price: 0 },
 };
 Object.assign(MODELS, {
-  royal: ROYAL,
-  pickup: { name: 'ブロンコ・ホーク 1500', L: 5.6, W: 0.98, H: 1.9, R: 0.4, sill: 0.38, front: 1.72, rear: -1.66, nose: 0.42, tail: 0.24, nf: 5, nr: 6, belt: [[2.8, 1.02], [2.58, 1.14], [1.35, 1.2], [0, 1.21], [-2.8, 1.2]], cab: [1.22, 0.62, -0.62, -0.84], pillar: 0.0, quarter: 0, tumble: 0.2, tw: 0.27, glassW: 0.95, face: { grille: [0.62, 1.16, 3.6], intake: [0.52, 0.2, 1.1], head: [0.72, 1.14, 3.7, 4.8], tail: [0.72, 1.14, 3.8, 5], bar: [0.6, 4.4, 4.6] }, extra: bed, speed: 175, accel: 3.7, price: 6_200_000 },
+  royal: ROYAL, ...FAST, ...LUX, ...FUN, ...WORK,
+  pickup: { name: 'ボールダー・ホーク', L: 5.6, W: 0.98, H: 1.9, R: 0.4, sill: 0.38, front: 1.72, rear: -1.66, nose: 0.42, tail: 0.24, nf: 5, nr: 6, belt: [[2.8, 1.02], [2.58, 1.14], [1.35, 1.2], [0, 1.21], [-2.8, 1.2]], cab: [1.22, 0.62, -0.62, -0.84], pillar: 0.0, quarter: 0, tumble: 0.2, tw: 0.27, glassW: 0.95, face: { grille: [0.62, 1.16, 3.6], intake: [0.52, 0.2, 1.1], head: [0.72, 1.14, 3.7, 4.8], tail: [0.72, 1.14, 3.8, 5], bar: [0.6, 4.4, 4.6] }, extra: bed, speed: 175, accel: 3.7, price: 6_200_000 },
   usbus: { ...MODELS.bus, name: 'サンタルナ市バス', extra: destination(-1) },
   cruiser: { ...MODELS.police, name: '警察の車', L: 4.95, W: 0.95, extra: (M, { cab }) => { const y = cab(0, 5)[1]; M.box(0, y + 0.05, -0.1, 1.16, 0.05, 0.24, 0x1a1c1e, KIND.dark); for (const s of [1, -1]) M.box(s * 0.34, y + 0.13, -0.1, 0.48, 0.12, 0.22, s > 0 ? 0xff2018 : 0x2048ff, KIND.sign); } },
 });
+/** 色が決まっている車 */
+export const FIXED = Object.fromEntries(Object.entries(MODELS).filter(([, m]) => m.fixed !== undefined).map(([k, m]) => [k, m.fixed]));
 /** 日本の車の色 */
 export const PAINTS = [0xeef0f0, 0xd9dcde, 0x15171a, 0x8a9094, 0x1c2f52, 0x7a1a1e, 0xe9ecec, 0x2a3b34, 0x9a8f7c, 0x35506e];

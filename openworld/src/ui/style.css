@@ -49,6 +49,7 @@ kbd { font: 700 13px/1 ui-monospace, monospace; padding: 5px 7px; border-radius:
 .g2 { right: calc(114px + var(--sar)); bottom: calc(20px + var(--sab)); width: 70px; height: 70px; }
 .g3 { right: calc(196px + var(--sar)); bottom: calc(20px + var(--sab)); width: 58px; height: 58px; }
 .g4 { right: calc(122px + var(--sar)); bottom: calc(102px + var(--sab)); width: 50px; height: 50px; }
+.g5 { right: calc(182px + var(--sar)); bottom: calc(92px + var(--sab)); width: 50px; height: 50px; }
 .tb.car, [data-mode="car"] .tb.walk, [data-mode="train"] .tb.walk { display: none; }
 [data-mode="car"] .tb.car { display: grid; }
 .tb.top { width: 46px; height: 46px; border-radius: 12px; top: calc(110px + var(--sat)); }

@@ -1,9 +1,9 @@
 // 運転席から見える車の中（純ロジック）。正面 = +z、地面 = 0。side = 運転席の側（-1 右ハンドル = 日本・1 左ハンドル = アメリカ）
 import { curve } from './body.js';
 
-const LOOK = { sports: [0x17181b, 0x8a1f22, 0xb0262a], suv: [0x26282c, 0x6a4a32, 0x7a5a40], van: [0x3a3c40, 0x5a5d62, 0x6a6d72], kei: [0x4a4642, 0xb8a890, 0xc8b8a0], pickup: [0x2a2622, 0x5a3a24, 0x7a4e30], taxi: [0x2a2c30, 0x33363b, 0xf0efe8] }, look = (k) => LOOK[k] || [0x1f2125, 0x2c2f35, 0x3a3e45];
+const LOOK = { sports: [0x17181b, 0x8a1f22, 0xb0262a], suv: [0x26282c, 0x6a4a32, 0x7a5a40], van: [0x3a3c40, 0x5a5d62, 0x6a6d72], kei: [0x4a4642, 0xb8a890, 0xc8b8a0], pickup: [0x2a2622, 0x5a3a24, 0x7a4e30], taxi: [0x2a2c30, 0x33363b, 0xf0efe8], super: [0x121316, 0xc08a10, 0x1c1d20], drift: [0x17181b, 0x26282c, 0xa01c22], muscle: [0x141518, 0x3a2018, 0x1c1a1a], cabrio: [0x2a2320, 0xa86a3c, 0xb07a4a], limo: [0x1a1614, 0x5a3a22, 0xe4d8c4], grand: [0x1c1816, 0x4a2e1c, 0xc49a6a], ev: [0xd8dadc, 0xe8e8e6, 0xf0f0ee], retro: [0x8fb8ac, 0xe8dcc4, 0x8a4a34], jeep: [0x1c1d1f, 0x2a2c30, 0x6a5a40], camper: [0x3a3c40, 0x8a7a64, 0xa89880] }, look = (k) => LOOK[k] || [0x1f2125, 0x2c2f35, 0x3a3e45];
 /** 目の場所 [右左, 高さ, 前後]（車のまん中から） */
-export function eyeOf(o, side) { const z = Math.min(o.cab[1] - 0.24, o.cab[0] - 1.02), y = Math.min(o.H - 0.24, curve(o.belt, z) + 0.46); return [side * o.W * 0.42, y, z]; }
+export function eyeOf(o, land) { const side = o.hand || land; const z = Math.min(o.cab[1] - 0.24, o.cab[0] - 1.02), y = Math.min(o.H - 0.24, curve(o.belt, z) + 0.46); return [side * o.W * 0.42, y, z]; }
 /** ハンドルの場所と傾き */
 export function wheelOf(o, side) { const e = eyeOf(o, side); return [e[0], e[1] - 0.37, e[2] + 0.52, -0.42]; }
 export function steering(K) {
@@ -11,9 +11,11 @@ export function steering(K) {
   for (const a of [0, Math.PI, -Math.PI / 2]) K.t([[Math.cos(a) * 0.05, Math.sin(a) * 0.04, -0.005], [Math.cos(a) * 0.178, Math.sin(a) * 0.178, 0]], 0.0135, a < 0 ? 0xa8acb0 : 0x26282c, a < 0 ? 'chrome' : 'flat', 6); for (const s of [-1, 1]) for (let k = 0; k < 3; k++) K.b(s * 0.098, 0.012 - k * 0.017, -0.022, 0.02, 0.01, 0.006, 0x8a9096, 'flat');
 }
 export function cockpit(K, o, kind, side) {
-  const [dash, trim, seat] = look(kind), [ex, ey, ez] = eyeOf(o, side), [cz0, cz1, cz2] = o.cab, base = (z) => curve(o.belt, z), W = o.W * 0.88, top = Math.min(base(cz0) + 0.05, ey - 0.25), zb = ez + 0.66, len = cz0 - zb + 0.12, floor = (o.sill || 0.2) + 0.12, RW = W - (o.tumble || 0.16) * (o.H - base(0)) * 0.95 * 0.94;
+  side = o.hand || side; const [dash, trim, seat] = look(kind), [ex, ey, ez] = eyeOf(o, side), [cz0, cz1, cz2] = o.cab, base = (z) => curve(o.belt, z), W = o.W * 0.88, top = Math.min(base(cz0) + 0.05, ey - 0.25), zb = ez + 0.66, len = cz0 - zb + 0.12, floor = (o.sill || 0.2) + 0.12, RW = W - (o.tumble || 0.16) * (o.H - base(0)) * 0.95 * 0.94;
   // 計器の台: 上・前の丸み・下の足もと
   K.s(0, top - 0.16, zb + len / 2, W * 1.98, 0.17, len, dash, 0.05, 'cloth').s(0, top - 0.33, zb + 0.1, W * 1.94, 0.2, 0.24, trim, 0.05, 'cloth').b(0, top - 0.172, zb - 0.018, W * 1.8, 0.012, 0.02, 0xb8bcc0, 'chrome').b(0, floor, cz0 + 0.02, W * 1.9, top - floor, 0.05, 0x121315).b(0, floor - 0.02, (cz0 + cz2) / 2, W * 1.9, 0.04, cz0 - cz2, 0x17181a, 'wool');
+  // 低い車: 台とボンネットの間をふさぐ（中が透けて見えないように）
+  if (base(cz0) > top - 0.02) K.b(0, top - 0.06, cz0 - 0.05, W * 2.02, base(cz0) - top + 0.09, 0.05, 0x121315, 'cloth');
   // 計器: 速さと回転の丸い 2 つ・ひさし
   K.s(ex, top - 0.02, zb + 0.1, 0.4, 0.085, 0.24, dash, 0.036, 'cloth').b(ex, top - 0.105, zb + 0.004, 0.34, 0.115, 0.01, 0x07090b, 'gloss'); for (const s of [-1, 1]) { const x = ex + s * 0.083, y = top - 0.047, z = zb - 0.003, R = []; for (let i = 0; i <= 16; i++) { const a = 3.93 - (i / 16) * 4.71; R.push([x - Math.cos(a) * 0.043, y + Math.sin(a) * 0.043, z]); } K.t(R, 0.0016, s < 0 ? 0x9fdcff : 0xffffff, 'glow', 4); for (let i = 0; i <= 8; i++) { const a = 3.93 - (i / 8) * 4.71; K.b(x - Math.cos(a) * 0.036, y + Math.sin(a) * 0.036 - 0.003, z, 0.002, 0.006, 0.002, 0xdfe6ec, 'glow', [0, 0, 1.5708 - a]); } K.t([[x, y, z - 0.002], [x + s * 0.02, y + 0.026, z - 0.002]], 0.0014, 0xff5a3a, 'glow', 4); } K.b(ex, top - 0.066, zb - 0.003, 0.05, 0.036, 0.002, 0x2f6fa0, 'glow');
   // まん中の画面・エアコン・送風口
@@ -25,8 +27,9 @@ export function cockpit(K, o, kind, side) {
   // ドアの内側・ひじかけ・窓のふち
   for (const s of [-1, 1]) { const z0 = cz0 - 0.1, z1 = Math.max(cz2, ez - 1.1), m = (z0 + z1) / 2, d = z0 - z1; K.b(s * (W + 0.03), floor, m, 0.05, base(m) - floor - 0.015, d, trim, 'cloth').s(s * (W - 0.005), base(m) - 0.05, m, 0.075, 0.05, d, dash, 0.024, 'cloth').s(s * (W - 0.035), base(m) - 0.27, ez + 0.1, 0.09, 0.06, 0.46, dash, 0.026, 'cloth').b(s * (W - 0.01), base(m) - 0.15, ez + 0.38, 0.03, 0.022, 0.12, 0xb8bcc0, 'chrome');
     // 前の柱・屋根のふち・後ろの柱
-    const A = [s * (W + 0.01), base(cz0) + 0.02, cz0 - 0.08], B = [s * RW, o.H - 0.055, cz1 - 0.02]; K.t([A, [A[0] * 0.5 + B[0] * 0.5 + s * 0.02, A[1] * 0.46 + B[1] * 0.54 + 0.03, A[2] * 0.5 + B[2] * 0.5], B], 0.026, 0x55565a, 'flat', 8).t([B, [s * RW, o.H - 0.05, cz2]], 0.03, 0x8a8a88, 'flat', 8); const pz = Math.min(o.pillar ?? 9, ez - 0.32); K.t([[s * (W + 0.01), base(pz), pz], [s * RW, o.H - 0.05, pz - 0.06]], 0.042, 0x55565a, 'flat', 8);
+    const A = [s * (W + 0.01), base(cz0) + 0.02, cz0 - 0.08], B = [s * RW, o.H - 0.055, cz1 - 0.02]; if (o.open) { K.t([A, B], 0.024, 0xb8bcc0, 'chrome', 8); continue; } K.t([A, [A[0] * 0.5 + B[0] * 0.5 + s * 0.02, A[1] * 0.46 + B[1] * 0.54 + 0.03, A[2] * 0.5 + B[2] * 0.5], B], 0.026, 0x55565a, 'flat', 8).t([B, [s * RW, o.H - 0.05, cz2]], 0.03, 0x8a8a88, 'flat', 8); const pz = Math.min(o.pillar ?? 9, ez - 0.32); K.t([[s * (W + 0.01), base(pz), pz], [s * RW, o.H - 0.05, pz - 0.06]], 0.042, 0x55565a, 'flat', 8);
     K.s(s * RW * 0.5, o.H - 0.066, cz1 - 0.1, RW * 0.74, 0.02, 0.16, 0xc8c4bc, 0.009, 'cloth'); }
   // 屋根の内側・室内灯・ルームミラー
+  if (o.open) return void K.t([[-RW, o.H - 0.055, cz1 - 0.02], [RW, o.H - 0.055, cz1 - 0.02]], 0.024, 0xb8bcc0, 'chrome', 8).s(0, o.H - 0.12, cz1 - 0.03, 0.25, 0.07, 0.03, 0x121315, 0.014, 'gloss').b(0, o.H - 0.113, cz1 - 0.047, 0.232, 0.056, 0.002, 0x93a4ae, 'chrome');
   K.b(0, o.H - 0.045, (cz1 + cz2) / 2 - 0.02, RW * 2, 0.02, cz1 - cz2, 0xc4c0b8, 'cloth').s(0, o.H - 0.062, cz1 - 0.06, RW * 2, 0.03, 0.08, 0xb8b4ac, 0.014, 'cloth').s(0, o.H - 0.075, cz1 - 0.28, 0.16, 0.02, 0.1, 0xe8e4d8, 0.009, 'flat').t([[0, o.H - 0.06, cz1 - 0.02], [0, o.H - 0.1, cz1 - 0.02]], 0.01, 0x17181a, 'flat', 6).s(0, o.H - 0.165, cz1 - 0.03, 0.25, 0.07, 0.03, 0x121315, 0.014, 'gloss').b(0, o.H - 0.158, cz1 - 0.047, 0.232, 0.056, 0.002, 0x93a4ae, 'chrome');
 }

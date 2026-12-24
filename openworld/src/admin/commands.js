@@ -2,7 +2,7 @@
 import { NAMES, TIERS, rankOf } from './tiers.js';
 
 const num = (s, a, b, whole = false) => { if (!/^-?\d+(\.\d+)?$/.test(String(s ?? ''))) return null; const v = Number(s); return v >= a && v <= b && (!whole || Number.isInteger(v)) ? v : null; }, onoff = (s) => (s === 'on' ? true : s === 'off' ? false : null), man = (n) => n * 10000;
-const WEATHER = { clear: '快晴', fair: '晴れ', cloudy: 'くもり', rain: '雨', mist: 'もや' }, CARS = ['sports', 'sedan', 'kei', 'suv', 'van', 'truck', 'pickup', 'bike', 'taxi', 'bus'];
+const WEATHER = { clear: '快晴', fair: '晴れ', cloudy: 'くもり', rain: '雨', mist: 'もや' }, OWN = ['super', 'sports', 'drift', 'muscle', 'cabrio', 'limo', 'grand', 'ev', 'sedan', 'wagon', 'kei', 'retro', 'suv', 'jeep', 'van', 'camper', 'pickup', 'keitruck', 'truck', 'bike', 'chopper', 'scooter'], CARS = [...OWN, 'taxi', 'bus', 'school', 'ambulance', 'fire'];
 /** 名前: { g 組, min いる階級 1..9, use 使い方, t 説明, quick ボタン [[文字, 引数]…]（関数なら A から作る）, run(引数, A) → 返事。null = 使い方がちがう } */
 export const COMMANDS = {
   hour: { g: '時間', min: 1, use: '/hour 0〜24', t: '時刻を変える', quick: [['朝 7 時', '7'], ['昼 12 時', '12'], ['夕方', '17.5'], ['夜 21 時', '21']], run: ([a], A) => { const v = num(a, 0, 24); return v === null ? null : A.hour(v); } },
@@ -16,7 +16,7 @@ export const COMMANDS = {
   stock: { g: 'お金', min: 5, use: '/stock up|down [会社]', t: '株を急に上げる・下げる', quick: [['全部上げる', 'up'], ['全部下げる', 'down']], run: ([a, b = ''], A) => (a === 'up' || a === 'down' ? A.stock(a === 'up' ? 0.25 : -0.25, b) : null) },
   royal: { g: '車', min: 1, use: '/royal', t: '管理者だけの車「ソブリン・ノヴァ」を出す', quick: [['出す', '']], run: (a, A) => A.car('royal') },
   car: { g: '車', min: 2, use: '/car 種類', t: '車を無料で出す', quick: (A) => CARS.map((k) => [A.carName(k), k]), run: ([a], A) => (CARS.includes(a) ? A.car(a) : null) },
-  own: { g: '車', min: 5, use: '/own 種類', t: 'ずっと自分の車にする', quick: (A) => ['royal', 'sports', 'pickup', 'bike'].map((k) => [A.carName(k), k]), run: ([a], A) => (a === 'royal' || CARS.slice(0, 8).includes(a) ? A.own(a) : null) },
+  own: { g: '車', min: 5, use: '/own 種類', t: 'ずっと自分の車にする', quick: (A) => ['royal', ...OWN].map((k) => [A.carName(k), k]), run: ([a], A) => (a === 'royal' || OWN.includes(a) ? A.own(a) : null) },
   clear: { g: '警察', min: 1, use: '/clear', t: '手配を消す', quick: [['手配を消す', '']], run: (a, A) => A.clear() },
   wanted: { g: '警察', min: 3, use: '/wanted 1〜5', t: 'わざと手配される', quick: [1, 2, 3, 4, 5].map((n) => ['★'.repeat(n), String(n)]), run: ([a], A) => { const v = num(a, 1, 5, true); return v === null ? null : A.wanted(v); } },
   safe: { g: '警察', min: 6, use: '/safe on|off', t: 'つかまらなくなる', quick: [['つかまらない', 'on'], ['もとに戻す', 'off']], run: ([a], A) => { const v = onoff(a); return v === null ? null : A.safe(v); } },
