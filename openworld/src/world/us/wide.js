@@ -33,7 +33,7 @@ export function outerKind(i, j) {
   const q = outer(i, j), k = mix(i, j, 1), n = ((i * 3 + j * 5) % 8 + 8) % 8;
   if (q === 'suburb') return k < 0.035 ? 'church' : k < 0.09 ? 'playground' : k < 0.115 ? 'gas' : k < 0.135 ? 'mall' : k < 0.15 ? 'burger' : 'homes';
   if (q === 'coast') return k < 0.5 ? 'bungalow' : k < 0.78 ? 'surf' : 'hotel'; if (q === 'harbor') return k < 0.18 ? 'towers' : k < 0.66 ? 'highrise' : k < 0.76 ? 'garage' : k < 0.86 ? 'plaza' : 'walkup';
-  if (q === 'industry') return k < 0.75 ? 'warehouse' : 'cars'; if (q === 'vegas') return Math.abs(j) < 2 && (i < 28 || i > 31) ? ['motel', 'gas', 'diner', 'mall', 'motel', 'burger', 'cars', 'motel'][n] : k < 0.08 ? 'mall' : k < 0.16 ? 'motel' : k < 0.2 ? 'playground' : 'homes';
+  if (q === 'industry') return k < 0.75 ? 'warehouse' : 'cars'; if (i === 33 && j === 0) return 'luna'; if (q === 'vegas') return Math.abs(j) < 2 && (i < 28 || i > 31) ? ['motel', 'gas', 'diner', 'mall', 'motel', 'burger', 'cars', 'motel'][n] : k < 0.08 ? 'mall' : k < 0.16 ? 'motel' : k < 0.2 ? 'playground' : 'homes';
   if (q === 'town') return i === 27 && j === 25 ? 'townhall' : i === 28 && j === 25 ? 'church' : ['diner', 'homes', 'gas', 'mainst', 'homes', 'mainst', 'homes', 'mainst'][n];
   if (q === 'desert') return i >= 16 && i <= 22 && j >= -9 && j <= -4 ? 'wind' : j === -1 && i % 9 === 0 ? 'route' : k < 0.05 ? 'trailers' : k < 0.12 ? 'rocks' : 'sand';
   if (q === 'farm') return k < 0.13 ? 'barn' : k < 0.3 ? 'orchard' : k < 0.5 ? 'pivot' : k < 0.6 ? 'cattle' : 'crops'; if (q === 'pines') return i >= 14 && j >= -36 && k < 0.07 ? 'camp' : 'pines'; return q === 'mesa' && i === 72 && j === -1 ? 'route' : q;

@@ -19,6 +19,6 @@ export function createScenery(scene, surface) {
     lay(near, p, far = []) { const a = [...far], v = []; for (const c of near) { a.push(...c.arts); for (const k of c.marks) if (k.kind === 'vend') v.push(...vendPrints(k)); } const d = (s) => Math.hypot(s[1] - p.x, s[3] - p.z); const q = a.filter((s) => s[0][0] === 'q'), z = a.filter((s) => s[0][0] === 'z'); if (z.length) play ||= createSigns(scene, FUNS, 'fun'); play?.set(z); brand.set(q.sort((i, j) => d(i) - d(j))); signs.set(a.filter((s) => s[0][0] !== 'q' && s[0][0] !== 'z').sort((i, j) => d(i) - d(j))); prints.set(v); },
     /** 部屋の中の絵。list = null で片づける */
     room(list) { if (!list && !indoor) return; indoor ||= createSigns(scene, sheet, 'brand', 1); const all = list || [], city = all.filter((s) => s[0][0] !== 'q' && s[0][0] !== 'z'), z = all.filter((s) => s[0][0] === 'z'); if (z.length) playIn ||= createSigns(scene, { ...FUNS, tex: play?.tex }, 'fun', 1); playIn?.set(z); indoor.set(all.filter((s) => s[0][0] === 'q')); if (city.length) wall ||= createSigns(scene, { ...SHEET[here](), cap: 16, tex: signs.tex }, here, 1); wall?.set(city); },
-    update(t) { spins?.update(t); },
+    t: 0, update(t) { this.t = t; spins?.update(t); }, ride(k) { spins?.ride(k); },
   };
 }

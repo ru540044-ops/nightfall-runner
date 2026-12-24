@@ -7,7 +7,7 @@ export function createCamera(camera, solids) {
   C.snap = () => { ready = false; }; const zoom = (f) => { C.fov = f; if (Math.abs(camera.fov - f) > 0.05) { camera.fov = f; camera.updateProjectionMatrix(); } };
   /** t = { x, y, z, yaw, speed, kind: 'walk' | 'car' | 'train', model, steps, lean } */
   C.update = (dt, I, t, time) => {
-    if (C.fix) { const f = C.fix; lookLens(camera, f.x, f.y, f.z, f.tx, f.ty, f.tz); ready = false; return zoom(f.fov || 55); }   // 遊びの間は、遊びが決めた所から見る
+    if (C.fix) { const f = C.fix; if (f.tx === undefined) setLens(camera, f.x, f.y, f.z, f.pitch, f.yaw, f.roll || 0); else lookLens(camera, f.x, f.y, f.z, f.tx, f.ty, f.tz); ready = false; return zoom(f.fov || 55); }   // 遊びの間は、遊びが決めた所から見る
     const car = t.kind === 'car', moved = Math.abs(I.lookX) + Math.abs(I.lookY) > 1e-4; C.idle = moved || (I.dragging() && I.touch) ? 0 : C.idle + dt; C.yaw = wrap(C.yaw - I.lookX); C.pitch = Math.max(-1.25, Math.min(1.1, C.pitch - I.lookY));
     if (car && C.idle > (I.touch ? 0.7 : 1.1) && t.speed > 1) { const back = t.back ? Math.PI : 0; C.yaw += wrap(t.yaw + Math.PI + back - C.yaw) * Math.min(1, dt * 2.6); C.pitch += ((C.first ? -0.03 : -0.16) - C.pitch) * Math.min(1, dt * 1.6); } else if (!car && t.kind === 'walk' && I.touch && C.idle > 1.2 && t.speed > 1) C.yaw += wrap(t.yaw + Math.PI - C.yaw) * Math.min(1, dt * 0.9);
     const sy = Math.sin(C.yaw), cy = Math.cos(C.yaw), cp = Math.cos(C.pitch), sp = Math.sin(C.pitch), H = car ? (t.model.bike ? 1.25 : t.model.H * 0.8) : 1.5, k = ready ? 1 - Math.exp(-dt * (car ? 26 : 16)) : 1; fx = sm(fx, t.x, k); fy = sm(fy, t.y + H, ready ? 1 - Math.exp(-dt * 11) : 1); fz = sm(fz, t.z, k); ready = true;

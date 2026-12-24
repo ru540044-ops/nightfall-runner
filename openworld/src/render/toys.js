@@ -15,7 +15,7 @@ export function createToys(scene, surface) {
     use(list) { shapes = { ...shapes, ...list }; },
     begin() { tick++; },
     /** key = 1 つずつの名前。同じ形は、元の形を使い回す */
-    put(key, name, x, y, z, rx = 0, ry = 0, rz = 0, s = 1) {   /* s = 大きさ、または [横, 高さ, 奥行き] */ let e = pool.get(key); if (!e || e.name !== name) { if (e) scene.remove(e.m); if (!geo.has(name)) geo.set(name, make(name)); const b = geo.get(name), m = e?.name === name ? e.m : b.clone(); m.matrixAutoUpdate = true; m.layers.mask = b.layers.mask; m.frustumCulled = false; scene.add(m); pool.set(key, (e = { name, m, t: 0 })); } e.t = tick; e.m.visible = true; BEND.to(x, y, z, e.m.position); e.m.rotation.set(rx, ry, rz); if (s.length) e.m.scale.set(s[0], s[1], s[2]); else e.m.scale.setScalar(s); },
+    put(key, name, x, y, z, rx = 0, ry = 0, rz = 0, s = 1) {   /* s = 大きさ、または [横, 高さ, 奥行き] */ let e = pool.get(key); if (!e || e.name !== name) { if (e) scene.remove(e.m); if (!geo.has(name)) geo.set(name, make(name)); const b = geo.get(name), m = e?.name === name ? e.m : b.clone(); m.matrixAutoUpdate = true; m.layers.mask = b.layers.mask; m.frustumCulled = false; scene.add(m); pool.set(key, (e = { name, m, t: 0 })); } e.t = tick; e.m.visible = true; BEND.to(x, y, z, e.m.position); e.m.rotation.set(rx, BEND.yaw(x, y, z, ry), rz); if (s.length) e.m.scale.set(s[0], s[1], s[2]); else e.m.scale.setScalar(s); },
     /** 今回置かなかった物をかくす */
     end() { for (const e of pool.values()) if (e.t !== tick) e.m.visible = false; },
     clear() { for (const e of pool.values()) scene.remove(e.m); pool.clear(); for (const b of geo.values()) { b.geometry.dispose(); if (BEAM[b.name]) b.material.dispose(); } geo.clear(); }, get count() { let n = 0; for (const e of pool.values()) if (e.m.visible) n++; return n; },
