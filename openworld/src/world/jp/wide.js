@@ -17,7 +17,7 @@ export function hwyY(x, z) {
   const d = Math.abs(x - HWY.x); if (d > RAMP[1] || z < HWY.b0 * CZ || z > (HWY.b1 + 1) * CZ) return null; if (d <= HWY.half) { const t = endT(z); return t < 1 ? HWY.top * Math.max(0, t) : null; }
   if (d < RAMP[0]) return null; for (const B of INTER) { const t = rampT(B, z); if (t < 1) return HWY.top * Math.max(0, t); } return null;
 }
-export const LINE2 = { a0: 66, a1: 113, b0: -106, b1: 55, c: 4 };   // みなと線が通るマス
+export const LINE2 = { a0: 66, a1: 113, b0: -104, b1: 53, c: 4 };   // みなと線が通るマス
 export const RIVER_A = -150;                                          // さくら川の始まり（ここから東）
 export const blockI = (a) => Math.floor(a / 6), blockJ = (b) => Math.floor((b - 2) / 6);
 export const inCore = (a, b) => a >= CORE.a0 && a <= CORE.a1 && b >= CORE.b0 && b <= CORE.b1;
@@ -30,13 +30,13 @@ export const STEP = { core: 1, house: 3, new: 3, bay: 3, onsen: 3, field: 6, far
 const TOWNY = new Set(['core', 'house', 'new', 'bay', 'mall', 'school', 'danchi', 'station', 'factory', 'tanks', 'depot', 'power', 'bayside', 'quay', 'expo', 'beach', 'bigpark', 'onsen']);
 const n2 = (I, J, s) => noise(I * 0.37 + 11.3, J * 0.37 + 5.9, s), pick = (I, J, s) => { let h = (Math.imul(I + 97, 0x9e3779b1) ^ Math.imul(J + 61, 0x85ebca6b) ^ Math.imul(s + 5, 0xc2b2ae35)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 /** 決まった場所の街区 'I,J' */
-const FIXED = { '1,-17': 'bigpark', '2,-17': 'mall', '0,-17': 'mall', '1,-18': 'bigpark', '2,-18': 'bigpark', '-4,-16': 'school', '6,-19': 'school', '13,-15': 'school', '14,-19': 'station', '15,-19': 'mall', '15,8': 'station', '16,9': 'expo', '17,9': 'expo', '10,0': 'station', '-19,-5': 'school', '29,2': 'power', '-16,4': 'mall', '20,-3': 'mall' };
+const FIXED = { '1,-17': 'bigpark', '2,-17': 'mall', '0,-17': 'mall', '1,-18': 'bigpark', '2,-18': 'bigpark', '-4,-16': 'school', '6,-19': 'school', '13,-15': 'school', '14,-18': 'station', '15,-19': 'mall', '15,8': 'station', '16,9': 'expo', '17,9': 'expo', '11,0': 'station', '-19,-5': 'school', '29,2': 'power', '-16,4': 'mall', '20,-3': 'mall' };
 function typeRaw(I, J) {
   if (I === -34 || I === 33 || J === -38) return J >= seaRow(I) ? 'sea' : 'wood'; const sea = seaRow(I); if (J >= sea) return 'sea'; const f = FIXED[I + ',' + J]; if (f) return f;
   if (J === sea - 1) return I < -28 ? 'wood' : I < 0 ? 'beach' : I <= 22 ? 'bayside' : 'quay'; const u = (I * 6 + 3) * CX, v = (J * 6 + 5) * CZ, k = pick(I, J, 1), n = n2(I, J, 63);
   if (I >= 14 && I <= 22 && J >= 2) return 'bay'; if (I >= 23 && J >= 3) return k < 0.3 ? 'tanks' : k < 0.62 ? 'factory' : 'depot';
   if (I >= -23 && I <= -20 && J >= -21 && J <= -19) return 'onsen'; if (RELIEF.jp.wild(u, v) > 0.035) return 'wood';
-  if (I >= -8 && I <= 18 && J >= -22 && J <= -13) return k < 0.1 ? 'danchi' : k < 0.14 ? 'bigpark' : 'new';
+  if (J === -18 && I >= 11 && I <= 18) return 'new'; if (I >= -8 && I <= 18 && J >= -22 && J <= -13) return k < 0.1 ? 'danchi' : k < 0.14 ? 'bigpark' : 'new';
   const dI = Math.max(-10 - I, I - 9, 0), dJ = Math.max(-10 - J, 0), d = Math.max(dI, dJ);
   if (I > 9) { if (I >= 23 && I <= 26 && J >= -9 && J <= -6) return 'golf'; if (I <= 14 + n * 9 && J >= -12) return k < 0.05 ? 'danchi' : k < 0.08 ? 'bigpark' : 'house'; }
   else if (J < -9) { if (d <= 3) return 'house'; } else if (dI <= 1.5 + n * 5) return k < 0.05 ? 'danchi' : 'house';
@@ -87,7 +87,7 @@ export function wideKind(a, b) {
 }
 /** 街区の中の土地（道・川・線路をよけた四角） [{ r: [u0, u1, v0, v1], w, e, n, s 四方の道, a0, b0 }] */
 export function lotsOf(I, J, BACK) {
-  const t = blockType(I, J), S = STEP[t], out = []; if (!S) return out;
+  const t = blockType(I, J), S = STEP[t], out = []; if (!S || t === 'station') return out;
   for (let i = 0; i < 6; i += S) for (let j = 0; j < 6; j += S) {
     let a0 = I * 6 + i, a1 = a0 + S, b0 = 2 + J * 6 + j, b1 = b0 + S; const A = a0, B = b0; while (a0 < a1 && (isHwy(a0, b0) || rail2(a0, b0 + 1) === 'v')) a0++; while (a1 > a0 && rail2(a1 - 1, b0 + 1) === 'v') a1--; while (b0 < b1 && (wideRiver(a0, b0) || rail2(a0 + 1, b0) === 'h')) b0++; while (b1 > b0 && (wideRiver(a0, b1 - 1) || rail2(a0 + 1, b1 - 1) === 'h')) b1--; if (a1 - a0 < 2 || b1 - b0 < 1) continue;
     let w = 0, e = 0, n = 0, s = 0, corner = false; for (let b = b0; b < b1; b++) { w = Math.max(w, netV(a0, b)); e = Math.max(e, netV(a1, b)); } for (let a = a0; a < a1; a++) { n = Math.max(n, netH(b0, a)); s = Math.max(s, netH(b1, a)); for (let b = b0; b < b1; b++) corner ||= rail2(a, b) === 'c'; } if (corner) continue;
