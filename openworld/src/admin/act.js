@@ -27,6 +27,6 @@ export function createAct(X, P) {
     full() { save.food = save.mood = 100; save.dev.batt = 100; return 'おなか・元気・電池が、いっぱいになりました'; }, coat(v) { save.coat = v ? 1 : 0; return v ? '階級の服を着ました' : 'ふつうの服に戻しました'; }, speed(v) { G.gain.run = G.me.boost = v; return `走る速さ ${v} 倍`; }, jump(v) { G.gain.hop = G.me.hop = Math.sqrt(v); return `ジャンプ ${v} 倍`; },
     closet() { for (const k of [...LOOKS.map((q) => q[0]), ...Object.keys(STOCK).filter((k) => STOCK[k].wear)]) if (!save.closet.includes(k)) save.closet.push(k); return `服が ${save.closet.length} 着になりました`; },
     house() { let n = 0; for (const h of HOMES) if (h.land === G.land.id && !h.rent && !save.homes.some((q) => q.id === h.id)) { save.homes.push({ id: h.id, left: 0 }); n++; } P.home.lay(); P.pins(); return n ? `家を ${n} 軒もらいました` : 'この国の家は、もう全部持っています'; }, friends() { const L = Object.values(save.friends); if (!L.length) stop('まだ友だちがいません'); for (const f of L) f.v = 100; return `${L.length} 人と、いちばん仲よくなりました`; },
-    crowd(v) { G.gain.crowd = v; if (!v) G.crowd.list.splice(0, G.crowd.list.length, ...G.crowd.list.filter((p) => p.follow)); return `歩く人 ${v} 倍`; }, traffic(v) { G.gain.cars = v; if (!v) for (const c of [...G.traffic.cars]) G.traffic.remove(c); return `走る車 ${v} 倍`; },
+    crowd(v) { G.gain.crowd = v; if (!v) G.crowd.list.splice(0, G.crowd.list.length, ...G.crowd.list.filter((p) => p.follow || p.tough || p.dead)); return `歩く人 ${v} 倍`; }, traffic(v) { G.gain.cars = v; if (!v) for (const c of [...G.traffic.cars]) G.traffic.remove(c); return `走る車 ${v} 倍`; },
   }; return A;
 }
