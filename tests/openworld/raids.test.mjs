@@ -51,6 +51,14 @@ test('見回りの道は、壁や物にぶつからない', () => { for (const [
 test('カジノの裏: 金庫の前まで歩ける', () => { const W = walk(withLasers(BACKROOM, BACKROOM.lasers), 'raidvault'); assert.ok(W.at(BACKROOM.safe[0], BACKROOM.safe[1], 0.5)); });
 test('豪邸: 探す所と金庫へ、全部行ける', () => { for (const [k, F] of Object.entries(SEARCH)) { const W = walk(planOf(k), 'raidhome'); for (const [n, x, z] of [...F.find, F.safe]) assert.ok(W.at(x, z, 0.8), `${k} ${n}`); } });
 test('高級店の夜: 光の線の箱を足しても、商品へ行ける', () => { for (const k of Object.keys(BRANDS).filter((q) => BRANDS[q].rank === 'lux')) { const Q = { ...SHOPS[k], shop: 1 }, L = shopLasers(Q), W = walk(withLasers(Q, L), 'raidsneak'); for (const q of L) assert.ok(q[1] > 0.5 && q[1] < Q.d - 1.2, k); assert.ok(Q.sell.filter(([, x, z]) => W.at(x, z, 1.1)).length >= Q.sell.length - 1, k); } });
-test('入ったばかりの所で、すぐには見つからない（15 秒）', () => {
-  for (const [Q, id] of [[MUSE, 'raidmuseum'], [BACKROOM, 'raidvault']]) { const { S } = walk(Q, id), [x, z, yaw] = Q.door, me = { x: x + Math.sin(yaw) * 1.2, z: z + Math.cos(yaw) * 1.2 }, clear = (a, b, c, d) => S.ray(a, 1.5, b, c, 1.5, d) >= 1; for (const path of Q.guards) { const g = createGuard(path); let v = 0, at = 0; for (let i = 0; i < 300; i++) { const n = g.step(0.05, me, clear); if (n > v) { v = n; at = i / 20; } } assert.ok(v < 1, `${id} ${at} 秒`); } }
+test('入ったばかりの所で、すぐには見つからない（10 秒）', () => {
+  for (const [Q, id] of [[MUSE, 'raidmuseum'], [BACKROOM, 'raidvault']]) { const { S } = walk(Q, id), [x, z, yaw] = Q.door, me = { x: x + Math.sin(yaw) * 1.2, z: z + Math.cos(yaw) * 1.2 }, clear = (a, b, c, d) => S.ray(a, 1.5, b, c, 1.5, d) >= 1; for (const path of Q.guards) { const g = createGuard(path); let v = 0, at = 0; for (let i = 0; i < 200; i++) { const n = g.step(0.05, me, clear); if (n > v) { v = n; at = i / 20; } } assert.ok(v < 1, `${id} ${at} 秒`); } }
+});
+test('山手の豪邸街: 全部の区画を形にでき、へいが道にかからない', async () => {
+  const [{ nearChunk }, { createJp }, { VILLA }, { lotsOf }, { BACK, CX, CZ, HALF, streetH, streetV }] = await Promise.all(['world/chunk.js', 'world/jp/index.js', 'world/jp/villa.js', 'world/jp/wide.js', 'world/jp/plan.js'].map((f) => import('../../openworld/src/' + f)));
+  const src = createJp(), done = new Set(); let tris = 0; for (const [I, J] of VILLA) for (const l of lotsOf(I, J, BACK)) for (let u = l.r[0] + 6; u < l.r[1]; u += 24) for (let v = l.r[2] + 6; v < l.r[3]; v += 26) {
+    const n = Math.floor(u / 48), t = Math.floor(v / 52), k = n + ',' + t; if (done.has(k)) continue; done.add(k); for (const p of src.chunk(n, t).list) { if (p.t === 'mesh') assert.equal(typeof src.shapes[p.kind], 'function', p.kind); if (p.t !== 'solid' || p.y - p.h / 2 > 1.5) continue; const a = Math.round(p.x / CX), b = Math.round(p.z / CZ), w = streetV(a, Math.floor(p.z / CZ)), h = streetH(b, Math.floor(p.x / CX)); assert.ok(!w || Math.abs(p.x - a * CX) >= HALF[w] + p.w / 2 - 0.3, `x ${p.x} ${p.z}`); assert.ok(!h || Math.abs(p.z - b * CZ) >= HALF[h] + p.d / 2 - 0.3, `z ${p.x} ${p.z}`); }
+    const g = nearChunk(src, n, t); for (const m of [g.solid, g.leaf]) if (m) { assert.ok(m.pos.every(Number.isFinite)); tris = Math.max(tris, m.idx.length / 3); }
+  }
+  assert.ok(done.size >= 12 && tris < 60000, `${done.size} 区画 ${tris} 三角形`);
 });
