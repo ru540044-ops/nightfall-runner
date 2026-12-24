@@ -1,11 +1,12 @@
 // 暮らしの数字（純ロジック）: 持ち物・おなか・元気・家賃とローン・仲よし度
 import { LOAN, daily, homeOf } from './data.js';
 import { freshDev } from './devices.js';
+import { freshArms } from './fight-rules.js';
 import { freshHeist } from './heist-rules.js';
 
-export const FULL = { food: 80, mood: 80, fit: 0, bag: {}, skill: { deliver: 0, taxi: 0, race: 0, till: 0, quiz: 0, fish: 0, desk: 0 }, friends: {}, closet: ['manA'], paid: 1, miss: 0, caught: 0, dev: freshDev(), hand: '', bags: [], ticket: 0, sns: {}, heist: freshHeist(), plug: 0 };
+export const FULL = { food: 80, mood: 80, fit: 0, bag: {}, skill: { deliver: 0, taxi: 0, race: 0, till: 0, quiz: 0, fish: 0, desk: 0 }, friends: {}, closet: ['manA'], paid: 1, miss: 0, caught: 0, dev: freshDev(), hand: '', bags: [], ticket: 0, sns: {}, heist: freshHeist(), plug: 0, arms: freshArms() };
 /** 古いセーブや、足りない所をうめる */
-export function fill(s) { for (const k in FULL) { const v = s[k], d = FULL[k]; if (v === undefined || v === null || typeof v !== typeof d || Array.isArray(v) !== Array.isArray(d)) s[k] = structuredClone(d); else if (k === 'skill' || k === 'heist') s[k] = { ...d, ...v }; } for (const h of s.homes) if (!homeOf(h.id)) s.homes = s.homes.filter((q) => q !== h); return s; }
+export function fill(s) { for (const k in FULL) { const v = s[k], d = FULL[k]; if (v === undefined || v === null || typeof v !== typeof d || Array.isArray(v) !== Array.isArray(d)) s[k] = structuredClone(d); else if (k === 'skill' || k === 'heist' || k === 'arms') s[k] = { ...d, ...v }; } for (const h of s.homes) if (!homeOf(h.id)) s.homes = s.homes.filter((q) => q !== h); return s; }
 export const add = (s, id, n = 1) => { const v = (s.bag[id] || 0) + n; if (v > 0) s.bag[id] = v; else delete s.bag[id]; return s.bag[id] || 0; };
 export const count = (s) => Object.values(s.bag).reduce((a, b) => a + b, 0);
 /** おなかと元気は、ゆっくり減る。0 になっても倒れない（走ると早く疲れるだけ） */

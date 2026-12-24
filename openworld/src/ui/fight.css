@@ -1,0 +1,18 @@
+/* けんか・銃・せりふ */
+.bubbles { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.bub { position: absolute; left: 0; top: 0; max-width: min(290px, 74vw); width: max-content; padding: 6px 11px; border-radius: 12px; background: rgba(250, 251, 252, 0.95); color: #14181e; font: 700 14px/1.35 inherit; font-family: inherit; box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35); visibility: hidden; }
+.bub.on { visibility: visible; } .bub::after { content: ""; position: absolute; left: calc(50% - 6px); bottom: -7px; border: 6px solid transparent; border-top-color: rgba(250, 251, 252, 0.95); border-bottom: 0; }
+.bub.bad { background: rgba(28, 12, 14, 0.94); color: #ffe3dd; border: 1px solid #ff6b5a; } .bub.bad::after { border-top-color: #ff6b5a; }
+.aimdot { position: absolute; left: 50%; top: 50%; width: 26px; height: 26px; margin: -13px; border-radius: 50%; border: 2px solid rgba(255, 255, 255, 0.85); box-shadow: 0 0 3px rgba(0, 0, 0, 0.8), inset 0 0 3px rgba(0, 0, 0, 0.6); opacity: 0; } .aimdot::after { content: ""; position: absolute; left: 50%; top: 50%; width: 4px; height: 4px; margin: -2px; border-radius: 50%; background: #fff; }
+.aimdot.on { opacity: 1; } .aimdot.hit { border-color: var(--bad); } .aimdot.hit::after { background: var(--bad); }
+.ouch { position: absolute; inset: 0; pointer-events: none; opacity: 0; background: radial-gradient(ellipse at center, transparent 55%, rgba(255, 120, 60, 0.5)); } .ouch.on { animation: ouch 0.45s ease-out; } @keyframes ouch { from { opacity: 1; } to { opacity: 0; } }
+.hp { position: absolute; left: 50%; bottom: calc(12px + var(--sab)); width: min(230px, 40vw); height: 9px; margin-left: calc(min(230px, 40vw) / -2); border-radius: 5px; background: rgba(0, 0, 0, 0.55); border: 1px solid rgba(255, 255, 255, 0.4); overflow: hidden; opacity: 0; transition: opacity 0.4s; } .hp.on { opacity: 1; } .hp i { display: block; height: 100%; background: var(--good); transform-origin: left; } .hp i.low { background: var(--bad); }
+.gun { position: absolute; right: calc(18px + var(--sar)); bottom: calc(18px + var(--sab)); text-align: right; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85); font-variant-numeric: tabular-nums; } .gun b { display: block; font-size: 13px; } .gun span { font-size: 21px; font-weight: 700; }
+#ui[data-fight="off"] .gun, #ui[data-fight="off"] .aimdot, #ui[data-fight="off"] .tb.fight { display: none; }
+.f1 { right: calc(108px + var(--sar)); bottom: calc(98px + var(--sab)); width: 68px; height: 68px; border-color: rgba(255, 140, 110, 0.85); }
+.f2 { right: calc(180px + var(--sar)); bottom: calc(24px + var(--sab)); width: 58px; height: 58px; }
+.f3 { right: calc(184px + var(--sar)); bottom: calc(94px + var(--sab)); width: 52px; height: 52px; }
+@media (max-height: 460px) { .talk.aside { max-height: calc(100dvh - 20px); bottom: calc(8px + var(--sab)); padding: 10px 12px; gap: 5px; } }
+.has-touch .gun { right: calc(112px + var(--sar)); bottom: calc(172px + var(--sab)); }
+@media (max-width: 520px) { .f3 { right: calc(116px + var(--sar)); bottom: calc(174px + var(--sab)); } .has-touch .gun { right: calc(22px + var(--sar)); bottom: calc(204px + var(--sab)); } .has-touch .hp { bottom: calc(6px + var(--sab)); width: 36vw; margin-left: -18vw; } }
+@media (prefers-reduced-motion: reduce) { .ouch.on { opacity: 0.4; } }

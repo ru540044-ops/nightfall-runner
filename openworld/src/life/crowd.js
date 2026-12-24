@@ -29,9 +29,10 @@ export function createCrowd(roads, { rnd = Math.random, cap = 40, reach = 95, la
   const play = (p, clip) => { if (p.clip === clip) return; p.from2 = p.clip; p.fromT = p.t; p.blend = 0; p.clip = clip; p.t = clip === 'down' ? 0 : p.t; };
   /** env = { cars, player: { x, z, r }, walkY(x, z), solids } */
   function step(dt, px, pz, env) {
-    time += dt; cross.clear(); for (let i = list.length - 1; i >= 0; i--) { const p = list[i]; if (Math.hypot(p.x - px, p.z - pz) > reach + 14 && !p.follow) list.splice(i, 1); }
+    time += dt; cross.clear(); for (let i = list.length - 1; i >= 0; i--) { const p = list[i]; if (Math.hypot(p.x - px, p.z - pz) > reach + 14 && !p.follow && !p.keep) list.splice(i, 1); }
     for (const p of list) {
-      const far = Math.hypot(p.x - px, p.z - pz); p.t += dt * (p.clip === 'walk' || p.clip === 'phoneWalk' ? p.v / 1.15 : p.clip === 'run' ? p.v / 4.3 : 1); if (p.blend < 1) p.blend = Math.min(1, p.blend + dt * 5); if (p.down > 0) { p.down -= dt; play(p, 'down'); p.v = 0; if (p.down <= 0) { p.fear = 6; play(p, 'idle'); } continue; }
+      const far = Math.hypot(p.x - px, p.z - pz); p.t += dt * (p.clip === 'walk' || p.clip === 'phoneWalk' ? p.v / 1.15 : p.clip === 'run' ? p.v / 4.3 : 1); if (p.blend < 1) p.blend = Math.min(1, p.blend + dt * 5); if (p.down > 0) { p.down -= dt; play(p, p.down < 0.8 ? 'cower' : 'down'); p.v = 0; if (p.down <= 0) { p.fear = 6; play(p, 'idle'); } continue; }
+      if (p.mind && p.mind(p, dt, play, env)) continue;
       if (p.talking) { play(p, 'talk'); const f = Math.atan2(env.player.x - p.x, env.player.z - p.z); p.yaw += wrap(f - p.yaw) * Math.min(1, dt * 6); p.v = 0; continue; }
       if (p.fear > 0) p.fear -= dt; let want = 0, tx = p.tx, tz = p.tz; if (p.follow) { p.fear = 0; tx = p.follow.x; tz = p.follow.z; const q = Math.hypot(tx - p.x, tz - p.z); want = q < 1.7 ? 0 : q < 3.6 ? 1.7 : 5.3; if (q > 45) { p.x = tx - 1.4; p.z = tz - 1.4; } }
       if (p.fear > 0) { const a = Math.atan2(p.x - p.fx, p.z - p.fz); tx = p.x + Math.sin(a) * 4; tz = p.z + Math.cos(a) * 4; want = 4.2; }
@@ -50,9 +51,9 @@ export function createCrowd(roads, { rnd = Math.random, cap = 40, reach = 95, la
   }
   return {
     list, cross, step, get time() { return time; }, set time(t) { time = t; },
-    fill(px, pz, near = false, n = cap, view = null) { let k = near ? n * 4 : 2; while (list.length < n && k-- > 0) spawn(px, pz, near, view); if (list.length > n + 8 && !list[list.length - 1].follow && !list[list.length - 1].talking) list.pop(); },
+    fill(px, pz, near = false, n = cap, view = null) { let k = near ? n * 4 : 2; while (list.length < n && k-- > 0) spawn(px, pz, near, view); if (list.length > n + 8 && !list[list.length - 1].follow && !list[list.length - 1].talking && !list[list.length - 1].keep) list.pop(); },
     /** 近くの人がおどろいて逃げる */
-    scare(x, z, r, sec = 6) { let n = 0; for (const p of list) if (!p.down && Math.hypot(p.x - x, p.z - z) < r) { p.fear = sec * (0.7 + p.seed * 0.6); p.fx = x; p.fz = z; p.state = p.state === 'stay' ? 'walk' : p.state; p.on = 0; n++; } return n; },
+    scare(x, z, r, sec = 6) { let n = 0; for (const p of list) if (!(p.down > 0) && !(p.mad > 0) && Math.hypot(p.x - x, p.z - z) < r) { p.fear = sec * (0.7 + p.seed * 0.6); p.fx = x; p.fz = z; p.state = p.state === 'stay' ? 'walk' : p.state; p.on = 0; n++; } return n; },
     /** 横断歩道 (交差点 n の腕 e) に人がいるか */
     onCross: (n, e) => cross.has(n.k + e), nearest(x, z, r = 2) { let b = null, m = r * r; for (const p of list) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < m && !p.down) { m = d; b = p; } } return b; },
   };

@@ -19,6 +19,7 @@ const jp = () => { const roads = createRoads(JP_ROADS); return {
   ring, rail: createLoop(ring, 0), railY: DECK + 0.39, stations: [[0, -195, '星渡駅']],
   /** 港の海（地面の高さでは分からない水） */ water: (x, z) => z > 1200 && z < 1440 && x > 50 && x < 1436,
   /** 固い箱が無い所の、地面の高さ */ floor: (x, z) => (isRiver(Math.floor(z / CZ)) && z > BANK[0] && z < BANK[1] && !streetV(Math.round(x / CX), Math.floor(z / CZ)) ? BED : 0),
+  zoneAt: (x, z) => quarter(Math.floor(x / CX), Math.floor(z / CZ)),
   busy: (x, z) => ({ downtown: 1, denki: 1, yoko: 1, inner: 0.62, outer: 0.4 })[quarter(Math.floor(x / CX), Math.floor(z / CZ))],
   /** 木や草の多さ 0..1（鳥や虫の声に使う） */ green: (x, z) => ({ shrine: 1, bamboo: 1, village: 0.9, castle: 0.75, tower: 0.7, temple: 0.6, danchi: 0.5, port: 0.25, station: 0.05, airport: 0.35 })[zoneAt(x, z)?.id] ?? { downtown: 0.08, denki: 0.05, yoko: 0.1, inner: 0.3 }[quarter(Math.floor(x / CX), Math.floor(z / CZ))] ?? 0.55,
 }; };
@@ -33,6 +34,7 @@ const usa = () => { const roads = createRoads(US_ROADS), { BW, BD, I0, I1, J0, J
   kinds: [['sedan', 20, 4.6], ['suv', 20, 4.6], ['pickup', 16, 5.6], ['taxi', 11, 4.4], ['muscle', 8, 4.9], ['jeep', 7, 4.1], ['ev', 7, 4.8], ['coco', 3, 3.7], ['mare', 4, 5.1], ['block', 3, 5.6], ['van', 6, 4.7], ['truck', 6, 6.2], ['grand', 5, 5.2], ['cabrio', 4, 4.2], ['sports', 4, 4.4], ['chopper', 4, 2.4, 1], ['usbus', 4, 10.6], ['school', 3, 9.8], ['camper', 3, 6.6], ['limo', 2, 5.8], ['ambulance', 1.4, 5.6], ['super', 1, 4.5], ['fire', 0.9, 7.7]], park: ['sedan', 'suv', 'pickup', 'jeep', 'sedan', 'muscle', 'van', 'suv', 'sports', 'pickup', 'ev', 'sedan', 'block', 'grand', 'mare', 'cabrio', 'suv', 'pickup', 'retro', 'super', 'sedan', 'limo', 'wagon'], paint: { taxi: 0xe8b81c, usbus: 0xe6e8ea, truck: 0xf0f2f2, cruiser: 0x14171b },
   flow: { x: FWY.x, y: FWY.top, off: [2.8, 6.4, 10], z0: FWY.z0, z1: FWY.z1 }, ways: [{ color: '#f0a23a', w: 9, pts: [[FWY.x, FWY.z0], [FWY.x, FWY.z1]] }], spins, ocean: { x1: -1070, y: us.BEACH.sea },
   floor: us.floorY, rescue: (x, z) => [us.BEACH.x1 + 10, 0.3, Math.max(J0 * BD + 60, Math.min(J1 * BD, z))],
+  zoneAt: (x, z) => us.quarter(Math.floor(x / BW), Math.floor(z / BD)),
   busy: (x, z) => ({ downtown: 1, brick: 0.85, strip: 0.75, coast: 0.75, beach: 0.75, freeway: 0.6, desert: 0.14, zone: 0.55 })[us.quarter(Math.floor(x / BW), Math.floor(z / BD))] ?? 0.42,
   green: (x, z) => ({ hills: 1, park: 0.95, school: 0.5, stadium: 0.3, airport: 0.35, port: 0.1 })[us.zoneOf(Math.floor(x / BW), Math.floor(z / BD))?.id] ?? { downtown: 0.08, brick: 0.25, strip: 0.2, suburb: 0.65, desert: 0.4, coast: 0.3, beach: 0.12, freeway: 0.05 }[us.quarter(Math.floor(x / BW), Math.floor(z / BD))] ?? 0.4,
 }; };

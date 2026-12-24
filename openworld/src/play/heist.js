@@ -13,12 +13,12 @@ export function createHeist(X, P) {
     /** kind = 'shop' | 'lux' | 'day' | 'night'、t = 店 { kind, x, z }、who = 店の人 */
     ask(kind, t, who) {
       const h = H(); if (kind === 'day' && h.bank > clock.day) return dialog.show({ who, text: '警備員が、こちらをじっと見ています。今は、やめておきましょう。', near: near(), picks: [{ t: '離れる' }] });
-      const warn = h.mask ? '覆面をして、やります。' : '覆面がないので、顔を覚えられます。', what = { shop: 'レジのお金をねらいます。', lux: '警報が鳴るまでに、棚の商品をかばんに入れます。', day: '窓口のお金をねらいます。警察がたくさん来ます。' }[kind];
+      const gun = P.arms.owns ? '銃があるので、おどしが通りやすいです。' : '', warn = gun + (h.mask ? '覆面をして、やります。' : '覆面がないので、顔を覚えられます。'), what = { shop: 'レジのお金をねらいます。', lux: '警報が鳴るまでに、棚の商品をかばんに入れます。', day: '窓口のお金をねらいます。警察がたくさん来ます。' }[kind];
       dialog.show({ who: '強盗', text: `${what}\n${warn} つかまると、盗んだ物は全部取り上げられます。`, near: near(), picks: [{ t: 'やる', f: () => S.start(kind, t, who) }, { t: 'やめる' }] });
     },
     start(kind, t, who = '店の人') {
       if (P.work.job) P.work.quit(); dialog.close(); on = { kind, t, who, stage: 'threat' }; taken = new Set(); P.panic(true); G.me.play('aim', 60); hud.say(`「${kind === 'day' ? '全員、手を上げて！' : '手を上げて！'}」`, 2.5); const of = kind === 'day' ? 4 : 3;
-      gauge.start({ title: kind === 'lux' ? 'おちついて、店の人を下がらせる' : 'レジを開けさせる', times: of, wide: 0.28, speed: kind === 'day' ? 1.05 : 0.85, beat, done: (n) => { G.me.act = null; if (!on) return; const wait = alarmIn(n, of); P.cops.report(LEVEL[kind], wait); left = wait; if (kind === 'lux') { on.stage = 'grab'; hud.say(`警報まで、あと ${wait} 秒！ 商品の前で押すと、かばんに入ります。`, 4.5); } else S.cash(kind === 'day' ? bankTake(false, n) : tillTake(t.kind, n)); } });
+      gauge.start({ title: kind === 'lux' ? 'おちついて、店の人を下がらせる' : 'レジを開けさせる', times: of, wide: P.arms.owns ? 0.36 : 0.28, speed: kind === 'day' ? 1.05 : 0.85, beat, done: (n) => { G.me.act = null; if (!on) return; const wait = alarmIn(n, of); P.cops.report(LEVEL[kind], wait); left = wait; if (kind === 'lux') { on.stage = 'grab'; hud.say(`警報まで、あと ${wait} 秒！ 商品の前で押すと、かばんに入ります。`, 4.5); } else S.cash(kind === 'day' ? bankTake(false, n) : tillTake(t.kind, n)); } });
     },
     /** お金をかばんに入れる */
     cash(v) { const h = H(); on.stage = 'run'; h.cash += v; h.lv = Math.max(h.lv, LEVEL[on.kind]); S.close(); sound.cash(); hud.say(`${P.$(v)} をかばんに入れました。外へ出て、逃げましょう！`, 5); },
