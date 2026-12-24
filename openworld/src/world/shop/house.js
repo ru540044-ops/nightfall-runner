@@ -1,6 +1,8 @@
 // ブランドの店の建物（純ロジック）。T = 正面が手前（+z）の道具、W = 間口、D = 奥行き。看板の絵は art.js の q◯
 import { FUN } from '../fun/sites.js';
 import { funHouse } from '../fun/house.js';
+import { CIVIC } from '../civic/sites.js';
+import { civicHouse } from '../civic/house.js';
 import { BRANDS } from './brands.js';
 
 const LOOK = {
@@ -13,7 +15,7 @@ const LOOK = {
   patto: { wall: 0xf2c417, m: 'plain', trim: 0x23272b, floors: 2, h: 4.2, lit: 0xf4f8ff, glass: 0.6 },
 };
 export function flagship(T, W, D, id) {
-  if (FUN[id]) return funHouse(T, W, D, id);
+  if (FUN[id]) return funHouse(T, W, D, id); if (CIVIC[id]) return civicHouse(T, W, D, id);
   const L = LOOK[id], n = BRANDS[id].n, w = W - 0.8, d = D - 1.8, f = d / 2 + 0.1, H = L.h + (L.floors - 1) * 3.7, lux = BRANDS[id].rank === 'lux', bays = Math.max(3, Math.round(w / 3.4) | 1), q = w / bays;
   T.block(L.wall, 0, 0, -0.2, w, H, d, { m: L.m }).box(L.trim, 0, H + 0.12, -0.2, w + 0.5, 0.24, d + 0.5, { m: lux ? 'mikage' : 'plain' }).box(0x4c4a47, 0, H + 0.26, -0.2, w - 0.4, 0.06, d - 0.4, { m: 'roadold' }).box(L.trim, 0, L.h - 0.2, f + 0.04, w + 0.1, 0.3, 0.3, {});
   // 1 階: 飾り窓と入口

@@ -44,7 +44,7 @@ export function createRaids(X, P) {
     pins() { const f = R.museum.doors.front, L = [{ x: f.x, z: f.z, mark: '美', color: '#e6d9a8' }]; if (plan().scout.home && !R.rest('home')) for (const q of R.home.spots) L.push({ x: q.x, z: q.z, mark: '留', color: '#b79aff' }); return L; },
     step(dt) {
       R.van.step(dt); R.cargo.step(dt); if (cur?.e.car && P.cops.level >= 1 && P.cops.calm > 0.6 && !cur.fade) { cur.fade = 1; P.cops.fade(6); } if (aim) { const q = aim.id === 'van' ? R.van.car : aim; if (q && Math.hypot(q.x - G.me.x, q.z - G.me.z) < (aim.id === 'van' ? 26 : 15)) { const id = aim.id; aim = null; if (P.marked) P.unmark(); R.scouted(id); P.pins(); } }
-      if (G.room) return; gear.begin(); R.atm.draw(G.me); R.cargo.toys(); gear.end();
+      if (G.room) return; gear.begin(); R.atm.draw(G.me); R.cargo.toys(); P.civic.toys(); P.local.toys(); gear.end();
     },
     draw(cars, D, see) { if (!G.room) R.cargo.draw(cars, D, see); }, people(people, D) { R.van.people(people, D); },
   };

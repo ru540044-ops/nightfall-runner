@@ -2,6 +2,7 @@
 import { BACK, HALF, lotOf as jpLot } from '../jp/plan.js';
 import { lotOf as usLot } from '../us/plan.js';
 import { funAt } from '../fun/sites.js';
+import { civicAt } from '../civic/sites.js';
 import { quarters } from './lots.js';
 
 // rank: 'lux' 高級・'norm' ふつう・'low' 手ごろ・'tech' 端末。bag = 紙袋 [紙の色, 印の色, ひもの色, 0 紙・1 つやのある紙・2 茶色い紙]
@@ -17,8 +18,8 @@ export const BRANDS = {
 export const BRAND_IDS = Object.keys(BRANDS);
 /** 日本: マス (a, b) → 店。アメリカ: 街区 (i, j) → 4 つの土地の店 */
 export const SITES = { jp: { '2,0': 'orca', '3,-1': 'helvion', '4,-1': 'aurelle', '5,-1': 'celiane', '6,-1': 'serra', '5,0': 'kinari', '6,0': 'patto' }, us: { '1,0': ['aurelle', 'orca', 'celiane', 'helvion'], '2,0': ['serra', 'kinari', 'patto', null] } };
-/** その土地に建てる、決まった店（ブランドの店・遊び場） */
-export const siteAt = (land, a, b) => SITES[land][a + ',' + b] || funAt(land, a, b);
+/** その土地に建てる、決まった店（ブランドの店・遊び場・公共の建物） */
+export const siteAt = (land, a, b) => SITES[land][a + ',' + b] || funAt(land, a, b) || civicAt(land, a, b);
 const VEC = [[0, 1], [1, 0], [0, -1], [-1, 0]], front = ([x0, x1, z0, z1], dir, out) => { const [vx, vz] = VEC[dir]; return { x: (x0 + x1) / 2 + vx * ((x1 - x0) / 2 + out), z: (z0 + z1) / 2 + vz * ((z1 - z0) / 2 + out), yaw: Math.atan2(vx, vz), dir }; };
 /** 入口の前の点。{ id, x, z, yaw = 店を背にした向き } */
 export function brandDoors(land) {

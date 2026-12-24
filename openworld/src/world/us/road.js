@@ -1,4 +1,5 @@
 // アメリカの道: 白線・横断歩道・信号・街灯・標識・道ばたの駐車（配置だけ。純ロジック）。1 街区 = 西の道と北の道を受け持つ
+import { curbs } from './street-more.js';
 import { chargeAt } from '../charge.js';
 import { pickOf } from '../jp/bits.js';
 import { US_CARS } from './kit.js';
@@ -58,6 +59,6 @@ export function roads(P, i, j, r) {
   const a = i * N, b = j * N, l = lotOf(i, j), x = i * BW, z = j * BD, q = quarter(i, j), nw = armsAt(a, b), ne = armsAt(a + N, b), sw = armsAt(a, b + N), wild = RURAL.has(q) || (q === 'zone' && !!lakeside(i, j)) ? (q === 'zone' ? 'pines' : q) : '', top = (m) => HALF[Math.max(m.w, m.e)], sideW = (m) => HALF[Math.max(m.n, m.s)];
   if (l.w) { const z0 = z + top(nw) + trim(a, b), z1 = z + BD - top(sw) - trim(a, b + N), L = z1 - z0, m = (z0 + z1) / 2; lanes((o, t, w, d, c) => line(P, x + o, m + t, w, d, c), l.w, L, wild); }
   if (l.n) { const x0 = x + sideW(nw) + trim(a, b), x1 = x + BW - sideW(ne) - trim(a + N, b), L = x1 - x0, m = (x0 + x1) / 2; lanes((o, t, w, d, c) => line(P, m + t, z + o, d, w, c), l.n, L, wild); }
-  crossing(P, a, b, x, z); walks(P, l, i, j, GREEN.has(q), wild); if (wild) verge(P, l, i, j, r); else if (q !== 'freeway' && q !== 'zone') furniture(P, l, i, j, r, q); else if (q === 'zone') furniture(P, l, i, j, r, 'suburb'); return l;
+  crossing(P, a, b, x, z); walks(P, l, i, j, GREEN.has(q), wild); if (wild) verge(P, l, i, j, r); else if (q !== 'freeway' && q !== 'zone') furniture(P, l, i, j, r, q); else if (q === 'zone') furniture(P, l, i, j, r, 'suburb'); if (!wild) curbs(P, i, j); return l;
 }
 export { BACK };

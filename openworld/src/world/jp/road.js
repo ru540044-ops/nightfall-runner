@@ -1,4 +1,5 @@
 // 日本の道・横断歩道・電柱・さくら川・環状線の高架（配置だけ。純ロジック）。(u, v) は日本の中の座標
+import { bridgeAt } from '../civic/places.js';
 import { CX, CZ } from './grid.js';
 import { stairs } from './city-kit.js';
 import { BANK, BED, HALF, RING, WATER, riverAt, signalAt, streetH, streetV } from './plan.js';
@@ -29,7 +30,7 @@ export function roads(P, a, b, r) {
   }
   if (n) {
     const x0 = u + (w ? HALF[w] + (signalAt(a, b) ? 5 : 1) : 0), e = streetV(a + 1, b), x1 = u + CX - (e ? HALF[e] + (signalAt(a + 1, b) ? 5 : 1) : 0), L = x1 - x0, m = (x0 + x1) / 2;
-    if (n === 3) { for (const s of [-0.16, 0.16]) line(P, m, v + s, L, 0.12, YELLOW); for (const s of [-1, 1]) { line(P, m, v + s * 6.8, L, 0.14); for (let k = 0; k < 3; k++) line(P, x0 + (k + 0.5) * (L / 3), v + s * 3.5, L / 6, 0.14); P.floor(YELLOW, m, v + s * 9.1, L, 0.36, 6, 'concrete'); P.tree(((a * 3 + b) & 3) ? 'leaf' : 'ginkgo', u + 12, v + s * 8, 6.4 + r() * 2, 1 + Math.floor(r() * 9e5)); P.lamp(Math.max(u + HALF[w] + 1.6, Math.min(u + CX - HALF[streetV(a + 1, b)] - 1.6, u + (s > 0 ? 6 : 18))), v + s * 7.7, 8.4, 0, -s); } }
+    if (n === 3) { for (const s of [-0.16, 0.16]) line(P, m, v + s, L, 0.12, YELLOW); for (const s of [-1, 1]) { line(P, m, v + s * 6.8, L, 0.14); for (let k = 0; k < 3; k++) line(P, x0 + (k + 0.5) * (L / 3), v + s * 3.5, L / 6, 0.14); P.floor(YELLOW, m, v + s * 9.1, L, 0.36, 6, 'concrete'); if (!bridgeAt(a, b)) P.tree(((a * 3 + b) & 3) ? 'leaf' : 'ginkgo', u + 12, v + s * 8, 6.4 + r() * 2, 1 + Math.floor(r() * 9e5)); P.lamp(Math.max(u + HALF[w] + 1.6, Math.min(u + CX - HALF[streetV(a + 1, b)] - 1.6, u + (s > 0 ? 6 : 18))), v + s * 7.7, 8.4, 0, -s); } }
     else if (n === 2) { for (let k = 0; k < 4; k++) line(P, x0 + (k + 0.5) * (L / 4), v, L / 8, 0.12); for (const s of [-1, 1]) line(P, m, v + s * 2.9, L, 0.12); P.lamp(u + 12, v - 3.7, 5.6, 0, 1); } else for (const s of [-1, 1]) line(P, m, v + s * 2.2, L, 0.11);
   }
   // 交差点（線 a と線 b の交わる所）の横断歩道と信号

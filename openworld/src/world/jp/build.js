@@ -1,4 +1,8 @@
 // 日本の街を、区画（2 × 2 マス）ごとに組み立てる（純ロジック）。近づいた時に、その場で作る。いつ作っても同じ形になる。
+import { createRoads } from '../../life/roads.js';
+import { shelters } from '../bus-line.js';
+import { JP_ROADS } from './land.js';
+import { lotCar, streetMore } from './street-more.js';
 import { CX, CZ } from './grid.js';
 import { byChunk, seeded } from './city-parts.js';
 import { BACK, HALF, JX, JZ, cellSeed, chunkCell, kindOf, lotOf, railCell, riverAt, zoneOf } from './plan.js';
@@ -14,6 +18,7 @@ import { GROUND, blockParts, hwyCell } from './outer.js';
 import { LINE2, blockI, blockJ, blockType, isHwy, rail2, typeAt } from './wide.js';
 import { dam, passTop, sea, wood } from './wild.js';
 import { siteAt } from '../shop/brands.js';
+import { civicDir } from '../civic/sites.js';
 import { flagship } from '../shop/house.js';
 
 /** 看板を選んで貼る関数を作る。kind 'h' = 横長（幅 w）・'v' = たて長（幅 w、高さは 4 倍）・それ以外 = 絵の名前（w × 指定） */
@@ -21,6 +26,8 @@ export const artist = (r, set = null) => (T, kind, x, y, z, w, yaw = 0, n = null
 const DENKI = [7, 8, 9, 13, 18, 27, 28, 29, 17, 2], FOOD = [0, 1, 4, 5, 6, 10, 16, 25, 26, 30];
 
 /** 土地の、いちばん広い道に面した向き（0 南・1 東・2 北・3 西） */
+/** 道ばたの物を足す、町のマス。STOPS = 路線バスの停留所 */
+const TOWN = new Set(['zakkyo', 'tower', 'screen', 'house', 'mansion', 'konbini', 'parking', 'park', 'shrine', 'yoko']), STOPS = shelters('jp', createRoads(JP_ROADS));
 const jpFacing = (l, a, b) => { const s = [l.s, l.e, l.n, l.w], m = Math.max(...s); const c = [0, 1, 2, 3].filter((k) => s[k] === m); return c[(a * 3 + b) % c.length < 0 ? 0 : (a * 3 + b) % c.length]; };
 /** 土地 rect を dir 向きの道具にする。戻り値 { T, W, D }（W = 間口） */
 const plotOf = (P, [u0, u1, v0, v1], dir) => { const w = u1 - u0, d = v1 - v0, odd = dir % 2; return { T: turned(P, (u0 + u1) / 2, (v0 + v1) / 2, dir), W: odd ? d : w, D: odd ? w : d }; };
@@ -44,8 +51,9 @@ function walks(P, l, x0, x1, z0, z1) {
   if (W) put(x0, x0 + W, z0, z1, [x0 + 0.08, vm, 0.16, dv]); if (Q) put(x1 - Q, x1, z0, z1, [x1 - 0.08, vm, 0.16, dv]); const a = x0 + W, b = x1 - Q, um = (a + b) / 2; if (N) put(a, b, z0, z0 + N, [um, z0 + 0.08, b - a, 0.16]); if (T) put(a, b, z1 - T, z1, [um, z1 - 0.08, b - a, 0.16]);
 }
 /** マス 1 つ分 */
-export function cell(P, a, b) {
-  const kind = kindOf(a, b), r = seeded(cellSeed(a, b)), cu = a * CX + CX / 2, cv = b * CZ + CZ / 2; if (kind === 'none') return; if (kind === 'sea') return void sea(P, a, b, r);
+export function cell(P, a, b) { const kind = kindOf(a, b); lay(P, a, b, kind); if (TOWN.has(kind)) streetMore(P, a, b, lotOf(a, b), kind, STOPS); }
+function lay(P, a, b, kind) {
+  const r = seeded(cellSeed(a, b)), cu = a * CX + CX / 2, cv = b * CZ + CZ / 2; if (kind === 'none') return; if (kind === 'sea') return void sea(P, a, b, r);
   if (!riverAt(a, b)) P.box(0x696760, cu, -0.3, cv, CX, 0.6, CZ, { m: 'street' }); if (kind === 'edge') return void edgeHill(P, cu, cv, r); roads(P, a, b, r); if (kind === 'river') { river(P, a, b, r); if (isHwy(a, b)) hwyCell(P, a, b, r, true); const q = rail2(a, b); if (q) jpRail(P, a, b, q === 'h' ? 'u' : 'v', r, () => {}, 'water'); return; }
   const l = lotOf(a, b), [u0, u1, v0, v1] = l.r, W = u1 - u0, D = v1 - v0, u = (u0 + u1) / 2, v = (v0 + v1) / 2, x0 = a * CX + HALF[l.w], x1 = (a + 1) * CX - HALF[l.e], z0 = b * CZ + HALF[l.n], z1 = (b + 1) * CZ - HALF[l.s], wide = Math.max(l.w, l.e, l.n, l.s) > 1;
   if (kind === 'zone') { const g = zoneOf(a, b).ground, green = ((g >> 8) & 255) > (g & 255) * 1.3; P.floor(g, (x0 + x1) / 2, (z0 + z1) / 2, x1 - x0, z1 - z0, 2, green ? 'kusa' : 'paver'); walks(P, l, x0, x1, z0, z1); return; }
@@ -54,8 +62,8 @@ export function cell(P, a, b) {
   if (kind === 'rail') return void jpRail(P, a, b, railCell(a, b) === 'h' ? 'u' : 'v', r, (Q, along, x, y) => { for (const s of [-1, 1]) { const k = 'h' + pickOf(FOOD, r); if (along === 'u') Q.art(k, x, 3.4, y + s * 3.5, 4.4, 1.1, s > 0 ? 0 : Math.PI); else Q.art(k, x + s * 3.5, 3.4, y, 4.4, 1.1, (s * Math.PI) / 2); } }, stopAt(a, b));
   if (kind === 'railcorner') { P.floor(0x6f7a55, u, v, W, D, 3, 'concrete'); if (r() < 0.5) P.weeds(u0, u1, v0, v1, 12, r); return; }
   const f = jpFacing(l, a, b), q = plotOf(P, l.r, f);
-  const shop = siteAt('jp', a, b); if (shop) { P.floor(0xb0aca2, u, v, W, D, 3, 'granite'); return void flagship(q.T, q.W, q.D, shop); }
-  if (kind === 'house') { P.floor(0x7f7d6c, u, v, W, D, 3, 'jari'); homes(P, l, r); } else if (kind === 'konbini') konbini(q.T, q.W, q.D, r); else if (kind === 'parking') { const c = chargeAt('jp', a, b); if (c) { const p = plotOf(P, l.r, c.dir); buildCharge('jp', a, b, [p.T, p.W, p.D], r); } else parkingLot(q.T, q.W, q.D, r); } else if (kind === 'park') park(P, u, v, W, D, r); else if (kind === 'shrine') hokora(P, u, v, W, D, r); else if (kind === 'field') field(P, u, v, W, D, r);
+  const shop = siteAt('jp', a, b); if (shop) { P.floor(0xb0aca2, u, v, W, D, 3, 'granite'); const cd = civicDir(a, b), t = cd === null ? q : plotOf(P, l.r, cd); return void flagship(t.T, t.W, t.D, shop); }
+  if (kind === 'house') { P.floor(0x7f7d6c, u, v, W, D, 3, 'jari'); homes(P, l, r); } else if (kind === 'konbini') konbini(q.T, q.W, q.D, r); else if (kind === 'parking') { const c = chargeAt('jp', a, b); if (c) { const p = plotOf(P, l.r, c.dir); buildCharge('jp', a, b, [p.T, p.W, p.D], r); } else { parkingLot(q.T, q.W, q.D, r); lotCar(q.T, a, b, q.D); } } else if (kind === 'park') park(P, u, v, W, D, r); else if (kind === 'shrine') hokora(P, u, v, W, D, r); else if (kind === 'field') field(P, u, v, W, D, r);
   else if (kind === 'yoko') { const h = D / 2 - 1.1; for (const s of [-1, 1]) izakaya(turned(P, u, v + s * (h / 2 + 1.1), s > 0 ? 2 : 0), W, h, r, artist(r, FOOD)); P.floor(0x77736a, u, v, W, 2.2, 5, 'stone'); for (let k = 0; k < 4; k++) P.box(0xd8481e, u - W / 2 + 2 + k * (W / 4), 3.3, v, 0.34, 0.46, 0.34, { m: 'neon' }); P.pipe(0x17191c, 0.02, [u0, 3.6, v], [u1, 3.6, v], 'plain'); } else building(P, kind, l, a, b, r);
   if (r() < 0.24 && l.s) vending(P, u1 - 1, v1 + 0.5, 0, Math.floor(r() * 4)); if (r() < 0.12 && l.w) vending(P, u0 - 0.5, v0 + 2, 3, Math.floor(r() * 4));
 }

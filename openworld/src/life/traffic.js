@@ -9,7 +9,7 @@ export function createTraffic(roads, { rnd = Math.random, cap = 40, reach = 200,
   const pick = (list) => { let s = 0; for (const [, w] of list) s += w; let r = rnd() * s; for (const [v, w] of list) { r -= w; if (r <= 0) return v; } return list[list.length - 1][0]; };
   /** 道のりを、先 60 m 分つなぎ足す */
   function extend(c) {
-    let L = 0; for (const g of c.path) L += g.len; L -= c.s;
+    let L = 0; for (const g of c.path) L += g.len; L -= c.s; if (c.more) { while (L < 60) { const x = c.more(); c.path.push(x); L += x.len; } return; }
     while (L < 60) {
       const g = c.path[c.path.length - 1]; if (g.t === 'line') { let o = roads.options(g.node, g.d, c.len > 8); if (!o.length) { c.end = true; return; } if (g.w === 3 && o.length > 1) { const q = o.filter(([e]) => { const t = (e - g.d + 4) % 4; return !t || (t === roads.near) === (g.k > 0); }); if (q.length) o = q; } const e = pick(o), turn = (e - g.d + 4) % 4, w = g.node.arm[e], k2 = w === 3 ? (turn === 0 ? g.k : turn === roads.near ? 1 : 0) : 0, x = roads.cross(g.node, g.d, g.k, e, k2); c.path.push(x); L += x.len; }
       else { const x = roads.straight(g.node, g.e, g.k2), y = c.path; y.push(x); L += x.len; }
@@ -46,7 +46,7 @@ export function createTraffic(roads, { rnd = Math.random, cap = 40, reach = 200,
       let seg = 0, base = -c.s; for (const L of LOOK) { if (L > 6 + c.v * 2.8) break; const at = c.len * 0.5 + L; while (seg < c.path.length - 1 && base + c.path[seg].len < at) { base += c.path[seg].len; seg++; } roads.pose(c.path[seg], Math.min(c.path[seg].len, at - base), P); let hit = false;
         for (const o of cars) { if (o === c) continue; const dx = P[0] - o.x, dz = P[1] - o.z; if (dx * dx + dz * dz > 81) continue; const f = Math.abs(dx * o.hx + dz * o.hz), s = Math.abs(dx * o.hz - dz * o.hx); if (f < o.len * 0.5 + 0.7 && s < o.wide * 0.5 + c.wide * 0.5 + 0.1) { const face = o.hx * P[2] + o.hz * P[3]; if ((face < -0.6 && s > 0.9) || (c.pass > 0 && face < 0.75 && o.v < 0.5)) continue; hit = true; lead = Math.max(0, o.v * face); break; } }
         if (!hit) for (const o of things) { if (c.pass > 0 && o.o && Math.sin(o.o.yaw) * P[2] + Math.cos(o.o.yaw) * P[3] < 0.2) continue; const dx = P[0] - o.x, dz = P[1] - o.z; if (dx * dx + dz * dz < (o.r + c.wide * 0.5 + 0.35) ** 2) { hit = true; lead = Math.max(0, (o.vx || 0) * P[2] + (o.vz || 0) * P[3]); c.wait = 1; break; } } if (hit) { gap = L; break; } } c.front = gap; if (c.stuck > 26 && !(c.pass > 0) && gap < 7) c.pass = 4;   // 交差点の中で、おたがいに待ち合って動けない時は、ゆずってもらう
-      if (stopAt < gap) { gap = stopAt; lead = 0; }
+      if (c.dock < stopAt) stopAt = Math.max(0.05, c.dock); if (stopAt < gap) { gap = stopAt; lead = 0; }
       const s0 = 1.6, want = s0 + c.v * 1.15 + (c.v * (c.v - lead)) / (2 * Math.sqrt(2.1 * 3)), acc = 2.1 * (1 - (c.v / Math.max(0.5, lim)) ** 4 - (gap < 1e8 ? (want / Math.max(0.3, gap)) ** 2 : 0)), a = Math.max(-8, Math.min(2.1, acc)); c.brake = a < -0.8 || (c.v < 0.3 && gap < 6) ? 1 : 0; c.v = Math.max(0, c.v + a * dt); if (c.v < 0.02 && a <= 0) c.v = 0; c.stuck = c.v < 0.15 ? c.stuck + dt : 0;
       c.s += c.v * dt; while (c.s > c.path[0].len) { if (c.path.length < 2) { c.end = true; break; } c.s -= c.path[0].len; const g = c.path.shift(); if (g.t === 'curve') { const h = held.get(g.node.k); if (h && h.id === c.id) held.delete(g.node.k); } } if (c.end) continue; extend(c);
       roads.pose(c.path[0], c.s, P); c.off *= Math.exp(-dt * (c.v > 1 ? 1.2 : 0)); c.spin *= Math.exp(-dt * (c.v > 1 ? 1.5 : 0)); c.off += c.offV * dt; c.offV *= Math.exp(-dt * 4); const yaw = Math.atan2(P[2], P[3]) + c.spin, old = Math.atan2(c.hx, c.hz); let dy = yaw - old; dy -= Math.round(dy / 6.28319) * 6.28319; c.steer += ((c.v > 0.4 ? Math.max(-0.55, Math.min(0.55, (dy / Math.max(dt, 1e-3) / c.v) * c.len * 0.6)) : c.steer) - c.steer) * Math.min(1, dt * 8);
@@ -61,6 +61,8 @@ export function createTraffic(roads, { rnd = Math.random, cap = 40, reach = 200,
     bump(c, ix, iz) { c.offV += (ix * c.hz - iz * c.hx) * 0.5; c.v = Math.max(0, c.v + (ix * c.hx + iz * c.hz) * 0.4); c.spin += (Math.random() - 0.5) * 0.12 * Math.min(1, Math.hypot(ix, iz) / 8); c.hurt = 3; },
     /** 自動運転の車が、交差点に入ってよいか。free = 通りおわった */ may: allowed, free,
     /** 決まった車を 1 台、道に出す（現金輸送車）。q = [車種, 0, 長さ, 幅] */ add: (px, pz, q) => spawn(px, pz, false, q),
+    /** 決まった道すじの車（路線バス）を入れる。近くに車がいれば null。q = { kind, len, wide, paint, path, s, v }、more = 次の区間を返す */
+    join(q, more) { roads.pose(q.path[0], q.s, P); if (cars.some((c) => Math.hypot(c.x - P[0], c.z - P[1]) < 9 + q.len * 0.5)) return null; const c = { id: ++id, y: 0, x: P[0], z: P[1], hx: P[2], hz: P[3], brake: 0, steer: 0, stuck: 0, nerve: 1, roll: 0, off: 0, offV: 0, spin: 0, turn: 0, hurt: 0, line: 1, ...q, more }; extend(c); cars.push(c); return c; },
     remove(c) { free(c); const i = cars.indexOf(c); if (i >= 0) cars.splice(i, 1); },
   };
 }

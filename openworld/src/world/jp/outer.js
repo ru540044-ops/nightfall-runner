@@ -11,6 +11,7 @@ import { onsenLot } from './onsen.js';
 import { BACK, streetH } from './plan.js';
 import { seeded } from './city-parts.js';
 import { beachJp } from './wild.js';
+import { localLot, onLocal } from './local.js';
 import { HWY, blockRnd, blockType, lotsOf } from './wide.js';
 
 /** 土地の下地 [色, 質感] */
@@ -21,6 +22,6 @@ const LOTS = {
   bay: (P, R, r, l, art, I, J) => bayLot(P, R, r, l, Math.max(0, 1 - Math.hypot(I - 18, J - 5) / 6), art), expo: (P, R, r, l, art, I) => expo(P, R, r, I === 17, art), fair: fairLot, aqua: aquaLot, museum: museumJp, villa: villaLot, beach: (P, R, r, l, art, I) => beachJp(P, R, r, I), bayside: (P, R, r, l, art, I) => bayside(P, R, r, I),
 };
 /** 街区 (I, J) に建てる物 */
-export function blockParts(P, I, J, art) { const f = LOTS[blockType(I, J)]; if (!f) return; lotsOf(I, J, BACK).forEach((l, k) => { const r = seeded(1 + Math.floor(blockRnd(I * 7 + k, J, 31) * 2e9)); f(P, l.r, r, l, art(r), I, J); }); }
+export function blockParts(P, I, J, art) { const f = LOTS[blockType(I, J)]; if (!f) return; lotsOf(I, J, BACK).forEach((l, k) => { const r = seeded(1 + Math.floor(blockRnd(I * 7 + k, J, 31) * 2e9)), put = (q) => f(P, q, r, l, art(r), I, J); if (onLocal(I, J)) localLot(P, l.r, r, I, put); else put(l.r); }); }
 /** 都市高速のマス（2 列まとめて、西の列で作る） */
 export function hwyCell(P, a, b, r, water = false) { if (a === HWY.a) hwyRow(P, b, r, water ? 2 : streetH(b, a) || streetH(b + 1, a)); }
