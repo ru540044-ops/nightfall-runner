@@ -17,7 +17,8 @@ import { BACK, BD, BW, RURAL, blockSeed, inUs, kindOf, lotOf, marinaAt, quarter,
 import { barn, cattle, crops, ghost, mainst, orchard, pivot, townhall } from './ranch.js';
 import { roads } from './road.js';
 import { STRIP } from './strip.js';
-import { quarters, siteAt } from '../shop/brands.js';
+import { siteAt } from '../shop/brands.js';
+import { quarters } from '../shop/lots.js';
 import { flagship } from '../shop/house.js';
 import { church, homes, playground } from './suburb.js';
 import { camp, canyonView, lakeBlock, lakeSide, pines, redrock, spire } from './wild.js';

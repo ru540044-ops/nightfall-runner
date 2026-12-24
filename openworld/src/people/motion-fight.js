@@ -27,6 +27,7 @@ export function fightClips({ B, D, S, TAU, stand, legs, ease, WALK }) {
     guard: { sec: 0.9, f: (o, t) => { stand(o, 0); put(o, GUARD); const b = S(t * TAU); for (const L of ['L', 'R']) { add(o, 'leg' + L, -5 * b); add(o, 'shin' + L, 8 * b); add(o, 'foot' + L, -3 * b); add(o, 'arm' + L, 3 * b); } add(o, 'chest', 0, 3 * S(t * TAU * 0.5) ** 2); } },
     punchL: once(0.42, [[0, GUARD], [0.36, JAB], [0.46, JAB], [1, GUARD]]), hook: once(0.58, [[0, GUARD], [0.2, HOOK0], [0.42, HOOK1], [0.56, HOOK1], [1, GUARD]]),
     kick: once(0.62, [[0, GUARD], [0.24, KICK0], [0.42, KICK1], [0.54, KICK1], [0.74, KICK0], [1, GUARD]]), swing: once(0.62, [[0, GUARD], [0.2, WIND], [0.4, STRIKE], [0.58, FOLLOW], [0.7, FOLLOW], [1, GUARD]]),
+    /** バッティング: かまえと、ふる */ batter: { sec: 1.4, f: (o, t) => { stand(o, 0); put(o, WIND); const b = S(t * TAU); add(o, 'chest', b * 1.2); add(o, 'armR', -b * 1.4); add(o, 'armL', -b * 1.4); } }, batswing: once(0.6, [[0, WIND], [0.25, STRIKE], [0.45, FOLLOW], [1, FOLLOW]]),
     flinch: once(0.55, [[0, GUARD], [0.16, REEL], [0.45, REEL], [0.75, HUNCH], [1, HUNCH]]),
     squat: { sec: 4, f: (o, t) => { stand(o, 0); put(o, SQUAT); const b = S(t * TAU); add(o, 'chest', b * 1.2); add(o, 'head', b, S(t * TAU + 1) * 16); add(o, 'neck', 0, S(t * TAU + 1) * 8); } },
     ...POSES(hold, march),

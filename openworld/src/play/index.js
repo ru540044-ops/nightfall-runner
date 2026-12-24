@@ -30,6 +30,7 @@ import { createMusic } from './music.js';
 import { spotAt } from './spots.js';
 import { createBathing } from './bathing.js';
 import { createRyokan } from './ryokan.js';
+import { createFun } from './fun/index.js';
 import { FOOT_SIGN, INN_SIGN } from '../world/jp/art.js';
 import { createCorner, hasRoom } from './corner.js';
 import { createFence } from './fence.js';
@@ -47,27 +48,27 @@ import { eat, fill, live, settle, vigor } from './wallet.js';
 export function createPlay(X) {
   const { G, save, hud, dialog, clock, sound, veil, map, beacon, phone, gauge } = X; G.gauge = gauge; fill(save); let mark = null, signs = [], look = 0, target = null, route = 0, hungry = 60, day = save.day;
   const P = {
-    hold: 0, get busy() { return P.basket.on || X.rhythm?.open; }, after: null, again: null, $: (y) => money(y, G.land), model: (k) => MODELS[k], can: (y) => save.yen >= y,
+    hold: 0, get busy() { return P.basket.on || X.rhythm?.open || !!P.fun?.game; }, after: null, again: null, $: (y) => money(y, G.land), model: (k) => MODELS[k], can: (y) => save.yen >= y,
     earn(y, why) { save.yen += y; sound.cash(); hud.say(`${why}　+${P.$(y)}`, 3.5); }, pay(y) { if (save.yen < y) { sound.blip(0); return false; } save.yen -= y; if (y) sound.cash(); return true; },
     treat(it) { P.pals.treat(it); if (it.food) P.sns.event('eat'); }, fresh() {},
     /** 行きたい所に印をつける */
     mark(p, name, ask = 0) { mark = { x: p.x, z: p.z, name, ask }; route = 0; hud.say(`「${name}」に、印をつけました。地図の線にそって進めます。`, 4); P.pins(); }, get marked() { return mark; }, unmark() { mark = null; P.pins(); },
     /** 地図の印を並べ直す */
     pins() {
-      const L = []; for (const q of P.home.spots) L.push({ x: q.x, z: q.z, mark: '家', color: '#7cc7ff' }); for (const r of G.rides) if (r.owned && r !== G.ride) L.push({ get x() { return r.x; }, get z() { return r.z; }, mark: '車', color: '#b9e08a' }); const a = G.land.air.out; L.push({ x: a[0], z: a[2], mark: '空', color: '#d5dbe2' }); if (P.pals.pal) { const p = P.pals.pal; L.push({ get x() { return p.x; }, get z() { return p.z; }, mark: '友', color: '#ff9ac0' }); }
+      const L = []; for (const q of P.home.spots) L.push({ x: q.x, z: q.z, mark: '家', color: '#7cc7ff' }); for (const r of G.rides) if (r.owned && r !== G.ride) L.push({ get x() { return r.x; }, get z() { return r.z; }, mark: '車', color: '#b9e08a' }); const a = G.land.air.out; L.push({ x: a[0], z: a[2], mark: '空', color: '#d5dbe2' }); for (const d of P.fun.doors) L.push({ x: d.x, z: d.z, mark: '遊', color: '#ffb14a' }); if (P.pals.pal) { const p = P.pals.pal; L.push({ get x() { return p.x; }, get z() { return p.z; }, mark: '友', color: '#ff9ac0' }); }
       if (mark) L.push({ x: mark.x, z: mark.z, mark: '！', color: '#ffffff', far: 1 }); const j = P.work.job; if (j) { const g = goalOf(j); L.push({ x: g.x, z: g.z, mark: '仕', color: '#ffc24a', far: 1 }); } L.push(...P.ev.pins()); if (P.fence.spot) L.push({ ...P.fence.spot, mark: '盗', color: '#b79aff' }); for (const u of P.cops.units) L.push({ get x() { return u.x; }, get z() { return u.z; }, mark: '警', color: '#ff6b5a', far: 1 }); G.pins = L; P.units = P.cops.units.length; route = 0;
     },
     /** 看板が変わった時（区画の出入り）に、店の表を作り直す */
     signs(list) { signs = []; const inns = [], feet = []; for (const s of list) { if (s[2] < 6.6 && shopOf(G.land.id, s[0])) signs.push(s); else if (s[0][0] === 'n' && G.land.id === 'jp') { const n = +s[0].slice(1); if (n >= INN_SIGN && n < FOOT_SIGN) inns.push(s); else if (n === FOOT_SIGN) feet.push(s); } } P.ryokan.signs(inns); P.bathing.signs(feet); },
     /** 近くでできる事 */
     near(m) {
-      const w = P.bathing.foot(m) || P.ryokan.door(m); if (w) return w; if (P.fish.on) return act(P.fish.label(), P.fish.use); const h = P.home.near(m); if (h) return act('家に入る', () => P.house.enter(h)); const b = P.basket.near(m); if (b) return b; const s = P.store.door(m); if (s) return act(`${BRANDS[s.id].name}に入る`, () => P.store.enter(s)); const f = P.fence.near(m) || P.heist.dress(); if (f) return f; const k = target && P.heist.door(target); if (k) return k; if (target) return act(`${TITLE[target.kind]}に入る`, () => (hasRoom(target.kind) ? P.corner.enter(target) : P.shop.open(target))); if ((m.speed || 0) < 0.4 && water) return act(P.fish.label(), P.fish.use); return null;
+      const w = P.bathing.foot(m) || P.ryokan.door(m); if (w) return w; if (P.fish.on) return act(P.fish.label(), P.fish.use); const h = P.home.near(m); if (h) return act('家に入る', () => P.house.enter(h)); const b = P.basket.near(m); if (b) return b; const s = P.store.door(m); if (s) return act(`${BRANDS[s.id].name}に入る`, () => P.store.enter(s)); const f = P.fun.door(m) || P.fence.near(m) || P.heist.dress(); if (f) return f; const k = target && P.heist.door(target); if (k) return k; if (target) return act(`${TITLE[target.kind]}に入る`, () => (hasRoom(target.kind) ? P.corner.enter(target) : P.shop.open(target))); if ((m.speed || 0) < 0.4 && water) return act(P.fish.label(), P.fish.use); return null;
     },
     /** 寝る・泊まる。to = 起きる時刻 */
     sleep(to = 7, text = '朝になりました') { const next = to <= clock.hour; veil.set(true, 'おやすみなさい', ''); P.hold = 2.6; P.after = () => { if (next) clock.addDays(1); if (!clock.real) clock.hour = to; save.mood = 100; save.food = Math.max(12, save.food - 22); clock.set(clock.weather); veil.set(false); hud.say(text + (P.ev.slept() ? '。車の電池も満タンです' : ''), 3); X.keep(); }; },
     photo() { P.sns.camera(); },
     /** 国が変わった時 */
-    go() { P.fans.lost(); P.fight.reset(); P.fight.death.clear(); P.toughs.clear(); mark = null; signs = []; target = null; P.pals.lost(); P.cops.go(); P.home.lay(); P.store.lay(); P.fence.lay(); P.ev.lay(); if (!P.up) { P.up = 1; P.heist.resume(); } P.fish.stop(); P.basket.stop(); if (P.work.job) P.work.quit(); P.pins(); },
+    go() { P.fans.lost(); P.fight.reset(); P.fight.death.clear(); P.toughs.clear(); mark = null; signs = []; target = null; P.pals.lost(); P.cops.go(); P.home.lay(); P.store.lay(); P.fun.lay(); P.fence.lay(); P.ev.lay(); if (!P.up) { P.up = 1; P.heist.resume(); } P.fish.stop(); P.basket.stop(); if (P.work.job) P.work.quit(); P.pins(); },
     onTalk(p) { if (p.tough) return P.toughs.talk(p); P.sns.event('talkto'); chat(G, p, { clock, dialog, picks: (q, again) => [...P.fans.picks(q), ...P.pals.picks(q, again), ...P.mug.picks(q)] }); if (p.pal && save.friends[p.pal]) save.mood = Math.min(100, save.mood + 1); },
     onSteal: (kind) => P.cops.steal(kind), onHurt: (p, v) => { P.cops.hurt(v); P.fight.death.run(p, v); if (v > 3.5) P.sns.event('hurt'); }, onCrash(r) { if (r.hitCar?.police) P.cops.crash({ police: 1 }); r.hitCar = null; P.work.crash(); }, onExit() { P.pins(); },
     step(dt) {
@@ -86,5 +87,5 @@ export function createPlay(X) {
   }; let later = [], water = false, hours = clock.day * 24 + clock.hour; const act = (label, f) => ({ what: 'act', label, f });
   map.onPick = (x, z) => { const s = spotAt(G.land, x, z); map.toggle(false); P.mark(s, '地図の印'); P.after2(0.4, () => P.transit.offer(s)); };   // すぐ出すと、地図を押した指の click が、出たばかりのボタンに当たる
   P.transit = createTransit(X, P);
-  P.market = createMarket(X, P); P.fence = createFence(X, P); P.heist = createHeist(X, P); P.cops = createCrime(X, P); P.work = createWork(X, P); P.pals = createPals(X, P); P.fish = createFishing(X, P); P.basket = createBasket(X, P); P.drift = createDrifting(X, P); P.music = createMusic(X, P); P.cars = createGarage(X, P); P.ev = createEv(X, P); P.home = createHomeUi(X); P.rooms = createRooms(X); P.house = createHouse(X, P); P.kitchen = createKitchen(X, P); P.bathing = createBathing(X, P); P.ryokan = createRyokan(X, P); P.store = createStore(X, P); P.corner = createCorner(X, P); P.desk = createDesk(X, P); P.flight = createFlight(X, P); P.shop = createShopUi(X, P); P.sns = createSns(X, P); P.arms = createArsenal(X, P); P.fight = createFight(X, P); P.mug = createMug(X, P); P.toughs = createToughs(X, P); P.clips = X.clips; P.fans = createLiveFans(X, P); P.stream = createStream(X, P); { const on = P.sns.event; P.sns.event = (k) => { on(k); P.stream.event(k); }; } P.admin = createAdmin({ ...X, phone }, P); setupPhone({ ...X, phone }, P); void eat; return P;
+  P.market = createMarket(X, P); P.fence = createFence(X, P); P.heist = createHeist(X, P); P.cops = createCrime(X, P); P.work = createWork(X, P); P.pals = createPals(X, P); P.fish = createFishing(X, P); P.basket = createBasket(X, P); P.drift = createDrifting(X, P); P.music = createMusic(X, P); P.cars = createGarage(X, P); P.ev = createEv(X, P); P.home = createHomeUi(X); P.rooms = createRooms(X); P.house = createHouse(X, P); P.kitchen = createKitchen(X, P); P.bathing = createBathing(X, P); P.ryokan = createRyokan(X, P); P.store = createStore(X, P); P.fun = createFun(X, P); P.corner = createCorner(X, P); P.desk = createDesk(X, P); P.flight = createFlight(X, P); P.shop = createShopUi(X, P); P.sns = createSns(X, P); P.arms = createArsenal(X, P); P.fight = createFight(X, P); P.mug = createMug(X, P); P.toughs = createToughs(X, P); P.clips = X.clips; P.fans = createLiveFans(X, P); P.stream = createStream(X, P); { const on = P.sns.event; P.sns.event = (k) => { on(k); P.stream.event(k); }; } P.admin = createAdmin({ ...X, phone }, P); setupPhone({ ...X, phone }, P); void eat; return P;
 }

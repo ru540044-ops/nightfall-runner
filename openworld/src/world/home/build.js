@@ -9,6 +9,8 @@ import { BANKFIX } from '../corner/bank.js';
 import { CORNER } from '../corner/fixtures.js';
 import { BATH } from '../ryokan/bath.js';
 import { RYOKAN } from '../ryokan/fixtures.js';
+import { FUNKIT } from '../fun/parts.js';
+import { FUNKIT2 } from '../fun/parts2.js';
 import { FURN } from './furniture.js';
 import { createKit } from './kit.js';
 import { PLANS, TONES } from './plans.js';
@@ -23,7 +25,7 @@ export function turnPlan(P) {
 export const planOf = (id) => (PLANS[id].turn ? turnPlan(PLANS[id]) : PLANS[id]);
 /** id = 家、at = [x, y, z]（間取りの左上の角の、世界での位置）、tone = 模様替えの番号 */
 export function buildHome(id, at, tone = 0) { const P = planOf(id), T = { ...P.tone, ...(TONES[tone]?.[1] || {}) }; if (tone && P.tone.wl !== 'paint') T.wl = 'cloth'; return buildRoom(P, T, at, id); }
-const ALL = { ...FURN, ...FIX, ...CORNER, ...BANKFIX, ...APARTS, ...RYOKAN, ...BATH };
+const ALL = { ...FURN, ...FIX, ...CORNER, ...BANKFIX, ...APARTS, ...RYOKAN, ...BATH, ...FUNKIT, ...FUNKIT2 };
 /** P = 間取り、T = 色。家・店・機内で使う */
 export function buildRoom(P, T, at, id = 'room') {
   const [X, Y, Z] = at, M = createMesher(X, Z), rnd = seeded(id.charCodeAt(0) * 91 + id.charCodeAt(2) * 7 + 3), solids = [], feet = [], wins = [], sides = {}, segs = [], arts = [];
@@ -45,8 +47,8 @@ export function buildRoom(P, T, at, id = 'room') {
     segs.push(...[...cuts.filter((v) => v[2] === 'd'), [len, len]].reduce((r, [a, b]) => { r.list.push(along ? [x0 + r.p, x0 + a, z0, z0] : [x0, x0, z0 + r.p, z0 + a]); r.p = b; return r; }, { p: 0, list: [] }).list);
   }
   const near = (list, x, z) => { let d = 9; for (const [a, b, c, e] of list) d = Math.min(d, Math.hypot(Math.max(a - x, 0, x - b), Math.max(c - z, 0, z - e))); return d; }, dark = (x, z, f) => (0.6 + 0.4 * sm(0, 0.8, near(segs, x, z))) * (f ? 0.5 + 0.5 * sm(-0.02, 0.34, near(feet, x, z)) : 1);
-  at0(); for (const [x0, x1, z0, z1, l, c] of P.floors) { const nx = Math.max(2, Math.round((x1 - x0) / 0.24)), nz = Math.max(2, Math.round((z1 - z0) / 0.24)), y = 0.002 * P.floors.findIndex((q) => q[0] === x0 && q[2] === z0 && q[4] === l); M.sheet(nx, nz, (i, j) => { const x = x0 + ((x1 - x0) * i) / nx, z = z1 - ((z1 - z0) * j) / nz; return [x, y, z, x, z, dark(x, z, 1)]; }, c ?? (l === 'tile' ? T.bath : T.floor), L(l)); }
-  if (P.open) { wins.push({ side: 'R', x: X + P.w / 2, y: Y + P.h, z: Z + P.d / 2, nx: 0, nz: 0, w: P.w + 0.4, h: P.d + 0.4, oval: -1 }); solid(-0.3, P.w + 0.3, -0.4, 0, -0.3, P.d + 0.3); } else { const nx = Math.round(P.w / 0.45), nz = Math.round(P.d / 0.45); M.sheet(nx, nz, (i, j) => { const x = (P.w * i) / nx, z = (P.d * j) / nz; return [x, P.h, z, x, z, dark(x, z, 0)]; }, T.ceil, L(T.cl || 'paint')); M.box(P.w / 2, P.h + 0.24, P.d / 2, P.w + 0.5, 0.4, P.d + 0.5, 0x8a8a86, L('concrete')); solid(-0.3, P.w + 0.3, -0.4, 0, -0.3, P.d + 0.3); solid(-0.3, P.w + 0.3, P.h, P.h + 0.3, -0.3, P.d + 0.3); }
+  at0(); for (const [x0, x1, z0, z1, l, c] of P.floors) { const g = P.grid || 0.24, nx = Math.max(2, Math.round((x1 - x0) / g)), nz = Math.max(2, Math.round((z1 - z0) / g)), y = 0.002 * P.floors.findIndex((q) => q[0] === x0 && q[2] === z0 && q[4] === l); M.sheet(nx, nz, (i, j) => { const x = x0 + ((x1 - x0) * i) / nx, z = z1 - ((z1 - z0) * j) / nz; return [x, y, z, x, z, dark(x, z, 1)]; }, c ?? (l === 'tile' ? T.bath : T.floor), L(l)); }
+  if (P.open) { wins.push({ side: 'R', x: X + P.w / 2, y: Y + P.h, z: Z + P.d / 2, nx: 0, nz: 0, w: P.w + 0.4, h: P.d + 0.4, oval: -1 }); solid(-0.3, P.w + 0.3, -0.4, 0, -0.3, P.d + 0.3); } else { const g = P.grid ? 0.9 : 0.45, nx = Math.round(P.w / g), nz = Math.round(P.d / g); M.sheet(nx, nz, (i, j) => { const x = (P.w * i) / nx, z = (P.d * j) / nz; return [x, P.h, z, x, z, dark(x, z, 0)]; }, T.ceil, L(T.cl || 'paint')); M.box(P.w / 2, P.h + 0.24, P.d / 2, P.w + 0.5, 0.4, P.d + 0.5, 0x8a8a86, L('concrete')); solid(-0.3, P.w + 0.3, -0.4, 0, -0.3, P.d + 0.3); solid(-0.3, P.w + 0.3, P.h, P.h + 0.3, -0.3, P.d + 0.3); }
   if (!P.open) for (const [x, y, z, k, fire] of P.bulbs) if (y > P.h - 0.6 && !fire) M.at(X + x, Y + P.h - 0.05, Z + z).lathe([[0.2, 0], [0.21, 0.05]], 18, 0xf4f2ec, 62, { flat: false }).lathe([[0, 0.002], [0.19, 0.002]], 18, 0xfff0d6, 61, { flat: false });
   return { id, plan: P, open: !!P.open, arts, solid: pack(M), solids: Float32Array.from(solids), wins, sides, at, bulbs: P.bulbs.map(([x, y, z, k, fire]) => ({ x: X + x, y: Y + y, z: Z + z, k, fire: !!fire })), spots: (P.spots || []).map(([act, x, z]) => ({ act, x: X + x, y: Y, z: Z + z })), door: [X + P.door[0], Y + 0.02, Z + P.door[1], P.door[2]], box: [X - 0.5, Y - 0.3, Z - 0.5, X + P.w + 0.5, Y + P.h + 0.4, Z + P.d + 0.5] };
 }
