@@ -1,6 +1,6 @@
 // みなと新都心: 高いビル・タワーマンション・海ぞいの遊歩道・国際展示場と観覧車（配置だけ。純ロジック）
 import { JP_CARS, pickOf, turned, vending } from './bits.js';
-import { faceOf, id, plotOf, slab, stalls } from './outer-kit.js';
+import { faceOf, id, plotOf, slab, stalls, plate } from './outer-kit.js';
 import { mansion, office } from './town.js';
 import { glassTower } from '../us/tower.js';
 
@@ -21,7 +21,7 @@ export function bayside(P, [u0, u1, v0, v1], r, I) {
 /** 国際展示場「みなとメッセ」（東側の街区は、観覧車の広場） */
 export function expo(P, [u0, u1, v0, v1], r, east, art) {
   const W = u1 - u0, D = v1 - v0, m = (u0 + u1) / 2, z = (v0 + v1) / 2; P.floor(0xbdb7a8, m, z, W, D, 3, 'granite'); if (east) { const { x, y, z: c } = BIG_WHEEL; P.box(0xd9d2c0, x, 0.4, c, 18, 0.8, 16, { m: 'concrete', s: 1 }); for (const s of [-1, 1]) for (const a of [-1, 1]) P.pipe(0xf4f0e6, 0.36, [x + a * 9, 0.4, c + s * 4.4], [x, y, c + s * 2.4], 'plain'); hutRow(P, u0, v1 - 14, W, r, art); for (let k = 0; k < 18; k++) { const a = (k / 18) * 6.283; P.tree('palm', x + Math.cos(a) * 34, c + Math.sin(a) * 30, 8 + r() * 2, id(r)); } return; }
-  const w = W - 10, d = D * 0.62, f = z - 8 + d / 2, n = 6; slab(P, m, 0, z - 8, w, 15, d, 0xdfe3e4, { m: 'metal', fl: 15 }); for (let k = 0; k < n; k++) { const x = m - w / 2 + (k + 0.5) * (w / n); for (const s of [-1, 1]) P.box(0xf2f4f4, x + (s * w) / n / 4, 18, z - 8, w / n / 2 + 1, 0.5, d + 8, { m: 'metal', r: [0, 0, s * -0.42] }); P.pipe(0xf2f4f4, 0.4, [x, 0, f + 3.4], [x, 19.6, f + 3.4], 'metal'); P.box(0xdcecff, x, 6, f + 0.1, w / n - 2, 11, 0.14, { m: 'lit' }); } P.box(0x23272b, m, 13, f + 0.7, 34, 5, 0.6, {}).art('screen1', m - 8.4, 13, f + 1.04, 15, 4.4).art('screen0', m + 8.4, 13, f + 1.04, 15, 4.4);
+  const w = W - 10, d = D * 0.62, f = z - 8 + d / 2, n = 6; slab(P, m, 0, z - 8, w, 15, d, 0xdfe3e4, { m: 'metal', fl: 15 }); for (let k = 0; k < n; k++) { const x = m - w / 2 + (k + 0.5) * (w / n); for (const s of [-1, 1]) P.box(0xf2f4f4, x + (s * w) / n / 4, 18, z - 8, w / n / 2 + 1, 0.5, d + 8, { m: 'metal', r: [0, 0, s * -0.42] }); P.pipe(0xf2f4f4, 0.4, [x, 0, f + 3.4], [x, 19.6, f + 3.4], 'metal'); P.box(0xdcecff, x, 6, f + 0.1, w / n - 2, 11, 0.14, { m: 'lit' }); } P.box(0x23272b, m, 13, f + 0.7, 34, 5, 0.6, {}).art('screen1', m - 8.4, 13, f + 1.04, 15, 4.4).art('screen0', m + 8.4, 13, f + 1.04, 15, 4.4); plate(P, 14, m, v1 - 9, 12, 5);
   for (let k = 0; k < 10; k++) { P.pipe(0xc9cdce, 0.1, [u0 + 12 + k * 12, 0, v1 - 6], [u0 + 12 + k * 12, 10, v1 - 6], 'metal').box([0xd8442e, 0x2f6fae, 0xf2b01c, 0x2f7a52][k % 4], u0 + 13.4 + k * 12, 8.6, v1 - 6, 2.6, 1.7, 0.06, {}); }
 }
 const hutRow = (P, u0, v, W, r, art) => { for (let k = 0; k < 6; k++) { const u = u0 + 12 + k * ((W - 24) / 5), c = pickOf([0xd8442e, 0x18a0a8, 0xf2b01c, 0xe8a8b8, 0x5a7ab8], r); P.block(c, u, 0, v, 8, 3.4, 5, { m: 'siding' }).box(0xffe2b4, u, 1.7, v - 2.55, 6, 1.7, 0.1, { m: 'lit' }).box(0xf4f0e6, u, 3.7, v - 0.6, 9, 0.3, 6.6, {}); art(P, 'h', u, 4.8, v - 2.5, 5.6, Math.PI); P.box(0x23272b, u, 4.8, v - 2.36, 5.8, 1.6, 0.16, {}); } };

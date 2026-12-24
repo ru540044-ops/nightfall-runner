@@ -1,6 +1,7 @@
 // 里山: 田んぼ・畑とビニールハウス・茶畑・太陽光・ゴルフ場（配置だけ。純ロジック）。1 街区 = 約 137 × 149 m
 import { bicycle, pickOf, torii, vending } from './bits.js';
 import { farmFine } from './halls.js';
+import { plate } from './outer-kit.js';
 
 const RICE = [0x7fa63e, 0x8fb04a, 0x6f9a3a, 0xc9b455, 0xb8b04c], KAYA = 0x6d5a3c, rnd = (r, a, b) => a + r() * (b - a), id = (r) => 1 + Math.floor(r() * 9e5);
 /** かやぶきか瓦の農家。庭木・軽トラ・納屋つき */
@@ -44,5 +45,5 @@ export function solar(P, [u0, u1, v0, v1], r) {
 /** ゴルフ場: 1 ホール */
 export function golf(P, [u0, u1, v0, v1], r) {
   const W = u1 - u0, D = v1 - v0, m = (u0 + u1) / 2, z = (v0 + v1) / 2, s = r() < 0.5 ? 1 : -1; P.floor(0x86ad52, m, z, W * 0.46, D - 16, 4, 'lawn').floor(0x9cc25e, m + s * W * 0.06, v0 + 24, 24, 22, 5, 'lawn'); P.pipe(0xf0f0ea, 0.04, [m + s * W * 0.06, 0, v0 + 22], [m + s * W * 0.06, 2.4, v0 + 22], 'plain').box(0xe8301c, m + s * W * 0.06 + 0.4, 2.1, v0 + 22, 0.8, 0.5, 0.04, {});
-  for (let k = 0; k < 4; k++) P.floor(0xe0cf9c, m + (k % 2 ? 1 : -1) * W * 0.2, v0 + 20 + k * 26, 9, 7, 6, 'sand'); P.box(0x3f7f88, m - s * W * 0.32, 0.1, z + D * 0.12, 26, 0.05, 34, { m: 'water' }).floor(0xcdbb98, m + s * W * 0.3, z, 2.4, D - 6, 6, 'jari'); for (let k = 0; k < 24; k++) { const q = k % 2 ? 1 : -1; P.tree(k % 3 ? 'pine' : 'leaf', m + q * W * (0.38 + r() * 0.1), v0 + 4 + r() * (D - 8), 8 + r() * 6, id(r)); } P.car(0xf4f2ea, m + s * W * 0.3, z + 20, 'z', { len: 2.6 });
+  for (let k = 0; k < 4; k++) P.floor(0xe0cf9c, m + (k % 2 ? 1 : -1) * W * 0.2, v0 + 20 + k * 26, 9, 7, 6, 'sand'); P.box(0x3f7f88, m - s * W * 0.32, 0.1, z + D * 0.12, 26, 0.05, 34, { m: 'water' }).floor(0xcdbb98, m + s * W * 0.3, z, 2.4, D - 6, 6, 'jari'); for (let k = 0; k < 24; k++) { const q = k % 2 ? 1 : -1; P.tree(k % 3 ? 'pine' : 'leaf', m + q * W * (0.38 + r() * 0.1), v0 + 4 + r() * (D - 8), 8 + r() * 6, id(r)); } P.car(0xf4f2ea, m + s * W * 0.3, z + 20, 'z', { len: 2.6 }); if (r() < 0.4) plate(P, 15, m, v1 - 4, 8);
 }

@@ -1,6 +1,6 @@
 // 湯けむり温泉: 旅館・みやげ物屋・足湯・湯畑（配置だけ。純ロジック）
 import { chochin, noren, pickOf, toro, turned } from './bits.js';
-import { faceOf, id, plotOf } from './outer-kit.js';
+import { faceOf, id, plotOf, plate } from './outer-kit.js';
 import { shopHouse } from './house.js';
 
 const KAWARA = [0x4a5157, 0x3f4a44, 0x5a4a42];
@@ -20,6 +20,7 @@ export function onsenLot(P, R, r, l, art, center) {
 }
 /** 湯畑: お湯の流れる木の樋と、石の柵・足湯 */
 function yubatake(P, [u0, u1, v0, v1], r) {
+  plate(P, 11, (u0 + u1) / 2, v1 - 4, 9, 3.6);
   const m = (u0 + u1) / 2, z = (v0 + v1) / 2; P.box(0x8fc0b0, m, 0.2, z, 34, 0.1, 26, { m: 'water' }).floor(0xc8c0a0, m, z, 36, 28, 4, 'ishi'); for (let k = 0; k < 7; k++) P.box(0x6b4630, m - 13.5 + k * 4.5, 0.9, z - 2, 2.2, 0.5, 19, { m: 'ita' }).box(0xa8d8c8, m - 13.5 + k * 4.5, 1.16, z - 2, 1.6, 0.05, 19, { m: 'water' }); for (const s of [-1, 1]) { P.box(0x98958a, m, 0.55, z + s * 14, 37, 1.1, 0.6, { m: 'ishi', s: 1 }).box(0x98958a, m + s * 18, 0.55, z, 0.6, 1.1, 28, { m: 'ishi', s: 1 }); for (let k = 0; k < 7; k++) chochin(P, m - 16 + k * 5.4, 3, z + s * 15, 0xffd8a0, 1); P.pipe(0x2b2f33, 0.02, [m - 17, 3.4, z + s * 15], [m + 17, 3.4, z + s * 15], 'plain'); for (const q of [-17.4, 17.4]) P.pipe(0x5a4030, 0.1, [m + q, 0, z + s * 15], [m + q, 3.6, z + s * 15], 'plain'); }
   P.box(0x7fb0b0, m, 0.4, v1 - 9, 14, 0.08, 1.6, { m: 'water' }).box(0x8a6a48, m, 0.24, v1 - 9, 15.4, 0.44, 3.4, { m: 'ita', s: 1 }); for (const s of [-1, 1]) for (const q of [-1, 1]) P.pipe(0x5a4030, 0.14, [m + s * 7.4, 0, v1 - 9 + q * 2.4], [m + s * 7.4, 3, v1 - 9 + q * 2.4], 'plain'); P.mesh('gable', m, 3, v1 - 9, { w: 15.4, d: 5.4, rise: 1.5, out: 0.6, c: 0x4a5157, wall: 0x8a6a48 }).low(() => P.box(0x4a5157, m, 3.6, v1 - 9, 17, 1.2, 6.6, {})); for (let k = 0; k < 8; k++) P.tree(k % 2 ? 'maple' : 'sakura', u0 + 5 + (k % 4) * ((u1 - u0 - 10) / 3), k < 4 ? v0 + 4 : v1 - 3, 5 + r() * 3, id(r));
 }

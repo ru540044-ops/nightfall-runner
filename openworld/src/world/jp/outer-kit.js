@@ -1,7 +1,10 @@
 // 外側の街で使い回す小さな建物と道具（配置だけ。純ロジック）
+import { JP_NAMES } from './art.js';
 import { noren, turned } from './bits.js';
 
 export const id = (r) => 1 + Math.floor(r() * 9e5);
+/** 場所の名前の看板（JP_NAMES の n 番目）。柱 2 本つき。back = 北（-z）から読める */
+export function plate(P, n, u, v, w = 6, y = 3.2, back = false) { const [t, s, c] = JP_NAMES[n]; for (const k of [-1, 1]) P.block(0x5a4a3c, u + k * w * 0.42, 0, v - (back ? -0.3 : 0.3), 0.22, y + w * 0.12, 0.22, {}); P.sign(t, s, u, y, v, w, back ? Math.PI : 0, c); }
 export const BACKS = [0, 3.4, 4.8, 10];
 /** 土地 rect を dir 向きの道具にする { T, W, D } */
 export const plotOf = (P, [u0, u1, v0, v1], dir) => { const w = u1 - u0, d = v1 - v0, odd = dir % 2; return { T: turned(P, (u0 + u1) / 2, (v0 + v1) / 2, dir), W: odd ? d : w, D: odd ? w : d }; };

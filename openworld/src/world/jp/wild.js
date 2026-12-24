@@ -1,7 +1,7 @@
 // 山の森・峠の見はらし台・浜・海（配置だけ。純ロジック）
 import { CX, CZ } from './grid.js';
 import { boat, stairs } from './city-kit.js';
-import { hut, id } from './outer-kit.js';
+import { hut, id, plate } from './outer-kit.js';
 import { JP_CARS, pickOf, torii, vending } from './bits.js';
 import { TOP } from './pass-line.js';
 import { RIVER_A } from './wide.js';
@@ -29,7 +29,7 @@ export function beachJp(P, [u0, u1, v0, v1], r, I) {
   const W = u1 - u0, D = v1 - v0, m = (u0 + u1) / 2, s0 = v0 + D * 0.42; P.floor(0x71804e, m, (v0 + s0) / 2, W, s0 - v0, 3, 'kusa'); const n = 5; for (let k = 0; k < n; k++) { const d = (v1 + 10 - s0) / n, v = s0 + (k + 0.5) * d, y = [0.05, 0.05, 0.05, 0.05, -0.02][k]; P.box([0xe2d2a6, 0xe2d2a6, 0xdccb9c, 0xcdb98a, 0xb8a478][k], m, y - 0.2, v, W, 0.4, d + 0.4, { m: 'sand', r: k > 3 ? [0.012, 0, 0] : null }); }
   for (let k = 0; k < 22; k++) P.tree('pine', u0 + 4 + r() * (W - 8), v0 + 5 + r() * (s0 - v0 - 30), 7 + r() * 6, id(r)); const C = [0x2f7fae, 0xd8442e, 0xf2b01c, 0x3f9a7a]; for (let k = 0; k < 3; k++) hut(P, u0 + W * (0.2 + k * 0.3), s0 - 5, 15, 8, C[(k + I + 30) % 4], [9, 16, 4, 20, 0, 25][(k + I + 30) % 6]);
   for (let k = 0; k < 16; k++) { const u = u0 + 6 + r() * (W - 12), v = s0 + 8 + r() * (D * 0.3), c = pickOf(C, r); P.mesh('parasol', u, 0, v, { c, r: 1.3 }).box(pickOf([0xf4f0e6, 0x2f7fae, 0xe8641c], r), u + 1, 0.09, v + 0.5, 0.9, 0.05, 1.9, {}); if (r() < 0.4) P.box(0x2f6fae, u - 0.8, 0.24, v + 0.9, 0.5, 0.36, 0.34, {}); }
-  P.pipe(0xe8e6e0, 0.12, [m - 1.6, 0, s0 + 22], [m - 1.6, 3.4, s0 + 22], 'plain').pipe(0xe8e6e0, 0.12, [m + 1.6, 0, s0 + 22], [m + 1.6, 3.4, s0 + 22], 'plain').box(0xd8442e, m, 3.4, s0 + 22, 4, 0.2, 2.6, { m: 'ita' }).box(0xf4f0e6, m, 4.6, s0 + 22, 3.8, 0.14, 3, {}); for (let k = 0; k < 9; k++) P.car(pickOf(JP_CARS, r), u0 + 10 + k * 3, v0 + 5, 'z'); if (((I % 3) + 3) % 3 === 0) { torii(P, m + 30, v1 - 6, 6, 7); }
+  P.pipe(0xe8e6e0, 0.12, [m - 1.6, 0, s0 + 22], [m - 1.6, 3.4, s0 + 22], 'plain').pipe(0xe8e6e0, 0.12, [m + 1.6, 0, s0 + 22], [m + 1.6, 3.4, s0 + 22], 'plain').box(0xd8442e, m, 3.4, s0 + 22, 4, 0.2, 2.6, { m: 'ita' }).box(0xf4f0e6, m, 4.6, s0 + 22, 3.8, 0.14, 3, {}); for (let k = 0; k < 9; k++) P.car(pickOf(JP_CARS, r), u0 + 10 + k * 3, v0 + 5, 'z'); plate(P, 12, m + 24, v0 + 6, 8, 3.2, true); if (((I % 3) + 3) % 3 === 0) { torii(P, m + 30, v1 - 6, 6, 7); }
 }
 /** 海のマス。水面は港と同じ高さ。沖に、ときどき船と岩 */
 export function sea(P, a, b, r) {
