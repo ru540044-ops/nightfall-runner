@@ -5,4 +5,4 @@ const MIGRATE = {};
 export function parse(text) { const b = fresh(); if (!text) return b; try { let d = JSON.parse(text); if (!d || typeof d !== 'object') return b; while (d.v < VERSION && MIGRATE[d.v]) d = MIGRATE[d.v](d); if (d.v !== VERSION) return b; return { ...b, ...d, yen: Number.isFinite(d.yen) ? d.yen : b.yen, stats: { ...b.stats, ...d.stats }, set: { ...b.set, ...d.set }, wear: { ...b.wear, ...d.wear }, owned: Array.isArray(d.owned) ? d.owned : [], homes: Array.isArray(d.homes) ? d.homes : [] }; } catch { return b; } }
 export const load = () => { try { return parse(localStorage.getItem(KEY)); } catch { return fresh(); } };
 export const store = (s) => { try { localStorage.setItem(KEY, JSON.stringify(s)); return true; } catch { return false; } };
-export const wipe = () => { try { localStorage.removeItem(KEY); localStorage.removeItem('ow-sns-v1'); localStorage.removeItem('ow-market-v1'); } catch { /* 使えない端末 */ } };
+export const wipe = () => { try { localStorage.removeItem(KEY); localStorage.removeItem('ow-sns-v1'); localStorage.removeItem('ow-market-v1'); indexedDB.deleteDatabase('ow-clips-v1'); } catch { /* 使えない端末 */ } };

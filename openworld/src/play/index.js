@@ -11,6 +11,7 @@ import { createFight } from './fight.js';
 import { createMug } from './mug.js';
 import { createToughs } from './toughs.js';
 import { createStream } from './stream.js';
+import { createLiveFans } from './live-fans.js';
 import { createFishing, waterAhead } from './fishing.js';
 import { createGarage } from './garage.js';
 import { createHomeUi } from './homeui.js';
@@ -43,9 +44,9 @@ export function createPlay(X) {
   const P = {
     hold: 0, get busy() { return P.basket.on || X.rhythm?.open; }, after: null, again: null, $: (y) => money(y, G.land), model: (k) => MODELS[k], can: (y) => save.yen >= y,
     earn(y, why) { save.yen += y; sound.cash(); hud.say(`${why}　+${P.$(y)}`, 3.5); }, pay(y) { if (save.yen < y) { sound.blip(0); return false; } save.yen -= y; if (y) sound.cash(); return true; },
-    treat: (it) => P.pals.treat(it), fresh() {},
+    treat(it) { P.pals.treat(it); if (it.food) P.sns.event('eat'); }, fresh() {},
     /** 行きたい所に印をつける */
-    mark(p, name) { mark = { x: p.x, z: p.z, name }; route = 0; hud.say(`「${name}」に、印をつけました。地図の線にそって進めます。`, 4); P.pins(); }, get marked() { return mark; }, unmark() { mark = null; P.pins(); },
+    mark(p, name, ask = 0) { mark = { x: p.x, z: p.z, name, ask }; route = 0; hud.say(`「${name}」に、印をつけました。地図の線にそって進めます。`, 4); P.pins(); }, get marked() { return mark; }, unmark() { mark = null; P.pins(); },
     /** 地図の印を並べ直す */
     pins() {
       const L = []; for (const q of P.home.spots) L.push({ x: q.x, z: q.z, mark: '家', color: '#7cc7ff' }); for (const r of G.rides) if (r.owned && r !== G.ride) L.push({ get x() { return r.x; }, get z() { return r.z; }, mark: '車', color: '#b9e08a' }); const a = G.land.air.out; L.push({ x: a[0], z: a[2], mark: '空', color: '#d5dbe2' }); if (P.pals.pal) { const p = P.pals.pal; L.push({ get x() { return p.x; }, get z() { return p.z; }, mark: '友', color: '#ff9ac0' }); }
@@ -63,8 +64,8 @@ export function createPlay(X) {
     ride(s, y, d, name) { if (!P.pay(y)) return; if (P.work.job) P.work.quit(); veil.set(true, 'タクシー', `${name}まで`); P.hold = 2.8; P.after = () => { clock.pass(Math.min(1.5, d / 30000 * 1.6 + 0.08)); G.place([s.x, 0.2, s.z, 0]); P.wait = 1; }; },
     photo() { P.sns.camera(); },
     /** 国が変わった時 */
-    go() { P.fight.reset(); P.fight.death.clear(); P.toughs.clear(); mark = null; signs = []; target = null; P.pals.lost(); P.cops.go(); P.home.lay(); P.store.lay(); P.fence.lay(); P.ev.lay(); if (!P.up) { P.up = 1; P.heist.resume(); } P.fish.stop(); P.basket.stop(); if (P.work.job) P.work.quit(); P.pins(); },
-    onTalk(p) { if (p.tough) return P.toughs.talk(p); chat(G, p, { clock, dialog, picks: (q, again) => [...P.pals.picks(q, again), ...P.mug.picks(q)] }); if (p.pal && save.friends[p.pal]) save.mood = Math.min(100, save.mood + 1); },
+    go() { P.fans.lost(); P.fight.reset(); P.fight.death.clear(); P.toughs.clear(); mark = null; signs = []; target = null; P.pals.lost(); P.cops.go(); P.home.lay(); P.store.lay(); P.fence.lay(); P.ev.lay(); if (!P.up) { P.up = 1; P.heist.resume(); } P.fish.stop(); P.basket.stop(); if (P.work.job) P.work.quit(); P.pins(); },
+    onTalk(p) { if (p.tough) return P.toughs.talk(p); P.sns.event('talkto'); chat(G, p, { clock, dialog, picks: (q, again) => [...P.fans.picks(q), ...P.pals.picks(q, again), ...P.mug.picks(q)] }); if (p.pal && save.friends[p.pal]) save.mood = Math.min(100, save.mood + 1); },
     onSteal: (kind) => P.cops.steal(kind), onHurt: (p, v) => { P.cops.hurt(v); P.fight.death.run(p, v); if (v > 3.5) P.sns.event('hurt'); }, onCrash(r) { if (r.hitCar?.police) P.cops.crash({ police: 1 }); r.hitCar = null; P.work.crash(); }, onExit() { P.pins(); },
     step(dt) {
       const m = G.me; if (X.I.take('camera') && !(P.hold > 0)) P.photo(); if (P.hold > 0 && (P.hold -= dt) <= 0) { const f = P.after; P.after = null; f?.(); } if (P.wait && !(X.busy() > 0) && (P.wait -= dt * 0.8) <= 0) { P.wait = 0; veil.set(false); }
@@ -81,5 +82,5 @@ export function createPlay(X) {
     after2(t, f) { later.push({ t, f }); },
   }; let later = [], water = false, hours = clock.day * 24 + clock.hour; const act = (label, f) => ({ what: 'act', label, f });
   map.onPick = (x, z) => { const s = spotAt(G.land, x, z); map.toggle(false); P.mark(s, '地図の印'); };
-  P.market = createMarket(X, P); P.fence = createFence(X, P); P.heist = createHeist(X, P); P.cops = createCrime(X, P); P.work = createWork(X, P); P.pals = createPals(X, P); P.fish = createFishing(X, P); P.basket = createBasket(X, P); P.drift = createDrifting(X, P); P.music = createMusic(X, P); P.cars = createGarage(X, P); P.ev = createEv(X, P); P.home = createHomeUi(X); P.rooms = createRooms(X); P.house = createHouse(X, P); P.store = createStore(X, P); P.corner = createCorner(X, P); P.desk = createDesk(X, P); P.flight = createFlight(X, P); P.shop = createShopUi(X, P); P.sns = createSns(X, P); P.arms = createArsenal(X, P); P.fight = createFight(X, P); P.mug = createMug(X, P); P.toughs = createToughs(X, P); P.stream = createStream(X, P); { const on = P.sns.event; P.sns.event = (k) => { on(k); P.stream.event(k); }; } P.admin = createAdmin({ ...X, phone }, P); setupPhone({ ...X, phone }, P); void eat; return P;
+  P.market = createMarket(X, P); P.fence = createFence(X, P); P.heist = createHeist(X, P); P.cops = createCrime(X, P); P.work = createWork(X, P); P.pals = createPals(X, P); P.fish = createFishing(X, P); P.basket = createBasket(X, P); P.drift = createDrifting(X, P); P.music = createMusic(X, P); P.cars = createGarage(X, P); P.ev = createEv(X, P); P.home = createHomeUi(X); P.rooms = createRooms(X); P.house = createHouse(X, P); P.store = createStore(X, P); P.corner = createCorner(X, P); P.desk = createDesk(X, P); P.flight = createFlight(X, P); P.shop = createShopUi(X, P); P.sns = createSns(X, P); P.arms = createArsenal(X, P); P.fight = createFight(X, P); P.mug = createMug(X, P); P.toughs = createToughs(X, P); P.clips = X.clips; P.fans = createLiveFans(X, P); P.stream = createStream(X, P); { const on = P.sns.event; P.sns.event = (k) => { on(k); P.stream.event(k); }; } P.admin = createAdmin({ ...X, phone }, P); setupPhone({ ...X, phone }, P); void eat; return P;
 }
