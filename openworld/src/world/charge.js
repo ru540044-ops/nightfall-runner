@@ -26,7 +26,7 @@ const WHITE = 0xf2f4f4, DARK = 0x2a3036, GREEN = 0x58f0a0;
 /** いなずまの形 [左から右へ一周する点]。横に細く切って、箱で並べる */
 const ZAP = [[0.02, 1], [0.44, 1], [0.15, 0.2], [0.52, 0.2], [-0.3, -1], [-0.03, -0.1], [-0.46, -0.1]];
 const strips = (n) => Array.from({ length: n }, (_, i) => { const y = 1 - ((i + 0.5) * 2) / n, X = []; for (let a = 0; a < ZAP.length; a++) { const [x0, y0] = ZAP[a], [x1, y1] = ZAP[(a + 1) % ZAP.length]; if (y0 > y !== y1 > y) X.push(x0 + ((y - y0) / (y1 - y0)) * (x1 - x0)); } const l = Math.min(...X), h = Math.max(...X); return [(l + h) / 2, y, h - l, 2 / n]; });
-const SIGN = strips(14), MARK = strips(7);
+const SIGN = strips(14), MARK = strips(12);
 /** いなずまの印（立てた看板） */
 const bolt = (T, x, y, z, k) => { for (const [a, b, w, h] of SIGN) T.box(GREEN, x + a * k, y + b * k, z, w * k, h * k + 0.004, 0.06, { m: 'glow' }); };
 /** 充電器 1 台。白い柱・画面・緑の光・電線 */
