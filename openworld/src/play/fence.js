@@ -1,14 +1,13 @@
 // 盗難商: 夜の路地に立ち、盗品と盗んだ車を買う。道具も売る。場所とほしい物は、毎晩変わる
 import { CLUBS, GUNS } from './arms.js';
-import { STOCK } from './goods.js';
-import { TOOLS, carPrice, catOf, fenceAt, fenceOpen, hotCount, hotPrice, nightOf, wantOf } from './heist-rules.js';
+import { TOOLS, carPrice, catOf, fenceAt, fenceOpen, goodOf, hotCount, hotPrice, nightOf, wantOf } from './heist-rules.js';
 import { CHUNK_D, CHUNK_W } from '../world/jp/grid.js';
 
 const NONE = new Float32Array(0), DARK = [0.012, 0.012, 0.016], LOW = [0.02, 0.02, 0.026];
 export function createFence(X, P) {
   const { G, save, hud, dialog, clock, sound, gauge } = X, H = () => save.heist, act = (label, f) => ({ what: 'act', label, f }); const lamp = new Float32Array([0, 0, 1, 0.72, 0.4, 7]); let at = null, key = '', nego = 1, tried = false; const man = { kind: 'jacket', x: 0, y: 0.14, z: 0, yaw: 0, clip: 'idle2', t: 0, fromT: 0, blend: 1, from: null, size: 1.02, skin: 1, top: DARK, low: LOW, hair: DARK, mask: 0 };
   const night = () => nightOf(clock.day, clock.hour), say = (text, picks) => dialog.show({ who: '盗難商', text, picks, near: { x: G.me.x, z: G.me.z } }), bye = { t: '離れる' };
-  const cars = () => G.rides.filter((r) => !r.owned && !r.rent && r !== G.ride && Math.hypot(r.x - man.x, r.z - man.z) < 32);
+  const cars = () => G.rides.filter((r) => !r.owned && !r.rent && !r.lent && !r.cargo && r !== G.ride && Math.hypot(r.x - man.x, r.z - man.z) < 32);
   const S = {
     get spot() { return at && H().met ? { x: at.x, z: at.z } : null; }, get man() { return man; }, /** 足元の灯り（灯りの地図に重ねる） */ get lamp() { return at ? lamp : NONE; },
     /** 初めて盗んだ後に、連絡が来る */
@@ -20,7 +19,7 @@ export function createFence(X, P) {
     },
     sell() {
       const h = H(), L = Object.keys(h.hot), n = night(), all = L.reduce((a, k) => a + hotPrice(k, h.deals, n, nego) * h.hot[k], 0); if (!L.length) return S.open(); const out = (ids) => { let v = 0; for (const k of ids) { v += hotPrice(k, h.deals, n, nego) * h.hot[k]; h.deals += h.hot[k]; delete h.hot[k]; } P.earn(v, '盗品'); S.sell(); };
-      say('「見せてみろ」', [...(L.length > 1 ? [{ t: '全部売る', note: P.$(all), f: () => out(L) }] : []), ...L.map((k) => ({ t: `${STOCK[k]?.n || k}${h.hot[k] > 1 ? ' × ' + h.hot[k] : ''}${catOf(k) === wantOf(n) ? '（ほしい物）' : ''}`, note: P.$(hotPrice(k, h.deals, n, nego) * h.hot[k]), f: () => out([k]) })), { t: '戻る', f: S.open }]);
+      say('「見せてみろ」', [...(L.length > 1 ? [{ t: '全部売る', note: P.$(all), f: () => out(L) }] : []), ...L.map((k) => ({ t: `${goodOf(k)?.n || k}${h.hot[k] > 1 ? ' × ' + h.hot[k] : ''}${catOf(k) === wantOf(n) ? '（ほしい物）' : ''}`, note: P.$(hotPrice(k, h.deals, n, nego) * h.hot[k]), f: () => out([k]) })), { t: '戻る', f: S.open }]);
     },
     garage() { const h = H(), n = night(), L = cars(); if (h.cars >= 3) return say('「今夜は、もう置く場所がない。また明日だ」', [{ t: '戻る', f: S.open }, bye]); say('「ナンバーは、こっちで替えておく」', [...L.slice(0, 5).map((r) => ({ t: r.model.name, note: P.$(carPrice(r.kind, h.deals, n, nego)), f: () => { G.rides.splice(G.rides.indexOf(r), 1); h.cars++; h.deals++; P.earn(carPrice(r.kind, h.deals - 1, n, nego), r.model.name); if (cars().length) S.garage(); else S.open(); } })), { t: '戻る', f: S.open }]); },
     tools() { const h = H(); say('「足がつかない物ばかりだ」', [...TOOLS.map(([k, name, yen, text]) => ({ t: `${name}　${text}`, note: h[k] ? '持っている' : P.$(yen), off: !!h[k] || save.yen < yen, f: () => { if (P.pay(yen)) { h[k] = 1; S.tools(); } } })), { t: '武器を見せてもらう', f: () => P.arms.shop('盗難商', [...CLUBS, ...GUNS], S.tools, '「音がする物は、使う場所を選べよ」') }, { t: '戻る', f: S.open }]); },

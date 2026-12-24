@@ -6,10 +6,12 @@ import { createMesher } from '../world/jp/mesh.js';
 import * as THREE from 'three';
 
 /** 光のすじ（すける） */
-const BEAM = { beam0: 0xff7ad8, beam1: 0x7ae4ff };
+const BEAM = { beam0: 0xff7ad8, beam1: 0x7ae4ff, laser: 0xff2a18, torch: 0xffe9b8 }, CLEAR = { laser: 0.9, torch: 0.1 };
+/** 懐中電灯の光: 遠くと、ふちほど薄い */
+const TORCH = { transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: 'varying float vZ; varying float vF; void main() { vec4 p = modelViewMatrix * vec4(position, 1.); vec3 n = normalMatrix * normal; float l = length(n) * length(p.xyz); vF = l > 0. ? abs(dot(n, p.xyz)) / l : 0.; vZ = position.z; gl_Position = projectionMatrix * p; }', fragmentShader: 'varying float vZ; varying float vF; void main() { float k = clamp(1. - vZ, 0., 1.); gl_FragColor = vec4(vec3(1., .86, .62) * (.05 + .5 * k * k) * vF * vF, 1.); }' };
 export function createToys(scene, surface) {
   const geo = new Map(), pool = new Map(); let shapes = {}, tick = 0;
-  const make = (name) => { const M = createMesher(0, 0); shapes[name](createKit(M, M, { wood: 0x6a4830, dark: 0x1c1f24 }, () => 0.5)); const m = surface.mesh(pack(M), 0, 0); m.matrixAutoUpdate = true; m.frustumCulled = false; m.castShadow = true; m.name = name; m.layers.enable(1); m.rotation.order = 'YXZ'; if (BEAM[name]) { m.material = new THREE.MeshBasicMaterial({ color: BEAM[name], transparent: true, opacity: 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); m.castShadow = false; } return m; };
+  const make = (name) => { const M = createMesher(0, 0); shapes[name](createKit(M, M, { wood: 0x6a4830, dark: 0x1c1f24 }, () => 0.5)); const m = surface.mesh(pack(M), 0, 0); m.matrixAutoUpdate = true; m.frustumCulled = false; m.castShadow = true; m.name = name; m.layers.enable(1); m.rotation.order = 'YXZ'; if (BEAM[name]) { m.material = name === 'torch' ? new THREE.ShaderMaterial(TORCH) : new THREE.MeshBasicMaterial({ color: BEAM[name], transparent: true, opacity: CLEAR[name] || 0.13, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }); m.castShadow = false; } return m; };
   const T = {
     /** 使う形の表 { 名前: (K) => 形 } */
     use(list) { shapes = { ...shapes, ...list }; },

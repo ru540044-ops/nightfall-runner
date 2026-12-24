@@ -47,7 +47,7 @@ export function createGame({ view, surface, clock, tier, base, save, input: I, h
   function look() {
     if (G.room) return G.room.near(G.me); { const g = G.play?.mug.near(G.me); if (g) return g; }
     const m = G.me; let b = null, d = 3; const see = (o, what, r, x = o.x, z = o.z) => { const q = Math.hypot(x - m.x, z - m.z) - r; if (q < d) { d = q; b = { what, o }; } };
-    for (const r of G.rides) see(r, 'ride', r.model.L * 0.35); for (const p of G.parked) see(p, 'parked', 1.4); if (m.y < 3) for (const c of G.traffic.cars) if (c.v < 6 && c.len < 8) see(c, 'traffic', c.len * 0.35); if (b && d > 1.5) b = null;
+    for (const r of G.rides) see(r, 'ride', r.model.L * 0.35); for (const p of G.parked) see(p, 'parked', 1.4); if (m.y < 3) for (const c of G.traffic.cars) if (c.v < 6 && c.len < 8 && !c.van) see(c, 'traffic', c.len * 0.35); if (b && d > 1.5) b = null;
     const q = G.crowd.nearest(m.x, m.z, 1.9); if (q && !(q.mad > 0 || q.up > 0 || q.stun > 0 || q.duck > 0 || q.fear > 0 || q.beat) && (!b || Math.hypot(q.x - m.x, q.z - m.z) < 1.2)) b = { what: 'talk', o: q }; const t = G.rail && m.y > 5 && G.rail.atStop(m.x, m.z, 13); if (t) b = { what: 'train', o: t }; if (!b && G.travel?.near(m)) b = { what: 'air' }; if (!b || b.what === 'parked') b = G.play?.near(m) || b; return b;
   }
   const LABEL = { ride: '乗る', parked: 'この車を盗む', traffic: 'この車をうばう', talk: '話す', train: '電車に乗る', air: '飛行機に乗る' };
@@ -80,7 +80,7 @@ export function createGame({ view, surface, clock, tier, base, save, input: I, h
     G.play?.step(dt); G.lights.update(dt, m.x, m.z, T.time, night());
     if (G.mode === 'fly') { G.travel.step(dt); I.end(); return; } if (G.play?.hold > 0) { I.x = I.y = 0; }
     // カメラ
-    const w = G.mode === 'car' ? r : m; Object.assign(Wt, { x: w.x, y: w.y, z: w.z, yaw: G.mode === 'train' ? G.train.cars[2].yaw : w.yaw, speed: G.mode === 'car' ? Math.hypot(r.vx, r.vz) : G.mode === 'train' ? 0 : m.speed || 0, kind: G.mode, model: r?.model, steps: m.steps || 0, lean: r?.model.bike ? r.lean : 0, back: r?.back, side: G.land.id === 'us' ? 1 : -1, eye: G.seat?.eye || 0, lens: G.lens }); G.cam.update(dt, I, Wt, G.time); I.end();
+    const R = G.ride, w = G.mode === 'car' ? R : m; Object.assign(Wt, { x: w.x, y: w.y, z: w.z, yaw: G.mode === 'train' ? G.train.cars[2].yaw : w.yaw, speed: G.mode === 'car' ? Math.hypot(R.vx, R.vz) : G.mode === 'train' ? 0 : m.speed || 0, kind: G.mode, model: R?.model, steps: m.steps || 0, lean: R?.model.bike ? R.lean : 0, back: R?.back, side: G.land.id === 'us' ? 1 : -1, eye: G.seat?.eye || 0, lens: G.lens }); G.cam.update(dt, I, Wt, G.time); I.end();
   };
   const night = () => G.lamps || 0;
   /** 描く前に、見える物だけを並べる */

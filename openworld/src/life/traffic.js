@@ -15,10 +15,10 @@ export function createTraffic(roads, { rnd = Math.random, cap = 40, reach = 200,
       else { const x = roads.straight(g.node, g.e, g.k2), y = c.path; y.push(x); L += x.len; }
     }
   }
-  function spawn(px, pz, near) {
+  function spawn(px, pz, near, want) {
     for (let t = 0; t < 12; t++) {
       const a = rnd() * 6.283, r = reach * (near ? 0.25 + rnd() * 0.7 : 0.72 + rnd() * 0.26), n = roads.at(px + Math.cos(a) * r, pz + Math.sin(a) * r), d = Math.floor(rnd() * 4), w = n.arm[d]; if (!w || rnd() > [0, 0.12, 0.5, 1][w]) continue;
-      const kind = pick(kinds.map((k) => [k, w === 1 && k[2] > 5 ? 0 : k[1]])), g = roads.straight(n, d, w === 3 && kind[2] < 8 && rnd() < 0.55 ? 0 : 1), s = rnd() * g.len * 0.6; if (kind[2] > 8 && w !== 3) continue; roads.pose(g, s, P); if (cars.some((c) => Math.hypot(c.x - P[0], c.z - P[1]) < 9 + kind[2] * 0.5)) continue;
+      const kind = want || pick(kinds.map((k) => [k, w === 1 && k[2] > 5 ? 0 : k[1]])), g = roads.straight(n, d, w === 3 && kind[2] < 8 && rnd() < 0.55 ? 0 : 1), s = rnd() * g.len * 0.6; if (kind[2] > 8 && w !== 3) continue; roads.pose(g, s, P); if (cars.some((c) => Math.hypot(c.x - P[0], c.z - P[1]) < 9 + kind[2] * 0.5)) continue;
       const c = { id: ++id, kind: kind[0], y: 0, len: kind[2], wide: kind[3] || (kind[2] > 7 ? 2.5 : 1.8), paint: Math.floor(rnd() * paints), path: [g], s, v: roads.SPEED[w] * 0.6, x: P[0], z: P[1], hx: P[2], hz: P[3], brake: 0, steer: 0, stuck: 0, nerve: 0.86 + rnd() * 0.26, roll: 0, off: 0, offV: 0, spin: 0, turn: 0, hurt: 0 }; extend(c); if (c.end) continue; cars.push(c); return c;
     }
     return null;
@@ -39,7 +39,7 @@ export function createTraffic(roads, { rnd = Math.random, cap = 40, reach = 200,
   function step(dt, px, pz, things = [], blocked = () => false) {
     time += dt; seen = things; for (let i = cars.length - 1; i >= 0; i--) { const c = cars[i], d = Math.hypot(c.x - px, c.z - pz); if (d > reach + 30 || c.end || (c.stuck > 45 && d > 60) || (c.stuck > 120 && d > 25)) { free(c); cars.splice(i, 1); } }
     for (const c of cars) {
-      if (c.pass > 0) c.pass -= dt; if (c.hurt > 0) { c.hurt -= dt; c.v = Math.max(0, c.v - 14 * dt); } let lim = roads.SPEED[c.path[0].w || c.w || 1] * c.nerve * (c.len > 8 ? 0.82 : 1), gap = 1e9, lead = 0, run = -c.s, stopAt = 1e9;
+      if (c.halt) { c.v = 0; c.stuck = 0; c.brake = 1; continue; } if (c.pass > 0) c.pass -= dt; if (c.hurt > 0) { c.hurt -= dt; c.v = Math.max(0, c.v - 14 * dt); } let lim = roads.SPEED[c.path[0].w || c.w || 1] * c.nerve * (c.len > 8 ? 0.82 : 1), gap = 1e9, lead = 0, run = -c.s, stopAt = 1e9;
       for (let i = 0; i < c.path.length && run < 46; i++) { const g = c.path[i]; if (g.t === 'curve') { const ahead = Math.max(0, run), vt = g.turn ? (c.len > 8 ? 3.6 : 5) : 99; lim = Math.min(lim, Math.sqrt(vt * vt + 2 * 2.4 * ahead)); } else { c.w = c.w || g.w; const end = run + g.len; if (end > -0.5 && c.path[i + 1] && stopAt > 1e8) { const G = Math.max(0, end - c.len * 0.5 - 0.4); if (!allowed(c, g, c.path[i + 1], G, blocked)) stopAt = G; } } run += g.len; }
       if (c.path[0].t === 'line') c.w = c.path[0].w;
       // 先の道の上に、車や人がいないか
@@ -60,6 +60,7 @@ export function createTraffic(roads, { rnd = Math.random, cap = 40, reach = 200,
     /** ぶつけられた時: 横へずれて、しばらく止まる */
     bump(c, ix, iz) { c.offV += (ix * c.hz - iz * c.hx) * 0.5; c.v = Math.max(0, c.v + (ix * c.hx + iz * c.hz) * 0.4); c.spin += (Math.random() - 0.5) * 0.12 * Math.min(1, Math.hypot(ix, iz) / 8); c.hurt = 3; },
     /** 自動運転の車が、交差点に入ってよいか。free = 通りおわった */ may: allowed, free,
+    /** 決まった車を 1 台、道に出す（現金輸送車）。q = [車種, 0, 長さ, 幅] */ add: (px, pz, q) => spawn(px, pz, false, q),
     remove(c) { free(c); const i = cars.indexOf(c); if (i >= 0) cars.splice(i, 1); },
   };
 }
