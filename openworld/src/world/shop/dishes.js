@@ -1,4 +1,7 @@
-// 料理の形（純ロジック）: SNS の写真に使う。原点 = 机の面、手前 = +z、単位 m
+// 料理の形（純ロジック）: 店・家・旅館の食事と、SNS の写真に使う。原点 = 机の面、手前 = +z、単位 m
+import { JP_DISHES } from './dishes-jp.js';
+import { WEST_DISHES } from './dishes-west.js';
+
 const WH = 0xf6f4ee, plate = (K, r, c = WH, x = 0, z = 0) => K.l(x, 0, z, [[r * 0.55, 0], [r * 0.6, 0.006], [r, 0.02], [r * 0.985, 0.025], [r * 0.6, 0.012], [0, 0.012]], c, 'gloss', 32), bowl = (K, r, h, c, soup) => K.l(0, 0, 0, [[r * 0.45, 0], [r * 0.46, 0.008], [r * 0.8, h * 0.45], [r, h], [r * 0.96, h], [r * 0.9, h * 0.8]], c, 'gloss', 36).l(0, h * 0.8, 0, [[r * 0.93, 0], [0, 0]], soup, 'gloss', 36);
 /** 輪かく pts [[x, y]…]（左回り）を、奥行き z0..z1 の板にする。ふちは少し丸い */
 function slab(K, ox, oz, pts, z0, z1, c, l = 62, e = 0.86) {
@@ -20,4 +23,5 @@ export const DISHES = {
   donuts(K) { K.b(0, 0, 0, 0.3, 0.008, 0.21, 0xf0a8c0, 'flat'); [[0xf08ab0, 0], [0x4a2412, 1], [0xf8f2e6, 0], [0x8ad0c8, 0], [0xf2c84a, 1], [0x6a3418, 0]].forEach(([c, k], i) => { const x = -0.095 + (i % 3) * 0.095, z = -0.048 + Math.floor(i / 3) * 0.095, R = (y, r, q, col, l) => { const p = []; for (let a = 0; a <= 21; a++) p.push([x + Math.sin((a * Math.PI) / 10) * q, y, z + Math.cos((a * Math.PI) / 10) * q]); K.t(p, r, col, l, 9); }; R(0.024, 0.0165, 0.0265, 0xd8963e, 'flat'); R(0.0275, 0.0155, 0.0265, c, 'gloss'); for (let q = 0; q < 16; q++) { const a = q * 0.393 + 0.1; K.b(x + Math.sin(a) * (0.0265 + (q % 3 - 1) * 0.006), 0.0425, z + Math.cos(a) * (0.0265 + (q % 3 - 1) * 0.006), 0.0025, 0.0025, 0.008, k ? 0xfdf8f0 : [0xffd23a, 0x4ab0e8, 0xf04a5a, 0xffffff][q % 4], 'flat', [0, a * 3, 0]); } }); },
   salad(K) { bowl(K, 0.11, 0.06, 0xdce4e0, 0x3a6a2a); for (let i = 0; i < 46; i++) { const a = i * 2.4, r = 0.088 * Math.sqrt(i / 46); leaf(K, Math.sin(a) * r, 0.052 + (i % 5) * 0.005, Math.cos(a) * r, 1.05, [0x4a9a2a, 0x7ac03a, 0x2f7a24, 0x9ad05a][i % 4], a); } for (let i = 0; i < 7; i++) K.s(Math.sin(i * 2.2) * 0.06, 0.07, Math.cos(i * 2.2) * 0.055, 0.024, 0.022, 0.024, 0xe02a22, 0.011, 'gloss'); for (let i = 0; i < 5; i++) K.l(Math.sin(i * 2.9 + 1) * 0.045, 0.073, Math.cos(i * 2.9 + 1) * 0.05, [[0.017, 0], [0.018, 0.004], [0, 0.0045]], i % 2 ? 0xd8f0b0 : 0xf4ecdc, 'gloss', 16); },
   onigiri(K) { K.b(0, 0, 0, 0.32, 0.012, 0.15, 0x3f5a4c, 'gloss'); for (let i = 0; i < 3; i++) { const x = -0.095 + i * 0.09; slab(K, x, 0, round3(0.036, 0.0165, 0.012), -0.017, 0.017, 0xfdfaf2); K.b(x, 0.0125, 0, 0.031, 0.031, 0.0375, 0x16281c, 'flat'); K.s(x, 0.068, 0.0165, 0.012, 0.011, 0.005, [0xf0805a, 0xd02040, 0x3a2416][i], 0.002, 'gloss'); for (let k = 0; k < 9; k++) K.b(x + Math.sin(k * 2.4) * 0.019, 0.05 + Math.cos(k * 3.1) * 0.008, 0.0165, 0.0022, 0.0034, 0.002, 0x2a2018, 'flat', [0, 0, k]); } for (const z of [0.035, -0.005]) K.l(0.138, 0.012, z, [[0.013, 0], [0.013, 0.007], [0, 0.0075]], 0xf6d83a, 'gloss', 18); },
+  ...JP_DISHES, ...WEST_DISHES,
 };

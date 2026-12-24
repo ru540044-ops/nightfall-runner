@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { createSolids } from '../../openworld/src/world/solids.js';
 import { buildRoom } from '../../openworld/src/world/home/build.js';
-import { CORNERS, ROOM_OF, plateOf } from '../../openworld/src/world/corner/plans.js';
+import { CORNERS, ROOM_OF } from '../../openworld/src/world/corner/plans.js';
 import { DISHES } from '../../openworld/src/world/shop/dishes.js';
 import { KIND_OF, SHOP } from '../../openworld/src/play/shops.js';
 
@@ -13,4 +13,4 @@ for (const [id, P] of Object.entries(CORNERS)) test(`${id}: 入口から全部�
   assert.ok(pts.length > 60, '入口がふさがっている'); const far = (x, z) => Math.min(...pts.map((p) => Math.hypot(p.x - 100 - x, p.z - 200 - z))); for (const [, x, z, t] of P.spots) assert.ok(far(x, z) < 0.6, `${t} まで ${far(x, z).toFixed(2)} m`); for (const [x, z] of P.seats) assert.ok(far(x, z) < 1.05, `席 ${x},${z} まで ${far(x, z).toFixed(2)} m`);
   for (const s of P.staff) assert.ok(!S.push({ x: 100 + s[1], z: 200 + s[2] }, 0.2, 500.45, 501.7), '店員が物にめりこんでいる ' + s);
 });
-test('店の種類は全部あって、料理の形も全部ある', () => { for (const [k, r] of Object.entries(ROOM_OF)) { assert.ok(SHOP[k] && CORNERS[r], k); for (const it of SHOP[k].items) if (it.food) assert.ok(DISHES[plateOf(k, it.t)], k + it.t); } for (const land of ['jp', 'us']) assert.ok(KIND_OF[land].filter((k) => ROOM_OF[k]).length >= 14, land); });
+test('店の種類は全部あって、料理の形も全部ある', () => { for (const [k, r] of Object.entries(ROOM_OF)) { assert.ok(SHOP[k] && CORNERS[r], k); for (const it of SHOP[k].items) if (it.food && CORNERS[r].seats.length) assert.ok(DISHES[it.dish], k + it.t); } for (const land of ['jp', 'us']) assert.ok(KIND_OF[land].filter((k) => ROOM_OF[k]).length >= 14, land); });

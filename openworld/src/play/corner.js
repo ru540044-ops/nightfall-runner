@@ -1,6 +1,6 @@
 // 街の店の中: 入る・席に座る・注文する・食べる・立ち読み。売り物としくみは shopui.js の窓をそのまま使う
 import { buildRoom } from '../world/home/build.js';
-import { CORNERS, ROOM_OF, TINT, plateOf } from '../world/corner/plans.js';
+import { CORNERS, ROOM_OF, TINT } from '../world/corner/plans.js';
 import { goldPile } from '../world/corner/bank.js';
 import { DISHES } from '../world/shop/dishes.js';
 import { UP } from './room.js';
@@ -31,7 +31,7 @@ export function createCorner(X, P) {
     sit(q) { const O = R.data.at, m = G.me; seat = q; G.seat = { eye: 1.17 }; m.play('sit', 1e6); m.x = O[0] + q[0]; m.z = O[2] + q[1]; m.vx = m.vz = 0; m.speed = 0; m.yaw = q[2]; S.was = G.cam.first; G.cam.first = true; G.cam.yaw = q[2] + Math.PI; G.cam.pitch = -0.2; G.cam.snap(); order(); },
     stand() { if (!seat) return; const O = R.data.at, m = G.me, q = seat; seat = null; G.seat = null; m.act = null; prop.hide(); const s = Math.sin(q[2]), c = Math.cos(q[2]), x = O[0] + q[0], z = O[2] + q[1]; for (const [a, b] of [[-s * 0.75, -c * 0.75], [c * 1.15, -s * 1.15], [-c * 1.15, s * 1.15]]) { const p = { x: x + a, z: z + b }; if (!G.solids.push(p, 0.28, UP + 0.45, UP + 1.6)) { m.x = p.x; m.z = p.z; break; } } G.cam.first = S.was; G.cam.snap(); },
     /** 食べ物が来た時（shopui から） */
-    serve(it) { if (!seat || !it.food) return; const O = R.data.at, f = DISHES[plateOf(shop.kind, it.t)]; prop.show((K) => f(K), O[0] + seat[3], UP + seat[5], O[2] + seat[4], seat[2] + Math.PI); G.cam.yaw = seat[2] + Math.PI; G.cam.pitch = -0.72; },
+    serve(it) { if (!seat || !it.food) return; const O = R.data.at, f = DISHES[it.dish]; prop.show((K) => f(K), O[0] + seat[3], UP + seat[5], O[2] + seat[4], seat[2] + Math.PI); G.cam.yaw = seat[2] + Math.PI; G.cam.pitch = -0.72; },
     read() { if (read > 0) return; read = 3; G.me.play('phone', 3); save.mood = Math.min(100, save.mood + 2); hud.say(['旅の特集でした。どこかへ行きたくなります。', '新しい車の記事を、つい最後まで読みました。', '料理の写真を見て、おなかがすいてきました。', 'まんがの続きが、気になるところで終わりました。'][Math.floor(Math.random() * 4)], 3.5); },
     step(dt) { if (read > 0) read -= dt; const m = G.me; if (seat && G.mode !== 'walk') seat = null; for (const p of folk) { p.t += dt; if (p.blend < 1) p.blend = Math.min(1, p.blend + dt * 4); if (p.sit) continue; if (p.scared) { let q = Math.atan2(m.x - p.x, m.z - p.z) - p.yaw; q -= Math.round(q / 6.28319) * 6.28319; p.yaw += q * Math.min(1, dt * 4); continue; } const d = Math.hypot(m.x - p.x, m.z - p.z), a = !p.guest && d < 4 ? Math.atan2(m.x - p.x, m.z - p.z) : p.home; let q = a - p.yaw; q -= Math.round(q / 6.28319) * 6.28319; p.yaw += q * Math.min(1, dt * 4); if (!p.guest && d < 3 && !p.met) { p.met = 1; play(p, 'bow'); p.hold = 1.8; } if (p.hold > 0 && (p.hold -= dt) <= 0) play(p, 'idle'); } if (!dialog.open && seat && I2()) S.stand(); },
     people(people, D) { for (const p of folk) people.add(p, D(p), p.from); },

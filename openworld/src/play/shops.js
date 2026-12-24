@@ -1,4 +1,5 @@
 import { LUXE } from './goods.js';
+import { menuOf } from './menus.js';
 
 // 店の表（純データ）: 看板の絵の番号 → 店の種類。種類 → 売り物・できる事。値段は円（アメリカではドルに直して見せる）
 export const KIND_OF = {
@@ -8,21 +9,21 @@ export const KIND_OF = {
 const f = (t, yen, food, mood = 4) => ({ t, yen, food, mood }), g = (t, yen, id) => ({ t, yen, gift: id });
 /** t = 品名、food / mood = おなか・元気の回復、gift = 持ち物になる物、act = 特別な事 */
 export const SHOP = {
-  izakaya: { hi: 'いらっしゃい！ 空いてる席にどうぞ。', items: [f('焼き鳥の盛り合わせ', 980, 40, 14), f('からあげ定食', 1100, 60, 10), f('ウーロン茶', 380, 5, 4)], job: 'till' },
-  ramen: { hi: 'へい、いらっしゃい！', items: [f('しょうゆラーメン', 880, 60, 10), f('チャーシューめん', 1280, 80, 14), f('ギョーザ', 420, 25, 6)], job: 'till' },
-  gyudon: { hi: 'いらっしゃいませ。食券をどうぞ。', items: [f('牛めし 並', 480, 50, 5), f('牛めし 大盛', 680, 72, 6), f('朝ごはん定食', 450, 45, 8)], job: 'till' },
-  sushi: { hi: 'らっしゃい！ 今日はまぐろがいいよ。', items: [f('おまかせ十貫', 3200, 65, 26), f('まぐろづくし', 2400, 50, 20), f('ちらし寿司', 1400, 60, 12)] },
-  yakiniku: { hi: 'いらっしゃいませ。炭に火が入ってます。', items: [f('カルビ定食', 1580, 80, 18), f('食べ放題コース', 3980, 100, 30)] },
-  takoyaki: { hi: '焼きたて、熱いで！', items: [f('たこ焼き 8 個', 480, 30, 8)] }, curry: { hi: 'カレーのいい香りがします。', items: [f('ビーフカレー', 950, 65, 9), f('カツカレー', 1250, 85, 12)] }, soba: { hi: '手打ち、始めました。', items: [f('もりそば', 780, 45, 8), f('天ぷらそば', 1380, 65, 13)] },
-  chinese: { hi: 'いらっしゃいませ。', items: [f('チャーハン', 780, 60, 7), f('麻婆豆腐の定食', 1080, 70, 11), f('小籠包', 680, 30, 9)] }, bakery: { hi: '焼きたてが並んでいます。', items: [f('クロワッサン', 260, 14, 5), f('カレーパン', 280, 20, 5), g('食パン（おみやげ）', 420, 'bread')] },
-  cafe: { hi: 'いらっしゃいませ。お好きな席へどうぞ。', items: [f('ブレンドコーヒー', 480, 4, 16), f('ホットケーキ', 780, 35, 14), f('ナポリタン', 950, 55, 12)], job: 'till' },
-  diner: { hi: 'Hi honey, コーヒーでいい？', items: [f('パンケーキとベーコン', 1650, 70, 14), f('ミートローフの皿', 2100, 85, 14), f('コーヒー（おかわり自由）', 380, 4, 14)], job: 'till' },
-  burger: { hi: 'ルナ・バーガーへようこそ！', items: [f('ルナ・バーガー', 748, 45, 8), f('ダブル・セット', 1500, 80, 12), f('シェイク', 598, 18, 10)], job: 'till' },
-  pizza: { hi: 'ひと切れから、どうぞ。', items: [f('チーズピザ ひと切れ', 525, 30, 7), f('ペパロニ 1 枚', 2850, 95, 20)], job: 'till' }, taco: { hi: '¡Hola! 辛いのは平気？', items: [f('タコス 3 個', 1125, 55, 13), f('ブリトー', 1350, 75, 12)] },
-  donut: { hi: '揚げたてだよ。', items: [f('グレーズド・ドーナツ', 270, 16, 8), g('ドーナツ 1 ダース', 1950, 'donuts')] }, deli: { hi: 'Next! 何にする？', items: [f('パストラミ・サンド', 1950, 75, 13), f('ベーグル', 600, 30, 6)] }, grill: { hi: 'ご予約は？ …お席をご用意します。', items: [f('サーロイン・ステーキ', 6300, 100, 34), f('クラムチャウダー', 1500, 40, 14)] },
-  italian: { hi: 'ママ・ローザの店へ、ようこそ。', items: [f('スパゲッティ・ミートボール', 2100, 80, 18), f('ティラミス', 1050, 20, 18)] }, icecream: { hi: 'いくつ乗せる？', items: [f('ダブルのアイス', 825, 18, 18)] }, bar: { hi: '今夜は、ピアノの生演奏です。', items: [f('ジンジャーエールと生演奏', 1200, 6, 30)] },
-  mart: { hi: 'いらっしゃいませー。', items: [f('おにぎり・サンドイッチ', 180, 18, 2), f('温かいコーヒー', 130, 2, 7), f('お弁当', 620, 48, 5), g('お菓子の袋', 320, 'snack')], job: 'till' },
-  grocery: { hi: '今日は野菜が安いよ！', items: [f('りんご', 180, 12, 3), g('果物の盛り合わせ', 2400, 'fruit')] }, fish: { hi: 'へい、らっしゃい！ 釣った魚も買い取るよ。', items: [f('海鮮丼', 1480, 65, 16)], sell: 'fish' },
+  izakaya: { hi: 'いらっしゃい！ 空いてる席にどうぞ。', items: [...menuOf('izakaya')], job: 'till' },
+  ramen: { hi: 'へい、いらっしゃい！', items: [...menuOf('ramen')], job: 'till' },
+  gyudon: { hi: 'いらっしゃいませ。食券をどうぞ。', items: [...menuOf('gyudon')], job: 'till' },
+  sushi: { hi: 'らっしゃい！ 今日はまぐろがいいよ。', items: [...menuOf('sushi')] },
+  yakiniku: { hi: 'いらっしゃいませ。炭に火が入ってます。', items: [...menuOf('yakiniku')] },
+  takoyaki: { hi: '焼きたて、熱いで！', items: [...menuOf('takoyaki')] }, curry: { hi: 'カレーのいい香りがします。', items: [...menuOf('curry')] }, soba: { hi: '手打ち、始めました。', items: [...menuOf('soba')] },
+  chinese: { hi: 'いらっしゃいませ。', items: [...menuOf('chinese')] }, bakery: { hi: '焼きたてが並んでいます。', items: [...menuOf('bakery'), g('食パン（おみやげ）', 420, 'bread')] },
+  cafe: { hi: 'いらっしゃいませ。お好きな席へどうぞ。', items: [...menuOf('cafe')], job: 'till' },
+  diner: { hi: 'Hi honey, コーヒーでいい？', items: [...menuOf('diner')], job: 'till' },
+  burger: { hi: 'ルナ・バーガーへようこそ！', items: [...menuOf('burger')], job: 'till' },
+  pizza: { hi: 'ひと切れから、どうぞ。', items: [...menuOf('pizza')], job: 'till' }, taco: { hi: '¡Hola! 辛いのは平気？', items: [...menuOf('taco')] },
+  donut: { hi: '揚げたてだよ。', items: [...menuOf('donut'), g('ドーナツ 1 ダース', 1950, 'donuts')] }, deli: { hi: 'Next! 何にする？', items: [...menuOf('deli')] }, grill: { hi: 'ご予約は？ …お席をご用意します。', items: [...menuOf('grill')] },
+  italian: { hi: 'ママ・ローザの店へ、ようこそ。', items: [...menuOf('italian')] }, icecream: { hi: 'いくつ乗せる？', items: [...menuOf('icecream')] }, bar: { hi: '今夜は、ピアノの生演奏です。', items: [...menuOf('bar')] },
+  mart: { hi: 'いらっしゃいませー。', items: [...menuOf('mart'), g('お菓子の袋', 320, 'snack')], job: 'till', foods: 1 },
+  grocery: { hi: '今日は野菜が安いよ！', items: [f('りんご', 180, 12, 3), g('果物の盛り合わせ', 2400, 'fruit')], foods: 2 }, fish: { hi: 'へい、らっしゃい！ 釣った魚も買い取るよ。', items: [...menuOf('fish'), g('アジ（料理用）', 980, 'aji'), g('タイ（料理用）', 5400, 'tai')], sell: 'fish' },
   drug: { hi: 'お大事にどうぞ。', items: [f('栄養ドリンク', 320, 2, 22), f('ビタミン剤', 980, 0, 34)] }, clinic: { hi: '今日はどうされましたか？', items: [f('健診を受ける', 3500, 0, 60)] },
   karaoke: { hi: 'お部屋、空いています。', items: [], play: 'karaoke' }, arcade: { hi: '電子音がにぎやかです。', items: [], play: 'crane' }, mahjong: { hi: 'いらっしゃい、一卓空いてるよ。', items: [f('お茶とせんべい', 300, 8, 6)] },
   electro: { hi: '最新機種、そろってます。', items: [g('ワイヤレスイヤホン', 9800, 'phones'), g('ゲーム機', 39800, 'console')] }, phone: { hi: '画面割れ、すぐ直ります。', items: [g('スマホケース', 2400, 'case')] },
