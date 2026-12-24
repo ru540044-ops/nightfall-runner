@@ -1,6 +1,6 @@
 // 旅館の間取り（純データを作る純ロジック）。手前（z = d）が通り。左 = 自分の部屋、まん中 = 食事の間、右 = 湯上がりどころ。決まりは home/plans.js・corner/plans.js と同じ
 const S = 0, E = Math.PI / 2, N = Math.PI, W = -Math.PI / 2;
-const T = (o) => ({ a: 0x3f5a4a, b: 0x8a3a30, wood: 0xa87a4a, wall: 0xe0d2ac, cab: 0x5a3a24, top: 0x3a3a3c, tile: 0x8a8378, rug: 0x7a2a24, curtain: 0xe6e0d2, dark: 0x4a2f1e, ceil: 0xc8a878, floor: 0x9a6a40, bath: 0x8a8378, wl: 'shikkui', cl: 'ita', metal: 0x3a2618, ...o });
+const T = (o) => ({ a: 0x3f5a4a, b: 0x8a3a30, wood: 0xa87a4a, wall: 0xe0d2ac, cab: 0x5a3a24, top: 0x3a3a3c, tile: 0x8a8378, rug: 0x7a2a24, curtain: 0xe6e0d2, dark: 0x4a2f1e, ceil: 0xc8a878, floor: 0x9a6a40, bath: 0x8a8378, wl: 'paint', cl: 'ita', metal: 0x3a2618, ...o });
 /** 3 種類の宿。stay = 1 泊 2 食（1 人）、day = 日帰り入浴、mood = 食事の良さ。gw 部屋の幅・gd 奥行き・dw 食事の間・nw 湯上がりどころ */
 export const INNS = [
   { name: '松風荘', stay: 18_000, day: 900, good: 1, gw: 7.6, gd: 6.4, dw: 6.4, nw: 5, tone: T({}), say: '木のぬくもりの、昔ながらの宿です。', yu: 0x24406a },
@@ -35,6 +35,6 @@ export function innPlan(k, mode = '', two = false) {
     spots: [['desk', lw - 2.95, c1 + 2.6, '帳場で話す'], ['gift', 1.5, c1 + 1.75, 'みやげ物を見る'], ['milk', w - 1.35, gd - 1.7, '牛乳を飲む（150 円）'], ['bath', nx, 3.1, 'お風呂へ（貸し切り）'], ['rest', gw + dw + 1.35, gd - 1.9, '長いすで休む'], ...(open ? [['veranda', tx, 1.35, '縁側でくつろぐ'], ...(night ? [['futon', tx, tz + 1.55, 'ふとんに入る']] : [['table', tx + 0.05, tz + 1.35, '座卓につく']]), ['wear', gw - 0.9, tz - 0.1, '着替える']] : [])],
     /** 座卓の席 [x, z, 向き, 料理 x, z, 高さ]、向かいの席、縁側の席、おかみさんの場所、廊下の戻り口 */
     seat: [tx, tz + 0.9, N, tx, tz + 0.2, 0.34], mate: [tx, tz - 0.9, S], host: [tx + 1.45, tz + 0.55, W], porch: [tx - 0.85, 0.82, E], porch2: [tx + 0.85, 0.82, W], fromBath: [nx, 3.3, S], inRoom: [tx + 0.2, gd - 0.9, N],
-    folk: [['okami', 'ladyA', lw - 1.18, c1 + 2.4, W, 'idle'], ['staff', 'ladyC', dx + 1.6, d - 3, W, 'idle'], ['yuA', 'elder', 1.5, c1 + 3.9, E, 'seiza'], ['yuD', 'ladyB', 3.5, c1 + 3.9, W, 'seiza'], ['yuC', 'suit', gw + dw * 0.3 - 0.36, 3.98, N, 'seiza'], ['yuB', 'ladyC', gw + dw * 0.3 + 0.36, 2.22, S, 'seiza'], ['yuA', 'jacket', gw + dw * 0.76 - 0.36, 3.98, N, 'seiza'], ['yuD', 'office', gw + dw * 0.76 + 0.36, 2.22, S, 'seiza'], ['yuB', 'casual', gw + dw + 1.2, gd + 0.95, W, 'stroll', gw * 0.5 + 1]],
+    folk: [['okami', 'ladyA', lw - 1.18, c1 + 2.4, W, 'idle'], ['staff', 'ladyC', dx + 1.6, d - 3, W, 'idle'], ['yuA', 'elder', 1.5, c1 + 3.9, E, 'seiza'], ['yuD', 'ladyB', 3.5, c1 + 3.9, W, 'seiza'], ['yuC', 'suit', gw + dw * 0.3 - 0.36, 3.98, N, 'seiza'], ['yuB', 'ladyC', gw + dw * 0.3 + 0.36, 2.22, S, 'seiza'], ['yuA', 'manA', gw + dw * 0.76 - 0.36, 3.98, N, 'seiza'], ['yuD', 'office', gw + dw * 0.76 + 0.36, 2.22, S, 'seiza'], ['yuB', 'casual', gw + dw + 1.2, gd + 0.95, W, 'stroll', gw * 0.5 + 1]],
   };
 }

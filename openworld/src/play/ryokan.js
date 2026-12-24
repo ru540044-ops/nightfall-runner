@@ -9,13 +9,14 @@ import { UP } from './room.js';
 import { HINT, MATE, OKAMI, guestLine, over, priceOf, roomOf } from './ryokan-rules.js';
 import { add, eat } from './wallet.js';
 
+const INK = [0.03, 0.024, 0.022];
 export function createRyokan(X, P) {
   const { G, save, hud, dialog, clock, sound, prop } = X, R = P.rooms, act = (label, f) => ({ what: 'act', label, f }), mine = () => save.inn; let inn = null, Q = null, signs = [], folk = [], seat = null, meal = null, n = 0, away = 0; const robe = { who: '', top: null, low: null, hair: null, tier: '' };
   const play = (p, clip) => { if (p.clip === clip) return; p.from = p.clip; p.fromT = p.t; p.blend = 0; p.clip = clip; p.t = 0; }, staying = () => !!inn && mine().step && mine().k === inn.k, O = () => R.data.at, show = (who, text, picks, near = null, aside = false, close = null) => dialog.show({ who, text, picks, aside, close, near: near || { x: G.me.x, z: G.me.z } }), bye = { t: 'ありがとう' }, okami = () => folk.find((p) => p.tier === 'okami');
   const put = ([x, z, yaw]) => { const m = G.me, o = O(); m.x = o[0] + x; m.y = UP + 0.02; m.z = o[2] + z; m.vx = m.vz = m.vy = 0; m.speed = 0; m.yaw = yaw; G.cam.yaw = yaw + Math.PI; G.cam.pitch = -0.05; G.cam.snap(); };
   /** 人を並べる。友だちが一緒なら、部屋にいる */
   function people() {
-    const o = O(), late = clock.hour > 22 || clock.hour < 6, L = Q.folk.filter((f, i) => i < 2 || !late || i === 2); folk = L.map(([tier, kind, x, z, yaw, clip, walk]) => { G.people.kind(kind); const c = tintOf(tier); return { kind, tier, x: o[0] + x, y: UP + (clip === 'seiza' ? 0.06 : 0), z: o[2] + z, yaw, home: yaw, clip, base: clip, t: x * 1.7 + z, fromT: 0, blend: 1, from: null, size: 1, skin: 1, top: c, low: c, hair: null, sit: clip === 'seiza', walk: walk ? [o[0] + walk, o[0] + x] : null, n: Math.floor(x * 3) }; });
+    const o = O(), late = clock.hour > 22 || clock.hour < 6, L = Q.folk.filter((f, i) => i < 2 || !late || i === 2); folk = L.map(([tier, kind, x, z, yaw, clip, walk]) => { G.people.kind(kind); const c = tintOf(tier); return { kind, tier, x: o[0] + x, y: UP + (clip === 'seiza' ? 0.06 : 0), z: o[2] + z, yaw, home: yaw, clip, base: clip, t: x * 1.7 + z, fromT: 0, blend: 1, from: null, size: 1, skin: 1, top: c, low: c, hair: tier === 'okami' || tier === 'staff' ? INK : null, sit: clip === 'seiza', walk: walk ? [o[0] + walk, o[0] + x] : null, n: Math.floor(x * 3) }; });
     const f = staying() && mine().pal && save.friends[mine().pal]; if (f) { const [x, z, yaw] = Q.mate, c = tintOf(WOMEN.has(f.kind) ? 'yuD' : 'yuC'), bed = mine().step === 'ate'; G.people.kind(f.kind); folk.push({ kind: f.kind, tier: WOMEN.has(f.kind) ? 'yuD' : 'yuC', x: o[0] + (bed ? Q.porch2[0] - 0.9 : x), y: UP + (bed ? 0 : 0.06), z: o[2] + (bed ? 1.1 : z), yaw: bed ? Math.PI : yaw, home: bed ? Math.PI : yaw, clip: bed ? 'idle2' : 'seiza', base: bed ? 'idle2' : 'seiza', t: 0, fromT: 0, blend: 1, from: null, size: f.size || 1, skin: f.skin || 1, top: c, low: c, hair: f.hair, sit: !bed, mate: f, n: 0 }); }
   }
   /** 中を作る。at = 立つ所（無ければ玄関） */

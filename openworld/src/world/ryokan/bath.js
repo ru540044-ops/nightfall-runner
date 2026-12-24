@@ -2,10 +2,10 @@
 import { soft } from '../home/kit.js';
 import { layerOf } from '../jp/layers.js';
 
-const ST = 0xc4c8ca, WH = 0xf4f6f4, HINOKI = 0xd8b47c, ROCK = [0x6e6b62, 0x5a5850, 0x7d7a70, 0x66645a], OKE = 0xd2a868;
+const ST = 0xc4c8ca, WH = 0xf4f6f4, HINOKI = 0xd8b47c, ROCK = [0x55534b, 0x434139, 0x605d53, 0x4c4a42], OKE = 0xd2a868;
 /** 木のおけ */
 const oke = (K, x, y, z, r = 0.12) => K.l(x, y, z, [[r * 0.86, 0], [r, r * 0.85], [r * 0.93, r * 0.85], [r * 0.82, 0.015], [0, 0.015]], OKE, 'oak', 18).l(x, y + r * 0.22, z, [[r * 0.93, 0], [r * 0.95, 0.012]], 0xb8863a, 'chrome', 18);
-const rock = (K, x, y, z, w, h, d, i) => soft(K.M, x, y + h / 2, z, w, h, d, Math.min(w, h, d) * 0.42, ROCK[i % 4], layerOf('ishi'), 1.6);
+const rock = (K, x, y, z, w, h, d, i) => soft(K.M, x, y + h / 2, z, w, h, d, Math.min(w, h, d) * 0.42, ROCK[i % 4], layerOf('mikage'), 1.6);
 export const BATH = {
   /** 四角い湯ぶね。c = ふちの色、lay = ふちの質感、water = お湯の色 */
   yubune(K, { w = 4, d = 2.4, h = 0.46, c = HINOKI, lay = 'oak', water = 0x7fb8a8, spout = 1 } = {}) {
@@ -14,7 +14,7 @@ export const BATH = {
   },
   /** 岩風呂。w × d の丸い池を、岩でかこむ */
   iwaburo(K, { w = 6, d = 4, water = 0x8fb8a4 } = {}) {
-    K.l(0, 0.3, 0, [[1, 0], [0, 0.001]], water, 'flat', 4); const n = 20, ring = []; for (let i = 0; i <= 36; i++) { const a = (i / 36) * Math.PI * 2; ring.push([Math.sin(a) * w * 0.47, Math.cos(a) * d * 0.47]); } for (let i = 0; i < 36; i++) K.M.quad([[ring[i][0], 0.36, ring[i][1]], [ring[i + 1][0], 0.36, ring[i + 1][1]], [ring[i + 1][0] * 0.02, 0.36, ring[i + 1][1] * 0.02], [ring[i][0] * 0.02, 0.36, ring[i][1] * 0.02]], [[0, 0], [1, 0], [1, 1], [0, 1]], water, layerOf('water'), 1);
+    const n = 20, ring = []; for (let i = 0; i <= 36; i++) { const a = (i / 36) * Math.PI * 2; ring.push([Math.sin(a) * w * 0.47, Math.cos(a) * d * 0.47]); } for (let i = 0; i < 36; i++) K.M.quad([[ring[i][0], 0.36, ring[i][1]], [ring[i + 1][0], 0.36, ring[i + 1][1]], [ring[i + 1][0] * 0.0005, 0.36, ring[i + 1][1] * 0.0005], [ring[i][0] * 0.0005, 0.36, ring[i][1] * 0.0005]], [[0, 0], [1, 0], [1, 1], [0, 1]], water, layerOf('water'), 1);
     for (let i = 0; i < n; i++) { const a = (i / n) * Math.PI * 2, k = K.rnd(); rock(K, Math.sin(a) * w * 0.5, -0.12, Math.cos(a) * d * 0.5, 0.75 + k * 0.4, 0.52 + ((i * 7) % 5) * 0.05 + (Math.cos(a) < -0.5 ? 0.45 * k + 0.2 : 0), 0.62 + k * 0.3, i); } for (let i = 0; i < 5; i++) rock(K, -w * 0.22 + i * w * 0.11, 0, -d * 0.6, 0.9, 0.9 + ((i * 3) % 4) * 0.28, 0.8, i + 1); K.b(-w * 0.05, 0.9, -d * 0.5, 0.18, 0.06, 0.7, 0x7a5a34, 'oak').b(-w * 0.05, 0.33, -d * 0.5 + 0.36, 0.14, 0.58, 0.03, 0xb8d8d4, 'water'); return [w + 0.7, d + 0.7, 0.5];
   },
   /** 洗い場 1 人分: 鏡・じゃ口・いす・おけ。壁につける */
@@ -32,7 +32,7 @@ export const BATH = {
   /** もみじの木 */
   momiji(K, { h = 3.2, c = 0xc84a22 } = {}) { const P = [[0, 0, 0], [0.08, h * 0.3, 0.05], [-0.06, h * 0.55, 0], [0.1, h * 0.82, 0.08]]; K.t(P, [0.09, 0.07, 0.05, 0.02], 0x5a4636, 'kawa', 9); for (let i = 0; i < 9; i++) { const a = i * 2.4, y = h * (0.42 + (i / 9) * 0.5), r = h * (0.36 - (i / 9) * 0.16), x = Math.sin(a) * r, z = Math.cos(a) * r; K.t([[0, y - 0.25, 0], [x * 0.55, y, z * 0.55], [x, y + 0.12, z]], [0.03, 0.018, 0.006], 0x5a4636, 'kawa', 6); for (let k = 0; k < 46; k++) { const e = k * 2.4 + i, q = Math.sqrt((k + 0.5) / 46) * h * 0.2; K.b(x + Math.sin(e) * q, y + 0.14 + Math.sin(k * 1.7) * 0.07 - q * 0.12, z + Math.cos(e) * q, 0.075, 0.003, 0.075, [c, 0xd86a2a, 0xa83418, 0xe08a34][k % 4], 'flat', [Math.sin(k * 3) * 0.6, e, Math.cos(k * 5) * 0.6]); } } return [0.4, 0.4, 2]; },
   /** 石灯ろう。夜は灯りがともる */
-  ishidoro(K) { const c = 0x8a887e; K.l(0, 0, 0, [[0.27, 0], [0.26, 0.1], [0.13, 0.16], [0.11, 0.62], [0.24, 0.72], [0.25, 0.8], [0, 0.8]], c, 'ishi', 6, true).b(0, 0.8, 0, 0.26, 0.28, 0.26, 0xffd8a0, 'lamp').l(0, 1.06, 0, [[0.4, 0], [0.38, 0.05], [0.14, 0.24], [0.06, 0.28], [0.09, 0.36], [0, 0.44]], c, 'ishi', 6, true); for (const a of [-1, 1]) for (const b of [-1, 1]) K.b(a * 0.13, 0.8, b * 0.13, 0.05, 0.28, 0.05, c, 'ishi'); return [0.5, 0.5, 1.5]; },
+  ishidoro(K) { const c = 0x6e6c63; K.l(0, 0, 0, [[0.27, 0], [0.26, 0.1], [0.13, 0.16], [0.11, 0.62], [0.24, 0.72], [0.25, 0.8], [0, 0.8]], c, 'ishi', 6, true).b(0, 0.8, 0, 0.26, 0.28, 0.26, 0xffd8a0, 'lamp').l(0, 1.06, 0, [[0.4, 0], [0.38, 0.05], [0.14, 0.24], [0.06, 0.28], [0.09, 0.36], [0, 0.44]], c, 'ishi', 6, true); for (const a of [-1, 1]) for (const b of [-1, 1]) K.b(a * 0.13, 0.8, b * 0.13, 0.05, 0.28, 0.05, c, 'ishi'); return [0.5, 0.5, 1.5]; },
   /** あずまやの屋根（柱 4 本） */
   azumaya(K, { w = 4, d = 3, h = 2.5 } = {}) { for (const a of [-1, 1]) for (const b of [-1, 1]) K.b(a * (w / 2 - 0.1), 0, b * (d / 2 - 0.1), 0.15, h, 0.15, K.T.dark, 'ita'); for (const s of [-1, 1]) K.b(0, h, s * (d / 2 - 0.1), w + 0.4, 0.16, 0.14, K.T.dark, 'ita').b(s * (w / 2 - 0.1), h, 0, 0.14, 0.16, d + 0.4, K.T.dark, 'ita').b(0, h + 0.42, s * (d * 0.29), w + 0.9, 0.07, d * 0.68, 0x6a5a44, 'kaya', [s * 0.42, 0, 0]).b(0, h + 0.38, s * (d * 0.29), w + 0.7, 0.03, d * 0.66, 0x8a6a44, 'ita', [s * 0.42, 0, 0]); K.b(0, h + 0.14, 0, 0.12, 0.6, 0.12, K.T.dark, 'ita').t([[0, h + 0.1, 0], [0, h - 0.28, 0]], 0.006, 0x1d1510, 'flat', 4).b(0, h - 0.62, 0, 0.24, 0.34, 0.24, 0xfff0d0, 'glow'); for (const a of [-1, 1]) for (const b of [-1, 1]) K.b(a * 0.12, h - 0.64, b * 0.12, 0.02, 0.38, 0.02, 0x2a1c14, 'oak'); return [0, 0, 0]; },
   /** 富士山と海と松の、大きなタイルの絵 */
