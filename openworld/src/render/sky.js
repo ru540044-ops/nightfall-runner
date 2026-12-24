@@ -23,7 +23,7 @@ void main() {
   c += uGlow * exp(-up * 5.) * .8; if (d.y < 0.) c = mix(c, airLight(d) * .55, smoothstep(0., -.08, d.y)); c += (h1(d * 900.) - .5) * .0025; gl_FragColor = vec4(max(c, 0.), 1.);
 }`;
 export function createSky({ scene, renderer, loader, base }) {
-  const mkTab = () => { const t = new THREE.DataTexture(new Float32Array(W * H * 4), W, H, THREE.RGBAFormat, THREE.FloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
+  const mkTab = () => { const t = new THREE.DataTexture(new Uint16Array(W * H * 4), W, H, THREE.RGBAFormat, THREE.HalfFloatType); t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = THREE.ClampToEdgeWrapping; return t; };
   const cur = mkTab(), next = new Float32Array(W * H * 4); U.uSky.value = cur; const cloud = loader.load(base + 'sky/fair.webp'); cloud.wrapS = THREE.RepeatWrapping; cloud.colorSpace = THREE.NoColorSpace; cloud.generateMipmaps = true; cloud.minFilter = THREE.LinearMipmapLinearFilter;
   const own = { uCl: { value: cloud }, uCv: { value: new THREE.Vector4(0.5, 0, 0, 0) }, uMoonD: { value: new THREE.Vector3(0, 1, 0) }, uAmb: { value: new THREE.Color() }, uDisk: { value: 1 } };
   const mat = new THREE.ShaderMaterial({ uniforms: { ...U, ...own }, vertexShader: 'varying vec3 vD; void main() { vD = position; vec4 p = projectionMatrix * mat4(mat3(modelViewMatrix)) * vec4(position, 1.); gl_Position = p.xyww; }', fragmentShader: FRAG, side: THREE.BackSide, depthWrite: false, fog: false });
@@ -32,7 +32,8 @@ export function createSky({ scene, renderer, loader, base }) {
   const envScene = new THREE.Scene(), envMat = mat.clone(); envMat.uniforms = { ...U, ...own, uDisk: { value: 0.02 } }; envMat.vertexShader = 'varying vec3 vD; void main() { vD = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }'; envScene.add(new THREE.Mesh(geo, envMat)); const pm = new THREE.PMREMGenerator(renderer); let env = null, row = H, job = null, last = { el: 99, over: 9, haze: 9, night: 9 };
   const amb = (tab) => { const s = [0, 0, 0]; for (let j = 8; j < H; j += 4) for (let i = 0; i < W; i += 3) for (let k = 0; k < 3; k++) s[k] += tab[(j * W + i) * 4 + k]; return s.map((v) => v / (5 * 8)); };
   const line = (j) => { for (let i = 0; i < W; i++) { const c = skyAt((j / (H - 1)) ** 2 * 1.5708, (i / (W - 1)) * Math.PI, job.el, job.haze), o = (j * W + i) * 4; next[o] = c[0]; next[o + 1] = c[1]; next[o + 2] = c[2]; next[o + 3] = 1; } };
-  const finish = () => { cur.image.data.set(next); cur.needsUpdate = true; own.uAmb.value.setRGB(...amb(next)); const old = env; env = pm.fromScene(envScene, 0, 0.1, 100, { size: 128 }); scene.environment = env.texture; if (old) old.dispose(); };
+  const finish = () => { const px = cur.image.data; for (let i = 0; i < px.length; i++) px[i] = THREE.DataUtils.toHalfFloat(next[i]);   // 32 ビット小数は、なめらかに読めない iPhone がある
+     cur.needsUpdate = true; own.uAmb.value.setRGB(...amb(next)); const old = env; env = pm.fromScene(envScene, 0, 0.1, 100, { size: 128 }); scene.environment = env.texture; if (old) old.dispose(); };
   return {
     dome, get ready() { return !!env; },
     /** L = daylight() の結果。now = 一度に計算を終わらせる */

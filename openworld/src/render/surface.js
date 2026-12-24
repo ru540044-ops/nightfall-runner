@@ -47,7 +47,7 @@ if (pon > .5) {
   if (k < .5) pRough = .3; else if (k < 1.5) { pEm = vPt * mix(.4, 1.9, uNight); diffuseColor.rgb *= .5; } else if (k < 2.5) pRough = .86;
   else if (k < 3.5 || k > 7.5) {
     float shop = max(0., floor(k - 6.5)), on, veil; vec3 v = normalize(vFogW - cameraPosition); if (abs(pWn.y) < .5) {
-      vec3 rc = room(vFogW, pWn, v, shop, on, veil); float fr = pow(1. - max(dot(-v, pWn), 0.), 4.); pEm = rc * mix(1., 0., fr * .8) * (shop > .5 ? mix(vec3(.8), vPt * vec3(1.35), uNight) : mix(vec3(1.), vec3(1.15), uNight)); }
+      vec3 rc = room(vFogW, pWn, v, shop, on, veil); float fr = pow(1. - clamp(dot(-v, pWn), 0., 1.), 4.); pEm = rc * mix(1., 0., fr * .8) * (shop > .5 ? mix(vec3(.8), vPt * vec3(1.35), uNight) : mix(vec3(1.), vec3(1.15), uNight)); }
     diffuseColor.rgb = vPt * .06; pRough = .05; pn = vec2(vn(vFogW.xy * .55 + vFogW.zz * .5) - .5, vn(vFogW.zy * .55 + 9.) - .5) * .035; }
   else if (k < 4.5) { pEm = vPt * mix(.12, 5.5, uNight); pRough = .4; } else if (k < 5.5) { pEm = vPt * mix(.35, 3.6, uNight); pRough = .4; }
   else if (k < 6.5) { vec2 q = vFogW.xz; float t = uTime; vec2 w1 = vec2(vn(q * .9 + t * .5), vn(q * .9 + 40. - t * .4)) - .5, w2 = vec2(vn(q * 3.1 - t * .9), vn(q * 3.1 + 70. + t * .8)) - .5; pn = (w1 * .34 + w2 * .2) * (1. - smoothstep(60., 400., pdist) * .8); pRough = .06; diffuseColor.rgb *= .5; }

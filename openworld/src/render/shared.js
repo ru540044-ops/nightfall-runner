@@ -20,7 +20,7 @@ vec3 airLight(vec3 d) { vec3 c = overcast(skyBase(vec3(d.x, max(d.y, .03), d.z))
 const FOG_PARS = `#ifdef USE_FOG\nvarying vec3 vFogW; ${SKY_GLSL}\n#endif`;
 const FOG = `#ifdef USE_FOG
 { vec3 fr = vFogW - cameraPosition; float fd = length(fr); vec3 fdir = fr / max(fd, .001); float fh = max(uAir.y, 1.), y0 = max(cameraPosition.y, 0.), dy = fr.y;
-  float thick = abs(dy) < .5 ? exp(-y0 / fh) : (exp(-y0 / fh) - exp(-max(y0 + dy, 0.) / fh)) * fh / dy; float fk = 1. - exp(-pow(fd * uAir.x * clamp(thick, 0., 1.6), 1.25)); gl_FragColor.rgb = mix(gl_FragColor.rgb, airLight(fdir), clamp(fk, 0., 1.)); }
+  float thick = abs(dy) < .5 ? exp(-y0 / fh) : (exp(-y0 / fh) - exp(-max(y0 + dy, 0.) / fh)) * fh / dy; float fk = 1. - exp(-pow(max(fd * uAir.x * clamp(thick, 0., 1.6), 0.), 1.25)); gl_FragColor.rgb = mix(gl_FragColor.rgb, airLight(fdir), clamp(fk, 0., 1.)); }
 #endif`;
 export const LAMP_GLSL = `
 uniform sampler2D uLm; uniform vec4 uLmR; uniform float uNight; uniform float uWet; uniform float uTime; uniform float uRain;
