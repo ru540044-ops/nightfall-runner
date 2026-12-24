@@ -1,10 +1,10 @@
 // 階級の服の形（純ロジック）。頂点は「骨 2 つと、その混ぜ具合」を持つ。布（マントとコート）は最後に並べて、座る時に消せるようにする
 import { DRESS, partsOf } from './tiers.js';
 
-/** 使う骨。7 番目 = 首の下から、まっすぐ下がる向き（布の重さ） */
-export const JOINTS = [2, 0, 4, 6, 10, 13, 17]; export const CHEST = 0, HIPS = 1, HEAD = 2, ARML = 3, ARMR = 4, LEGL = 5, LEGR = 6, HANG = 7;
+/** 使う骨。7 番目 = 首の下から、まっすぐ下がる向き（布の重さ）。8・9 = 両方のひじから先（ゆかたのそで） */
+export const JOINTS = [2, 0, 4, 6, 10, 13, 17, -1, 7, 11]; export const CHEST = 0, HIPS = 1, HEAD = 2, ARML = 3, ARMR = 4, LEGL = 5, LEGR = 6, HANG = 7, FOREL = 8, FORER = 9;
 const sat = (v) => Math.max(0, Math.min(1, v)), ease = (v) => { v = sat(v); return v * v * (3 - 2 * v); }, lerp = (a, b, t) => a + (b - a) * t, TAU = Math.PI * 2, rgb = (c) => [(c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255].map((v) => v ** 2.2);
-function builder() {
+export function builder() {
   const P = [], N = [], C = [], B = [], M = [], E = [], I = [];
   /** 面を 1 枚。f(u, v) → [x, y, z, 骨 0, 骨 1, 混ぜ, ゆれ, ふちまで横, ふちまで縦, 横の長さ]。m = [色, 荒さ, 金属, 光, 布] */
   const sheet = (nu, nv, f, m, wrap = false) => {

@@ -39,7 +39,7 @@ export function createStream(X, P) {
     /** 街で起きた事（SNS と同じ合図）が、そのまま配信のネタになる */
     event(k) { if (!R || !ACTS[k]) return; const up = perform(L, R, k); if (k === 'kill') { burst = Array(6).fill('kill'); chat = 0.3; R.clips.length = 0; } else if (R.rush > 0.2) burst.push('kill', 'kill'); else if (up > 0.04) burst.push(k, k, 'up'); if (up >= 0.16) clip(k, up); if (metAsk(R.ask, k)) endAsk('done'); S.check(k); },
     start(title = L.title || 'talk') {
-      if (R) return; if (!canLive(L, clock.day)) return hud.say('配信停止中です。あさってから、また始められます。', 3.5); if (save.dev.batt < 3) return hud.say('電話の電池が足りません。', 3); result.close(); L.title = title; R = freshRun(L, title, L.buzz || 0); R.clips = []; R.log = []; L.buzz = 0; L.runs++; chat = 0; burst = ['start']; askIn = 13; talkIn = 7; sample = 0; ui.on(true, TITLES[title]?.n); was = stageOf(L.heat); P.clips.roll(true);
+      if (R) return; if (P.bathing.on) return hud.say('お風呂では、配信できません。', 3); if (!canLive(L, clock.day)) return hud.say('配信停止中です。あさってから、また始められます。', 3.5); if (save.dev.batt < 3) return hud.say('電話の電池が足りません。', 3); result.close(); L.title = title; R = freshRun(L, title, L.buzz || 0); R.clips = []; R.log = []; L.buzz = 0; L.runs++; chat = 0; burst = ['start']; askIn = 13; talkIn = 7; sample = 0; ui.on(true, TITLES[title]?.n); was = stageOf(L.heat); P.clips.roll(true);
       hud.say(X.I.touch ? '生配信スタート！ 札を押すと返事ができます。「ネタ」のボタンもあります。' : '生配信スタート！ G キーで返事、B キーで「ネタ」。', 4.5); sound.blip(1); if (L.col?.ok && P.fans.join(L.col.i)) { R.col = L.col.i; S.event('collab'); }
     },
     stop(why = '') {

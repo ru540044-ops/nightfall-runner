@@ -4,7 +4,7 @@ import { bond } from './data.js';
 import { GOODS } from './shops.js';
 import { add, warm } from './wallet.js';
 
-const LIKE = { rose: 16, sunflower: 9, plush: 10, robot: 9, fruit: 8, donuts: 8, photo: 7, novel: 6, record: 10, bread: 4, snack: 3, party: 9, shades: 7, phones: 14, console: 18, guitar: 16, case: 4, sticker: 3, tools: 4 };
+const LIKE = { manju: 9, kokeshi: 7, yunohana: 8, rose: 16, sunflower: 9, plush: 10, robot: 9, fruit: 8, donuts: 8, photo: 7, novel: 6, record: 10, bread: 4, snack: 3, party: 9, shades: 7, phones: 14, console: 18, guitar: 16, case: 4, sticker: 3, tools: 4 };
 const THANKS = ['えっ、いいの？ ありがとう！', 'これ、ほしかったんだ！', '大切にするね。'], WITH = ['次はどこへ行こうか。', 'この道、いい感じだね。', 'おなか、すかない？', '写真、撮ろうよ！', 'いっしょだと、いつもの街も違って見えるね。'], CALL = ['今から行くね！', 'ちょうどひまだったんだ。すぐ行く！', 'OK、待ってて。'];
 export function createPals(X, P) {
   const { G, save, hud, dialog, clock, sound } = X, pick = (a) => a[Math.floor(Math.random() * a.length)]; let pal = null, chatIn = 40;
