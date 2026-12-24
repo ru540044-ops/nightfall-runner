@@ -15,6 +15,8 @@ export function createGarage(X, P) {
     call(e) { if (G.mode !== 'walk' || G.me.y > 3) return hud.say('地上で、車から降りて呼んでください。'); const r = out(e); if (r) G.rides.splice(G.rides.indexOf(r), 1); const n = put(e); n.own = e; hud.say(`${n.model.name}を、近くの道に回しました。`, 3.5); sound.horn(); },
     sell(e) { const i = list().indexOf(e); if (i < 0) return; const r = out(e); if (r && G.ride === r) return hud.say('降りてから売りましょう。'); if (r) G.rides.splice(G.rides.indexOf(r), 1); list().splice(i, 1); P.earn(S.worth(e), MODELS[e.kind].name); P.pins(); }, worth: (e) => Math.round((e.old ? (USED.find(([k]) => k === e.kind)?.[1] || MODELS[e.kind].price * 0.2) * 0.7 : MODELS[e.kind].price * 0.6)),
     rent(kind, yen) { if (G.mode !== 'walk' || G.me.y > 3) return hud.say('地上で、車から降りて借りてください。'); if (!P.pay(yen)) return hud.say('お金が足りません。'); const r = put({ kind, color: PAINTS[Math.floor(Math.random() * 7)] }); r.rent = clock.day; hud.say(`${r.model.name}を借りました。あすの朝まで使えます。`, 4.5); },
+    /** 管理者のコマンドで出す車（車庫には入らない） */
+    spawn(kind, color) { const L = G.rides.filter((r) => r.gift && r !== G.ride); if (L.length > 3) G.rides.splice(G.rides.indexOf(L[0]), 1); const r = put({ kind, color: color ?? PAINTS[Math.floor(Math.random() * 7)] }); r.gift = 1; return r; },
     /** 日付が変わった時: 借りた車を返す */
     day() { const n = G.rides.length; G.rides = G.rides.filter((r) => !(r.rent && r.rent < clock.day && r !== G.ride)); if (G.rides.length < n) hud.say('レンタカーを返しました。', 3); },
   }; return S;

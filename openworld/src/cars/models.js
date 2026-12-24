@@ -2,6 +2,7 @@
 import { bikeBody } from './bike.js';
 import { trainBody } from './train.js';
 import { KIND } from './body.js';
+import { ROYAL } from './royal.js';
 
 const lamp = (M, { cab }) => { const y = cab(0, 5)[1]; M.box(0, y + 0.1, 0, 0.56, 0.17, 0.2, 0xfff2c8, KIND.sign); };
 /** 荷台の箱 */
@@ -24,6 +25,7 @@ export const MODELS = {
   police: { name: 'パトカー', L: 4.72, W: 0.9, H: 1.46, R: 0.33, front: 1.42, rear: -1.38, belt: [[2.36, 0.68], [2.12, 0.78], [1.05, 0.95], [0, 0.97], [-1.4, 1.01], [-2.36, 0.94]], cab: [1.12, 0.32, -0.86, -1.76], pillar: -0.16, tumble: 0.4, face: { grille: [0.5, 1.7, 3.7], intake: [0.62, 0.3, 1.1], head: [0.58, 1.12, 3.5, 4.75], tail: [0.55, 1.12, 3.6, 4.9] }, extra: (M, { cab }) => { const y = cab(0, 5)[1]; M.box(0, y + 0.05, -0.1, 1.1, 0.05, 0.22, 0x1a1c1e, KIND.dark); for (const s of [1, -1]) M.box(s * 0.33, y + 0.13, -0.1, 0.44, 0.12, 0.2, 0xff2018, KIND.sign); }, speed: 210, accel: 4.6, price: 0 },
 };
 Object.assign(MODELS, {
+  royal: ROYAL,
   pickup: { name: 'ブロンコ・ホーク 1500', L: 5.6, W: 0.98, H: 1.9, R: 0.4, sill: 0.38, front: 1.72, rear: -1.66, nose: 0.42, tail: 0.24, nf: 5, nr: 6, belt: [[2.8, 1.02], [2.58, 1.14], [1.35, 1.2], [0, 1.21], [-2.8, 1.2]], cab: [1.22, 0.62, -0.62, -0.84], pillar: 0.0, quarter: 0, tumble: 0.2, tw: 0.27, glassW: 0.95, face: { grille: [0.62, 1.16, 3.6], intake: [0.52, 0.2, 1.1], head: [0.72, 1.14, 3.7, 4.8], tail: [0.72, 1.14, 3.8, 5], bar: [0.6, 4.4, 4.6] }, extra: bed, speed: 175, accel: 3.7, price: 6_200_000 },
   usbus: { ...MODELS.bus, name: 'サンタルナ市バス', extra: destination(-1) },
   cruiser: { ...MODELS.police, name: '警察の車', L: 4.95, W: 0.95, extra: (M, { cab }) => { const y = cab(0, 5)[1]; M.box(0, y + 0.05, -0.1, 1.16, 0.05, 0.24, 0x1a1c1e, KIND.dark); for (const s of [1, -1]) M.box(s * 0.34, y + 0.13, -0.1, 0.48, 0.12, 0.22, s > 0 ? 0xff2018 : 0x2048ff, KIND.sign); } },

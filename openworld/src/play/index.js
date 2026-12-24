@@ -15,6 +15,7 @@ import { createRooms } from './room.js';
 import { createStore } from './store.js';
 import { createFlight } from './flight.js';
 import { createBasket } from './basket.js';
+import { createAdmin } from '../admin/index.js';
 import { createDrifting } from './drift.js';
 import { createMusic } from './music.js';
 import { createCorner, hasRoom } from './corner.js';
@@ -70,5 +71,5 @@ export function createPlay(X) {
     /** 画面を暗くして、場面を切り替える */
     fade(title, text, sec, f) { dialog.close(); veil.set(true, title, text); P.hold = sec; P.after = () => { f(); veil.set(false); }; },
   }; let water = false, hours = clock.day * 24 + clock.hour; const act = (label, f) => ({ what: 'act', label, f });
-  P.market = createMarket(X, P); P.fence = createFence(X, P); P.heist = createHeist(X, P); P.cops = createCrime(X, P); P.work = createWork(X, P); P.pals = createPals(X, P); P.fish = createFishing(X, P); P.basket = createBasket(X, P); P.drift = createDrifting(X, P); P.music = createMusic(X, P); P.cars = createGarage(X, P); P.home = createHomeUi(X); P.rooms = createRooms(X); P.house = createHouse(X, P); P.store = createStore(X, P); P.corner = createCorner(X, P); P.desk = createDesk(X, P); P.flight = createFlight(X, P); P.shop = createShopUi(X, P); P.sns = createSns(X, P); setupPhone({ ...X, phone }, P); void eat; return P;
+  P.market = createMarket(X, P); P.fence = createFence(X, P); P.heist = createHeist(X, P); P.cops = createCrime(X, P); P.work = createWork(X, P); P.pals = createPals(X, P); P.fish = createFishing(X, P); P.basket = createBasket(X, P); P.drift = createDrifting(X, P); P.music = createMusic(X, P); P.cars = createGarage(X, P); P.home = createHomeUi(X); P.rooms = createRooms(X); P.house = createHouse(X, P); P.store = createStore(X, P); P.corner = createCorner(X, P); P.desk = createDesk(X, P); P.flight = createFlight(X, P); P.shop = createShopUi(X, P); P.sns = createSns(X, P); P.admin = createAdmin({ ...X, phone }, P); setupPhone({ ...X, phone }, P); void eat; return P;
 }
