@@ -22,7 +22,7 @@ export function createHeist(X, P) {
     },
     /** お金をかばんに入れる */
     cash(v) { const h = H(); on.stage = 'run'; h.cash += v; h.lv = Math.max(h.lv, LEVEL[on.kind]); S.close(); sound.cash(); hud.say(`${P.$(v)} をかばんに入れました。外へ出て、逃げましょう！`, 5); },
-    close() { const h = H(); shutFor(h, S.key(on.t), clock.day, !!h.mask); if (on.kind === 'day' || on.kind === 'night') h.bank = clock.day + BANK_DAYS; save.stats.crime = (save.stats.crime || 0) + 1; },
+    close() { const h = H(); shutFor(h, S.key(on.t), clock.day, !!h.mask); if (on.kind === 'day' || on.kind === 'night') h.bank = clock.day + BANK_DAYS; save.stats.crime = (save.stats.crime || 0) + 1; const k = on.kind, M = P.market; if (k === 'day' || k === 'night') M.event('bank', -0.08, '支店が強盗にあい、不安の声'); else if (k === 'lux') M.event(on.t.kind, -0.05, '街の店が強盗にあう'); else M.event(on.t.kind === 'mart' ? 'mart' : 'shop', -0.015); },
     /** 高級店: 目の前の商品 */
     grab(k, at) {
       const id = k + at, h = H(); if (taken.has(id)) return null; if (hotCount(h) >= bagRoom(h)) return act('かばんが、いっぱいです', () => hud.say('もう入りません。外へ逃げましょう！', 2.5));
