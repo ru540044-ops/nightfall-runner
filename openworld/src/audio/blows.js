@@ -11,6 +11,7 @@ export function createBlows() {
     /** far 0..1 = 遠いほど小さい */
     shot(id, far = 0) { const g = 1 - far * 0.8, w = { pistol: [2600, 0.75, 0.28, 130], shotgun: [1500, 1, 0.5, 82], ak: [2100, 0.7, 0.24, 105] }[id]; hiss('highpass', w[0], 0.4, w[1] * 0.4 * g * (1 - far * 0.6), 0.05); hiss('lowpass', w[0], 0.6, w[1] * g, w[2] * 0.5, 0, 260); hiss('lowpass', 620, 0.5, w[1] * 0.4 * g, w[2] * 2.4, 0.03, 160); tone(w[3], 38, w[1] * 0.75 * g, w[2] * 0.7); if (id === 'shotgun' && !far) { hiss('bandpass', 1700, 3, 0.3, 0.05, 0.36); hiss('bandpass', 2300, 3, 0.3, 0.05, 0.52); } },
     empty() { tone(1900, 1500, 0.09, 0.03, 'square'); }, load() { hiss('bandpass', 1500, 4, 0.3, 0.05); hiss('bandpass', 900, 3, 0.34, 0.06, 0.55); tone(1200, 900, 0.07, 0.04, 'square', 0.56); }, draw() { hiss('bandpass', 2600, 3, 0.2, 0.06); hiss('bandpass', 1500, 4, 0.22, 0.05, 0.09); },
+    /** 大声の歌（へたなカラオケ） */ sing(sec = 5) { const N = [294, 330, 392, 440, 392, 330, 370, 294]; for (let t = 0, i = 0; t < sec; i++) { const d = 0.28 + (i % 3) * 0.14, f = N[(i * 5 + 1) % 8] * (0.98 + Math.random() * 0.04); tone(f * 0.97, f * 1.02, 0.13, d, 'sawtooth', t); tone(f * 2, f * 1.98, 0.05, d, 'triangle', t + 0.02); t += d * 0.95; } },
     spark() { tone(3200, 1700, 0.05, 0.09, 'triangle'); hiss('highpass', 3600, 0.7, 0.14, 0.06); },
   };
 }

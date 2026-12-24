@@ -35,6 +35,7 @@ export function createHeist(X, P) {
       on = { kind: 'night', t, who: '', stage: 'threat' }; G.me.play('aim', 60); gauge.start({ title: '番号を合わせる', times: 5, wide: 0.2, speed: 0.75, beat, done: (n) => { G.me.act = null; if (!on) return; const v = bankTake(true, n); if (n < 5) { left = n < 3 ? 6 : 14; P.cops.report(LEVEL.night, left); hud.say(n < 3 ? '警報が鳴りました！ 逃げましょう！' : '開きました！ でも、警報も鳴っています！', 4); } else hud.say('音もなく、開きました。だれも気づいていません。', 4); if (v) { P.corner.gold(); S.cash(v); } else { on.stage = 'run'; S.close(); } } });
     },
     /** 部屋から出た */
+    /** 店で騒いだ: 次の日まで入れない */ ban(t) { if (t) H().shut[S.key(t)] = [clock.day + 1, 2]; },
     out() { if (!on) return; const quiet = P.cops.level <= 0; on = null; gauge.stop(); G.me.act = null; show(''); if (quiet && H().cash) S.safe(); },
     /** 逃げ切った */
     safe() { const h = H(); cool = false; show(''); const c = pocket(save); if (c) { sound.cash(); hud.say(`盗んだ ${P.$(c)} が、あなたの物になりました。`, 5); } P.fence.meet(); if (hotCount(h)) hud.say(`盗品が ${hotCount(h)} 点あります。夜、盗難商に売れます。`, 5); },

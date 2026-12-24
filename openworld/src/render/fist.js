@@ -1,5 +1,5 @@
 // 手をにぎる形: 指の骨が無いので、指の所だけを丸めて「こぶし」にする。武器を持つ時と、けんかの時に使う
-export const FIST = new Set(['guard', 'punch', 'punchL', 'hook', 'kick', 'swing', 'pistol', 'pistolWalk', 'rifle', 'rifleWalk', 'aim', 'run']);
+export const FIST = new Set(['guard', 'punch', 'punchL', 'hook', 'kick', 'swing', 'pistol', 'pistolWalk', 'rifle', 'rifleWalk', 'aim', 'run', 'film', 'filmWalk', 'sing', 'dance']);
 /** uHand = 右手首の場所と、手の大きさ（0.199 m を 1 とする） */
 export const FIST_GLSL = `
 uniform vec4 uHand;

@@ -1,0 +1,40 @@
+// 生配信の決まり（純ロジック）: 見ている人・投げ銭・炎上・配信停止。名前もせりふも、全部つくり物
+export const freshLive = () => ({ subs: 0, heat: 0, ban: 0, sorry: 0, best: 0, total: 0, runs: 0 });
+/** ネタと、街で起きた事。up = 盛り上がり、heat = 炎上 */
+export const ACTS = {
+  tour: { n: '街を紹介する', up: 0.1, heat: -1.5 }, dance: { n: 'おどる', up: 0.2, heat: 1 }, sing: { n: '大声で歌う', up: 0.24, heat: 4 }, tease: { n: '近くの人にからむ', up: 0.32, heat: 9 }, road: { n: '車道にすわる', up: 0.42, heat: 12 }, shop: { n: '店の中で騒ぐ', up: 0.45, heat: 14 },
+  fight: { up: 0.3, heat: 7 }, mug: { up: 0.42, heat: 13 }, shoot: { up: 0.5, heat: 18 }, chase: { up: 0.6, heat: 5 }, win: { up: 0.4, heat: 1 }, paid: { up: 0.14, heat: 0 }, hurt: { up: 0.3, heat: 13 }, race: { up: 0.25, heat: 0 }, ko: { up: 0.7, heat: -4 }, buy: { up: 0.08, heat: 0 }, arrive: { up: 0.12, heat: 0 },
+};
+export const BAN_AT = 100;
+/** 炎上の段階: 0 平気・1 顔を覚えられる・2 怒る人が出る・3 警察を呼ばれる・4 配信停止 */
+export const stageOf = (heat) => (heat >= BAN_AT ? 4 : heat >= 75 ? 3 : heat >= 50 ? 2 : heat >= 25 ? 1 : 0);
+export const rankOf = (subs) => (subs < 100 ? '無名の配信者' : subs < 1000 ? '見習い配信者' : subs < 10_000 ? '話題の配信者' : subs < 100_000 ? '人気の迷惑配信者' : '伝説の迷惑配信者');
+export const freshRun = (L) => ({ t: 0, v: 3 + Math.min(4000, L.subs * 0.05), hype: 0.12, tips: 0, top: 0, got: 0, sum: 0, bored: {} });
+/** ネタを 1 回。同じ事ばかりだと、あきられる。戻り値 = 盛り上がった分 */
+export function perform(L, R, k) { const A = ACTS[k]; if (!A) return 0; const n = R.bored[k] || 0, up = A.up * 0.6 ** n; R.bored[k] = n + 1; R.hype = Math.min(1.5, R.hype + up); L.heat = Math.max(0, Math.min(BAN_AT, L.heat + A.heat * (A.heat > 0 ? 1 + Math.min(1, L.subs / 40_000) * 0.5 : 1))); return up; }
+/** 時間帯: 夜の 8〜11 時が、いちばん見られる */
+export const prime = (h) => (h >= 19 && h < 24 ? 1.5 : h >= 16 || h < 2 ? 1.1 : h < 7 ? 0.5 : 0.8);
+/** 1 こま。戻り値 = 投げ銭（円）。0 = なし */
+export function tick(L, R, dt, hour, rnd = Math.random) {
+  R.t += dt; R.hype = Math.max(0.05, R.hype - dt * (0.006 + R.hype * 0.012)); for (const k in R.bored) if ((R.bored[k] -= dt / 75) <= 0) delete R.bored[k];
+  const goal = (6 + L.subs * 0.07 + 26 * R.hype) * (0.35 + R.hype * 2.4) * prime(hour) * (1 + L.heat / 130), k = R.v < goal ? 0.09 : 0.05; R.v += (goal - R.v) * Math.min(1, dt * k); R.top = Math.max(R.top, R.v); R.sum += R.v * dt; const g = R.v * dt * 0.0016 * (0.3 + R.hype); L.subs += g; R.got += g;
+  if (rnd() > Math.min(0.42, 0.02 + R.v * 0.00028) * (0.2 + R.hype) * dt) return 0; const r = rnd(), y = r < 0.62 ? 100 + Math.floor(rnd() * 5) * 100 : r < 0.92 ? 500 + Math.floor(rnd() * 6) * 500 : r < 0.99 ? 5000 : 10_000; R.tips += y; return y;
+}
+/** 配信停止は、次の日いっぱい */
+export const banDay = (day) => day + 1;
+export const canLive = (L, day) => !(L.ban >= day);
+/** あやまる動画: hits = 目もりに合った数（0〜3）。登録者が少し減る。1 日 1 回 */
+export function sorry(L, hits, day) { L.sorry = day; L.heat = Math.max(0, L.heat - [12, 24, 36, 50][hits]); L.subs *= 0.97; return L.heat; }
+export const cool = (L) => { L.heat = Math.max(0, L.heat - 14); };
+
+const NAME = ['ねむい猫', 'からあげ三世', 'mochi_88', '通りすがり', '夜勤明け', 'tanuki', '麦茶', 'もやし炒め', 'ぽんず', '名無しの傘', 'kumo_chan', '終電 2 本目', 'ざらめ', 'げんまい', 'neon_fox', '北の住人', 'うどん部長', 'rainy_joe', 'はんぺん', 'アイス溶けた'];
+const TALK = {
+  start: ['はじまった', 'きたーーー', 'こんばんは', '通知から来た', '今日は何すんの'], calm: ['どこ歩いてんの', '背景きれい', '晩ごはん何食べた？', '初見です', 'ひまだな', '音量ちょうどいい', '電車の音いいね', 'なんかやって'], up: ['www', '草', '盛り上がってきた', '伝説の回', '切り抜き待ってる', 'まじかよ', '同接すご'],
+  tour: ['いい街だね', '行ってみたい', 'たまにはこういうのも好き'], dance: ['おどるんかいw', 'キレがいい', '地味にうまい'], sing: ['声でかいw', '近所迷惑だぞ', '意外とうまい？', '耳がｗ'], tease: ['からむなって', '相手困ってるじゃん', '通報した', 'かわいそう'], road: ['車道はあかんて', '危ない危ない', 'クラクションすごい', '運転手さんごめんなさい'], shop: ['店員さんの顔よ', '出禁確定', '迷惑すぎる'],
+  fight: ['けんかはじまったw', '強くない？', 'やめとけって', '後ろ後ろ！'], mug: ['それはカツアゲです', '通報しました', '引くわ…', 'ガチのやつじゃん'], shoot: ['え、本物！？', '逃げてーー', '通報通報', 'これ大丈夫なやつ？'], chase: ['パトカー来てるw', '逃げろおおお', '人生終了のお知らせ', '捕まるに 1000 円'], win: ['勝ったーー！', 'つえええ', '888888', 'スカッとした'], paid: ['払うんかいw', 'カツアゲされてて草', 'どんまい'], hurt: ['人にぶつかったぞ', '救急車！', 'さすがに笑えない'], race: ['速すぎw', '酔う', 'うまい！'], ko: ['え、倒れた？', '放送事故', '大丈夫か！？', 'だれか助けて'], buy: ['いい買い物', '金持ちだ'], arrive: ['着いたー！', '空港いいな'],
+  hot: ['いつか捕まるぞ', '炎上してるよ', 'トレンドで見た', 'やりすぎ', '低評価おした'], tip: ['ナイス！', 'おもしろい', '続けて', 'ラーメン代', 'もっとやれ', '応援してる'],
+};
+/** コメント 1 つ。戻り値 { who, text } */
+export function commentOf(k, rnd = Math.random) { const a = TALK[k] || TALK.up; return { who: NAME[Math.floor(rnd() * NAME.length)], text: a[Math.floor(rnd() * a.length)] }; }
+/** いまの空気に合うコメントの種類 */
+export const moodOf = (L, R, rnd = Math.random) => (R.t < 9 ? 'start' : L.heat > 45 && rnd() < 0.3 ? 'hot' : rnd() < R.hype * 0.8 ? 'up' : 'calm');

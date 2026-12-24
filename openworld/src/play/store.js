@@ -28,7 +28,7 @@ export function createStore(X, P) {
     /** 強盗: 店の人は手を上げ、お客はしゃがむ */
     panic() { for (const p of [...staff, ...guests]) { p.hold = 0; p.to = null; p.scared = 1; play(p, p.guest ? 'cower' : 'hands'); } },
     leave() { P.heist.out(); cart = []; staff = []; guests = []; G.trying = null; id = ''; },
-    exit() { const go = () => P.fade('', '', 0.6, () => R.back()); if (!cart.length) return go(); say('まだ、お会計がすんでいません。', [{ t: 'お会計をする', f: S.till }, { t: '棚にもどして、出る', f: () => { cart = []; go(); } }, { t: '買い物を続ける' }]); },
+    empty() { cart = []; }, exit() { const go = () => P.fade('', '', 0.6, () => R.back()); if (!cart.length) return go(); say('まだ、お会計がすんでいません。', [{ t: 'お会計をする', f: S.till }, { t: '棚にもどして、出る', f: () => { cart = []; go(); } }, { t: '買い物を続ける' }]); },
     near(m) {
       const h = R.data, O = h.at, Q = SHOPS[id], raid = P.heist.on; if (R.atDoor(m, 1)) return act(raid ? '外へ逃げる' : '店を出る', raid ? S.run : S.exit); if (raid) { if (raid.stage !== 'grab') return null; let q = null, e = 1.25; for (const [k, x, z] of Q.sell) { const v = Math.hypot(O[0] + x - m.x, O[2] + z - m.z); if (v < e) { e = v; q = [k, x + z]; } } return q ? P.heist.grab(...q) : null; } if (Math.hypot(O[0] + Q.till[0] - m.x, O[2] + Q.till[1] - m.z) < 1.2) return act(cart.length ? `お会計（${cart.length} 点・${P.$(sum())}）` : '店員さんと話す', cart.length ? S.till : S.ask);
       let b = null, d = 1.25; for (const [k, x, z] of Q.sell) { const v = Math.hypot(O[0] + x - m.x, O[2] + z - m.z); if (v < d) { d = v; b = k; } } if (b) return act(`${STOCK[b].n}を見る`, () => S.look(b)); return staff.some((s) => Math.hypot(s.x - m.x, s.z - m.z) < 1.5) ? act('店員さんと話す', S.ask) : null;

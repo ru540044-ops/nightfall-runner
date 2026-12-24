@@ -18,7 +18,7 @@ export const bagRoom = (h) => (h.sack ? 7 : 3);
 export const hotCount = (h) => Object.values(h.hot).reduce((a, b) => a + b, 0);
 export const placeKey = (land, x, z) => `${land}:${Math.round(x / 4)}:${Math.round(z / 4)}`;
 /** 店に入れない理由。null = 入れる */
-export const shutText = (h, key, day) => { const q = h.shut[key]; return !q || day >= q[0] ? null : q[1] ? 'ここの人に、顔を覚えられています。しばらく近づけません。' : '警察が調べています。今日は入れません。'; };
+export const shutText = (h, key, day) => { const q = h.shut[key]; return !q || day >= q[0] ? null : q[1] === 2 ? '店で騒いだので、出入り禁止です。明日まで入れません。' : q[1] ? 'ここの人に、顔を覚えられています。しばらく近づけません。' : '警察が調べています。今日は入れません。'; };
 /** 強盗の後、その店を閉める。顔を見られたら 3 日、覆面なら次の日まで */
 export function shutFor(h, key, day, masked) { for (const k in h.shut) if (h.shut[k][0] <= day) delete h.shut[k]; h.shut[key] = masked ? [day + 1, 0] : [day + FACE_DAYS, 1]; h.done++; }
 /** つかまった: かばんの中のお金と盗品を、取り上げられる。戻り値 = 取り上げられた物の説明 */

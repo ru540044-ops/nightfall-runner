@@ -34,7 +34,7 @@ export function createFight(X, P) {
     /** 相手が撃った。hit = 当たった */
     shotAt(p, hit) { const m = G.me, s = Math.sin(p.yaw), c = Math.cos(p.yaw), a = { x: p.x + s * 0.8, y: (p.y || 0) + 1.42, z: p.z + c * 0.8 }, r = hit ? 0.1 : 0.9, b = { x: m.x + (Math.random() - 0.5) * r + (hit ? 0 : s * 5), y: m.y + 1.2 + (Math.random() - 0.3) * r, z: m.z + (Math.random() - 0.5) * r + (hit ? 0 : c * 5) }; B.shot('pistol', Math.min(0.8, Math.hypot(m.x - p.x, m.z - p.z) / 60)); sparks.muzzle(a, s, 0, c); sparks.line(a, b); G.crowd.scare(p.x, p.z, 30, 9); if (hit) S.hurt(17, p); else B.spark(); },
     ko(by) {
-      hp = 0; out = 9; move = null; G.me.aim = ''; G.me.play('down', 9); B.fall(); const lost = by?.tough ? lossOf(save.yen) : 0, lv = P.cops.level; for (const p of G.crowd.list) { p.mad = 0; p.blow = null; } S.onKo?.(by, lost); P.work.job && P.work.quit();
+      P.sns.event('ko'); hp = 0; out = 9; move = null; G.me.aim = ''; G.me.play('down', 9); B.fall(); const lost = by?.tough ? lossOf(save.yen) : 0, lv = P.cops.level; for (const p of G.crowd.list) { p.mad = 0; p.blow = null; } S.onKo?.(by, lost); P.work.job && P.work.quit();
       P.after2(1.7, () => { if (lv >= 1) { out = 0; hp = HP.me; G.me.act = null; return P.cops.bust(Math.ceil(lv)); } P.fade('病院', lost ? `気を失っている間に、${P.$(lost)} を取られました。` : '目が覚めると、病院でした。', 3.2, () => { save.yen -= lost; hp = HP.me; out = 0; G.me.act = null; G.crowd.list.length = 0; X.clock.pass(2); const s = spotAround(G.land, Math.random, G.me.x, G.me.z, 130, 280); G.place([s.x, 0.2, s.z, 0]); P.wait = 1; hud.say('手当てをしてもらいました。', 3); }); });
     },
     reset() { hp = HP.me; out = 0; move = null; calls = []; heat = extra = 0; bub.clear(); pushed.clear(); P.arms?.away(); if (G.me) { G.me.aim = ''; G.me.act = null; } },
@@ -43,7 +43,7 @@ export function createFight(X, P) {
       for (const p of pushed) { const q = Math.exp(-dt * 6); p.x += p.kx * dt; p.z += p.kz * dt; p.kx *= q; p.kz *= q; G.solids.push(p, 0.3, (p.y || 0) + 0.4, (p.y || 0) + 1.5); if (Math.hypot(p.kx, p.kz) < 0.2) pushed.delete(p); }
       for (let i = calls.length - 1; i >= 0; i--) { const c = calls[i]; c.t -= dt; if (c.p.down > 0) c.t = Math.max(c.t, 2); if (c.t > 0) continue; calls.splice(i, 1); if (G.crowd.list.includes(c.p)) { bub.say(c.p, 'もしもし、警察ですか！？', 3); S.report(c.n); } }
       if (ready) { if (I.take('arm')) P.arms.next(); if (I.take('reset')) P.arms.load(); }
-      if (move) swing(dt); m.aim = ready && W?.gun && !move ? W.hold : ''; m.face = G.cam.yaw + Math.PI; const aim = m.aim && !(m.clip === 'run' || m.clip === 'jog');
+      if (move) swing(dt); m.aim = move ? '' : W?.gun ? (ready ? W.hold : '') : P.stream.film ? 'film' : ''; m.face = W?.gun ? G.cam.yaw + Math.PI : null; const aim = !!W?.gun && !!m.aim && !(m.clip === 'run' || m.clip === 'jog');
       if (ready && I.take('kick')) begin('kick'); if (ready && W?.gun) { if ((I.take('hit') || (W.auto && I.hold.has('hit'))) && cool <= 0 && aim) fire(W); } else if (ready && I.take('hit')) begin('hit');
       look -= dt; if (look < 0) { look = 0.12; aimed = aim ? (point(W) ? 2 : 1) : 0; } show.on = G.mode === 'walk' && !G.room; show.gun = !!W?.gun; show.name = W?.n || ''; show.ammo = P.arms.text; show.hp = Math.max(0, hp); show.aim = aim ? aimed : 0; ui.show(show); if (out > 0) out -= dt;
     },

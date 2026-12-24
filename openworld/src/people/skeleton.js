@@ -20,7 +20,7 @@ export function bake(kind, parents, names = NAMES, fps = 30) {
   const clips = {}, list = []; let rows = 0; for (const n of names) { const c = CLIPS[n], k = Math.max(8, Math.round(c.sec * fps)); clips[n] = { row: rows, n: k, sec: c.sec, once: !!c.once, speed: 0 }; list.push([n, c, k]); rows += k; }
   const data = new Float32Array(rows * NB * 12), ang = new Float32Array(NB * 3), root = [0, 0, 0];
   for (const [n, c, k] of list) {
-    const r0 = clips[n].row; for (let i = 0; i < k; i++) { const t = c.once ? i / (k - 1) : i / k, at = (r0 + i) * NB * 12; poseOf(n, t, ang); root[1] = 0; solve(ang, kind.piv, parents, root, data, at); const [y] = lowest(data, kind, at); let dy = c.free ? (c.drop ? -(kind.piv[0][1] - 0.13) * Math.min(1, t * 1.25) ** 1.6 * 1 : 0) : -y; if (c.air) dy += c.air * Math.max(0, Math.cos(t * Math.PI * 4 - 0.35)) * 0.9; for (let b = 0; b < NB; b++) data[at + b * 12 + 7] += dy; }
+    const r0 = clips[n].row; for (let i = 0; i < k; i++) { const t = c.once ? i / (k - 1) : i / k, at = (r0 + i) * NB * 12; poseOf(n, t, ang); root[1] = 0; solve(ang, kind.piv, parents, root, data, at); const [y] = lowest(data, kind, at); let dy = c.low ? c.low - kind.piv[0][1] : c.free ? (c.drop ? -(kind.piv[0][1] - 0.13) * Math.min(1, t * 1.25) ** 1.6 * 1 : 0) : -y; if (c.air) dy += c.air * Math.max(0, Math.cos(t * Math.PI * 4 - 0.35)) * 0.9; for (let b = 0; b < NB; b++) data[at + b * 12 + 7] += dy; }
     if (c.gait) { const w = c.sec < 0.9 ? [0.08, 0.3] : [0.1, 0.44], z = w.map((t) => { const i = Math.round((c.gait > 0 ? t : 1 - t) * k) % k; return carry(data, B.toeL, kind.piv[B.toeL], (r0 + i) * NB * 12)[2]; }); clips[n].speed = Math.abs(z[0] - z[1]) / ((w[1] - w[0]) * c.sec); }
   }
   return { data, rows, clips };
