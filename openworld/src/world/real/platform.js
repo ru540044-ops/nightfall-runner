@@ -14,19 +14,26 @@ export const widthChar = (m, isle) => String.fromCharCode((isle ? 64 : 96) + Mat
 
 /** 街 id のホームを全部。data = rail.bin の中身 */
 export function layPlatforms(id, data) {
-  const lines = new Map(), T = [0, 0, 0, 0, 0]; return platformsOf(id).map(([k, s0, side, name, code], i) => {
-    if (!lines.has(k)) lines.set(k, trackLine(data.tracks[k])); const L = lines.get(k), pts = [...code].map((c, j) => { L.pose(s0 + j * EVERY, T); return { x: T[0], z: T[1], ux: T[2], uz: T[3], h: T[4] + RISE, w: widthOf(c), isle: isleAt(c) }; }), n = pts.length, mid = (n - 1) / 2, [route, color] = data.routes[data.tracks[k][0]];
+  const lines = new Map(), T = [0, 0, 0, 0, 0]; return level(platformsOf(id).map(([k, s0, side, name, code], i) => {
+    if (!lines.has(k)) lines.set(k, trackLine(data.tracks[k])); const L = lines.get(k), pts = [...code].map((c, j) => { L.pose(s0 + j * EVERY, T); return { x: T[0], z: T[1], ux: T[2], uz: T[3], h: T[4] + RISE, w: widthOf(c), isle: isleAt(c), b: 0 }; }), n = pts.length, mid = (n - 1) / 2, [route, color] = data.routes[data.tracks[k][0]];
     let stair = -1, best = 1e9; for (let j = 1; j < n - 2; j++) if (Math.min(pts[j].w, pts[j + 1].w) >= STAIR.need && Math.abs(j + 0.5 - mid) < best) { best = Math.abs(j + 0.5 - mid); stair = j; } let r = 0; for (const p of pts) r = Math.max(r, Math.hypot(p.x - pts[Math.floor(mid)].x, p.z - pts[Math.floor(mid)].z)); const c = pts[Math.floor(mid)];
     return { i, id, k, s0, side, name, route, color, L, pts, n, len: (n - 1) * EVERY, stair, us: id === 'newyork', x: c.x, z: c.z, r: r + 12 };
-  });
+  }));
 }
+/** 島のホーム: となりの線路と高さが違うので、まん中で同じ高さになるように、奥へ向かって坂を付ける（b = 奥のふちでの高さの差）。相手がいない所は、壁のあるホームにする */
+function level(L) {
+  const o = {}, m = {}, B = L.map((P) => P.pts.map((p, j) => { if (!p.isle) return 0; spot(P, j * EVERY, p.w + 0.3, o); let b = null; for (const Q of L) { if (Q === P || Q.name !== P.name) continue; const q = locate(Q, o.x, o.z, m); if (q && q.off < 1 && q.d > -0.2 && q.d < q.w + 0.5 && Math.abs(q.y - p.h) < 1.7 && (b === null || Math.abs(q.y - p.h) < Math.abs(b))) b = q.y - p.h; } return b === null ? null : b / 2; }));
+  L.forEach((P, i) => P.pts.forEach((p, j) => { if (B[i][j] === null) p.isle = false; else p.b = B[i][j]; })); return L;
+}
+/** ふちから d m の所の、坂の分の高さ */
+const rise = (b, d, w) => (b && d > 0 ? b * Math.min(1.1, d / w) : 0);
 /** ホーム P の、始まりから a m・ふちから d m の点 → o = { x, z, y 床の高さ（見える座標）, ux, uz 線路の向き, w 幅 } */
 export function spot(P, a, d, o = {}) {
-  const f = Math.max(0, Math.min(P.n - 1.0001, a / EVERY)), j = Math.floor(f), t = f - j, p = P.pts[j], q = P.pts[j + 1], ux = p.ux + (q.ux - p.ux) * t, uz = p.uz + (q.uz - p.uz) * t, l = Math.hypot(ux, uz) || 1, e = (EDGE + d) * P.side; o.ux = ux / l; o.uz = uz / l; o.x = p.x + (q.x - p.x) * t - o.uz * e; o.z = p.z + (q.z - p.z) * t + o.ux * e; o.y = p.h + (q.h - p.h) * t; o.w = p.w + (q.w - p.w) * t; o.isle = p.isle && q.isle; return o;
+  const f = Math.max(0, Math.min(P.n - 1.0001, a / EVERY)), j = Math.floor(f), t = f - j, p = P.pts[j], q = P.pts[j + 1], ux = p.ux + (q.ux - p.ux) * t, uz = p.uz + (q.uz - p.uz) * t, l = Math.hypot(ux, uz) || 1, e = (EDGE + d) * P.side; o.ux = ux / l; o.uz = uz / l; o.x = p.x + (q.x - p.x) * t - o.uz * e; o.z = p.z + (q.z - p.z) * t + o.ux * e; o.w = p.w + (q.w - p.w) * t; o.y = p.h + (q.h - p.h) * t + rise(p.b + (q.b - p.b) * t, d, o.w); o.isle = p.isle && q.isle; return o;
 }
 /** (x, z) は、ホーム P のどこか → o = { a 始まりから, d ふちから（マイナス = 線路の側）, w 幅, y 床の高さ }。遠ければ null */
 export function locate(P, x, z, o = {}) {
-  if (Math.hypot(P.x - x, P.z - z) > P.r) return null; let best = 1e9; for (let j = 0; j < P.n - 1; j++) { const p = P.pts[j], q = P.pts[j + 1], dx = q.x - p.x, dz = q.z - p.z, l = dx * dx + dz * dz || 1, t = ((x - p.x) * dx + (z - p.z) * dz) / l, c = Math.max(0, Math.min(1, t)), ex = x - p.x - dx * c, ez = z - p.z - dz * c, m = ex * ex + ez * ez; if (m >= best) continue; best = m; const s = Math.sqrt(l); o.a = (j + t) * EVERY; o.d = ((-(dz / s) * ex + (dx / s) * ez) * P.side) - EDGE; o.w = p.w + (q.w - p.w) * c; o.y = p.h + (q.h - p.h) * c; o.off = t < -0.02 && j === 0 ? -t * EVERY : t > 1.02 && j === P.n - 2 ? (t - 1) * EVERY : 0; } return o;
+  if (Math.hypot(P.x - x, P.z - z) > P.r) return null; let best = 1e9; for (let j = 0; j < P.n - 1; j++) { const p = P.pts[j], q = P.pts[j + 1], dx = q.x - p.x, dz = q.z - p.z, l = dx * dx + dz * dz || 1, t = ((x - p.x) * dx + (z - p.z) * dz) / l, c = Math.max(0, Math.min(1, t)), ex = x - p.x - dx * c, ez = z - p.z - dz * c, m = ex * ex + ez * ez; if (m >= best) continue; best = m; const s = Math.sqrt(l); o.a = (j + t) * EVERY; o.d = ((-(dz / s) * ex + (dx / s) * ez) * P.side) - EDGE; o.w = p.w + (q.w - p.w) * c; o.y = p.h + (q.h - p.h) * c + rise(p.b + (q.b - p.b) * c, o.d, o.w); o.off = t < -0.02 && j === 0 ? -t * EVERY : t > 1.02 && j === P.n - 2 ? (t - 1) * EVERY : 0; } return o;
 }
 /** ホームの上か（m = ふちの内がわへの余裕） */
 export const onDeck = (P, x, z, o = {}, m = 0) => { const q = locate(P, x, z, o); return !!q && !q.off && q.d > m && q.d < q.w - m; };

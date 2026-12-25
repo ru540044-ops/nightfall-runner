@@ -9,6 +9,7 @@ import { createRailLines } from '../../openworld/src/life/rail-line.js';
 import { createReact } from '../../openworld/src/life/react.js';
 import { VOICE, timeText } from '../../openworld/src/play/rail/voice.js';
 import { LANDS } from '../../openworld/src/world/lands.js';
+import { createRealSolids } from '../../openworld/src/world/real/solid.js';
 import { createStore } from '../../openworld/src/world/real/store.js';
 import { BEND } from '../../openworld/src/world/bend.js';
 import { buildRoom } from '../../openworld/src/world/home/build.js';
@@ -45,6 +46,13 @@ test('入口: 全部のホームに行ける・入口の前は建物の中でな
 });
 test('ホームの形: こわれた数が無く、当たり判定が床の高さ', () => {
   for (const id of IDS) { BEND.use(id); const X = createPlatformIndex(id, load(id), BEND.high); for (const p of X.list.filter((_, i) => i % 11 === 0)) { const n = Math.floor(p.x / 48), t = Math.floor(p.z / 52); const F = X.forms(n, t); assert.ok(F.length, p.name); assert.ok(F.every((f) => f.rings[0].every(Number.isFinite) && (f.thick > 0 || f.y1 > f.y0))); } }
+});
+test('床: 全部のホームで、どこを歩いても下に落ちない。島のまん中に、上がれない段が無い', () => {
+  for (const id of IDS) {
+    BEND.use(id); const X = createPlatformIndex(id, load(id), BEND.high), S = createRealSolids(() => -60, BEND.high), seen = new Set(), o = {}; for (const p of X.list) for (let j = 0; j < p.n - 1; j++) { const c = spot(p, (j + 0.5) * EVERY, 1, o), n = Math.floor(c.x / 48), t = Math.floor(c.z / 52), k = n + ',' + t; if (!seen.has(k)) { seen.add(k); S.add(k, [], X.forms(n, t)); } }
+    let n = 0; const bad = []; for (const p of X.list) for (let i = 0; i < p.len * 2 - 2; i++) { const a = 0.5 + i * 0.5; /* 8 m ごとの切れ目の上も通る */ const w = spot(p, a, 0, o).w, isle = o.isle; for (const d of [0.15, w * 0.35, w * 0.7, isle ? w + 0.12 : w - 0.2]) { const q = spot(p, a, d, o), y = q.y - BEND.high(q.x, q.z), g = S.ground(q.x, q.z, y + 0.46); n++; if (Math.abs(g - y) > 0.3) bad.push(`${p.name} ${p.i} a=${a.toFixed(1)} d=${d.toFixed(2)} ${(g - y).toFixed(2)}`); } }
+    assert.ok(n > 40_000); assert.ok(bad.length < n * 0.0005, `${id} ${bad.length}/${n}\n${bad.slice(0, 12).join('\n')}`);
+  }
 });
 test('改札の部屋: 入口から、改札を通って、階段まで歩ける', () => {
   for (const k of ['jp', 'us']) {

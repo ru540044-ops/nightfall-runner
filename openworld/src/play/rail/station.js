@@ -4,7 +4,7 @@ import { createStationBoards } from '../../render/station-boards.js';
 import { BEND } from '../../world/bend.js';
 import { buildRoom } from '../../world/home/build.js';
 import { gateBoard, gatesOf } from '../../world/real/gate.js';
-import { EVERY, boardsOf, exitOf, layPlatforms, locate, spot } from '../../world/real/platform.js';
+import { EVERY, STAIR, boardsOf, exitOf, layPlatforms, locate, spot } from '../../world/real/platform.js';
 import { KIOSK, STATION_ROOMS } from '../../world/station/plans.js';
 import { GAP } from '../../life/rail.js';
 import { UP } from '../room.js';
@@ -67,14 +67,16 @@ export function createStation(X, P) {
   /** 付いて来る友だち: 同じホームの上に立たせる */
   const pal = (p, m) => { const q = locate(here, p.x, p.z, Q); if (!q || q.off || q.d < 0.3 || q.d > q.w || hyp(p.x - m.x, p.z - m.z) > 7) { const w = locate(here, m.x, m.z, Q); if (!w) return; const o = spot(here, Math.max(1, Math.min(here.len - 1, w.a - 1.3)), Math.max(0.9, Math.min(w.w - 0.6, w.d + 0.5)), O); p.x = o.x; p.z = o.z; } const v = locate(here, p.x, p.z, Q); if (v) p.y = floorOf(here, v.a, v.d); };
   /** 電車が横にいる時は、ふちより先へ出られない */
-  function guard(m) { const q = locate(here, m.x, m.z, Q); if (!q || q.off || q.d < -0.1 || T.acc.down(m)) return; const t = beside(here, q.a); if (t && q.d < 0.26) { const o = spot(here, q.a, 0.27, O); m.x = o.x; m.z = o.z; } }
+  function guard(m) {
+    const q = locate(here, m.x, m.z, Q); if (!q || q.off || q.d < -0.1 || T.acc.down(m)) return; const s = q.a - here.stair * EVERY - STAIR.from, i = q.w - STAIR.back - q.d; if (here.stair >= 0 && s > 0.08 && s < 1 && i > 0.1 && i < STAIR.wide - 0.1 && !(P.hold > 0) && !P.fight.out) return T.down(here);   /* 階段に入ったら、改札へ */ const t = beside(here, q.a); if (t && q.d < 0.26) { const o = spot(here, q.a, 0.27, O); m.x = o.x; m.z = o.z; }
+  }
   /** 線路 p.k の a の所に、いま電車の車体があるか */
   const beside = (T.beside = (p, a) => { const s = p.s0 + a, L = G.rail.loops[p.k]; return G.rail.trains.find((t) => t.L === L && t.near && s < t.s + 0.4 && s > t.s - t.long - 0.4) || null; });
   /** 看板の文字 */
   function show() { const c = G.me, L = (G.room || G.mode === 'fly' ? [] : near).map((p) => [Math.min(...p.boards.map((b) => hyp(b.x - c.x, b.z - c.z)), 1e9), p]).filter((q) => q[0] < 75).slice(0, 6).map(([, p]) => { const n = next(p), h = held(p), w = wayOf(p) || nextOf(p); return { i: p.i, name: p.name, prev: prevOf(p), next: nextOf(p), color: p.color, us: us(), boards: p.boards, rows: [[us() ? p.route : `${noOf(p)}番線 ${w || p.route}`, ...timeText(n, us(), h)], [h ? (us() ? 'Service change' : '人身事故のため') : us() ? w : p.route.replace(/^(.*?線).*$/, '$1') + '・' + (nextOf(p) ? '次は ' + nextOf(p) : '終点'), '']] }; }); const g = G.room ? null : gates.map((q) => [hyp(q.x - c.x, q.z - c.z), q]).sort((a, b) => a[0] - b[0])[0]; boards.set(L, g && g[0] < 90 ? { ...g[1], us: us(), color: list[g[1].on[0]].color, board: gateBoard(g[1], us()) } : null); }
   /** 案内の声: 来る前・着いた時・ドアが閉まる時 */
   function call() {
-    const p = here || list[G.train?.stops?.[G.train.last]?.plat]; if (!p) return; const n = next(p); if (!n || held(p)) return; const k = n.t.id + ':' + p.i, w = words(p), one = (e, f) => { if (said.get(k) === e) return; said.set(k, e); f(); }; if (n.here) { if (n.t.wait > 16) one('here', () => { S.doors(0.9, us()); if (here) hud.say('「' + V().here(w) + '」', 3.4); }); else if (n.t.wait < 7.5 && n.t.wait > 3) one('tune', () => { if (!us()) S.melody(p.i, 0.9); hud.say('「' + V().shut(w) + '」', 3); }); else if (n.t.wait < 2) one('shut', () => S.doors(0.8, us())); } else if (n.sec < 24 && here && !(n.t.halt > 0)) one('come', () => { S.chime(1, us()); hud.say('「' + V().come(w) + '」', 5); });
+    const p = here || list[G.train?.stops?.[G.train.last]?.plat]; if (!p) return; const n = next(p); if (!n || held(p) || T.acc.fallen.length) return; const k = n.t.id + ':' + p.i, w = words(p), one = (e, f) => { if (said.get(k) === e) return; said.set(k, e); f(); }; if (n.here) { if (n.t.wait > 16) one('here', () => { S.doors(0.9, us()); if (here) hud.say('「' + V().here(w) + '」', 3.4); }); else if (n.t.wait < 7.5 && n.t.wait > 3) one('tune', () => { if (!us()) S.melody(p.i, 0.9); hud.say('「' + V().shut(w) + '」', 3); }); else if (n.t.wait < 2) one('shut', () => S.doors(0.8, us())); } else if (n.sec < 24 && here && !(n.t.halt > 0)) one('come', () => { S.chime(1, us()); hud.say('「' + V().come(w) + '」', 5); });
   }
   /** 改札の中のボタン */
   function indoor(m) {
@@ -85,5 +87,5 @@ export function createStation(X, P) {
     ask: () => talk('駅員', G.rail.held(G.rail.loops[list[inside.on[0]].k].route) > 0 ? '申し訳ありません。いま、事故のため、電車が止まっています。' : us() ? 'どうしました？ ホームは、奥の階段の上です。' : 'どうされましたか？ ホームは、改札を通って、奥の階段の上です。', [{ t: '次の電車は？', f: () => talk('駅員', inside.on.slice(0, 6).map((i) => `${noOf(list[i])} 番線（${list[i].route}）: ${timeText(next(list[i]), false, held(list[i]))[0]}`).join('\n'), [{ t: 'ありがとう' }]) }, { t: '道を聞く', f: () => { dialog.close(); hud.say('地図を開くと、行きたい所をさがせます。', 3); } }, { t: 'やめる' }]),
     shop: () => talk('駅の売店', '「いらっしゃいませ。」', [...KIOSK[us() ? 'us' : 'jp'].map(([n, y, f, mood]) => ({ t: n, note: P.$(y), off: !P.can(y), f: () => { if (!P.pay(y)) return; dialog.close(); eat(save, { food: f, mood }); P.treat({ food: f, mood, yen: y, t: n }); hud.say(`${n}を買って、食べました。`, 3); } })), { t: 'やめる' }]),
   };
-  void EVERY; return T;
+  return T;
 }
