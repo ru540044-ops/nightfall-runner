@@ -1,15 +1,16 @@
 // 管理者の CMD 画面（DOM）: 探す・お気に入り・最近使った物・ボタンの一覧と、「/」で始める文字入力。階級のある人にだけ出す
 import { h } from '../ui/sns-parts.js';
+import { AWAY } from './commands-more.js';
 import { COMMANDS, GROUPS, parse, run, search, usable } from './commands.js';
 import { NAMES, rankOf } from './tiers.js';
 
 const FAV = '★', LAST = '最近', KEEP = 8;
 /** 最近使った物の並び（同じ物は 1 つ。新しい物が先） */
 export const remember = (list, line, max = KEEP) => { const i = list.indexOf(line); if (i >= 0) list.splice(i, 1); list.unshift(line); if (list.length > max) list.length = max; return list; };
-export function createPanel(root, { link, A, blip, save, keep = () => {} }) {
+export function createPanel(root, { link, A, blip, say, save, keep = () => {} }) {
   const mem = save.cmd, key = h('button.cmdkey', { on: () => toggle(), 'aria-label': '管理者の CMD を開く' }, 'CMD'), log = h('div.cmdlog', { role: 'status', 'aria-live': 'polite' }), tabs = h('div.cmdtabs'), list = h('div.cmdlist'), who = h('span'), input = h('input', { type: 'text', placeholder: 'さがす・/ で打つ', 'aria-label': 'コマンドをさがす・打つ', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false', enterkeyhint: 'go', maxlength: 200 });
   const form = h('form.cmdline', null, input, h('button', { type: 'submit' }, '実行')), el = h('section.cmd', { hidden: true, role: 'dialog', 'aria-label': '管理者の CMD' }, h('header', null, h('b', null, 'CMD'), who, h('button.cmdx', { on: () => toggle(false), 'aria-label': '閉じる' }, '×')), form, log, tabs, list); key.hidden = true; root.append(key, el); let tab = '', busy = false; const past = []; let at = 0;
-  const go = async (line) => { if (busy) return; busy = true; const r = await run(line, { tier: link.tier, link, A }); busy = false; blip(r.ok); log.replaceChildren(h('small', null, line), h('p' + (r.ok ? '' : '.ng'), null, r.text)); const p = parse(line); if (r.ok && p && Object.hasOwn(COMMANDS, p.name)) { remember(mem.last, line); keep(); if (tab === LAST) draw(); } return r; };
+  const go = async (line) => { if (busy) return; busy = true; const r = await run(line, { tier: link.tier, link, A }); busy = false; blip(r.ok); log.replaceChildren(h('small', null, line), h('p' + (r.ok ? '' : '.ng'), null, r.text)); const p = parse(line); if (r.ok && p && Object.hasOwn(COMMANDS, p.name)) { remember(mem.last, line); keep(); if (tab === LAST) draw(); if (AWAY.has(p.name) && !el.hidden) { toggle(false); say(r.text, 3); } } return r; };
   form.addEventListener('submit', (e) => { e.preventDefault(); const t = input.value.trim(); if (!t) return; const slash = /^[/／]/.test(t), name = t.split(/\s+/)[0].toLowerCase(); if (!slash && !Object.hasOwn(COMMANDS, name) && name !== 'help' && name !== 'id') { input.blur(); return; } past.push(t); at = past.length; input.value = ''; draw(); go(slash ? t : '/' + t); }); input.addEventListener('input', () => { draw(); list.scrollTop = 0; });
   for (const t of ['pointerdown', 'wheel', 'keyup']) el.addEventListener(t, (e) => e.stopPropagation(), { passive: true }); key.addEventListener('pointerdown', (e) => e.stopPropagation());
   el.addEventListener('keydown', (e) => { e.stopPropagation(); if (e.code === 'Escape') toggle(false); if (e.target === input && (e.code === 'ArrowUp' || e.code === 'ArrowDown') && past.length) { at = Math.max(0, Math.min(past.length, at + (e.code === 'ArrowUp' ? -1 : 1))); input.value = past[at] || ''; e.preventDefault(); } });

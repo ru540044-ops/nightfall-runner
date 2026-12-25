@@ -39,6 +39,8 @@ export const MORE = {
   info: { g: '画面', min: 2, use: '/info on|off', t: '場所・速さ・画面の重さを、数字で出す', quick: ON('出す', '消す'), run: toggle('info') },
   ui: { g: '画面', min: 2, use: '/ui on|off', t: '画面の文字とボタンを消す（きれいに撮る時に）', quick: [['消す', 'off'], ['出す', 'on']], run: toggle('ui') },
 };
+/** 使ったら CMD の画面を閉じて、街を見せる物 */
+export const AWAY = new Set(['fly', 'ghost', 'size', 'hide', 'cam', 'pick', 'back', 'go', 'tp', 'home', 'land', 'fence', 'royal', 'car', 'firework', 'confetti', 'bills', 'festival', 'parade', 'ufo', 'gather', 'dance', 'freeze', 'snow', 'ui']);
 /** 探す時の読み方（漢字の言葉だけ） */
 export const YOMI = { hour: 'じこく', tp: 'ざひょう とぶ', jump: 'じゃんぷ たかい', parade: 'ぱれーど だし', ufo: 'ゆーふぉー うちゅうじん', unban: 'かいじょ', weather: 'てんき あめ はれ', day: 'ひにち あした', go: 'ばしょ とぶ', home: 'いえ じたく', land: 'くに にほん', yen: 'おかね えん', stock: 'かぶ', royal: 'くるま', car: 'くるま', own: 'くるま', clear: 'てはい けいさつ', wanted: 'てはい けいさつ', safe: 'けいさつ', tools: 'ごうとう どうぐ', open: 'みせ ぎんこう', fence: 'とうなんしょう', full: 'でんち', coat: 'ふく かいきゅう', speed: 'はしる はやい', closet: 'ふく', house: 'いえ', friends: 'ともだち', crowd: 'ひと', traffic: 'くるま',
   fly: 'そらをとぶ ひこう', ghost: 'かべ', god: 'むてき', size: 'からだ おおきさ きょじん', hide: 'すがた とうめい', gravity: 'じゅうりょく つき', cam: 'じゆうなかめら', arms: 'ぶき じゅう', reset: 'もとにもどす', pick: 'ちず とぶ', back: 'もどる まえ', firework: 'はなび', confetti: 'かみふぶき', bills: 'おさつ おかね あめ', festival: 'おまつり やたい', gather: 'ひとをあつめる', dance: 'おどる', freeze: 'じかんをとめる', shops: 'みせ', time: 'じかん はやさ', snow: 'ゆき', fix: 'なおす くるま でんち', boost: 'くるま はやさ', paint: 'くるま いろ', fans: 'とうろくしゃ はいしん', verify: 'こうしきまーく', calm: 'えんじょう', seen: 'ちず ばしょ', food: 'りょうり ざいりょう', info: 'すうじ おもさ ばしょ', ui: 'がめん けす', who: 'かいきゅう', ban: 'きんし' };

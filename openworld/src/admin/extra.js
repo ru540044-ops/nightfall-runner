@@ -10,7 +10,7 @@ export function createExtra(X, P, { A, S, E, V }) {
   return {
     fly(v) { if (v) onfoot(); S.fly = v; return v ? '飛べるようになりました。見ている方へ進みます' : '飛ぶのをやめました'; }, ghost(v) { S.ghost = v; return v ? '壁を通りぬけられます' : 'もとに戻しました'; }, god(v) { S.god = v; if (v) P.fight.heal(); return v ? '無敵になりました' : 'もとに戻しました'; },
     size(v) { S.size = v; return `体の大きさ ${v} 倍`; }, hide(v) { S.hide = v; return v ? '姿を消しました。だれにも見つかりません' : '姿を現しました'; }, gravity(v) { S.grav = v; return `重力 ${v} 倍`; },
-    cam(v) { if (v && (G.room || P.fun.game)) stop('外で使ってください'); S.cam(v); return v ? '自由なカメラです。「やめる」か /cam off で戻ります' : 'カメラを戻しました'; }, arms() { for (const k of Object.keys(ARMS)) { gain(save.arms, k); if (ARMS[k].gun) save.arms.box[k] = 999; } P.pins(); return '武器を全部もらいました。「武器」のボタンで持てます'; },
+    cam(v) { if (v && (G.room || P.fun.game)) stop('外で使ってください'); S.cam(v); return v ? '自由なカメラです。視点のボタンで戻ります' : 'カメラを戻しました'; }, arms() { for (const k of Object.keys(ARMS)) { gain(save.arms, k); if (ARMS[k].gun) save.arms.box[k] = 999; } P.pins(); return '武器を全部もらいました。「武器」のボタンで持てます'; },
     pick(v) { S.pick = v; return v ? '地図を開いて、行きたい所を押してください' : 'もとに戻しました'; },
     firework(k) { E.firework(k); return '花火を上げます'; }, confetti() { E.paper(false); return '紙吹雪です'; }, bills() { E.paper(true); return 'お札の雨です（作り物なので、お金は増えません）'; }, festival(v) { if (v) onfoot(); E.openFestival(v); return v ? 'お祭りを開きます' : 'お祭りを片づけました'; }, parade() { onfoot(); E.startParade(); return 'パレードが来ます'; }, ufo() { E.callUfo(); return 'UFO が来ます。空を見てください'; },
     gather: () => `${E.gather()} 人が集まってきます`, dance(v) { E.dance(v); return v ? 'みんなで踊ります' : '踊りをやめました'; }, freeze(v) { G.still = v; return v ? '時間を止めました' : '動き出しました'; },

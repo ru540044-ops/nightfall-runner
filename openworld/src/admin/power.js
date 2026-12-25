@@ -17,6 +17,7 @@ export function createPower(X, P) {
     m.vx = v[0]; m.vz = v[2]; m.vy = 0; m.on = false; m.air = 0; m.speed = flat; m.t += dt; m.fromT += dt; if (m.blend < 1) m.blend = Math.min(1, m.blend + dt * 6.5); if (m.clip !== 'idle') m.play('idle', 0.01); if (flat > 0.6) m.yaw += wrap(Math.atan2(v[0], v[2]) - m.yaw) * Math.min(1, dt * 8); m.tilt = (m.tilt || 0) + (Math.min(1.2, flat / 26) - (m.tilt || 0)) * Math.min(1, dt * 4);
   }
   function look(dt, I) {
+    if (I.take('view')) return free();
     const e = S.eye, m = G.me; e.yaw = wrap(e.yaw - I.lookX); e.pitch = Math.max(-1.5, Math.min(1.5, e.pitch - I.lookY)); heading(e.yaw, e.pitch, I.x, I.y, lift(I), d); const sp = I.run ? 42 : 9, k = Math.min(1, dt * 6); for (let i = 0; i < 3; i++) e.v[i] += (d[i] * sp - e.v[i]) * k; e.x += e.v[0] * dt; e.y = Math.max(0.3, Math.min(TOP, e.y + e.v[1] * dt)); e.z += e.v[2] * dt; const q = Math.hypot(e.x - m.x, e.z - m.z); if (q > LEASH) { e.x = m.x + ((e.x - m.x) / q) * LEASH; e.z = m.z + ((e.z - m.z) / q) * LEASH; }
     G.cam.fix = e; I.x = I.y = I.lookX = I.lookY = 0; I.gas = I.brake = 0; I.hand = false; for (const k of ['jump', 'kick', 'hit', 'use', 'view', 'arm']) I.take(k);
   }
