@@ -32,7 +32,7 @@ export function createBusRide(X, P) {
       if (b.at && (want === q || want === 'next')) return S.leave(); if (dialog.open) return hud.prompt(''); hud.prompt(b.at ? '降りる' : want ? '次で とまります' : 'ボタンを押す'); if (!I.take('use')) return; if (b.at) return S.leave(); sound.blip(1);
       const L = b.L, i = b.next; say('バス', `次は、${q.name}です。`, [{ t: '次で降りる', f: () => { want = 'next'; dialog.close(); hud.say('「ピンポン」 次、とまります。', 2.5); } }, { t: '行き先まで行く', f: () => say('どこまで行きますか？', '途中は、早送りします。', [...Array.from({ length: L.stops.length - 1 }, (_, k) => L.stops[(i + k) % L.stops.length]).map((t, k) => ({ t: t.name, note: `約 ${min(L.wrap(t.s - b.s) / 7.4 + k * 9)} 分`, f: () => S.jump(t, L.wrap(t.s - b.s) / 7.4 + k * 9) })), { t: 'やめる' }]) }, { t: 'このまま乗る' }]);
     },
-    step(dt) { if (!B || G.mode === 'fly') return; const m = G.me; B.off = !G.gain.cars; B.step(dt, m.x, m.z); if (on && G.mode !== 'train') { on = want = null; } wait(dt, m); },
+    step(dt) { if (!B || G.mode === 'fly') return; const m = G.me; B.off = !G.gain.cars || !!G.shut; if (!G.still) B.step(dt, m.x, m.z); if (on && G.mode !== 'train') { on = want = null; } wait(dt, m); },
     people(people, D) { for (const L of folk.values()) for (const p of L.list) people.add(p, D(p)); },
   };
   /** 停留所で待っている人: 近くの停留所だけ。バスが来ると乗りこむ */
