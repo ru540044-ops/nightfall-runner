@@ -18,9 +18,9 @@ export function createMapSearch(root, S) {
   const M = {
     get open() { return !panel.hidden; }, get now() { return now; },
     show(v) { panel.hidden = !v; root.classList.toggle('finding', v); if (v) { M.card(null); fill(); } else input.blur(); },
-    /** 場所の札を出す。move = 地図のまん中に持ってくる */
-    card(q, move = false) {
-      now = q; card.hidden = !q; root.classList.toggle('carded', !!q); if (!q) return; if (!panel.hidden) { panel.hidden = true; root.classList.remove('finding'); input.blur(); } if (move) S.look(q); const r = S.of(q), t = make('span'), go = button('ms-go', '', '', () => S.go(q)); go.textContent = 'ここへ行く'; t.append(make('b', '', q.name), make('small', '', sub(r))); card.replaceChildren(icon(q), t, ...(q.id ? [star(r)] : []), go, button('ms-x', '閉じる', SVG(CROSS), () => M.card(null)));
+    /** 場所の札を出す。move = 地図のまん中に持ってくる。spot = 印ではなく、押した点そのものへ行く時に呼ぶ */
+    card(q, move = false, spot = null) {
+      now = q; card.hidden = !q; root.classList.toggle('carded', !!q); if (!q) return; if (!panel.hidden) { panel.hidden = true; root.classList.remove('finding'); input.blur(); } if (move) S.look(q); const r = S.of(q), t = make('span'), go = button('ms-go', '', '', () => S.go(q)); go.textContent = 'ここへ行く'; const dot = spot && button('ms-dot', '', '', spot); if (dot) dot.textContent = '押した所に印をつける'; t.append(make('b', '', q.name), make('small', '', sub(r))); card.replaceChildren(icon(q), t, ...(q.id ? [star(r)] : []), go, ...(dot ? [dot] : []), button('ms-x', '閉じる', SVG(CROSS), () => M.card(null)));
     },
     reset() { panel.hidden = true; root.classList.remove('finding'); M.card(null); if (cat) { cat = ''; S.only(''); } input.value = ''; },
   };

@@ -20,7 +20,8 @@ export function createAtlas(X, P) {
       star(q) { const f = D().fav, i = f.indexOf(q.id); if (i < 0) f.push(q.id); else f.splice(i, 1); X.keep(); return i < 0; },
       go(q) { map.toggle(false); P.mark({ x: q.x, z: q.z }, q.name); P.after2(0.4, () => P.transit.offer({ x: q.x, z: q.z })); },
       /** 種類で絞ると、地図にもその印だけを出す */ only(c) { cat = c; map.only = c ? findPlaces(here(), { cat: c, x: G.me.x, z: G.me.z, fav: D().fav, seen: D().seen, max: 120 }).map(({ q }) => q) : null; map.redraw(); }, grow: () => A.grow(),
-      /** 地図の上の (px, py) の近くにある場所 */ at(px, py) { let b = null, m = 24; for (const q of here()) { if (q.box) continue; const [x, y] = map.at(q.x, q.z), d = Math.hypot(x - px, y - py) + (q.minor || q.near ? 6 : 0); if (d < m) { m = d; b = q; } } return b; },
+      /** 地図の上の (px, py) に見えている印の場所。印が無ければ null（その点に行き先の印がつく） */
+      at(px, py) { let b = null, m = 18; for (const p of map.only || map.pins) { const [x, y] = map.at(p.x, p.z), d = Math.hypot(x - px, y - py); if (d < m) { m = d; b = p; } } if (!b || map.only) return b; let q = null, n = 30; for (const o of here()) { const d = Math.hypot(o.x - b.x, o.z - b.z); if (!o.near && !o.box && d < n) { n = d; q = o; } } return q; },
     },
     /** 小さい地図の大きさ 0..2 */
     size(n) { D().size = n; map.size(SIZES[n][document.body.classList.contains('has-touch') ? 1 : 2]); return SIZES[n][0]; }, grow() { const n = (D().size + 1) % 3; A.size(n); X.keep(); return SIZES[n][0]; },
