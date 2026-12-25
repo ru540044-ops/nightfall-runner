@@ -56,9 +56,10 @@ export function createCrowd(roads, { rnd = Math.random, cap = 40, reach = 95, la
   return {
     list, cross, step, /** 付いて来るのをやめた人などを、歩道へもどす（本物の街だけ） */ join: F ? (p) => { p.state = 'walk'; F.join(p); } : null, get time() { return time; }, set time(t) { time = t; },
     fill(px, pz, near = false, n = cap, view = null) { let k = near ? n * 4 : 2; while (list.length < n && k-- > 0) spawn(px, pz, near, view); if (list.length > n + 8 && !list[list.length - 1].follow && !list[list.length - 1].talking && !list[list.length - 1].keep && !(list[list.length - 1].down > 0)) list.pop(); },
+    /** 決まった所に、1 人出す（駅のホームで待つ人など） */ make(x, z, y = 0) { const p = born(x, z, 0); p.y = y; list.push(p); return p; }, play,
     /** 近くの人がおどろいて逃げる */
     scare(x, z, r, sec = 6) { let n = 0; for (const p of list) if (!(p.down > 0) && !(p.mad > 0) && Math.hypot(p.x - x, p.z - z) < r) { p.fear = sec * (0.7 + p.seed * 0.6); p.fx = x; p.fz = z; p.state = p.state === 'stay' ? 'walk' : p.state; p.on = 0; n++; } return n; },
     /** 横断歩道 (交差点 n の腕 e) に人がいるか */
-    onCross: (n, e) => cross.has(n.k + e), nearest(x, z, r = 2) { let b = null, m = r * r; for (const p of list) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < m && !p.down) { m = d; b = p; } } return b; },
+    onCross: (n, e) => cross.has(n.k + e), nearest(x, z, r = 2, y = null) { let b = null, m = r * r; for (const p of list) { if (y !== null && Math.abs((p.y || 0) - y) > 2) continue; const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < m && !p.down) { m = d; b = p; } } return b; },
   };
 }

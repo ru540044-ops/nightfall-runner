@@ -9,6 +9,7 @@ import { BOUNDS, local } from './geo.js';
 import { realAir } from './doors.js';
 import { FLOOR, NW, STEP } from './ground.js';
 import { NAMES } from './names.js';
+import { servedStations } from './rail-stops.js';
 import { createStore } from './store.js';
 
 export const REAL = new Set(['tokyo', 'newyork']); const got = new Map(), W = 48, D = 52, WATER = 5;
@@ -23,7 +24,7 @@ export const placesOf = (id) => NAMES[id].map(([name, lon, lat, r, sight]) => { 
 /** 街の動きの表: 車の道・歩道・道案内。データがまだ無い所（Worker やテスト）では null */
 function livingOf(id, us, kind) { const v = got.get(id)?.v; if (!v?.net) return null; const high = BEND.high, S = createStreets(v.net, { us, high }); S.foot = createFoot(S, { kind }); S.way = createWay(S, { high }); return S; }
 /** 電車の駅だけ [[x, z, 名前, 路線の番号の並び]] */
-const railStops = (id) => { const d = got.get(id)?.v?.rail; return d ? d.stations.filter((s) => s[3].length).map(([n, x, z, on]) => [x, z, n, [...new Set(on.map(([t]) => d.tracks[t][0]))]]) : []; };
+const railStops = (id) => { const d = got.get(id)?.v?.rail; return d ? servedStations(d).map(([n, x, z, on]) => [x, z, n, [...new Set(on.map(([t]) => d.tracks[t][0]))]]) : []; };
 function realLand(id, o) {
   const rasters = new Map(), places = placesOf(id), HALF = [0, 3, 5, 9], b = BOUNDS[id], [sx, sz] = local(id, START[id][0], START[id][1]), [vx, vz] = local(id, VIEW[id][0], VIEW[id][1]), roads = createRoads({ armsAt: () => ({ e: 0, s: 0, w: 0, n: 0 }), signalAt: () => false, CX: 24, CZ: 26, HALF, left: o.base === 'jp', us: o.base === 'us' });
   const kind = (x, z) => { const n = Math.floor(x / W), t = Math.floor(z / D), r = rasters.get(n + ',' + t); return r ? r[Math.floor((z - t * D) / STEP) * NW + Math.floor((x - n * W) / STEP)] : -1; }, floor = (x, z) => { const k = kind(x, z); return k < 0 ? 0 : FLOOR[k]; };

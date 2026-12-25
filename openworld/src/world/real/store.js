@@ -17,6 +17,6 @@ export function createStore(base, id, get = (u) => fetch(u), trim = null) {
     /** マス (i, j) の 100 区画。無い所は null */
     cell(i, j) { const k = i + '_' + j, c = cells.get(k); if (c) { cells.delete(k); cells.set(k, c); return c; } if (!have.has(i + ',' + j)) return Promise.resolve(null); const p = unzip(k + '.bin').then((b) => readCell(b, i * W, j * D)); p.catch(() => cells.delete(k)); cells.set(k, p); if (cells.size > KEEP) cells.delete(cells.keys().next().value); return p; },
     /** 区画 (n, t) */
-    async chunk(n, t) { const i = Math.floor(n / CELL), j = Math.floor(t / CELL), c = await S.cell(i, j), q = c ? c[(t - j * CELL) * CELL + n - i * CELL] : null; if (q && !q.ok) { q.ok = 1; mend(q.g); if (trim) q.b = trim(q.b); } return q; },
+    async chunk(n, t) { const i = Math.floor(n / CELL), j = Math.floor(t / CELL), c = await S.cell(i, j), q = c ? c[(t - j * CELL) * CELL + n - i * CELL] : null; if (q && !q.ok) { q.ok = 1; mend(q.g); if (trim) q.b = trim(q.b, n, t); } return q; },
   }; return S;
 }

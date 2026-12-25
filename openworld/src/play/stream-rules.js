@@ -5,7 +5,7 @@ export const freshLive = () => ({ subs: 0, heat: 0, ban: 0, sorry: 0, best: 0, t
 export const ACTS = {
   tour: { n: '街を紹介する', up: 0.1, heat: -1.5 }, dance: { n: 'おどる', up: 0.2, heat: 1 }, sing: { n: '大声で歌う', up: 0.24, heat: 4 }, tease: { n: '近くの人にからむ', up: 0.32, heat: 9 }, road: { n: '車道にすわる', up: 0.42, heat: 12 }, shop: { n: '店の中で騒ぐ', up: 0.45, heat: 14 }, money: { n: 'お金をばらまく', up: 0.36, heat: 0 }, moneyBig: { up: 0.85, heat: 2 },
   /** 人を死なせた。配信は止まらず、チャットがさわぎ、投げ銭が止まる */ kill: { up: 1, heat: 30 },
-  fight: { up: 0.3, heat: 7 }, mug: { up: 0.42, heat: 13 }, shoot: { up: 0.5, heat: 18 }, chase: { up: 0.6, heat: 5 }, win: { up: 0.4, heat: 1 }, paid: { up: 0.14, heat: 0 }, hurt: { up: 0.3, heat: 13 }, race: { up: 0.25, heat: 0 }, ko: { up: 0.7, heat: -4 }, buy: { up: 0.08, heat: 0 }, arrive: { up: 0.12, heat: 0 },
+  push: { up: 0.6, heat: 22 }, railstop: { up: 0.3, heat: 0 }, fight: { up: 0.3, heat: 7 }, mug: { up: 0.42, heat: 13 }, shoot: { up: 0.5, heat: 18 }, chase: { up: 0.6, heat: 5 }, win: { up: 0.4, heat: 1 }, paid: { up: 0.14, heat: 0 }, hurt: { up: 0.3, heat: 13 }, race: { up: 0.25, heat: 0 }, ko: { up: 0.7, heat: -4 }, buy: { up: 0.08, heat: 0 }, arrive: { up: 0.12, heat: 0 },
   eat: { up: 0.14, heat: -1 }, cook: { up: 0.2, heat: -3 }, photo: { up: 0.07, heat: 0 }, talkto: { up: 0.07, heat: 0 }, drift: { up: 0.3, heat: 0 }, fun: { up: 0.18, heat: -1 }, meet: { up: 0.16, heat: -2 }, collab: { up: 0.35, heat: -1 }, raid: { up: 0.3, heat: 0 }, gift: { up: 0.12, heat: 0 },
 };
 export const BAN_AT = 100;

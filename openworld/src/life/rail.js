@@ -12,7 +12,7 @@ export function createLoop({ W, E, N, S, cw, ce, cn, cs }, off) {
 /** more = ほかの路線 [{ ring, stations, each 向きごとの本数, top 速さ }] */
 export function createRail(ring, stations, { each = 3, top = 19, y = 0, more = [] } = {}) {
   const trains = [], P = [0, 0, 0, 0], loops = []; for (const q of [{ ring, stations, each, top }, ...more]) for (const w of [0, 1]) line(q, createLoop(q.ring, w ? -TRACK : TRACK), w);
-  function line({ stations, each, top }, L, w) { loops.push(L); const stops = stations.map(([x, z, name]) => { const s = L.find(x, z), o = L.pose(s, [0, 0, 0, 0]); return { s, name, x, z, along: Math.abs(o[2]) > Math.abs(o[3]) }; }); for (let k = 0; k < each; k++) trains.push({ way: w ? -1 : 1, L, stops, top, s: ((k + w * 0.4) / each) * L.len, v: top * 0.7, wait: 0, last: -1, cars: Array.from({ length: CARS }, (_, i) => ({ kind: i === 0 || i === CARS - 1 ? 'train' : 'coach', x: 0, y, z: 0, yaw: 0, color: 0xffffff, lights: 0, brake: 0, turn: 0, roll: 0, steer: 0 })) }); }
+  function line({ stations, each, top }, L, w) { loops.push(L); const stops = stations.map(([x, z, name]) => { const s = L.find(x, z), o = L.pose(s, [0, 0, 0, 0]); return { s, name, x, z, along: Math.abs(o[2]) > Math.abs(o[3]) }; }); for (let k = 0; k < each; k++) trains.push({ way: w ? -1 : 1, L, stops, top, s: ((k + w * 0.4) / each) * L.len, v: top * 0.7, wait: 0, last: -1, cars: Array.from({ length: CARS }, (_, i) => ({ kind: i === 0 || i === CARS - 1 ? 'train' : 'coach', x: 0, y, z: 0, yaw: 0, color: 0x7fb93a, lights: 0, brake: 0, turn: 0, roll: 0, steer: 0 })) }); }
   const mid = ((CARS - 1) / 2) * GAP;
   function step(dt) {
     for (const t of trains) {

@@ -14,6 +14,7 @@ import { FUNKIT2 } from '../fun/parts2.js';
 import { FUNKIT3 } from '../fun/parts3.js';
 import { RAIDKIT } from '../raid/parts.js';
 import { CIVICKIT } from '../civic/parts.js';
+import { STATIONKIT } from '../station/parts.js';
 import { FURN } from './furniture.js';
 import { createKit } from './kit.js';
 import { PLANS, TONES } from './plans.js';
@@ -28,7 +29,7 @@ export function turnPlan(P) {
 export const planOf = (id) => (PLANS[id].turn ? turnPlan(PLANS[id]) : PLANS[id]);
 /** id = 家、at = [x, y, z]（間取りの左上の角の、世界での位置）、tone = 模様替えの番号 */
 export function buildHome(id, at, tone = 0) { const P = planOf(id), T = { ...P.tone, ...(TONES[tone]?.[1] || {}) }; if (tone && P.tone.wl !== 'paint') T.wl = 'cloth'; return buildRoom(P, T, at, id); }
-const ALL = { ...FURN, ...FIX, ...CORNER, ...BANKFIX, ...APARTS, ...RYOKAN, ...BATH, ...FUNKIT, ...FUNKIT2, ...FUNKIT3, ...RAIDKIT, ...CIVICKIT };
+const ALL = { ...FURN, ...FIX, ...CORNER, ...BANKFIX, ...APARTS, ...RYOKAN, ...BATH, ...FUNKIT, ...FUNKIT2, ...FUNKIT3, ...RAIDKIT, ...CIVICKIT, ...STATIONKIT };
 /** P = 間取り、T = 色。家・店・機内で使う */
 export function buildRoom(P, T, at, id = 'room') {
   const [X, Y, Z] = at, M = createMesher(X, Z), rnd = seeded(id.charCodeAt(0) * 91 + id.charCodeAt(2) * 7 + 3), solids = [], feet = [], wins = [], sides = {}, segs = [], arts = [];
