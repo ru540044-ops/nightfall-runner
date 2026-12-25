@@ -128,7 +128,7 @@ def heights(list_, high, water):
         foot = r['kind'] == 'road' and r['cls'] not in ROAD
         lv = min(3, max(1, r['level']))
         base = 5.2 + (lv - 1) * 4.5 if foot else 7 + (lv - 1) * 6 if r['kind'] == 'rail' else (9.5 if r['cls'] == 'motorway' else 6.4) + (lv - 1) * 6.4
-        r['top'] = max(base, min(58, 0.085 * over)) if over > 60 else base
+        r['top'] = max(base, min(60, 0.05 * over + 9)) if over > 250 else base      # 長い橋: 500 m で 34 m、1 km で 59 m（船が下を通れる高さ）
         r['pts'], r['ids'] = c, []
         for j, p in enumerate(c):
             k = (r['kind'], r['a'], '') if j == 0 and r['a'] else (r['kind'], r['b'], '') if j == len(c) - 1 and r['b'] else (i, j, 'm')

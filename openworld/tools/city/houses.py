@@ -10,7 +10,7 @@ from shapely.geometry import Polygon
 from common import cache
 from shapes import plane, polys, solid, table
 
-# 使いみち: 0 不明 1 事務所 2 店 3 ホテル 4 一戸建て 5 集合住宅 6 店つき住宅 7 公共・学校・病院 8 倉庫・工場 9 駅・交通 10 寺社・教会 11 小屋
+# 使いみち: 0 不明 1 事務所 2 店 3 ホテル 4 一戸建て 5 集合住宅 6 店つき住宅 7 公共・学校・病院 8 倉庫・工場 9 駅・交通 10 寺社・教会 11 小屋 12 橋の塔（y0 = 路面の高さ）
 USE_JP = {401: 1, 402: 2, 403: 3, 404: 2, 411: 4, 412: 5, 413: 6, 414: 6, 415: 6, 421: 7, 422: 7, 431: 8, 441: 8, 451: 11, 452: 8, 453: 7, 454: 0, 461: 0}
 USE_US = {'office': 1, 'commercial': 1, 'retail': 2, 'supermarket': 2, 'kiosk': 2, 'hotel': 3, 'house': 4, 'detached': 4, 'semidetached_house': 4, 'terrace': 5, 'residential': 5, 'apartments': 5, 'dormitory': 5, 'public': 7, 'civic': 7, 'government': 7, 'school': 7, 'university': 7, 'college': 7, 'hospital': 7, 'library': 7, 'museum': 7, 'warehouse': 8, 'industrial': 8, 'garage': 11, 'garages': 11, 'shed': 11, 'parking': 8, 'train_station': 9, 'transportation': 9, 'church': 10, 'cathedral': 10, 'chapel': 10, 'synagogue': 10, 'mosque': 10, 'temple': 10, 'religious': 10}
 
@@ -141,6 +141,21 @@ def fronts(list_, road, walk):
         s = L[ok][i[0]] / (3 + dist)
         k = int(np.argmax(s))
         b['front'], b['near'] = int(ok[i[0][k]]), 3 if dist[k] < 3 else 2 if dist[k] < 7 else 1
+
+
+def towers(list_, ups, high, water):
+    """つり橋の塔: 車の橋が中を通る、細長くて高い建物を、塔（使いみち 12）にする。道をふさがない形で描くため"""
+    roads_, sea = [r for r in ups if r['kind'] == 'road' and r.get('w', 0) > 5], shapely.STRtree([g for g in water if g.area > 20000])
+    tree, n = shapely.STRtree([r['line'].buffer(r['w'] / 2) for r in roads_]), 0
+    for b in list_:
+        if b['h'] < 25 or b['g'].area > 700 or b['parts'] or not len(sea.query(b['g'], predicate='dwithin', distance=90)):
+            continue
+        c = b['g'].centroid
+        z = [r['z'][int(np.argmin(np.hypot(*(r['pts'] - (c.x, c.y)).T)))] - high(c.x, c.y) for r in (roads_[i] for i in tree.query(b['g'], predicate='intersects'))]
+        if z and max(z) > 6 and b['h'] - max(z) > 12:
+            b['use'], b['y0'], n = 12, round(float(max(z)), 2), n + 1
+            print('  塔', b['name'], [round(c.x), round(c.y)], '高さ', round(b['h']), '路面', round(max(z)), '広さ', round(b['g'].area))
+    return n
 
 
 def bearing(g):

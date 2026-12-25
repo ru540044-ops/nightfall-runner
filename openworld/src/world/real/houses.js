@@ -1,6 +1,8 @@
 // 本物の街の建物: 足もとの形から、壁・屋根・屋上の物を作る（純ロジック）。窓や店の表は、壁の情報を見て render/facade.js が描く
 import { layerOf } from '../jp/layers.js';
+import { frontOf, openSide } from './front.js';
 import { area, fill, inRing, middle } from './poly.js';
+import { TOWER, buildPylon } from './pylon.js';
 import { DOOR, STYLES, STYLE_NAMES, look, styleOf } from './styles.js';
 
 const L = Object.fromEntries(['concrete', 'stain', 'kawara', 'paint', 'gloss', 'metal', 'flat', 'shingle'].map((k) => [k, layerOf(k)])), EDGE = [0, 0, 0, 0];
@@ -37,10 +39,11 @@ function gear(S, put, r, y, a, b, us, k, x, z) {
   if (us && b.h > 17 && b.h < 80 && k(5) < 0.5 && ok(x, z)) { put('tank', x, y, z, { r: 1.5 + k(6) * 0.6, h: 2.8 + k(7), leg: 2.4 + k(8) * 2 }, k(9) * 6); return; }
   if (a > 60) S.box(x, y, z, Math.min(6, R * 0.32), 2.7, Math.min(4.4, R * 0.24), yaw, c, L.concrete); const n = Math.min(9, Math.floor(a / 90)); for (let i = 0; i < n; i++) { const t = 6.283 * k(20 + i), d = R * (0.2 + 0.24 * k(40 + i)), u = x + Math.sin(t) * d, v = z + Math.cos(t) * d; if (ok(u, v)) S.box(u, y, v, 1.1 + k(60 + i) * 2.4, 1 + k(80 + i) * 1, 1 + k(70 + i), yaw, i % 3 ? 0xb9bcbc : 0x8d9296, L.gloss); }
 }
-/** list = 建物、us = アメリカ、high(x, z) = 地面の高さ、near = 近くの細かい物も作る。put(形, x, y, z, 大きさ, 向き) = 形の表の物を置く、shops = 店の表の場所を書きためる、town = { busy(x, z) にぎやかさ, street(x, z) 道か歩道か } */
+/** list = 建物、us = アメリカ、high(x, z) = 地面の高さ、near = 近くの細かい物も作る。put(形, x, y, z, 大きさ, 向き) = 形の表の物を置く、shops = 店の表の場所を書きためる、town = { busy(x, z) にぎやかさ, street(x, z) 道か歩道か, block(x, z) 建物の中か } */
 export function buildHouses(S, list, us, high, near, put, shops = [], town = null) {
   for (const b of list) {
-    const r = b.rings[0], a = Math.abs(area(r)), [x, z] = middle(r); if (r.length < 6 || (!near && (a < 14 || b.h - b.y0 < 2.4))) continue; const k = (i) => chance(x, z, i), o = look(us, b, a, [k(1), k(2), k(3)]), T = STYLES[o.s], n = r.length / 2, i = b.front >= 0 && b.front < n ? b.front : -1, j = i < 0 ? 0 : (i + 1) % n;
+    if (b.use === TOWER) { buildPylon(S, b, us, high); continue; }
+    const r = b.rings[0], a = Math.abs(area(r)), [x, z] = middle(r); if (r.length < 6 || (!near && (a < 14 || b.h - b.y0 < 2.4))) continue; const k = (i) => chance(x, z, i), o = look(us, b, a, [k(1), k(2), k(3)]), T = STYLES[o.s], n = r.length / 2, i0 = b.front >= 0 && b.front < n ? b.front : -1, i = town && i0 >= 0 && b.y0 < 1 ? frontOf(town, b, r, i0) : i0, j = i < 0 ? 0 : (i + 1) % n;
     const base = i < 0 ? high(x, z) + 0.12 : high((r[i * 2] + r[j * 2]) / 2, (r[i * 2 + 1] + r[j * 2 + 1]) / 2) + 0.14; let floor = 1e9; for (let q = 0; q < r.length; q += 2) floor = Math.min(floor, high(r[q], r[q + 1])); floor -= 0.7;
     const top = base + b.low, big = b.h - b.y0, cap = o.tilt ? 0.1 : big > 7 ? 0.8 : 0.25, G = Math.min(T[2], Math.max(2.4, big - 0.4)), up = b.h - G - cap, fh = up > T[1] * 0.6 ? up / Math.max(1, Math.round(up / T[1])) : T[1], W = { base, fh, G, s: o.s, c: o.c, side: o.side, sc: o.sc, seed: Math.floor(k(4) * 255), front: b.y0 > 1 ? -1 : i, door: o.door, all: a > 900 || (us && a > 420) };
     const y0 = b.y0 > 1 ? base + b.y0 : floor; if (top - y0 > 0.3) { walls(S, r, y0, top, W); for (let q = 1; q < b.rings.length; q++) walls(S, b.rings[q], y0, top, { ...W, front: -1, all: false }, true); }
@@ -48,7 +51,7 @@ export function buildHouses(S, list, us, high, near, put, shops = [], town = nul
     else { const deck = near && big > 7 && !b.parts ? 0.7 : 0; S.top(fill(b.rings), top - deck, o.roof, k(12) < 0.4 ? L.stain : L.concrete); if (deck) { for (const q of b.rings) if (q === r) rim(S, q, top - deck, top, o.c); } if (near && big > 11 && a > 45) gear(S, put, r, top - deck, a, b, us, k, x, z); }
     for (const p of b.parts || []) { walls(S, p.r, top - 0.1, base + (p.hs ? Math.min(...p.hs) : p.h), { ...W, front: -1, all: false }); if (p.hs) slope(S, p, base, W, o); else S.top(fill([p.r]), base + p.h, o.roof, L.concrete); }
     if ((near || town) && i >= 0 && b.y0 < 1) { const B = town ? town.busy(x, z) : 0, dx = r[j * 2] - r[i * 2], dz = r[j * 2 + 1] - r[i * 2 + 1], len = Math.hypot(dx, dz); shops.push({ x: (r[i * 2] + r[j * 2]) / 2, z: (r[i * 2 + 1] + r[j * 2 + 1]) / 2, y: 0.14, len, nx: dz / len, nz: -dx / len, h: b.low, a, G, fh, door: o.door, use: b.use, near: b.near, s: o.s, k, busy: B });
-      if (B >= 1) for (let q = 0; q < n; q++) { const e = (q + 1) % n, ex = r[e * 2] - r[q * 2], ez = r[e * 2 + 1] - r[q * 2 + 1], el = Math.hypot(ex, ez), mx = (r[q * 2] + r[e * 2]) / 2, mz = (r[q * 2 + 1] + r[e * 2 + 1]) / 2, nx = ez / el, nz = -ex / el; if (q === i || el < 6 || !town.street(mx + nx * 3, mz + nz * 3)) continue; shops.push({ x: mx, z: mz, y: 0.14, len: el, nx, nz, h: b.low, a, G, fh, door: o.door, use: b.use, near: 2, s: o.s, k: (v) => k(v + 300 * (q + 1)), busy: B, extra: 1 }); }
+      if (B >= 1) for (let q = 0; q < n; q++) { const e = (q + 1) % n, ex = r[e * 2] - r[q * 2], ez = r[e * 2 + 1] - r[q * 2 + 1], el = Math.hypot(ex, ez), mx = (r[q * 2] + r[e * 2]) / 2, mz = (r[q * 2 + 1] + r[e * 2 + 1]) / 2, nx = ez / el, nz = -ex / el; if (q === i || el < 6 || !town.street(mx + nx * 3, mz + nz * 3) || !openSide(town, b, r, q)) continue; shops.push({ x: mx, z: mz, y: 0.14, len: el, nx, nz, h: b.low, a, G, fh, door: o.door, use: b.use, near: 2, s: o.s, k: (v) => k(v + 300 * (q + 1)), busy: B, extra: 1 }); }
       if (near && us && o.s === 'tenement' && b.h > 11 && b.h < 26 && len > 5.5 && k(13) < 0.55) put('escape', (r[i * 2] + r[j * 2]) / 2, base + G + 0.2, (r[i * 2 + 1] + r[j * 2 + 1]) / 2, { n: Math.max(2, Math.round((b.h - G) / fh)), fl: fh, w: 3.4 }, Math.atan2(dz, -dx)); }
   }
 }

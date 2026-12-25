@@ -3,7 +3,7 @@ import math
 
 import numpy as np
 import shapely
-from scipy.ndimage import distance_transform_edt, gaussian_filter, map_coordinates
+from scipy.ndimage import distance_transform_edt, gaussian_filter, label, map_coordinates, minimum_filter
 
 from common import CX, CZ, cache
 
@@ -25,19 +25,38 @@ class Terrain:
         self.h = map_coordinates(h, [py, px], order=1, mode='nearest')
         self.X, self.Z = X, Z
 
+    def mask(self, g):
+        """多角形の中にある角（表と同じ形の真偽）"""
+        m = np.zeros(self.h.shape, bool)
+        a, b, c, d = g.bounds
+        i0, i1 = max(0, int(a / CX) - self.a0 - 1), int(c / CX) - self.a0 + 2
+        j0, j1 = max(0, int(b / CZ) - self.b0 - 1), int(d / CZ) - self.b0 + 2
+        shapely.prepare(g)
+        m[j0:j1, i0:i1] = shapely.contains(g, shapely.points(self.X[j0:j1, i0:i1], self.Z[j0:j1, i0:i1]))
+        return m
+
     def settle(self, water):
-        """海・川・運河の上は、まわりの岸より少し低い、なめらかな高さにする"""
-        wet = np.zeros(self.h.shape, bool)
-        pts = shapely.points(self.X, self.Z)
-        for g in water:
-            if g.area > 20000:
-                a, b, c, d = g.bounds
-                i0, i1 = max(0, int(a / CX) - self.a0 - 1), int(c / CX) - self.a0 + 2
-                j0, j1 = max(0, int(b / CZ) - self.b0 - 1), int(d / CZ) - self.b0 + 2
-                shapely.prepare(g)
-                wet[j0:j1, i0:i1] |= shapely.contains(g, pts[j0:j1, i0:i1])
-        low = np.minimum(self.h, np.where(wet, 0.4, 1e9))
-        self.h = np.round(np.where(wet, np.maximum(low, -1.0), np.maximum(self.h, -3.2)), 1)
+        """水面を平らにする。water = つなげた水の面。広い所（海・大きな川）は海の高さ、池と堀はその池の低い所、細い川はまわりの低い所"""
+        sea = np.zeros(self.h.shape, bool)
+        for w in water:
+            if w.area < 1500:
+                continue
+            wide = [g for g in shapely.get_parts(w.buffer(-26).buffer(26.5)) if g.area > 2000]
+            m = self.mask(w)
+            if m.any():
+                self.h = np.where(m, minimum_filter(self.h, 3), self.h)
+            for g in wide:
+                m = self.mask(g)
+                if m.any():
+                    if np.median(self.h[m]) < 4.5:
+                        sea |= m
+                    else:
+                        self.h[m] = np.percentile(self.h[m], 15)
+        # 川や海の中の小さい島（橋の塔の足もとなど）は、橋の高さが混ざって山になるので、岸の高さにおさえる
+        isle, n = label(~sea, np.ones((3, 3)))
+        size = np.bincount(isle.ravel(), minlength=n + 1)
+        self.h = np.where(~sea & (size[isle] < 16), np.minimum(self.h, 1.8), self.h)
+        self.h = np.round(np.where(sea, np.clip(self.h, -1.0, 0.4), np.maximum(self.h, -3.2)), 1)
 
     def high(self, x, z):
         u, v = x / CX - self.a0, z / CZ - self.b0

@@ -73,8 +73,11 @@ def main(city):
             pickle.dump((GC, G), open(f, 'wb'))
     log('地面 [km²]', {k: round(sum(p.area for p in v) / 1e6, 2) for k, v in G.items()})
     H = Terrain(city, P)
-    H.settle(G['water'])
-    ups = roads.heights(R, H.high, G['water'])
+    sea = [g for g in shapely.get_parts(shapely.union_all(G['water'], grid_size=0.02)) if g.geom_type == 'Polygon']      # G は区画ごとに切ってあるので、つなげる
+    log('水の面', len(sea), 'いちばん広い [km²]', round(max(g.area for g in sea) / 1e6, 1))
+    H.settle(sea)
+    ups = roads.heights(R, H.high, sea)
+    log('橋の塔', houses.towers(B, ups, H.high, sea))
     E = roads.network(cars)
     for e in E:
         if e['up']:
