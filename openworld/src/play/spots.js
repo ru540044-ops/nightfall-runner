@@ -1,5 +1,6 @@
 // 街の中の「歩道の上の点」を選ぶ道具（純ロジック）。仕事の行き先・友だちの居場所・家の入口に使う
 import { kerbNear, walkAround, walkNear } from '../world/real/spots.js';
+import { headingAt } from '../world/real/pilot.js';
 
 const wide = (land, w) => (w ? (land.roads.HALF[w] + land.BACK[w]) / 2 : 5);
 /** 交差点 n の角 (sx, sz) の、歩道の上の点 */
@@ -16,4 +17,4 @@ export function alleyAround(land, rnd, x, z, r0, r1) {
 /** (x, z) に近い、歩道の点 */
 export function spotAt(land, x, z) { if (land.real) return walkNear(land, x, z);   /* まだ読んでいない所は、着いてから寄せる（game.js の settle） */ const R = land.roads, c = R.nearest(x, z); let b = c, m = 1e9; for (let i = -4; i <= 4; i++) for (let j = -4; j <= 4; j++) { const n = R.node(c.a + i, c.b + j); if (n.arm.filter(Boolean).length < 2) continue; const d = Math.hypot(n.x - x, n.z - z); if (d < m) { m = d; b = n; } } return cornerOf(land, b, x >= b.x ? 1 : -1, z >= b.z ? 1 : -1); }
 /** 車を置ける、道の端の点 [x, z, yaw] */
-export function curbNear(land, x, z) { if (land.real) return kerbNear(land, x, z) || [x + 3, z, 0]; const R = land.roads; let b = null, m = 1e9; const c = R.nearest(x, z); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const n = R.node(c.a + i, c.b + j); for (const d of [0, 1]) { const w = n.arm[d]; if (!w) continue; const L = d ? R.CZ : R.CX, t = Math.max(9, Math.min(L - 9, d ? z - n.z : x - n.x)), o = Math.max(0.9, R.HALF[w] - 1.15); for (const s of [-1, 1]) { const px = d ? n.x + s * o : n.x + t, pz = d ? n.z + t : n.z + s * o, q = Math.hypot(px - x, pz - z); if (q < m && q > 2.6) { m = q; b = [px, pz, d ? (s * R.side < 0 ? 0 : Math.PI) : s * R.side > 0 ? Math.PI / 2 : -Math.PI / 2]; } } } } return b || [x + 3, z, 0]; }
+export function curbNear(land, x, z) { if (land.real) { const k = kerbNear(land, x, z) || [x + 3, z, 0]; if (land.streets) k[2] = headingAt(land.streets, k[0], k[1]) ?? k[2]; return k; } const R = land.roads; let b = null, m = 1e9; const c = R.nearest(x, z); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) { const n = R.node(c.a + i, c.b + j); for (const d of [0, 1]) { const w = n.arm[d]; if (!w) continue; const L = d ? R.CZ : R.CX, t = Math.max(9, Math.min(L - 9, d ? z - n.z : x - n.x)), o = Math.max(0.9, R.HALF[w] - 1.15); for (const s of [-1, 1]) { const px = d ? n.x + s * o : n.x + t, pz = d ? n.z + t : n.z + s * o, q = Math.hypot(px - x, pz - z); if (q < m && q > 2.6) { m = q; b = [px, pz, d ? (s * R.side < 0 ? 0 : Math.PI) : s * R.side > 0 ? Math.PI / 2 : -Math.PI / 2]; } } } } return b || [x + 3, z, 0]; }

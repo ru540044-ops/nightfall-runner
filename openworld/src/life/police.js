@@ -3,7 +3,7 @@ import { findRoute } from './route.js';
 
 const wrap = (a) => a - Math.round(a / 6.28319) * 6.28319, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 export function createPolice(land, solids, { rnd = Math.random, max = 4 } = {}) {
-  const units = [], R = land.roads; let level = 0, call = 0, next = 0, calm = 0, grab = 0, spawnIn = 0, id = 0;
+  const units = [], R = land.roads, Y = land.streets?.way || null; let level = 0, call = 0, next = 0, calm = 0, grab = 0, spawnIn = 0, id = 0;
   const P = {
     units, get level() { return level; }, get grab() { return grab; }, get calm() { return calm; }, get coming() { return call > 0; },
     /** 通報される。n = 重さ、wait = パトカーが来るまでの秒 */
@@ -23,6 +23,7 @@ export function createPolice(land, solids, { rnd = Math.random, max = 4 } = {}) 
     bump(u, ix, iz) { u.x += ix * 0.05; u.z += iz * 0.05; u.v *= 0.55; u.stun = 0.7; },
   };
   function spawn(me) {
+    if (Y) { for (let t = 0; t < 14; t++) { const q = Y.post(me, rnd); if (!q || Math.hypot(q.x - me.x, q.z - me.z) < 60 || units.some((u) => Math.hypot(u.x - q.x, u.z - q.z) < 14)) continue; units.push(unit(q.x, q.y, q.z, q.yaw, 8)); return; } return; }
     if (me.y > 5 && land.flow && Math.abs(me.x - land.flow.x) < 40) { const e = me.x > land.flow.x ? 1 : -1, s = land.flow.left ? -e : e; units.push(unit(land.flow.x + e * land.flow.off[1], land.flow.y, me.z + s * 95, s > 0 ? Math.PI : 0, 16)); return; }
     for (let t = 0; t < 14; t++) { const a = rnd() * 6.283, r = 95 + rnd() * 55, n = R.nearest(me.x + Math.cos(a) * r, me.z + Math.sin(a) * r); if (n.arm.filter(Boolean).length < 2 || Math.hypot(n.x - me.x, n.z - me.z) < 70 || units.some((u) => Math.hypot(u.x - n.x, u.z - n.z) < 14)) continue; units.push(unit(n.x, 0, n.z, Math.atan2(me.x - n.x, me.z - n.z), 8)); return; }
   }
@@ -31,7 +32,7 @@ export function createPolice(land, solids, { rnd = Math.random, max = 4 } = {}) 
     if (u.jam > 0) u.jam -= dt; const dx = me.x - u.x, dz = me.z - u.z, d = Math.hypot(dx, dz), top = off ? 9 : 19 + level * 2.2; let want = top, tx = me.x, tz = me.z;
     if (u.man?.dead) { u.v = Math.max(0, u.v - 12 * dt); u.brake = 1; walk(u, dt, me); if (d > 70) u.away = -1; return; } if (u.man && !off) { walk(u, dt, me); if (d > 26 && Math.hypot(u.man.x - u.x, u.man.z - u.z) < 3) u.man = null; else { u.v = Math.max(0, u.v - 12 * dt); u.brake = 1; return; } }
     if (off) { tx = u.x + Math.sin(u.yaw) * 20; tz = u.z + Math.cos(u.yaw) * 20; } else if (!me.car && d < 13 && me.y < 3) { want = 0; if (u.v < 1.5) { const c = Math.cos(u.yaw), s = Math.sin(u.yaw), k = R.side > 0 ? -1 : 1; u.man = { x: u.x + c * 1.5 * k, z: u.z - s * 1.5 * k, y: u.y, yaw: u.yaw, t: 0, v: 0, clip: 'run' }; } } else if (d > 40 || !u.see) {
-      if (u.y < 3) { u.think -= dt; if (u.think <= 0 || !u.path.length) { u.think = 1.3; u.path = findRoute(R, u.x, u.z, me.x, me.z, 700); u.i = 0; const p = u.path; if (p.length > 1) { const a = p[0], b = p[1]; if ((u.x - a.x) * (b.x - a.x) + (u.z - a.z) * (b.z - a.z) > -30) u.i = 1; } } const n = u.path[u.i]; if (n) { const p = u.path[u.i - 1], hx = Math.sign(n.x - (p ? p.x : u.x)), hz = Math.sign(n.z - (p ? p.z : u.z)), v = Math.abs(n.x - u.x) > Math.abs(n.z - u.z) ? 0 : 1, o = 1.5 * R.side; tx = n.x + (v ? hz * o : 0); tz = n.z - (v ? 0 : hx * o); if (Math.hypot(tx - u.x, tz - u.z) < 7 + u.v * 0.35 && u.i < u.path.length - 1) u.i++; } }
+      if (u.y < 3 || Y) { u.think -= dt; if (u.think <= 0 || !u.path.length) { u.think = 1.3; u.path = Y ? Y.chase(u, me) : findRoute(R, u.x, u.z, me.x, me.z, 700); u.i = 0; const p = u.path; if (!Y && p.length > 1) { const a = p[0], b = p[1]; if ((u.x - a.x) * (b.x - a.x) + (u.z - a.z) * (b.z - a.z) > -30) u.i = 1; } } const n = u.path[u.i]; if (n) { const p = u.path[u.i - 1], hx = Math.sign(n.x - (p ? p.x : u.x)), hz = Math.sign(n.z - (p ? p.z : u.z)), v = Math.abs(n.x - u.x) > Math.abs(n.z - u.z) ? 0 : 1, o = 1.5 * R.side; tx = n.x + (v && !Y ? hz * o : 0); tz = n.z - (v || Y ? 0 : hx * o); if (Math.hypot(tx - u.x, tz - u.z) < 7 + u.v * 0.35 && u.i < u.path.length - 1) u.i++; } }
     } else if (me.car && d < 12) want = Math.max(2, me.v * 1.02 + (d > 8 ? 2 : 0));
     const f = wrap(Math.atan2(tx - u.x, tz - u.z) - u.yaw), a = Math.abs(f); if (a > 0.5) want = Math.min(want, 7); else if (a > 0.22) want = Math.min(want, 12); if (u.jam > 0) want = Math.min(want, 1.2); if (u.stun > 0) { u.stun -= dt; want = 0; } if (u.stuck > 1.2) { u.v = -4; if (u.stuck > 2.2) u.stuck = 0; else u.stuck += dt; } else u.v += clamp(want - u.v, -10 * dt, 6.4 * dt);
     const w = clamp(f * 3, -1, 1) * Math.min(1.9, 10 / Math.max(3, Math.abs(u.v))) * (Math.abs(u.v) > 0.4 ? 1 : 0); u.steer += (clamp(f, -0.5, 0.5) - u.steer) * Math.min(1, dt * 6); u.yaw = wrap(u.yaw + w * dt * (u.v < 0 ? -1 : 1)); const ox = u.x, oz = u.z; u.x += Math.sin(u.yaw) * u.v * dt; u.z += Math.cos(u.yaw) * u.v * dt; if (d < 130) solids.push(u, 1.0, u.y + 0.45, u.y + 1.3); for (const q of units) if (q !== u) { const ax = u.x - q.x, az = u.z - q.z, l = Math.hypot(ax, az); if (l < 3.6 && l > 0.01) { u.x += (ax / l) * (3.6 - l) * 0.3; u.z += (az / l) * (3.6 - l) * 0.3; } }

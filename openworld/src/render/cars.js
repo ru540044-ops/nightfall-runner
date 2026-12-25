@@ -5,6 +5,8 @@ import { KIND, carBody } from '../cars/body.js';
 import { MODELS } from '../cars/models.js';
 import { wire } from './shared.js';
 
+/** 橋の上の車: 下の土地の坂に、かたむけない */
+const LEVEL = [0, 0];
 const VERT = `attribute vec2 aAx; attribute vec4 aCol; attribute vec3 iP; attribute vec4 iS; varying vec3 vPt; flat varying float vK; varying vec3 vCp; flat varying vec4 vS;
 vec3 wheelTurn(vec3 p, bool pos) { if (aAx.y < .5) return p; vec3 c = pos ? vec3(0., uWheelRX.x, aAx.x) : vec3(0.); vec3 q = p - c; float a = iS.x, s = sin(a), k = cos(a); q.yz = vec2(q.y * k - q.z * s, q.y * s + q.z * k); if (aAx.y > 1.5) { float hx = pos ? sign(p.x) * uWheelRX.y : 0.; q.x -= hx; float b = iS.y; s = sin(b); k = cos(b); q.xz = vec2(q.x * k + q.z * s, -q.x * s + q.z * k); q.x += hx; } return q + c; }`;
 const FRAG = `varying vec3 vPt; flat varying float vK; varying vec3 vCp; flat varying vec4 vS;`;
@@ -33,7 +35,7 @@ export function createCarView(scene, { cap = 60, clear = false, near = 38 } = {}
   return {
     sets, /** 先に形を作っておく（初めて見えた時に、画面が止まらないように） */ warm(kind) { if (!sets.has(kind)) build(kind); }, begin() { for (const s of sets.values()) s.fine.m.count = s.far.m.count = 0; },
     /** 1 台分。c = { kind, x, y, z, yaw, pitch, lean, color, roll, steer, brake, lights, turn(-1 左・1 右・2 両方) } */
-    add(c, dist = 0) { const s = sets.get(c.kind) || build(c.kind), t = dist < near ? s.fine : s.far, i = t.m.count; if (i >= cap) return; const y = c.y || 0, h = BEND.tilt(c.x, y, c.z, c.yaw), hp = h[0], hr = s.o.bike ? 0 : h[1]; E.set((c.pitch || 0) + hp, BEND.yaw(c.x, y, c.z, c.yaw), (c.lean || 0) + hr); Q.setFromEuler(E); t.m.setMatrixAt(i, M4.compose(BEND.to(c.x, y, c.z, P), Q, S)); col.setHex(c.color); t.paint.setXYZ(i, col.r, col.g, col.b); t.state.setXYZW(i, c.roll || 0, c.steer || 0, c.brake || 0, (c.lights ? 1 : 0) + 2 * (c.turn === -1 ? 1 : c.turn === 1 ? 2 : c.turn === 2 ? 3 : 0) + (c.open ? 8 : 0)); t.m.count = i + 1; },
+    add(c, dist = 0) { const s = sets.get(c.kind) || build(c.kind), t = dist < near ? s.fine : s.far, i = t.m.count; if (i >= cap) return; const y = c.y || 0, h = c.deck ? LEVEL : BEND.tilt(c.x, y, c.z, c.yaw), hp = h[0], hr = s.o.bike ? 0 : h[1]; E.set((c.pitch || 0) + hp, BEND.yaw(c.x, y, c.z, c.yaw), (c.lean || 0) + hr); Q.setFromEuler(E); t.m.setMatrixAt(i, M4.compose(BEND.to(c.x, y, c.z, P), Q, S)); col.setHex(c.color); t.paint.setXYZ(i, col.r, col.g, col.b); t.state.setXYZW(i, c.roll || 0, c.steer || 0, c.brake || 0, (c.lights ? 1 : 0) + 2 * (c.turn === -1 ? 1 : c.turn === 1 ? 2 : c.turn === 2 ? 3 : 0) + (c.open ? 8 : 0)); t.m.count = i + 1; },
     end() { for (const s of sets.values()) for (const t of [s.fine, s.far]) if (t.m.count) { t.m.instanceMatrix.needsUpdate = t.paint.needsUpdate = t.state.needsUpdate = true; } }, KIND,
   };
 }

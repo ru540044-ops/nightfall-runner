@@ -13,14 +13,18 @@ import shapely
 
 import ground
 import houses
+import lines as tracks
 import mapimg
+import net
 import pack
 import roads
 import things
+import tunnels
 from common import CELL, CELL_D, CELL_W, CHUNK_D, CHUNK_W, CITY, OUT, Plane
 from shapes import plane, table
 from terrain import Terrain
 
+SCRAMBLE = {'tokyo': [(139.70045, 35.65945)], 'newyork': []}      # どちらへも渡れる交差点
 COVER = {'water': 0, 'grass': 1, 'court': 1, 'gravel': 1, 'sand': 1, 'wood': 2}
 T0 = time.time()
 log = lambda *a: print(f'[{time.time() - T0:5.0f}s]', *a, flush=True)
@@ -32,23 +36,17 @@ def save(d, name, data):
     return len(data)
 
 
-def graph(edges, signals, P):
-    """車の道のつながり（段階 2 の車・道案内で使う）。1 行ずつの JSON を gzip"""
-    ids, nodes, names, E = {}, [], {'': 0}, []
+def raised(edges):
+    """高架の道の点を、高さの決まった点に入れかえる"""
     for e in edges:
-        for k, p in ((e['a'], e['pts'][0]), (e['b'], e['pts'][-1])):
-            if k not in ids:
-                ids[k] = len(nodes)
-                nodes += [round(p[0] * 4), round(p[1] * 4), 1 if k in signals else 0]
-        n = names.setdefault(e['name'], len(names))
-        flat, x, z = [], 0, 0
-        for p in e['pts']:
-            a, b = round(p[0] * 4), round(p[1] * 4)
-            flat += [a - x, b - z]
-            x, z = a, b
-        rise = [round(v * 10) for v in e['z']] if e.get('z') is not None else 0
-        E.append([ids[e['a']], ids[e['b']], roads.RANK[e['cls']], e['way'], round(e['w'] * 10), 1 if e['link'] else 0, n, flat, rise])
-    return dict(nodes=nodes, names=list(names), edges=E)
+        if e['up'] and all('pts' in r for r, _ in e['parts']):
+            pts, z = [], []
+            for r, fwd in e['parts']:
+                p, q = r['pts'] if fwd else r['pts'][::-1], r['z'] if fwd else r['z'][::-1]
+                pts += [tuple(v) for v in p][1 if pts else 0:]
+                z += list(q)[1 if z else 0:]
+            e['pts'], e['z'] = pts, z
+    return edges
 
 
 def main(city):
@@ -58,10 +56,11 @@ def main(city):
     x0, z0, x1, z1 = P.bounds
     log(city, 'はんい', P.bounds)
     B = (houses.tokyo if city == 'tokyo' else houses.newyork)(P, P.bounds)
-    solidb = [b['g'] for b in B if b['y0'] < 3]
-    log('建物', len(B), '段のある', sum(bool(b['parts']) for b in B), '高さ最大', max(b['h'] for b in B))
     R = roads.pieces(city, P)
     cars = roads.widths(R, city)
+    log('道の上の建物をくりぬいた', tunnels.open_roads(B, R))
+    solidb = [b['g'] for b in B if b['y0'] < 3]
+    log('建物', len(B), '段のある', sum(bool(b['parts']) for b in B), '高さ最大', max(b['h'] for b in B))
     log('道と線路', len(R))
     keep = os.environ.get('CITY_KEEP')      # 作り直しを早くする時だけ: 地面の計算を、このフォルダに取っておく
     f = keep and os.path.join(keep, city + '_ground.pkl')
@@ -78,29 +77,37 @@ def main(city):
     H.settle(sea)
     ups = roads.heights(R, H.high, sea)
     log('橋の塔', houses.towers(B, ups, H.high, sea))
-    E = roads.network(cars)
-    for e in E:
-        if e['up']:
-            pts, z = [], []
-            for r, fwd in e['parts']:
-                p, q = r['pts'] if fwd else r['pts'][::-1], r['z'] if fwd else r['z'][::-1]
-                pts += [tuple(v) for v in p][1 if pts else 0:]
-                z += list(q)[1 if z else 0:]
-            e['pts'], e['z'] = pts, z
+    E = raised(roads.network(cars))
     log('高架', len(ups), 'いちばん高い', round(max(float(max(r['z'])) for r in ups)), 'つながり', len(E))
-    t = table(city, 'base_infrastructure', ['geometry', 'class'])
-    sig = [g for g, c in zip(plane(t['geometry'], P), t['class']) if c == 'traffic_signals' and g.geom_type == 'Point']
-    ends = {k: p for e in E for k, p in ((e['a'], e['pts'][0]), (e['b'], e['pts'][-1]))}
+    t = table(city, 'base_infrastructure', ['geometry', 'class', 'names'])
+    spots = [(c, (n or {}).get('primary'), g) for g, c, n in zip(plane(t['geometry'], P), t['class'], t['names'])]
+    sig = [g for c, _, g in spots if c == 'traffic_signals' and g.geom_type == 'Point']
+    town = [r for r in R if r['kind'] == 'road' and r['cls'] == 'pedestrian' and not r['up']]
+    for r in town:
+        r['w'] = 5.0
+    N = net.inside(raised(roads.network([r for r in cars if r['cls'] != 'service'] + town)), P.bounds)      # 車と人の道（駐車場などの道は入れない）
+    ends = {k: p for e in N for k, p in ((e['a'], e['pts'][0]), (e['b'], e['pts'][-1]))}
     count = defaultdict(int)
-    for e in E:
-        if e['cls'] != 'service':
+    for e in N:
+        if e['cls'] != 'pedestrian':
             count[e['a']] += 1
             count[e['b']] += 1
     tree = shapely.STRtree(sig)
-    signals = {k for k, p in ends.items() if count[k] > 2 and len(tree.query(shapely.Point(p), predicate='dwithin', distance=19))}
-    zebra = [r['line'] for r in R if r['kind'] == 'road' and r['sub'] == 'crosswalk' and not r['up'] and not r['down'] and 2.5 < r['line'].length < 60]
-    lines = roads.paint(E, signals, np.array(zebra, object), city)
-    log('信号の交差点', len(signals), '路面の線', len(lines), '横断歩道', len(zebra))
+    signals = {k for k, p in ends.items() if count[k] > 2 and len(tree.query(shapely.Point(p[:2]), predicate='dwithin', distance=19))}
+    big = {k for e in N if roads.RANK.get(e['cls'], 0) > 2 for k in (e['a'], e['b']) if count[k] > 2}      # 広い交差点は、信号が 19 m より遠い所にある: 信号ごとに、いちばん近い大きな交差点も入れる
+    keys = sorted(big, key=str)
+    near = shapely.STRtree([shapely.Point(ends[k][:2]) for k in keys])
+    signals |= {keys[j] for j in near.query_nearest(sig, max_distance=38, all_matches=False)[1]}
+    zebra = np.array([r['line'] for r in R if r['kind'] == 'road' and r['sub'] == 'crosswalk' and not r['up'] and not r['down'] and 2.5 < r['line'].length < 60], object)
+    log('幅を測れた道', net.measure(N, G['road']))
+    made = net.ends(N, signals, zebra)
+    node, groups, big = net.joints(N, signals, [P.to(*q) for q in SCRAMBLE[city]])
+    net.beside(N, G['walk'] + G['plaza'], solidb)
+    lines = roads.paint(N, list(zebra) + made, city)
+    log('信号の交差点', groups, '路面の線', len(lines), '横断歩道', len(zebra), '作った', len(made), 'つながり', len(N))
+    T, stops = tracks.make(city, R, H.high, P.bounds, spots)
+    log('電車の線路', len(T), 'km', round(sum(float(np.hypot(*np.diff(p[:, :2], axis=0).T).sum()) for _, p in T) / 1000), '駅', sum(bool(q[3]) for q in stops))
+    save(out, 'rail.bin', tracks.pack(city, T, stops))
     houses.fronts(B, G['road'], G['walk'])
     S = things.things(city, P, G, solidb, E)
     log('道ばたの物', len(S))
@@ -121,18 +128,16 @@ def main(city):
             m = q.interpolate(0.5, normalized=True)
             if ok(m.x, m.y) and q.geom_type == 'LineString':
                 C[at(m.x, m.y)]['p'].append((k, w, list(q.coords)))
-    flat = [dict(r, pts=np.array(shapely.segmentize(r['line'], 24).coords)) for r in R if r['kind'] == 'rail' and not r['up'] and not r['down'] and not r['dead']]
-    for r in flat:
-        r['z'] = np.array([H.high(*p) for p in r['pts']])
+    flat = [r for r in R if 'rise' in r]
     for r, high in [(r, 1) for r in ups] + [(r, 0) for r in flat]:
         kind = 'rail' if r['kind'] == 'rail' else 'road' if r['cls'] in roads.ROAD else 'foot'
         w = 3.9 if kind == 'rail' else r.get('w', 0) + 1 if kind == 'road' else 3
         rank = high * (1 + min(3, roads.RANK.get(r['cls'], 0) // 2)) if kind == 'road' else high
         p = np.column_stack([r['pts'], r['z']])
-        for a, b in zip(p, p[1:]):
+        for n, (a, b) in enumerate(zip(p, p[1:])):
             m = (a + b) / 2
             if ok(m[0], m[1]):
-                C[at(m[0], m[1])]['d'].append((kind, w, rank, [a, b]))
+                C[at(m[0], m[1])]['d'].append((kind, w, max(rank, int(not high and max(r['rise'][n:n + 2]) > 0.5)), [a, b]))      # 0.5 m より上がった線路は、土手や高架にする
     for s in S:
         if ok(s[1], s[2]):
             C[at(s[1], s[2])]['t'].append(s)
@@ -166,7 +171,7 @@ def main(city):
     v = save(out, 'cover.bin', gzip.compress(np.minimum(255, cover / (CHUNK_W * CHUNK_D) * 255).astype('u1').tobytes(), 9, mtime=0))
     n = save(out, 'skyline.bin', gzip.compress(a.astype('<i2').T.tobytes(), 9, mtime=0))
     r = save(out, 'relief.bin', gzip.compress(np.diff(np.round(H.h * 10).astype('<i2'), axis=1, prepend=0).astype('<i2').tobytes(), 9, mtime=0))
-    g = save(out, 'graph.bin', gzip.compress(json.dumps(graph(E, signals, P), ensure_ascii=False, separators=(',', ':')).encode(), 9, mtime=0))
+    g = save(out, 'graph.bin', net.pack(N, node, groups, big))
     m = mapimg.draw(out, P.bounds, G, B, [e for e in E if e['cls'] != 'service' or e['w'] > 4], ups)
     info = dict(v=1, bounds=P.bounds, at=[P.lon, P.lat], k=[round(P.kx, 3), round(P.kz, 3)], relief=dict(a0=H.a0, b0=H.b0, na=H.na, nb=H.nb), cover=dict(n0=n0, t0=t0, nn=nn, nt=nt), sky=len(sky), map=m, houses=len(B), cells=sorted(cells))
     save(out, 'index.json', json.dumps(info, separators=(',', ':')).encode())

@@ -18,6 +18,8 @@ import { createShell, join } from './shell.js';
 import { createStore } from './store.js';
 
 const FAR = 4, high = (x, z) => BEND.high(x, z), done = (M) => (M.verts ? M.done() : null), BIG = new Set(['tank', 'escape']);
+/** 低い線路は土手: 横の壁を、地面まで下ろす */
+const deckIn = (q) => { const d = deckOf(q); if (d.kind === 'rail' && d.rank) { const h = (d.h0 + d.h1) / 2 - high(d.x, d.z); if (h < 4.4) d.thick = Math.max(d.thick, h + 0.8); } return d; };
 /** 建物と高架の、当たり判定の形 */
 function formsOf(c, decks, all, us) {
   const roads = all.filter((d) => d.kind === 'road' && d.rank);
@@ -34,7 +36,7 @@ export function createReal(id, base, shapes) {
     id, real: true, store,
     async near(n, t) {
       await store.open(); const c = await store.chunk(n, t), x0 = n * W, z0 = t * D, x = x0 + W / 2, z = z0 + D / 2; if (!c) return { n, t, x, z, solid: null, leaf: null, arts: [], solids: new Float32Array(0), lights: new Float32Array(0), forms: [], raster: null, marks: [] };
-      const around = (await Promise.all([-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => store.chunk(n + i, t + j))))).filter(Boolean); BEND.use(id); const all = around.flatMap((q) => q.d.map(deckOf)), decks = c.d.map(deckOf);
+      const around = (await Promise.all([-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => store.chunk(n + i, t + j))))).filter(Boolean); BEND.use(id); const all = around.flatMap((q) => q.d.map(deckIn)), decks = c.d.map(deckIn);
       const S = createShell(x, z), T = createShell(x, z), A = createShell(x, z), M = createMesher(x, z), N = createMesher(x, z), F = createMesher(x, z), boxes = [], lights = [], marks = [], fronts = [], light = (a, b, q, k, r) => lights.push(a, b, q[0] * k, q[1] * k, q[2] * k, r), put = (kind, a, y, b, o, yaw = 0) => { F.at(a, y, b, yaw); shapes[kind]((BIG.has(kind) ? M : N).at(a, y, b, yaw), o, F); };
       const raster = rasterOf(c.g, x0, z0), env = { S: T, put, us, raster, x0, z0, high, marks, light, box: (a, y, b, w, h, d) => boxes.push(a, y, b, w, h, d), tree(kind, a, y, b, h, seed, thin) { if (thin) return plant.push({ t: 'tree', kind, x: a, z: b, h, seed, y0: y }); put('tree', a, y, b, { kind, h, seed }); } }, plant = [];
       const block = createBlock(around.flatMap((q) => q.b), x0, z0); buildHouses(S, c.b, us, high, true, put, fronts, townOf(busyOf(id), raster, x0, z0, block)); buildDecks(S, decks, all, us, high, 1); buildGround(A, c.g, us, x0, z0, true); buildPaint(A, c.p, us); buildProps(c.t, env); fillLamps(env, lights, lively(id, x, z)); parked(c.g, env); meshFar(plant, shapes, x, z, N, F);
@@ -43,7 +45,7 @@ export function createReal(id, base, shapes) {
     },
     async far(N0, T0) {
       await store.open(); const x = (N0 + 0.5) * FAR * W, z = (T0 + 0.5) * FAR * D, L = await Promise.all(Array.from({ length: 16 }, (_, k) => store.chunk(N0 * FAR + Math.floor(k / 4), T0 * FAR + (k % 4)))); BEND.use(id); const parts = [], leaves = [], arts = [];
-      L.forEach((c, k) => { if (!c) { parts.push(null, null); leaves.push(null); return; } const S = createShell(x, z), A = createShell(x, z), F = createMesher(x, z), M = createMesher(x, z), n = N0 * FAR + Math.floor(k / 4), t = T0 * FAR + (k % 4); const lit = lively(id, n * W + W / 2, t * D + D / 2) >= 1, fronts = []; buildHouses(S, c.b, us, high, false, () => {}, fronts, lit ? townOf(busyOf(id), rasterOf(c.g, n * W, t * D), n * W, t * D, createBlock(c.b, n * W, t * D)) : null); if (lit) for (const q of buildSigns(fronts, us, high, () => {})) if (q[4] * q[5] > 30) arts.push(q); buildDecks(S, c.d.map(deckOf), [], us, high, 0); buildGround(A, c.g, us, n * W, t * D, false);
+      L.forEach((c, k) => { if (!c) { parts.push(null, null); leaves.push(null); return; } const S = createShell(x, z), A = createShell(x, z), F = createMesher(x, z), M = createMesher(x, z), n = N0 * FAR + Math.floor(k / 4), t = T0 * FAR + (k % 4); const lit = lively(id, n * W + W / 2, t * D + D / 2) >= 1, fronts = []; buildHouses(S, c.b, us, high, false, () => {}, fronts, lit ? townOf(busyOf(id), rasterOf(c.g, n * W, t * D), n * W, t * D, createBlock(c.b, n * W, t * D)) : null); if (lit) for (const q of buildSigns(fronts, us, high, () => {})) if (q[4] * q[5] > 30) arts.push(q); buildDecks(S, c.d.map(deckIn), [], us, high, 0); buildGround(A, c.g, us, n * W, t * D, false);
         meshFar(c.t.filter((q) => q[0] === 'tree' || q[0] === 'wood').map((q) => ({ t: 'tree', kind: 'leaf', x: q[1], z: q[2], h: q[0] === 'wood' ? 10 : 8, seed: 1, y0: high(q[1], q[2]) })), shapes, x, z, M, F); parts.push(done(S), bendPack(A.done(), x, z, [], true)); leaves.push(done(F)); });
       const solid = join(parts), leaf = join(leaves); if (solid) { solid.wx = x; solid.wz = z; solid.main = solid.big = solid.idx.length; } if (leaf) { leaf.wx = x; leaf.wz = z; leaf.main = leaf.big = leaf.idx.length; } return { N: N0, T: T0, x, z, solid, leaf, cuts: [solid ? solid.cuts.filter((_, i) => i % 2 === 0) : [0], leaf ? leaf.cuts : [0]], arts };
     },

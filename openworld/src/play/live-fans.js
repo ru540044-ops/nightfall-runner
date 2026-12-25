@@ -25,7 +25,7 @@ export function createLiveFans(X, P) {
     join(i) {
       const r = RIVALS[i], m = G.me; G.crowd.fill(m.x, m.z, true, G.crowd.list.length + 1); const p = G.crowd.list[G.crowd.list.length - 1]; if (!p || !r) return null; const a = G.cam.yaw; Object.assign(p, { kind: r[1], pal: 'live:' + i, follow: m, talking: false, state: 'walk', on: 0, down: 0, fear: 0, x: m.x + Math.sin(a) * 5, z: m.z + Math.cos(a) * 5 }); mate = p; talk = 3; hud.say(`${r[0]}が、来てくれました！`, 3.5); return p;
     },
-    bye(say = true) { const p = mate; mate = null; if (!p) return; p.follow = null; p.hidden = false; p.pal = null; p.n = G.land.roads.nearest(p.x, p.z); p.sx = p.x > p.n.x ? 1 : -1; p.sz = p.z > p.n.z ? 1 : -1; p.tx = p.x; p.tz = p.z; p.leg = { t: 'along', d: 0, n: p.n, sx: p.sx, sz: p.sz }; if (say) P.fight.bub.say(p, 'おつかれ！ また、いっしょにやろう！', 3); },
+    bye(say = true) { const p = mate; mate = null; if (!p) return; p.follow = null; p.hidden = false; p.pal = null; if (G.crowd.join) G.crowd.join(p); p.n = G.land.roads.nearest(p.x, p.z); p.sx = p.x > p.n.x ? 1 : -1; p.sz = p.z > p.n.z ? 1 : -1; p.tx = p.x; p.tz = p.z; p.leg = { t: 'along', d: 0, n: p.n, sx: p.sx, sz: p.sz }; if (say) P.fight.bub.say(p, 'おつかれ！ また、いっしょにやろう！', 3); },
     lost() { mate = null; },
   };
   return S;

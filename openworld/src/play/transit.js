@@ -9,7 +9,7 @@ export function createTransit(X, P) {
   /** 画面を暗くして着く。at = [x, 高さ, z, 向き] */
   const travel = (title, sub, min, at, said) => { dialog.close(); if (P.work.job) P.work.quit(); veil.set(true, title, sub); P.hold = 2.6; P.after = () => { clock.pass(min / 60); G.place(at); P.wait = 1; if (said) P.after2(1.6, () => hud.say(said, 4)); }; sound.blip(1); };
   /** 駅 b のホームの上 */
-  const platform = (b) => { let q = null; for (const t of G.rail.trains) for (const s of t.stops) if (s.name === b.name) q = s; return q && (q.along ? [b.x, 7.4, b.z + 7.4, 0] : [b.x + 7.4, 7.4, b.z, 0]); };
+  const platform = (b) => { if (G.rail.real) { const s = spotAt(G.land, b.x, b.z); return [s.x, 0.2, s.z, 0]; } let q = null; for (const t of G.rail.trains) for (const s of t.stops) if (s.name === b.name) q = s; return q && (q.along ? [b.x, 7.4, b.z + 7.4, 0] : [b.x + 7.4, 7.4, b.z, 0]); };
   const T = {
     WALK, stops: () => (G.rail ? stopsOf(G.land) : []),
     cab(s, d, name) { const c = taxi(d); if (!free() || !P.pay(c.fare)) return; travel('タクシー', `${name}まで`, c.min, [s.x, 0.2, s.z, 0]); },

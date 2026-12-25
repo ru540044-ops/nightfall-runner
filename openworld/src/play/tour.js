@@ -20,7 +20,7 @@ export function createTour(X, P) {
       if (on || !LANDS[id] || id === G.land.id) return false; on = true; veil.set(true, title, REAL.has(id) ? '街の地図を読みこんでいます…' : '街を作っています…'); P.hold = 30; P.after = null; const h = hoursOf(G.land.id, id);
       try { if (REAL.has(id)) await X.city(id); } catch (e) { console.error('[街]', e); on = false; P.hold = 0; veil.set(false); hud.say('街のデータを読みこめませんでした。電波の良い所で、もう一度ためしてください。', 5); return false; }
       if (P.work.job) P.work.quit(); P.fish.stop(); P.basket.stop(); if (P.corner.seat) P.corner.stand(); if (G.mode === 'car') G.exit(); if (G.room) P.rooms.drop(); if (!clock.real) clock.pass(h); X.visit(id); X.keep();
-      P.hold = 1.2; P.after = () => { P.wait = 1; on = false; hud.say(G.land.real ? `${G.land.name}に着きました。本物と同じ道と建物の街です。車と人は、今作っている所です。` : `${nameOfLand(id)}に着きました。`, 6); }; return true;
+      P.hold = 1.2; P.after = () => { P.wait = 1; on = false; hud.say(G.land.real ? `${G.land.name}に着きました。本物と同じ道と建物の街です。電車も、本物の線路を走っています。` : `${nameOfLand(id)}に着きました。`, 6); }; return true;
     },
     /** スマホの画面 */
     page(close) { const why = no(); return { title: '旅行', text: why || `今いる街: ${nameOfLand(G.land.id)}\n押すと、すぐに出発します。お金はかかりません。\n東京とニューヨークは、作っている途中です。街を歩く人と車は、これから増えます。${G.land.credit ? '\n地図のデータ: ' + G.land.credit : ''}`, rows: TOURS.map(([id, n, c, t]) => ({ t: n, sub: `${c}・${t}`, note: id === G.land.id ? '今ここ' : '行く', on: id === G.land.id, off: !!why || id === G.land.id, f: () => { close(); T.go(id); } })) }; },

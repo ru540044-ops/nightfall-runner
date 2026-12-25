@@ -44,7 +44,7 @@ def way(rules):
 
 
 def pieces(city, P):
-    """道と線路を、つながりの点・高さの変わり目で切った一覧にする"""
+    """道と線路を、つながりの点・高さの変わり目で切った一覧にする。変わり目には、その場所だけの名前（番号@割合）を付けて、前後をつなぐ"""
     t = table(city, 'transportation_segment')
     lines, out = plane(t['geometry'], P), []
     for i, g in enumerate(lines):
@@ -69,7 +69,7 @@ def pieces(city, P):
                 continue
             f = {v: between(flags, v, a, b) for v in ('is_bridge', 'is_tunnel', 'is_indoor', 'is_link', 'is_covered', 'is_abandoned', 'is_disused', 'is_under_construction')}
             lv = level(t['level_rules'][i], a, b)
-            out.append(dict(line=q, kind=kind, cls=cls, sub=sub, name=name, way=way(t['access_restrictions'][i]) if kind == 'road' else 0, level=lv, up=f['is_bridge'] or lv > 0, down=(f['is_tunnel'] or lv < 0) and not f['is_bridge'], inside=f['is_indoor'], link=f['is_link'] or sub == 'link', dead=f['is_abandoned'] or f['is_disused'] or f['is_under_construction'], a=nodes.get(a), b=nodes.get(b), wide=(t['width_rules'][i] or [{}])[0].get('value') if kind == 'road' else None))
+            out.append(dict(line=q, kind=kind, cls=cls, sub=sub, name=name, way=way(t['access_restrictions'][i]) if kind == 'road' else 0, level=lv, up=f['is_bridge'] or lv > 0, down=(f['is_tunnel'] or lv < 0) and not f['is_bridge'], inside=f['is_indoor'], link=f['is_link'] or sub == 'link', dead=f['is_abandoned'] or f['is_disused'] or f['is_under_construction'], a=nodes.get(a) or f'{i}@{a}', b=nodes.get(b) or f'{i}@{b}', wide=(t['width_rules'][i] or [{}])[0].get('value') if kind == 'road' else None))
     return out
 
 
@@ -119,7 +119,7 @@ def heights(list_, high, water):
         if r['kind'] in ('road', 'rail') and not r['up']:
             ground |= {(r['kind'], r['a']), (r['kind'], r['b'])}
     tree = shapely.STRtree(water)
-    nodes, edges = {}, defaultdict(list)
+    nodes, edges, fixed = {}, defaultdict(list), set()
     for i, r in enumerate(ups):
         g = shapely.segmentize(r['line'], 24)
         c = np.array(g.coords)
@@ -133,20 +133,22 @@ def heights(list_, high, water):
         for j, p in enumerate(c):
             k = (r['kind'], r['a'], '') if j == 0 and r['a'] else (r['kind'], r['b'], '') if j == len(c) - 1 and r['b'] else (i, j, 'm')
             r['ids'].append(k)
-            t = 0 if k[2] == '' and k[:2] in ground else r['top']
+            t = 0 if k[2] == '' and k[0] == 'road' and k[:2] in ground else r['top']
+            if t == 0:
+                fixed.add(k)
             nodes[k] = min(nodes.get(k, 1e9), t)
             if j:
                 L = float(np.hypot(*(p - c[j - 1])))
                 s = 0.45 if r['cls'] == 'steps' else 0.12 if foot else 0.03 if r['kind'] == 'rail' else SLOPE
                 edges[r['ids'][j - 1]].append((k, L * s))
                 edges[k].append((r['ids'][j - 1], L * s))
+    banks, grade = embankment(list_, nodes, edges, fixed)
     # 橋の高い所は、となりの低い高架も引き上げる → まず高い所から下り坂を作り、次に地面の点で押さえる
     best = dict(nodes)
     for sign in (-1, 1):
         q = [(sign * v, i, k) for i, (k, v) in enumerate(best.items())]      # i = 高さが同じ時の順番
         heapq.heapify(q)
         turn = len(q)
-        fixed = {k for k, v in nodes.items() if v == 0}
         while q:
             v, _, k = heapq.heappop(q)
             v *= sign
@@ -165,7 +167,66 @@ def heights(list_, high, water):
         n = len(g)
         line = np.linspace(g[0], g[-1], n) if n > 2 else g      # 下の土地のでこぼこは、橋には出さない
         r['z'] = np.maximum(np.maximum(line, g * 0.0) + [best[k] for k in r['ids']], g + 0.02)
+    for r in banks:
+        r['rise'] = np.array([best[k] for k in r['ids']])
+        r['z'] = np.array([high(*p) for p in r['pts']]) + r['rise']
+    gentle([r for r in ups if r['kind'] == 'rail'] + banks, edges, grade)
+    for r in banks:
+        r['rise'] = r['z'] - np.array([high(*p) for p in r['pts']])
     return ups
+
+
+def gentle(rails, edges, grade):
+    """線路の坂を 3 % までにする: 低い所を持ち上げる（土手や高架になる）。踏切とトンネルの口は、地面のまま"""
+    best = {}
+    for r in rails:
+        for k, z in zip(r['ids'], r['z']):
+            best[k] = max(best.get(k, -1e9), float(z))
+    q = [(-z, i, k) for i, (k, z) in enumerate(best.items())]
+    heapq.heapify(q)
+    turn = len(q)
+    while q:
+        v, _, k = heapq.heappop(q)
+        if -v < best[k] - 1e-9:
+            continue
+        for n, s in edges[k]:
+            if n in best and n not in grade and -v - s > best[n] + 1e-6:
+                best[n] = -v - s
+                turn += 1
+                heapq.heappush(q, (v + s, turn, n))
+    for r in rails:
+        r['z'] = np.array([best[k] for k in r['ids']])
+
+
+def embankment(list_, nodes, edges, fixed):
+    """地上の線路。鉄橋の前後では、線路も土手や高架で上がっている（橋だけが高いと、がたがたになる）。踏切と、道の橋の下では、地面の高さのまま"""
+    level_ = [r for r in list_ if r['kind'] == 'road' and r['cls'] in ROAD and not r['down'] and not r['inside'] and not r['dead']]
+    cross, grade = shapely.STRtree([r['line'] for r in level_]), set()
+    tunnel = {k for r in list_ if r['kind'] == 'rail' and r['down'] and r['line'].length > 90 for k in (r['a'], r['b'])}
+    out = []
+    for i, r in enumerate(list_):
+        if r['kind'] != 'rail' or r['up'] or r['down'] or r['dead'] or r['inside']:
+            continue
+        r['pts'], r['ids'] = np.array(shapely.segmentize(r['line'], 24).coords), []
+        for j, p in enumerate(r['pts']):
+            k = ('rail', r['a'], '') if j == 0 else ('rail', r['b'], '') if j == len(r['pts']) - 1 else (i, j, 'f')
+            r['ids'].append(k)
+            nodes[k] = min(nodes.get(k, 1e9), 0)
+            if k[2] == '' and k[1] in tunnel:
+                fixed.add(k)
+                grade.add(k)
+            if j:
+                q = r['pts'][j - 1]
+                L = float(np.hypot(*(p - q)))
+                over = cross.query(LineString([q, p]), predicate='intersects')
+                if len(over):
+                    fixed |= {k, r['ids'][j - 1]}
+                if any(not level_[i_]['up'] for i_ in over):
+                    grade |= {k, r['ids'][j - 1]}
+                edges[r['ids'][j - 1]].append((k, L * 0.03))
+                edges[k].append((r['ids'][j - 1], L * 0.03))
+        out.append(r)
+    return out, grade
 
 
 def lines(g):
@@ -210,68 +271,58 @@ def network(roads):
     return edges
 
 
-def paint(edges, signals, cross, city, area=None):
-    """路面の線: 中央線・車線・横断歩道・停止線。[(種類, 幅, 点の列)]"""
+def layout(w, way, us):
+    """車線の分け方: (1 方向の車線の数, まん中からの始まり, 車線の幅)。src/world/real/net.js の lanesOf と同じ決まり（変える時は両方直す）。
+    アメリカの広い道は、両がわに車を止める所がある"""
+    edge = (2.45 if w >= 8.5 and way or w >= 11 else 0.5) if us else 0.5
+    room = (w - edge * 2) if way else (w / 2 - edge)
+    n = max(1, int(room / 2.8))
+    return n, (-room / 2 if way else 0), room / n
+
+
+def paint(edges, cross, city):
+    """路面の線: 中央線・車線・横断歩道・停止線。[(種類, 幅, 点の列)]。道の幅とはしの形は、先に net.py が決めている"""
     us = city == 'newyork'
-    arms = defaultdict(list)
-    for e in edges:
-        if e['cls'] != 'service':
-            arms[e['a']].append(e)
-            arms[e['b']].append(e)
-    walk = shapely.STRtree(cross) if len(cross) else None
     out = [('zebra', 3.4 if us else 4.0, list(c.coords)) for c in cross]
     for e in edges:
-        if e['up'] or RANK[e['cls']] < 2 or e['w'] < 5.4:
+        if e['up'] or RANK.get(e['cls'], 0) < 2 or e['w'] < 5.2:
             continue
-        L = LineString(e['pts'])
-        ends = []
-        for node, at_end in ((e['a'], 0), (e['b'], 1)):
-            other = [o for o in arms[node] if o is not e]
-            p = Point(e['pts'][-1 if at_end else 0])
-            cut = max((o['w'] / 2 for o in other if RANK[o['cls']] >= 1), default=0) + 1.2 if len(other) > 1 else 0
-            z = None
-            if walk is not None and other:
-                for k in walk.query(L, predicate='intersects'):
-                    q = shapely.intersection(L, cross[k])
-                    d = L.project(q if q.geom_type == 'Point' else q.centroid)
-                    d = L.length - d if at_end else d
-                    if d < cut + 16:
-                        z = max(z or 0, d + 2.4)
-            ends.append((max(cut, z or 0), z, len(other) > 1 and (z is not None or node in signals)))
-        (c0, z0, s0), (c1, z1, s1) = ends
+        L = LineString([p[:2] for p in e['pts']])
+        (c0, _, s0), (c1, _, s1) = e['ends']
         if L.length - c0 - c1 < 4:
             continue
-        w = e['w'] / 2
+        w, mid = e['w'] / 2, e['mid']
         both = not e['way']
-        lane = 3.2 if us else 3.0
         side = -1 if us else 1      # 進む向きの、どちら側を走るか（日本は左）
-        for (cut, z, stop), at_end in ((ends[0], 0), (ends[1], 1)):
+        for cut, stop, at_end in ((c0, s0, 0), (c1, s1, 1)):
             come = both or (e['way'] > 0) == bool(at_end)
-            if stop and come:
+            if stop and come and not e['inner']:
                 d = L.length - cut - 0.9 if at_end else cut + 0.9
                 p, q = L.interpolate(d), L.interpolate(d + (0.5 if at_end else -0.5))
                 ux, uz = q.x - p.x, q.y - p.y
                 n = math.hypot(ux, uz) or 1
                 lx, lz = uz / n * side, -ux / n * side
-                f = 0.12 if both else -(w - 0.4)
-                out.append(('stop', 0.42, [(p.x + lx * f, p.y + lz * f), (p.x + lx * (w - 0.4), p.y + lz * (w - 0.4))]))
+                m = mid * side * (1 if at_end else -1)      # 進む向きから見た、まん中のずれ
+                f = m + (0.12 if both else -(w - 0.4))
+                out.append(('stop', 0.42, [(p.x + lx * f, p.y + lz * f), (p.x + lx * (m + w - 0.4), p.y + lz * (m + w - 0.4))]))
+        if e['inner']:
+            continue
         body = substring(L, c0 + 1.2, L.length - c1 - 1.2)
         if body.geom_type != 'LineString' or body.length < 3:
             continue
         off = lambda d: lines(body.offset_curve(d)) if abs(d) > 0.01 else [body]
-        put = lambda kind, wide, d: [out.append((kind, wide, list(q.coords))) for q in off(d)]
+        # shapely の offset は、進む向きの左（x が右・y が上の時）が +。ここでは y が下向きなので、左がわは −
+        put = lambda kind, wide, d: [out.append((kind, wide, list(q.coords))) for q in off(-(d + mid))]
+        n, start, lane = layout(e['w'], e['way'], us)
         if both:
-            if e['w'] >= 5.4:
-                put(('double' if us else 'solid' if e['w'] >= 12 else 'dash') if RANK[e['cls']] >= 2 and (not us or e['w'] > 9.5) else 'dash', 0.15, 0)
-            n = int((w - 0.6) // lane)
+            put(('double' if us else 'solid' if e['w'] >= 11 else 'dash') if not us or e['w'] > 9.5 else 'dash', 0.15, 0)
             for k in range(1, n):
                 for s in (-1, 1):
-                    put('dash', 0.13, s * (w - 0.6) * k / n)
+                    put('dash', 0.13, s * lane * k)
         else:
-            n = int((e['w'] - 0.8) // lane)
             for k in range(1, n):
-                put('dash', 0.13, -w + 0.4 + (e['w'] - 0.8) * k / n)
-        if not us and e['w'] >= 6.4:
+                put('dash', 0.13, start + lane * k)
+        if not us and e['w'] >= 6.4 or us and e['w'] >= 14:
             for s in (-1, 1):
-                put('edge', 0.14, s * (w - 0.45))
+                put('edge', 0.14, s * (w - (2.4 if us else 0.4)))
     return out

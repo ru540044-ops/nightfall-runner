@@ -2,8 +2,8 @@
 const wrap = (a) => a - Math.round(a / 6.28319) * 6.28319;
 /** 街の車の決まり（信号・ゆずり合い）に、自分の分の用心を足す: 車線を変える先・大通りへ出る所・対向車 */
 function clear(A, c, env, line, next, gap, wait) {
-  if (!env.may(A, line, next, gap, env.blocked)) return false; const n = line.node, m = c.model, cross = line.d % 2 ? n.h : n.v, D = env.dirs, dx = D.DX[line.d], dz = D.DZ[line.d];
-  if (gap > 9) return true; const shift = line.w === 3 && next.k !== next.k2 && !next.turn, merge = !n.sig && cross > line.w, over = next.turn && next.turn !== env.near; if (!shift && !merge && !over) return true; const q = shift ? next.pts[next.pts.length - 1] : null, easy = wait > 12;
+  if (!env.may(A, line, next, gap, env.blocked)) return false; const n = line.node, m = c.model, real = line.h !== undefined, cross = real ? next.w : line.d % 2 ? n.h : n.v, D = env.dirs, E = real ? line.pts.slice(-2) : null, l = E ? Math.hypot(E[1][0] - E[0][0], E[1][1] - E[0][1]) || 1 : 1, dx = E ? (E[1][0] - E[0][0]) / l : D.DX[line.d], dz = E ? (E[1][1] - E[0][1]) / l : D.DZ[line.d];
+  if (gap > 9) return true; const shift = (line.w === 3 || real) && next.k !== next.k2 && !next.turn, merge = !n.sig && cross > line.w, over = next.turn && next.turn !== env.near; if (!shift && !merge && !over) return true; const q = shift ? next.pts[next.pts.length - 1] : null, easy = wait > 12;
   for (const o of env.cars) {
     if (Math.abs(o.x - c.x) + Math.abs(o.z - c.z) > 110) continue; const fx = o.x - c.x, fz = o.z - c.z, along = fx * dx + fz * dz, same = o.hx * dx + o.hz * dz;
     if (shift && same > 0.7) { const side = Math.abs((o.x - q[0]) * dz - (o.z - q[1]) * dx); if (side < 1.6 && along < m.L * 0.5 + o.len * 0.5 + 2 && along > -(m.L * 0.5 + o.len * 0.5 + 3 + Math.max(0, o.v - A.v) * 2.5)) return easy && o.v < 0.3; }

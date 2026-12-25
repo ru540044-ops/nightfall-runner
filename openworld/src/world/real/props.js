@@ -32,9 +32,10 @@ function entrance(S, x, y, z, yaw, us, light) {
 }
 /** 道のふちに止まっている車。車道の面の、長くてまっすぐなふちにそって置く */
 export function parked(g, env) {
+  if (!env.us) return;   // 日本の道のふちには、止めない（走る車の車線にかかる）
   const { us, marks, box, raster } = env, at = (x, z) => { const i = Math.floor((x - env.x0) / STEP), j = Math.floor((z - env.z0) / STEP); return i < 0 || j < 0 || i >= NW || j >= ND ? 9 : raster[j * NW + i]; };
   for (const [k, ...rings] of g) if (k === 'road') for (let q = 0; q < rings.length; q++) { const r = rings[q], n = r.length / 2; for (let i = 0; i < n; i++) {
     const j = (i + 1) % n, ax = r[i * 2], az = r[i * 2 + 1], dx = r[j * 2] - ax, dz = r[j * 2 + 1] - az, len = Math.hypot(dx, dz); if (len < 13 || (Math.abs(dx) < 0.1 && ax % W === 0) || (Math.abs(dz) < 0.1 && az % D === 0)) continue; const ux = dx / len, uz = dz / len, nx = -uz, nz = ux;   // 車道の中を向く
-    for (let s = 6; s < len - 6; s += 6.6) { const x = ax + ux * s + nx * 1.25, z = az + uz * s + nz * 1.25; if (chance(x, z, 31) > (us ? 0.3 : 0.05)) continue; const far = (m) => at(ax + ux * s + nx * m, az + uz * s + nz * m); if (at(x, z) !== 1 || far(us ? 6.5 : 7.5) !== 1 || at(x + ux * 2.4, z + uz * 2.4) !== 1 || at(x - ux * 2.4, z - uz * 2.4) !== 1) continue; const side = us ? 1 : -1, yaw = Math.atan2(ux * side, uz * side); marks.push({ t: 'mesh', kind: 'car', x, y: 0, z, yaw, o: {} }); const c = Math.abs(Math.cos(yaw)), t = Math.abs(Math.sin(yaw)); box(x, 0.75, z, 1.8 * c + 4.2 * t, 1.5, 4.2 * c + 1.8 * t); }
+    for (let s = 6; s < len - 6; s += 6.6) { const x = ax + ux * s + nx * 1.25, z = az + uz * s + nz * 1.25; if (chance(x, z, 31) > 0.3) continue; const far = (m) => at(ax + ux * s + nx * m, az + uz * s + nz * m); if (at(x, z) !== 1 || far(us ? 6.5 : 7.5) !== 1 || at(x + ux * 2.4, z + uz * 2.4) !== 1 || at(x - ux * 2.4, z - uz * 2.4) !== 1) continue; const side = us ? 1 : -1, yaw = Math.atan2(ux * side, uz * side); marks.push({ t: 'mesh', kind: 'car', x, y: 0, z, yaw, o: {} }); const c = Math.abs(Math.cos(yaw)), t = Math.abs(Math.sin(yaw)); box(x, 0.75, z, 1.8 * c + 4.2 * t, 1.5, 4.2 * c + 1.8 * t); }
   } }
 }
