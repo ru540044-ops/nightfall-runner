@@ -38,7 +38,7 @@ export function createToughs(X, P) {
     else if (g.mode === 'come') { if (!alive(g).length) return end(g); if (d > 26 || g.t > 14 || !me().ok) { say(g, 'leave'); return leave(g); } if (G.me.speed > 4 && !g.ran) { g.ran = 1; say(g, 'chase'); } if (d < 2 && F.ready) ask(g); }
     else if (g.mode === 'fight') { const L = alive(g); if (!L.length) { if (g.men.some((p) => p.beat)) { hud.say('けんかに勝ちました！', 3); P.sns.event('win'); save.stats.wins = (save.stats.wins || 0) + 1; } return end(g); } if (g.men.length > 2 && L.length === 1 && !g.scared) { g.scared = 1; if (!L[0].boss && Math.random() < 0.6) { say(g, 'run', L[0]); L[0].keep = 0; R.flee(L[0], 14); } } if (!L.some((p) => p.mad > 0)) { say(g, 'leave', L[0]); leave(g); } }
   }
-  const me = () => ({ ok: G.mode === 'walk' && !G.room && !F.out }), end = (g) => { g.mode = 'gone'; g.t = 0; }, leave = (g) => { g.mode = 'back'; g.t = 0; g.rolled = true; for (const p of g.men) { p.mad = 0; p.blow = null; if (p.hide) p.arm = ''; } };
+  const me = () => ({ ok: G.mode === 'walk' && !G.room && !F.out && !G.hid }), end = (g) => { g.mode = 'gone'; g.t = 0; }, leave = (g) => { g.mode = 'back'; g.t = 0; g.rolled = true; for (const p of g.men) { p.mad = 0; p.blow = null; if (p.hide) p.arm = ''; } };
   const brawl = (g, k = 'fight') => { if (g.mode === 'fight') return; g.mode = 'fight'; g.t = 0; say(g, k, alive(g)[0] || g.men[0]); for (const p of g.men) if (!(p.down > 0) && !p.beat) { R.anger(p, 26); p.angry = 1; p.mind = mind; if (p.hide) { p.arm = p.hide; p.shoot = 1.1; } } };
   const flee = (g) => { say(g, 'run'); for (const p of g.men) if (!(p.down > 0)) { p.keep = 0; p.mad = 0; R.flee(p, 14); } end(g); };
   /** 「金を貸せ」 */

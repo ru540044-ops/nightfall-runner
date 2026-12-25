@@ -1,4 +1,5 @@
 // 地図の「場所の表」（純ロジック）: 名前で探す・種類で絞る・行った場所・お気に入りの元になる一覧
+import { ALWAYS } from '../world/always.js';
 import { BRANDS, brandDoors } from '../world/shop/brands.js';
 import { stations } from '../world/charge.js';
 import { CIVIC, civicDoors } from '../world/civic/sites.js';
@@ -35,7 +36,7 @@ export function shopsNear(land, signs, title) {
   const L = []; for (const s of signs) { const k = shopOf(land.id, s[0]); if (!k || !title[k]) continue; const x = s[1] + Math.sin(s[6]) * 1.4, z = s[3] + Math.cos(s[6]) * 1.4; if (L.some((q) => q.kind === k && Math.hypot(q.x - x, q.z - z) < 9)) continue; const cat = FOOD.has(k) ? 'food' : PLAY.has(k) ? 'fun' : LIVE.has(k) ? 'life' : 'shop'; L.push({ id: '', name: title[k], kind: k, cat, cats: SHOP[k]?.job ? [cat, 'work'] : [cat], x, z, mark: CATS[cat][1], color: CATS[cat][2], hours: null, near: 1 }); } return L;
 }
 /** 開いているか: true / false / null（時間が決まっていない） */
-export function openNow(q, h) { if (q.kind) return isOpen(q.kind, h); if (!q.hours) return null; const [a, b] = q.hours; return (h >= a && h < b) || h + 24 < b; }
+export function openNow(q, h) { if (q.kind) return isOpen(q.kind, h); if (!q.hours) return null; if (ALWAYS.on) return true; const [a, b] = q.hours; return (h >= a && h < b) || h + 24 < b; }
 /** 平仮名と片仮名・大文字と小文字・空白のちがいを無くす */
 export const plain = (s) => s.normalize('NFKC').toLowerCase().replace(/[\u30a1-\u30f6]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0x60)).replace(/[\s・･ー\-（）()]/g, '');
 const WORDS = { food: 'ごはん 飯 レストラン 食事 めし', shop: '店 買い物 ショップ', fun: '遊び 娯楽 ゲーム', work: 'バイト しごと', ride: '駅 バス 電車 空港', life: '役所 公共', charge: '充電 電気 ev', area: '地名 町', home: '家 車 マイホーム' };

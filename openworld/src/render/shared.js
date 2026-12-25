@@ -5,7 +5,7 @@ import * as THREE from 'three';
 const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
 export const U = {
   uSky: { value: null }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uAir: { value: new THREE.Vector4(0.0004, 60, 0, 0) },   // 霧の濃さ・霧の厚み（高さ）・雲におおわれた割合・夜
-  uLm: { value: black }, uLmR: { value: new THREE.Vector4(0, 0, 1, 0) }, /** 灯りの高さの元になる地面: 中心 x, z と、坂の傾き（高さは uLmR.w） */ uLmH: { value: new THREE.Vector4() }, uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uRain: { value: 0 }, uGlow: { value: new THREE.Color(0, 0, 0) },
+  uLm: { value: black }, uLmR: { value: new THREE.Vector4(0, 0, 1, 0) }, /** 灯りの高さの元になる地面: 中心 x, z と、坂の傾き（高さは uLmR.w） */ uLmH: { value: new THREE.Vector4() }, uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uRain: { value: 0 }, /** 積もった雪 0..1 */ uSnow: { value: 0 }, uGlow: { value: new THREE.Color(0, 0, 0) },
   uRoom: { value: 0 }, uRoomLit: { value: 0 }, uRoomSky: { value: new THREE.Color(0, 0, 0) }, uRoomB: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uRoomW: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uRoomN: { value: Array.from({ length: 8 }, () => new THREE.Vector2()) },   // 家の中: 電球（位置・強さ）と、窓（位置・広さ・向き）
 };
 export const SKY_GLSL = `
@@ -23,7 +23,7 @@ const FOG = `#ifdef USE_FOG
   float thick = abs(dy) < .5 ? exp(-y0 / fh) : (exp(-y0 / fh) - exp(-max(y0 + dy, 0.) / fh)) * fh / dy; float fk = 1. - exp(-pow(max(fd * uAir.x * clamp(thick, 0., 1.6), 0.), 1.25)); gl_FragColor.rgb = mix(gl_FragColor.rgb, airLight(fdir), clamp(fk, 0., 1.)); }
 #endif`;
 export const LAMP_GLSL = `
-uniform sampler2D uLm; uniform vec4 uLmR; uniform vec4 uLmH; uniform float uNight; uniform float uWet; uniform float uTime; uniform float uRain;
+uniform sampler2D uLm; uniform vec4 uLmR; uniform vec4 uLmH; uniform float uNight; uniform float uWet; uniform float uTime; uniform float uRain; uniform float uSnow;
 vec3 lampAt(vec3 p) { vec2 q = (p.xz - uLmR.xy) * uLmR.z; vec2 e = smoothstep(vec2(0.), vec2(.04), q) * smoothstep(vec2(0.), vec2(.04), 1. - q); vec3 c = texture2D(uLm, q).rgb; return c * c * e.x * e.y * .62 * exp(-max(p.y - uLmR.w - dot(p.xz - uLmH.xy, uLmH.zw) - 4.5, 0.) * .22) * uNight; }
 uniform float uRoom; uniform float uRoomLit; uniform vec3 uRoomSky; uniform vec4 uRoomB[8]; uniform vec4 uRoomW[8]; uniform vec2 uRoomN[8];
 // 家の中の明かり: 電球は丸く広がり、窓の光は窓の前ほど明るい

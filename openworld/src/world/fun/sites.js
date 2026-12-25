@@ -1,4 +1,5 @@
 // 遊び場の表（純データ）: 名前・開いている時間・建てる場所・入口。名前は全部この世界の架空のもの
+import { ALWAYS } from '../always.js';
 import { lotOf as jpLot } from '../jp/plan.js';
 import { lotOf as usLot } from '../us/plan.js';
 import { quarters } from '../shop/lots.js';
@@ -22,7 +23,7 @@ export const casinoOf = (s) => { const n = s[0][0] === 'b' ? +s[0].slice(1) - 12
 /** 日本: マス (a, b) → 遊び場。アメリカ: 街区 (i, j) → 4 つの土地 */
 export const FUN_SITES = { jp: { '-3,-1': 'bowl', '-4,-1': 'cinema', '-5,-1': 'live', '-3,0': 'bat' }, us: { '0,1': ['bowl', 'cinema', 'live', 'bat'] } };
 export const funAt = (land, a, b) => FUN_SITES[land][a + ',' + b] || null;
-export const funOpen = (id, h) => { const [a, b] = FUN[id].hours; return (h >= a && h < b) || h + 24 < b; };
+export const funOpen = (id, h) => { if (ALWAYS.on) return true; const [a, b] = FUN[id].hours; return (h >= a && h < b) || h + 24 < b; };
 const VEC = [[0, 1], [1, 0], [0, -1], [-1, 0]], front = ([x0, x1, z0, z1], dir, out) => { const [vx, vz] = VEC[dir]; return { x: (x0 + x1) / 2 + vx * ((x1 - x0) / 2 + out), z: (z0 + z1) / 2 + vz * ((z1 - z0) / 2 + out), yaw: Math.atan2(vx, vz), dir }; };
 /** 入口の前の点。{ id, x, z, yaw = 建物を背にした向き } */
 export function funDoors(land) {

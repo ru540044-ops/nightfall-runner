@@ -1,7 +1,8 @@
 // 管理者のコマンド（画面に依存しない）。文字で打っても、ボタンで押しても、同じ表を使う。A = ゲームを動かす係（admin/act.js）
+import { man, num, onoff } from './args.js';
+import { MORE, YOMI } from './commands-more.js';
 import { NAMES, TIERS, rankOf } from './tiers.js';
 
-const num = (s, a, b, whole = false) => { if (!/^-?\d+(\.\d+)?$/.test(String(s ?? ''))) return null; const v = Number(s); return v >= a && v <= b && (!whole || Number.isInteger(v)) ? v : null; }, onoff = (s) => (s === 'on' ? true : s === 'off' ? false : null), man = (n) => n * 10000;
 const WEATHER = { clear: '快晴', fair: '晴れ', cloudy: 'くもり', rain: '雨', mist: 'もや' }, OWN = ['super', 'sports', 'drift', 'muscle', 'cabrio', 'limo', 'grand', 'ev', 'coco', 'mare', 'block', 'sedan', 'wagon', 'kei', 'retro', 'suv', 'jeep', 'van', 'camper', 'pickup', 'keitruck', 'truck', 'bike', 'chopper', 'scooter'], CARS = [...OWN, 'taxi', 'bus', 'school', 'ambulance', 'fire'];
 /** 名前: { g 組, min いる階級 1..9, use 使い方, t 説明, quick ボタン [[文字, 引数]…]（関数なら A から作る）, run(引数, A) → 返事。null = 使い方がちがう } */
 export const COMMANDS = {
@@ -32,12 +33,16 @@ export const COMMANDS = {
   friends: { g: '街', min: 5, use: '/friends', t: '友だち全員と、いちばん仲よくなる', quick: [['仲よくなる', '']], run: (a, A) => A.friends() },
   crowd: { g: '街', min: 3, use: '/crowd 0〜2', t: '歩く人の多さ', quick: [['いない', '0'], ['ふつう', '1'], ['2 倍', '2']], run: ([a], A) => { const v = num(a, 0, 2); return v === null ? null : A.crowd(v); } },
   traffic: { g: '街', min: 3, use: '/traffic 0〜2', t: '走る車の多さ', quick: [['いない', '0'], ['ふつう', '1'], ['2 倍', '2']], run: ([a], A) => { const v = num(a, 0, 2); return v === null ? null : A.traffic(v); } },
+  ...MORE,
   who: { g: 'ほかの人', min: 4, use: '/who ID', t: '相手の階級と BAN を見る', server: 1 },
   ban: { g: 'ほかの人', min: 4, use: '/ban ID [spam|abuse|exploit|severe] [1|3|7|30|perm]', t: 'BAN する（perm は Creator だけ）', server: 1 },
   unban: { g: 'ほかの人', min: 9, use: '/unban ID', t: 'BAN を解除する', server: 1 },
 };
-export const GROUPS = [...new Set(Object.values(COMMANDS).map((c) => c.g))];
+export const GROUPS = ['力', '移動', '時間', 'イベント', '街', '車', 'お金', '警察', '自分', '配信', '画面', 'ほかの人'];
 export const usable = (tier, g = '') => Object.entries(COMMANDS).filter(([, c]) => rankOf(tier) >= c.min && (!g || c.g === g));
+const kata = (s) => String(s).normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96)).replace(/\s+/g, '');
+/** 文字で探す（名前・説明・ボタンの文字）。ひらがなでも、カタカナでもよい。名前で始まる物が先。「/」で始めると、名前だけを見る */
+export function search(tier, text, A = null) { const all = kata(text), q = all.replace(/^[/／]/, ''); if (!q) return []; const hit = ([n, c]) => { if (n.startsWith(q)) return 0; if (all !== q) return 9; if (kata(c.t + c.g).includes(q) || (YOMI[n] || '').includes(q) || n.includes(q)) return 1; const L = typeof c.quick === 'function' ? (A ? c.quick(A) : []) : c.quick || []; return L.some(([t]) => kata(t).includes(q)) ? 2 : 9; }; return usable(tier).map((e) => [hit(e), e]).filter(([k]) => k < 9).sort((a, b) => a[0] - b[0]).map(([, e]) => e); }
 /** 「/名前 引数…」を分ける。「/」で始まらなければ null */
 export function parse(line) { const s = String(line || '').trim().replace(/^／/, '/'); if (!s.startsWith('/') || s.length > 200) return null; const [n, ...args] = s.slice(1).split(/\s+/).filter(Boolean); return n ? { name: n.toLowerCase(), args } : null; }
 const DAYS = ['auto', '1', '3', '7', '30', 'perm'], WHY = ['spam', 'abuse', 'exploit', 'severe'];

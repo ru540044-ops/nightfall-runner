@@ -1,4 +1,5 @@
 // 公共の建物の表（純データ）: 名前・開いている時間・建てる場所・入口。名前は全部この世界の架空のもの
+import { ALWAYS } from '../always.js';
 import { lotOf as jpLot } from '../jp/plan.js';
 import { lotOf as usLot } from '../us/plan.js';
 import { quarters } from '../shop/lots.js';
@@ -22,7 +23,7 @@ export const CIVIC_SITES = {
 export const civicAt = (land, a, b) => { const q = CIVIC_SITES[land][a + ',' + b]; return q ? (land === 'jp' ? q[0] : q) : null; };
 /** 日本の土地の向き（決まっていなければ null） */
 export const civicDir = (a, b) => CIVIC_SITES.jp[a + ',' + b]?.[1] ?? null;
-export const civicOpen = (id, h) => { const [a, b] = CIVIC[id].hours || [0, 0]; return h >= a && h < b; };
+export const civicOpen = (id, h) => { if (ALWAYS.on) return true; const [a, b] = CIVIC[id].hours || [0, 0]; return h >= a && h < b; };
 const VEC = [[0, 1], [1, 0], [0, -1], [-1, 0]], front = ([x0, x1, z0, z1], dir, out) => { const [vx, vz] = VEC[dir]; return { x: (x0 + x1) / 2 + vx * ((x1 - x0) / 2 + out), z: (z0 + z1) / 2 + vz * ((z1 - z0) / 2 + out), yaw: Math.atan2(vx, vz), dir }; };
 let memo = {};
 /** 入口の前の点 [{ id, x, z, yaw = 建物を背にした向き }]。中に入れない建物も入る（地図の印） */

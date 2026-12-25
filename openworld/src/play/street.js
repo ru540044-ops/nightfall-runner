@@ -1,4 +1,5 @@
 // 道ばたの楽しみ: キッチンカー・ホットドッグの屋台・公衆電話・公衆トイレ
+import { ALWAYS } from '../world/always.js';
 import { usable } from '../world/civic/places.js';
 import { eat } from './wallet.js';
 
@@ -10,7 +11,7 @@ export function createStreet(X, P) {
   const talk = (who, text, picks) => dialog.show({ who, text, picks, near: { x: G.me.x, z: G.me.z } }), up = (n) => { save.mood = Math.min(100, save.mood + n); };
   const shop = (k) => talk(k === 'dog' ? 'ホットドッグの屋台' : 'キッチンカー', k === 'dog' ? '「できたてだよ！ ケチャップはたっぷりでいい？」' : '「いらっしゃい！ 今日のおすすめは、タコライスです。」', [...STREET_MENU[k].map(([n, y, f, m]) => ({ t: n, note: P.$(y), off: save.yen < y, f: () => { if (!P.pay(y)) return; dialog.close(); eat(save, { food: f, mood: m }); P.treat({ food: f, mood: m, yen: y }); G.me.play('bow', 1); hud.say(`${n}を食べました。おいしい！`, 3); } })), { t: 'やめる' }]);
   const DO = {
-    kitchen: () => (clock.hour < 10 || clock.hour >= 21 ? hud.say('キッチンカーは、10 時から 21 時までです。', 3) : shop('kitchen')), dog: () => (clock.hour < 9 ? hud.say('屋台は、9 時からです。', 3) : shop('dog')),
+    kitchen: () => (!ALWAYS.on && (clock.hour < 10 || clock.hour >= 21) ? hud.say('キッチンカーは、10 時から 21 時までです。', 3) : shop('kitchen')), dog: () => (!ALWAYS.on && clock.hour < 9 ? hud.say('屋台は、9 時からです。', 3) : shop('dog')),
     wc: () => { if (clock.day * 24 + clock.hour - washed < 1) return hud.say('さっき行ったばかりです。', 2.5); washed = clock.day * 24 + clock.hour; P.fade('', '', 1, () => { up(6); hud.say('すっきりしました。手も洗いました。', 3); }); },
     booth: () => talk('公衆電話', '10 円玉を入れて、かけます。電話の電池が無くても使えます。', [{ t: '時報を聞く', note: P.$(10), f: () => { if (!P.pay(10)) return; const h = Math.floor(clock.hour), m = Math.floor((clock.hour % 1) * 60); dialog.close(); sound.blip(1); hud.say(`「ただいまから、${h < 12 ? '午前' : '午後'} ${h % 12} 時 ${m} 分をお知らせします。ピッ、ピッ、ポーン」`, 5); } }, { t: '友だちに電話する', off: !Object.keys(save.friends).length, f: () => talk('公衆電話', 'だれにかけますか？', [...Object.entries(save.friends).slice(0, 10).map(([id, f]) => ({ t: f.name, note: P.$(10), f: () => { if (P.pay(10)) { dialog.close(); P.pals.call(id); } } })), { t: 'やめる' }]) }, { t: '天気を聞く', note: P.$(10), f: () => { if (!P.pay(10)) return; dialog.close(); hud.say(clock.w.rain > 0.3 ? '「雨です。かさをお持ちください。」' : clock.w.cloud > 0.7 ? '「くもりです。」' : '「晴れです。よい一日を。」', 4); } }, { t: 'やめる' }]),
   };

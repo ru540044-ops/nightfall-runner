@@ -1,4 +1,5 @@
 // スタジアムの PK（5 本）: 横 → 高さ の順に止めて、ける。キーパーは左右のどちらかへ飛ぶ
+import { ALWAYS } from '../../world/always.js';
 import { GOAL } from '../../world/fun/stadium.js';
 import { BALL, FAR, SAY, SHOTS, SWING, after, aimAt, ballAt, guess, judge, kick, powerAt } from './pk-rules.js';
 
@@ -13,7 +14,7 @@ export function createPk(F) {
   const A = {
     get stage() { return stage; }, get goals() { return goals; }, set aim(v) { ax = v; }, get ball() { return B; },
     door(m) { return !F.game && near(m) && m.y < 2 ? act('PK をする', A.ask) : null; },
-    ask() { if (P.cops.level > 0) return hud.say('警察に追われている間は、できません。', 3); if (clock.hour < OPEN[0] || clock.hour >= OPEN[1]) return hud.say('ピッチが使えるのは、9 時から 22 時までです。', 3.5); F.talk('みなとスタジアム', `PK を ${SHOTS} 本。左右の印と、高さの棒を、ボタンで止めます。強すぎると、上へ外れます。`, [{ t: 'ける', note: P.$(PRICE), f: () => F.pay(PRICE, () => { shot = goals = 0; list = []; F.begin(A, 'PK', () => { F.stop(); hud.say('PK を、途中で終わりました。', 2.5); }); ready(); }) }, { t: 'やめる' }]); },
+    ask() { if (P.cops.level > 0) return hud.say('警察に追われている間は、できません。', 3); if (!ALWAYS.on && (clock.hour < OPEN[0] || clock.hour >= OPEN[1])) return hud.say('ピッチが使えるのは、9 時から 22 時までです。', 3.5); F.talk('みなとスタジアム', `PK を ${SHOTS} 本。左右の印と、高さの棒を、ボタンで止めます。強すぎると、上へ外れます。`, [{ t: 'ける', note: P.$(PRICE), f: () => F.pay(PRICE, () => { shot = goals = 0; list = []; F.begin(A, 'PK', () => { F.stop(); hud.say('PK を、途中で終わりました。', 2.5); }); ready(); }) }, { t: 'やめる' }]); },
     near() { return stage === 'aim' ? act('向きを決める', () => { ax = aimAt(t, shot); stage = 'power'; t = 0; }) : stage === 'power' ? act('ける！', () => { pw = powerAt(t, shot); stage = 'run'; t = 0; ui.bar(-1); G.me.play('kick', 0.7); }) : null; },
     step(dt) {
       if (!stage || stage === 'end') return; t += dt; K.t += dt; if (K.blend < 1) K.blend = Math.min(1, K.blend + dt * 8); const I = X.I; if (I.take('jump') || I.take('hit')) A.near()?.f(); const m = G.me, u = GOAL.x, v = GOAL.spot; if ((hum -= dt) < 0) { hum = 3; sound.fun.cheer?.(0.12); }

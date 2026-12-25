@@ -1,4 +1,5 @@
 // 遊園地の乗り物: ジェットコースター（日本・アメリカ）と観覧車。街を走る車両もここで動かす
+import { ALWAYS } from '../../world/always.js';
 import { COASTERS, WHEELS, trackOf } from '../../world/fun/coaster.js';
 import { boardAt } from '../../world/fun/outside.js';
 import { WHEEL } from '../../world/us/marks.js';
@@ -6,7 +7,7 @@ import { WHEEL } from '../../world/us/marks.js';
 const S = Math.sin, C = Math.cos, TAU = 6.28319, R = 19, SPIN = 0.075, US_WHEEL = { ...WHEEL, name: '海の観覧車', price: 1200 };
 export function createPark(F) {
   const { X, P, ui, toys } = F, { G, save, sound, hud } = X, q = {}, act = (label, f) => ({ what: 'act', label, f }); let ride = '', s = 0, v = 0, wait = 6, yaw = 0, pitch = 0, k0 = 0, a0 = 0, wind = 0, shout = 0, up = false, over = false;
-  const land = () => G.land.id, wheel = () => (land() === 'us' ? US_WHEEL : WHEELS.jp), now = () => X.scenery.t || 0, open = () => X.clock.hour >= 9 && X.clock.hour < 23, dist = (a, b) => Math.hypot(G.me.x - a, G.me.z - b);
+  const land = () => G.land.id, wheel = () => (land() === 'us' ? US_WHEEL : WHEELS.jp), now = () => X.scenery.t || 0, open = () => ALWAYS.on || (X.clock.hour >= 9 && X.clock.hour < 23), dist = (a, b) => Math.hypot(G.me.x - a, G.me.z - b);
   function train(cut = 0) { const T = trackOf(land()); for (let i = cut; i < 4; i++) { T.pose(s - i * 3.3, q); toys.put('w' + i, 'wagon', q.x, q.y, q.z, -q.pitch, q.yaw + Math.PI, -q.roll); } }
   const look = (dt) => { yaw = Math.max(-2.4, Math.min(2.4, yaw + X.I.lookX * -0.9)); pitch = Math.max(-0.9, Math.min(0.7, pitch - X.I.lookY * 0.7)); if (ride === 'coaster') { yaw *= 1 - Math.min(1, dt * 0.8); pitch *= 1 - Math.min(1, dt * 0.8); } }, eye = (x, y, z, p, w, r, fov) => { const c = (G.cam.fix ||= {}); c.x = x; c.y = y; c.z = z; c.pitch = p; c.yaw = w; c.roll = r; c.tx = undefined; c.fov = fov * (innerHeight > innerWidth ? 1.2 : 1); };
   const A = {

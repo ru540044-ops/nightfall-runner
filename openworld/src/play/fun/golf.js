@@ -1,4 +1,5 @@
 // ゴルフ（さくら台・3 ホール）: 向きを決める → 強さを止める → 芯で止める。グリーンではパターになる
+import { ALWAYS } from '../../world/always.js';
 import { CLUBS, LIE, course, fly, lieOf, nameOf, needOf, shoot } from './golf-rules.js';
 
 const PRICE = 3500, S = Math.sin, C = Math.cos, HIT = 0.5;
@@ -14,7 +15,7 @@ export function createGolf(F) {
   const A = {
     get arm() { return stage && stage !== 'hole' ? 'iron' : ''; }, get stage() { return stage; }, ball: B, get hole() { return h; }, get strokes() { return n; }, set ang(v) { ang = v; }, get ang() { return ang; }, get k() { return k; }, get need() { return needOf(CLUBS[club], left(), lie()); }, course,
     door(m) { if (G.land.id !== 'jp') return null; const q = course()[0].tee; return Math.hypot(m.x - q[0], m.z - q[1]) < 14 ? { what: 'act', label: 'ゴルフをする', f: A.ask } : null; },
-    ask() { if (P.cops.level > 0) return hud.say('警察に追われている間は、できません。', 3); if (X.clock.hour < 6 || X.clock.hour >= 18.5) return hud.say('ゴルフ場は、朝 6 時から夕方 6 時半までです。', 3.5); F.talk('さくら台ゴルフ', 'ショートコース 3 ホールです。向きを決めたら、強さと芯を、ボタンで止めます。', [{ t: '回る', note: P.$(PRICE), f: () => F.pay(PRICE, () => { list = []; F.begin(A, 'ゴルフ', () => { F.stop(); hud.say('ゴルフを、途中で終わりました。', 2.5); }); tee(0); }) }, { t: 'やめる' }]); },
+    ask() { if (P.cops.level > 0) return hud.say('警察に追われている間は、できません。', 3); if (!ALWAYS.on && (X.clock.hour < 6 || X.clock.hour >= 18.5)) return hud.say('ゴルフ場は、朝 6 時から夕方 6 時半までです。', 3.5); F.talk('さくら台ゴルフ', 'ショートコース 3 ホールです。向きを決めたら、強さと芯を、ボタンで止めます。', [{ t: '回る', note: P.$(PRICE), f: () => F.pay(PRICE, () => { list = []; F.begin(A, 'ゴルフ', () => { F.stop(); hud.say('ゴルフを、途中で終わりました。', 2.5); }); tee(0); }) }, { t: 'やめる' }]); },
     near() { const act = (label, f) => ({ what: 'act', label, f }); return stage === 'aim' ? act('ふりかぶる', () => { stage = 'power'; t = 0; keys(); }) : stage === 'power' ? act('強さを決める', () => { stage = 'core'; t = 0; }) : stage === 'core' ? act('打つ！', () => swing()) : null; },
     step(dt) {
       if (!stage || stage === 'end') return; t += dt; const I = X.I, c = CLUBS[club], T = H(); if (I.take('jump') || I.take('hit')) A.near()?.f(); if (stage === 'aim') { const d = I.lookX * 0.3 + I.x * dt * 0.4; if (d) { ang += d; ui.bar(0, A.need); } }
