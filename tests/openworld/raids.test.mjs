@@ -42,7 +42,7 @@ test('見回り: 前の明るい所では見つかり、後ろや壁の向こう
   assert.equal(see((g) => ({ x: g.x, z: g.z + 3 })), 1); assert.ok(see((g) => ({ x: g.x, z: g.z - 3 })) < 0.05); assert.ok(see((g) => ({ x: g.x, z: g.z + 3 }), () => false) < 0.05); assert.ok(see((g) => ({ x: g.x, z: g.z - 3, run: true })) > 0.5); assert.ok(see((g) => ({ x: g.x, z: g.z + 12 })) < 0.05);
 });
 test('場所: ATM・留守の家・トラック・美術館が、街の中にある', () => {
-  for (const make of Object.values(LANDS)) {
+  for (const make of [LANDS.jp, LANDS.us]) {
     const land = make(), B = land.bounds, inn = (q) => q.x > B.x0 && q.x < B.x1 && q.z > B.z0 && q.z < B.z1, A = atmSpots(land); assert.ok(A.length >= 6, `${land.id} ATM ${A.length}`); assert.ok(A.every(inn)); for (let d = 1; d < 9; d++) { const H = emptyHomes(land, d); assert.equal(H.length, 3, `${land.id} ${d}`); for (const q of H) { assert.ok(inn(q)); assert.ok(SEARCH[q.plan]); const n = land.roads.nearest(q.x, q.z); assert.ok(Math.min(Math.abs(n.x - q.x), Math.abs(n.z - q.z)) < 26, `${land.id} 道から遠い`); } } assert.notDeepEqual(emptyHomes(land, 1), emptyHomes(land, 2)); assert.deepEqual(emptyHomes(land, 3), emptyHomes(land, 3)); const T = truckAt(land); assert.ok(inn(T) && Number.isFinite(T.yaw)); const q = MUSEUM[land.id], D = museumDoors(land.id); assert.ok(D.front.z > q.z + q.d / 2 && D.back.x < q.x - q.w / 2); assert.equal(land.kindOf?.(q.x, q.z) ?? 'museum', 'museum');
   }
 });

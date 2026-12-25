@@ -10,7 +10,7 @@ export function createBusRide(X, P) {
   const say = (who, text, picks) => dialog.show({ who, text, picks, near: G.mode === 'walk' ? { x: G.me.x, z: G.me.z } : undefined }), dir = (b) => (b ? '左回り' : '右回り');
   const S = {
     get on() { return on; }, get B() { return B; }, get want() { return want; },
-    lay() { land = G.land.id; B = createBuses(land, G.land.roads, G.traffic); on = want = told = null; folk.clear(); },
+    lay() { land = G.land.id; B = LINES[land] ? createBuses(land, G.land.roads, G.traffic) : null; on = want = told = null; folk.clear(); },
     /** 地図で探せる停留所 */ get stops() { return B ? B.lines[0].stops : []; },
     pins: () => (B ? B.lines.slice(0, 1).flatMap((L) => L.stops.map((q) => ({ x: q.px, z: q.pz, mark: 'バ', color: '#9ad0ff', minor: 1 }))) : []),
     near(m) {

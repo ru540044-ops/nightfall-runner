@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { CX, CZ } from '../world/jp/grid.js';
 import { wire } from './shared.js';
 
-const SIZE = 96, TW = CX * 8, TD = CZ * 8, HASH = 'float hh(vec2 p) { p = fract(p * vec2(.1031, .1373)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1., 0.)), f.x), mix(hh(i + vec2(0., 1.)), hh(i + 1.), f.x), f.y); }\n';
+const SIZE = 128, TW = CX * 8, TD = CZ * 8, HASH = 'float hh(vec2 p) { p = fract(p * vec2(.1031, .1373)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1., 0.)), f.x), mix(hh(i + vec2(0., 1.)), hh(i + 1.), f.x), f.y); }\n';
 const MASK = `uniform sampler2D uMask; bool loaded(vec2 q) { vec2 t = floor(q / vec2(${TW}., ${TD}.)) + ${SIZE / 2}.; if (any(lessThan(t, vec2(0.))) || any(greaterThan(t, vec2(${SIZE - 1}.)))) return false; return texture2D(uMask, (t + .5) / ${SIZE}.).r > .5; }\n`;
 /** 遠くの山が青くかすむ分（低い所の霧とは別） */
 const BLUE = `{ vec3 fr = vFogW - cameraPosition; float fd = length(fr); gl_FragColor.rgb = mix(gl_FragColor.rgb, airLight(fr / max(fd, .001)), 1. - exp(-fd * (.000048 + uAir.x * .035))); }`;

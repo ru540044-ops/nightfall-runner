@@ -14,7 +14,7 @@ export function createMug(X, P) {
       if (isKid(p) || p.pal || p.tough) return []; if (p.paid) return []; return [{ t: '「金を出せ」とおどす', f: () => S.ask(p) }];
     },
     ask(p) {
-      const club = P.arms.club, a = answerOf(p, club), who = nameOf(p, G.land.id), end = () => { p.talking = false; }; sound.blip(0); G.me.play('aim', 1.6); if (P.arms.gun) { dialog.close(); return F.react.raise(p, 4); }
+      const club = P.arms.club, a = answerOf(p, club), who = nameOf(p, G.land.base), end = () => { p.talking = false; }; sound.blip(0); G.me.play('aim', 1.6); if (P.arms.gun) { dialog.close(); return F.react.raise(p, 4); }
       if (a === 'pay') return dialog.show({ who, text: 'ひっ…！ わ、わかりました。これで許してください…。', near: p, close: end, picks: [{ t: 'お金を受け取る', f: () => { dialog.close(); F.react.raise(p, 1); S.take(p, false); } }, { t: 'やっぱりやめる', f: () => { dialog.close(); F.react.flee(p); } }] });
       F.crime(1, p); if (a === 'fight') { dialog.close(); F.bub.say(p, pick(MAD), 2.6, 'bad'); return F.react.anger(p); }
       dialog.show({ who, text: pick(NO), near: p, close: () => { end(); F.react.flee(p); }, picks: [{ t: 'なぐる', f: () => { dialog.close(); p.fear = 0; X.I.once.add('hit'); G.me.yaw = Math.atan2(p.x - G.me.x, p.z - G.me.z); G.cam.yaw = G.me.yaw + Math.PI; } }, { t: 'あきらめる' }] });

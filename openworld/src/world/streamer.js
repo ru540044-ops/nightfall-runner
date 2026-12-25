@@ -2,9 +2,9 @@
 import { CHUNK_D, CHUNK_W } from './jp/grid.js';
 
 const FAR = 4, TW = CHUNK_W * FAR, TD = CHUNK_D * FAR;
-export function createStreamer({ scene, surface, leaves, scans, tier, onNear = () => {}, onDrop = () => {}, onFar = () => {}, onHorizon = () => {}, onCover = () => {} }) {
+export function createStreamer({ scene, surface, leaves, scans, city = '', tier, onNear = () => {}, onDrop = () => {}, onFar = () => {}, onHorizon = () => {}, onCover = () => {} }) {
   const count = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2)), workers = Array.from({ length: count }, () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })), near = new Map(), far = new Map(), asked = new Map(), idle = [...workers]; let land = '', queue = [], ex = 0, ez = 0;
-  for (const w of workers) { w.postMessage({ scans }); w.onmessage = ({ data }) => { idle.push(w); asked.delete(data.job + data.key); if (data.error) console.error('[街]', data.key, data.error); else if (data.land === land) (data.job === 'near' ? addNear : data.job === 'far' ? addFar : onHorizon)(data); pump(); }; w.onerror = (e) => console.error('[街] Worker', e.message); }
+  for (const w of workers) { w.postMessage({ scans, city }); w.onmessage = ({ data }) => { idle.push(w); asked.delete(data.job + data.key); if (data.error) { console.error('[街]', data.key, data.error); if (data.again && data.job === 'horizon' && data.land === land) queue.push({ job: 'horizon', key: '', a: tier.sky, b: 0, d: 0 }); } else if (data.land === land) (data.job === 'near' ? addNear : data.job === 'far' ? addFar : onHorizon)(data); pump(); }; w.onerror = (e) => console.error('[街] Worker', e.message); }
   const free = (m) => { if (m) { scene.remove(m); m.geometry.dispose(); } };
   /** 遠くと影では、小さい物を描かない */
   const trim = (m, g) => { const all = g.idx.length, main = g.main, big = g.big, x = g.wx, z = g.wz; { m.onBeforeRender = (r, s, cam) => { const e = cam.matrixWorld.elements; m.geometry.setDrawRange(0, Math.hypot(e[12] - x, e[14] - z) > 78 ? main : all); }; m.onBeforeShadow = () => m.geometry.setDrawRange(0, big); } return m; };
@@ -24,7 +24,7 @@ export function createStreamer({ scene, surface, leaves, scans, tier, onNear = (
     /** 遠くの区画の、大きな看板 */
     *signs() { for (const f of far.values()) for (const a of f.arts) if (!near.has(Math.floor(a[1] / CHUNK_W) + ',' + Math.floor(a[3] / CHUNK_D))) yield a; },
     get busy() { return queue.length + asked.size; },
-    go(id) { land = id; for (const [k, o] of near) { free(o.solidMesh); free(o.leafMesh); onDrop(o); near.delete(k); } for (const [k, o] of far) { for (const [m] of o.parts) free(m); far.delete(k); } queue = id ? [{ job: 'horizon', key: '', a: 0, b: 0, d: 0 }] : []; asked.clear(); },
+    go(id) { land = id; for (const [k, o] of near) { free(o.solidMesh); free(o.leafMesh); onDrop(o); near.delete(k); } for (const [k, o] of far) { for (const [m] of o.parts) free(m); far.delete(k); } queue = id ? [{ job: 'horizon', key: '', a: tier.sky, b: 0, d: 0 }] : []; asked.clear(); },
     /** 目の位置に合わせて、作る区画と捨てる区画を決める */
     update(x, z) {
       ex = x; ez = z; const R = tier.near * CHUNK_W, want = []; const n0 = Math.floor(x / CHUNK_W), t0 = Math.floor(z / CHUNK_D), r = Math.ceil(tier.near) + 1;

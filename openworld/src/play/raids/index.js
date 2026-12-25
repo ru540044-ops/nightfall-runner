@@ -25,7 +25,7 @@ export function createRaids(X, P) {
     over(caught) { const p = plan(); if (caught) R.cargo.lose(''); if (!p.now) return; p.now = ''; cur = null; if (p.crew.length) { hud.say(caught ? '仲間は、先に逃げました。' : `${p.crew.map((k) => CREW[k].n).join('・')}「いい仕事だった。またな」`, 4); p.crew = []; } },
     rest: (id) => Math.max(0, (H().rest[id] || 0) - clock.day),
     /** できない理由。chase = 追われていてもよい */
-    no(id, chase = false) { const Q = RAIDS[id]; if (Q.land && Q.land !== G.land.id) return `${LANDS[Q.land]}でだけ、できます。`; if (!chase && P.cops.level > 0) return '警察がいる間は、無理です。'; if (R.rest(id)) return `警戒がきびしくなっています。あと ${R.rest(id)} 日待ちましょう。`; if (!openAt(id, clock.hour)) return `今はできません。（${hoursText(id)}）`; const t = Q.need.filter((k) => !H()[k]); return t.length ? `「${t.map((k) => TOOL[k]).join('」「')}」が必要です。夜、盗難商から買えます。` : ''; },
+    no(id, chase = false) { const Q = RAIDS[id]; if (G.land.real && id !== 'shop') return `${G.land.name}では、まだできません。`; if (Q.land && Q.land !== G.land.id) return `${LANDS[Q.land]}でだけ、できます。`; if (!chase && P.cops.level > 0) return '警察がいる間は、無理です。'; if (R.rest(id)) return `警戒がきびしくなっています。あと ${R.rest(id)} 日待ちましょう。`; if (!openAt(id, clock.hour)) return `今はできません。（${hoursText(id)}）`; const t = Q.need.filter((k) => !H()[k]); return t.length ? `「${t.map((k) => TOOL[k]).join('」「')}」が必要です。夜、盗難商から買えます。` : ''; },
     confirm(who, text, f) { dialog.show({ who, text: `${text}\nつかまると、盗んだ物は全部取り上げられます。`, near: { x: G.me.x, z: G.me.z }, picks: [{ t: 'やる', f: () => { dialog.close(); f(); } }, { t: 'やめる' }] }); },
     hire(k) { const p = plan(), C = CREW[k]; if (p.crew.includes(k) || !P.pay(C.yen)) return; p.crew.push(k); hud.say(`${C.n}「まかせろ。次の仕事で、力になる」`, 4); },
     /** 運転手のジン: 逃げる時に、速い車を用意する */

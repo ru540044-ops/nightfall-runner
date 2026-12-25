@@ -11,8 +11,8 @@ export function createSnsAct(X, P) {
   return {
     follower(n) { const S = sns(); S.fans += n; return `フォロワー ${many(S.fans)} 人`; },
     buzz() { const q = mine(), S = P.sns.S; q.goal = Math.round(Math.max(q.goal * 12, q.likes * 4, 4000 + S.fans * 0.6)); if (S.time - q.t > 20 || S.time - q.t < 0.4) q.t = S.time - 0.4; q.say += 5; q.plan = Math.max(q.plan, q.say) + 1; q.score = Math.max(q.score, 80); return '新しい投稿が、広まり始めました。時間がたつと、いいねが大きく伸びます'; },
-    trend(w) { const S = sns(), tag = '#' + w; S.hot = [{ tag, land: G.land.id, k: null, v: 12, t: S.time }, ...(S.hot || []).filter((h) => h.tag !== tag).map((h) => ({ ...h, v: Math.min(h.v, 5) }))].slice(0, 8); return `${tag} が、トレンドの 1 位になりました`; },
-    rumor(k) { const S = sns(); for (let i = 0; i < 3; i++) P.sns.F.event(k); stirUp(S, k, G.land.id, S.time); return `街の人が「${RUMOR[k]}」の話を投稿します。少し待つと、流れてきます`; },
+    trend(w) { const S = sns(), tag = '#' + w; S.hot = [{ tag, land: G.land.base, k: null, v: 12, t: S.time }, ...(S.hot || []).filter((h) => h.tag !== tag).map((h) => ({ ...h, v: Math.min(h.v, 5) }))].slice(0, 8); return `${tag} が、トレンドの 1 位になりました`; },
+    rumor(k) { const S = sns(); for (let i = 0; i < 3; i++) P.sns.F.event(k); stirUp(S, k, G.land.base, S.time); return `街の人が「${RUMOR[k]}」の話を投稿します。少し待つと、流れてきます`; },
     praise() { return `${P.sns.F.cheer(mine(), false, 5)} 件の、うれしいコメントが付きました`; }, harsh() { return `${P.sns.F.cheer(mine(), true, 4)} 件の、きびしいコメントが付きました`; },
     brand() { const S = sns(); if (S.deal) stop('もう、返事を待っている依頼があります。SNS のメッセージを見てください'); P.sns.F.offer(dealFor(Math.max(S.fans, 3000))); return 'お店から、依頼がとどきました。SNS のメッセージで返事ができます'; },
     watch(i) { const t = P.watch.on ? '' : P.watch.no(); if (t) stop(t); P.watch.open(i); return `${RIVALS[i][0]}の配信を見ます`; },

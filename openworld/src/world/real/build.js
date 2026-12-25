@@ -1,0 +1,50 @@
+// 本物の街を、区画ごとに組み立てる（Worker の中で動く）。データ（store.js）→ 建物・高架・地面・道ばたの物 → 1 回で描ける束
+import { BEND } from '../bend.js';
+import { bendPack } from '../bend-mesh.js';
+import { meshFar } from '../chunk.js';
+import { createMesher } from '../jp/mesh.js';
+import { CHUNK_D as D, CHUNK_W as W } from '../jp/grid.js';
+import { buildDecks, deckAt, deckOf, piers, railed } from './decks.js';
+import { ND, NW, STEP, buildGround, buildPaint, rasterOf } from './ground.js';
+import { buildHouses } from './houses.js';
+import { buildRealHorizon } from './far.js';
+import { buildProps, parked } from './props.js';
+import { buildSigns } from './signs.js';
+import { lively } from './busy.js';
+import { createShell, join } from './shell.js';
+import { createStore } from './store.js';
+
+const FAR = 4, high = (x, z) => BEND.high(x, z), done = (M) => (M.verts ? M.done() : null), BIG = new Set(['tank', 'escape']);
+/** 建物と高架の、当たり判定の形 */
+function formsOf(c, decks, all, us) {
+  const out = []; for (const b of c.b) { const r = b.rings[0]; let y = 0; const n = r.length / 2, i = b.front >= 0 && b.front < n ? b.front : -1, j = (i + 1) % n, base = i < 0 ? high(...mid(r)) + 0.12 : high((r[i * 2] + r[j * 2]) / 2, (r[i * 2 + 1] + r[j * 2 + 1]) / 2) + 0.14; y = base + b.low; out.push({ rings: b.rings, y0: b.y0 > 1 ? base + b.y0 : base - 9, y1: y }); for (const p of b.parts || []) if (p.h - b.low > 0.5) out.push({ rings: [p.r], y0: y, y1: base + (p.hs ? Math.min(...p.hs) * 0.5 + p.h * 0.5 : p.h) }); }
+  for (const d of decks) { if (d.kind === 'rail' && !d.rank) continue; const hw = d.w / 2, e = 0.3 + d.w * 0.05, L = d.len / 2 + e, P = (a, s) => [d.x + d.ux * a + d.uz * s, d.z + d.uz * a - d.ux * s], k = (d.h1 - d.h0) / d.len, S = { sx: d.ux * k, sz: d.uz * k, ox: d.x, oz: d.z }, m = (d.h0 + d.h1) / 2, quad = (s0, s1) => [[...P(-L, s0), ...P(-L, s1), ...P(L, s1), ...P(L, s0)]]; out.push({ rings: quad(-hw, hw), y1: m, y0: m, thick: d.thick, ...S }); for (const s of [-1, 1]) if (railed(d, s, all, high)) out.push({ rings: quad(s * hw - 0.12, s * hw + 0.12), y1: m + (d.kind === 'foot' ? 1.1 : 1), y0: m, thick: d.thick + 1, ...S }); for (const [x, z, w] of piers(d, us, high)) out.push({ rings: [[x - w / 2, z - w / 2, x + w / 2, z - w / 2, x + w / 2, z + w / 2, x - w / 2, z + w / 2]], y0: high(x, z) - 3, y1: m - d.thick - 0.2 }); }
+  return out;
+}
+const mid = (r) => { let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { x += r[i]; z += r[i + 1]; } return [(x * 2) / r.length, (z * 2) / r.length]; };
+
+/** その場所のにぎやかさと、道かどうか（看板を付ける壁を選ぶ） */
+const townOf = (id, raster, x0, z0) => ({ busy: (a, b) => lively(id, a, b), street(a, b) { const u = Math.floor((a - x0) / STEP), v = Math.floor((b - z0) / STEP); if (u < 0 || v < 0 || u >= NW || v >= ND) return true; const k = raster[v * NW + u]; return k === 1 || k === 2; } });
+export function createReal(id, base, shapes) {
+  const store = createStore(base, id), us = id === 'newyork';
+  return {
+    id, real: true, store,
+    async near(n, t) {
+      await store.open(); const c = await store.chunk(n, t), x0 = n * W, z0 = t * D, x = x0 + W / 2, z = z0 + D / 2; if (!c) return { n, t, x, z, solid: null, leaf: null, arts: [], solids: new Float32Array(0), lights: new Float32Array(0), forms: [], raster: null, marks: [] };
+      const around = (await Promise.all([-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => store.chunk(n + i, t + j))))).filter(Boolean); BEND.use(id); const all = around.flatMap((q) => q.d.map(deckOf)), decks = c.d.map(deckOf);
+      const S = createShell(x, z), T = createShell(x, z), A = createShell(x, z), M = createMesher(x, z), N = createMesher(x, z), F = createMesher(x, z), boxes = [], lights = [], marks = [], fronts = [], light = (a, b, q, k, r) => lights.push(a, b, q[0] * k, q[1] * k, q[2] * k, r), put = (kind, a, y, b, o, yaw = 0) => { F.at(a, y, b, yaw); shapes[kind]((BIG.has(kind) ? M : N).at(a, y, b, yaw), o, F); };
+      const raster = rasterOf(c.g, x0, z0), env = { S: T, put, us, raster, x0, z0, high, marks, light, box: (a, y, b, w, h, d) => boxes.push(a, y, b, w, h, d), tree(kind, a, y, b, h, seed, thin) { if (thin) return plant.push({ t: 'tree', kind, x: a, z: b, h, seed, y0: y }); put('tree', a, y, b, { kind, h, seed }); } }, plant = [];
+      buildHouses(S, c.b, us, high, true, put, fronts, townOf(id, raster, x0, z0)); buildDecks(S, decks, all, us, high, 1); buildGround(A, c.g, us, x0, z0, true); buildPaint(A, c.p, us); buildProps(c.t, env); parked(c.g, env); meshFar(plant, shapes, x, z, N, F);
+      const arts = buildSigns(fronts, us, high, light), g = bendPack(A.done(), x, z), solid = join([done(S), done(M), done(T), g, done(N)]), leaf = join([done(F)]); if (solid) { solid.big = solid.cuts[2]; solid.main = solid.cuts[4]; solid.wx = x; solid.wz = z; } if (leaf) { leaf.big = leaf.main = leaf.idx.length; leaf.wx = x; leaf.wz = z; }
+      return { n, t, x, z, solid, leaf, arts, solids: Float32Array.from(boxes), forms: formsOf(c, decks, all, us), raster, lights: Float32Array.from(lights), marks };
+    },
+    async far(N0, T0) {
+      await store.open(); const x = (N0 + 0.5) * FAR * W, z = (T0 + 0.5) * FAR * D, L = await Promise.all(Array.from({ length: 16 }, (_, k) => store.chunk(N0 * FAR + Math.floor(k / 4), T0 * FAR + (k % 4)))); BEND.use(id); const parts = [], leaves = [], arts = [];
+      L.forEach((c, k) => { if (!c) { parts.push(null, null); leaves.push(null); return; } const S = createShell(x, z), A = createShell(x, z), F = createMesher(x, z), M = createMesher(x, z), n = N0 * FAR + Math.floor(k / 4), t = T0 * FAR + (k % 4); const lit = lively(id, n * W + W / 2, t * D + D / 2) >= 1, fronts = []; buildHouses(S, c.b, us, high, false, () => {}, fronts, lit ? townOf(id, rasterOf(c.g, n * W, t * D), n * W, t * D) : null); if (lit) for (const q of buildSigns(fronts, us, high, () => {})) if (q[4] * q[5] > 30) arts.push(q); buildDecks(S, c.d.map(deckOf), [], us, high, 0); buildGround(A, c.g, us, n * W, t * D, false);
+        meshFar(c.t.filter((q) => q[0] === 'tree' || q[0] === 'wood').map((q) => ({ t: 'tree', kind: 'leaf', x: q[1], z: q[2], h: q[0] === 'wood' ? 10 : 8, seed: 1, y0: high(q[1], q[2]) })), shapes, x, z, M, F); parts.push(done(S), bendPack(A.done(), x, z, [], true)); leaves.push(done(F)); });
+      const solid = join(parts), leaf = join(leaves); if (solid) { solid.wx = x; solid.wz = z; solid.main = solid.big = solid.idx.length; } if (leaf) { leaf.wx = x; leaf.wz = z; leaf.main = leaf.big = leaf.idx.length; } return { N: N0, T: T0, x, z, solid, leaf, cuts: [solid ? solid.cuts.filter((_, i) => i % 2 === 0) : [0], leaf ? leaf.cuts : [0]], arts };
+    },
+    async horizon(max) { await store.open(); const [cover, sky] = await Promise.all([store.unzip('cover.bin'), store.unzip('skyline.bin')]); BEND.use(id); return buildRealHorizon(id, store.info, cover, sky, max); },
+  };
+}
+export { deckAt };

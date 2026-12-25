@@ -1,10 +1,11 @@
 // 街の材質: 写真の重ね絵（色・凹凸・粗さ）+ 部屋の見える窓 + 灯り + ぬれた路面。街の建物も道も、全部この 1 つの材質で描く。
 import * as THREE from 'three';
 import { LAYERS, LAYER_NAMES } from '../world/jp/layers.js';
+import { FACADE_MAP, FACADE_PARS, FACADE_VERT } from './facade.js';
 import { U, wire } from './shared.js';
 
 const N = LAYER_NAMES.length, list = (f) => `float[${N}](${LAYER_NAMES.map((k) => (f(LAYERS[k]) ?? 0).toFixed(3)).join(',')})`;
-const VERT = `attribute vec2 aUv; attribute vec4 aCol; varying vec2 vPu; varying vec3 vPt; flat varying float vPl; varying vec3 vWn; varying float vFl;`;
+const VERT = `attribute vec2 aUv; attribute vec4 aCol; varying vec2 vPu; varying vec3 vPt; flat varying float vPl; varying vec3 vWn; varying float vFl;${FACADE_VERT}`;
 const FRAG = `uniform highp sampler2DArray uPh; uniform highp sampler2DArray uPn; uniform vec3 uPg[${N}]; uniform float uFlood;
 varying vec2 vPu; varying vec3 vPt; flat varying float vPl; varying vec3 vWn; varying float vFl;
 const float PBUMP[${N}] = ${list((l) => l.bump)}; const float PROUGH[${N}] = ${list((l) => l.rough ?? 1)}; const float PMETAL[${N}] = ${list((l) => l.metal ?? 0)};
@@ -15,9 +16,9 @@ vec3 goods(vec2 g, float id) {
   float row = floor(g.y / .42), y = g.y - row * .42, blk = floor(g.x / 1.3), w = mix(.085, .24, hh(vec2(row * 3. + blk, id))), col = floor(g.x / w), a = hh(vec2(col + row * 31., id)), b = hh(vec2(blk * 7. + row, id + 2.)), ph = .17 + .16 * hh(vec2(col, row + id)), ix = abs(fract(g.x / w) - .5) * 2., fw = max(fwidth(g.x), fwidth(g.y));
   vec3 hue = .52 + .46 * cos(6.283 * (vec3(0., .33, .67) + b + (a - .5) * .22)), c = mix(vec3(dot(hue, vec3(.33))), hue, .62) * (.5 + .5 * a); c = mix(c, vec3(.9), step(abs(y - ph * .55), ph * .16) * step(ix, .68) * .75); c = mix(vec3(.07, .065, .06), c, step(ix, .9) * step(y, ph + .035)); c = mix(c, vec3(.82, .8, .76), step(y, .035)); return mix(c, vec3(.36, .32, .29), smoothstep(.03, .16, fw));
 }
-// 窓の中の部屋: 視線が部屋の壁・床・天井のどこに当たるかを計算する。x = 窓の横、y = 高さ
-vec3 room(vec3 wp, vec3 n, vec3 v, float shop, out float on, out float veil) {
-  vec3 t = normalize(cross(vec3(0., 1., 0.), n)); vec3 size = shop > .5 ? vec3(5.4, 4.5, 5.) : vec3(3.1, 3., 4.2); vec2 p = vec2(dot(wp, t), wp.y) / size.xy; float face = floor(dot(wp, n) * .5 + .25); vec2 id = floor(p) + face * 17.3; vec2 f = fract(p); vec3 d = vec3(dot(v, t), v.y, -dot(v, n)) / size; d.z = max(d.z, .01);
+// p = 部屋の番号と、窓の中の位置。d = 目の向き（部屋の大きさを 1 とする）
+vec3 roomIn(vec2 p, float face, vec3 d, vec3 size, float shop, out float on, out float veil) {
+  vec2 id = floor(p) + face * 17.3; vec2 f = fract(p); d.z = max(d.z, .01);
   float r1 = hh(id), r2 = hh(id + 7.7), r3 = hh(id + 3.1); vec2 s = step(0., d.xy), k = (s - f) / ((s * 2. - 1.) * max(abs(d.xy), vec2(1e-4))); float tz = 1. / d.z, tm = min(min(k.x, k.y), tz); vec3 h = vec3(f, 0.) + d * tm;
   vec3 wall = mix(vec3(.72, .66, .56), vec3(.6, .64, .66), r2), c; float ao = .55 + .45 * smoothstep(0., .25, min(min(h.x, 1. - h.x), min(h.y, 1. - h.y)) + step(tz, tm + 1e-4) * .1);
   if (tm == tz) { c = wall; vec2 g = h.xy; float sh = step(.08, g.x) * step(g.x, .45 + r3 * .3) * step(g.y, .28 + .5 * r1); vec3 obj = mix(vec3(.34, .22, .13), vec3(.75, .72, .66), hh(id + floor(g * vec2(7., 9.)))); c = mix(c, obj * (shop > .5 ? 1.2 : .8), sh * (shop > .5 ? step(.12, fract(g.y * 9.)) : .9)); }
@@ -35,10 +36,15 @@ vec3 room(vec3 wp, vec3 n, vec3 v, float shop, out float on, out float veil) {
   float lampSpot = smoothstep(.32, .0, length(vec2(h.x - .5, (h.z - .45) * 1.2))) * step(.93, h.y); on = shop > .5 ? 1. : step(r1, .1 + .42 * uNight) ; vec3 lc = r3 < .55 ? vec3(1., .74, .43) : r3 < .85 ? vec3(1., .92, .78) : vec3(.78, .9, 1.);
   veil = 0.; if (shop < .5) { float cur = r2 < .42 ? .5 : r2 < .8 ? .16 : .0; float cl = max(step(f.x, cur), step(1. - cur, f.x)); veil = cl * step(.04, f.y); vec3 cc = mix(vec3(.82, .78, .7), mix(vec3(.55, .62, .6), vec3(.7, .5, .4), r3), r1) * (.8 + .2 * sin(f.x * 150.)); c = mix(c, cc, veil); }
   float inside = 1. - .55 * h.z * (1. - on); return c * ao * (mix(vec3(.2, .23, .27) * (1. - uNight) * inside, lc * (shop > .5 ? 1. : .8), on) + lampSpot * lc * 3. * on);
-}`;
+}
+// 窓の中の部屋: 視線が部屋の壁・床・天井のどこに当たるかを計算する。x = 窓の横、y = 高さ
+vec3 room(vec3 wp, vec3 n, vec3 v, float shop, out float on, out float veil) {
+  vec3 t = normalize(cross(vec3(0., 1., 0.), n)); vec3 size = shop > .5 ? vec3(5.4, 4.5, 5.) : vec3(3.1, 3., 4.2); return roomIn(vec2(dot(wp, t), wp.y) / size.xy, floor(dot(wp, n) * .5 + .25), vec3(dot(v, t), v.y, -dot(v, n)) / size, size, shop, on, veil);
+}
+${FACADE_PARS}`;
 const MAP = `
 float pFl = step(127.5, vPl), pL = vPl - 128. * pFl; int pi = int(min(pL, ${N - 1}.)); float pon = step(pL, ${N - 1}.5), pdist = length(vViewPosition); vec3 pWn = normalize(vWn); vec4 pm = vec4(.5, .5, .8, 1.); vec3 pEm = vec3(0.); float pRough = .8, pMetal = 0., pWetK = 0.; vec2 pn = vec2(0.);
-if (pon > .5) {
+if (pL > 75.5) { ${FACADE_MAP} } else if (pon > .5) {
   vec3 pc = texture(uPh, vec3(vPu, float(pi))).rgb * uPg[pi]; vec3 pf = texture(uPh, vec3(vPu * .137 + .31, float(pi))).rgb * uPg[pi]; pc = min(pc, vec3(3.)) * mix(1., clamp(dot(pf, vec3(.333)), .5, 1.6), .45);
   pm = texture(uPn, vec3(vPu, float(pi))); pn = (pm.xy * 2. - 1.) * PBUMP[pi] * (1. - smoothstep(40., 120., pdist)); pRough = clamp(pm.z * PROUGH[pi], .08, 1.); pMetal = PMETAL[pi]; diffuseColor.rgb *= vPt * pc;
   float grime = abs(pWn.y) < .5 ? mix(1., .8 + .2 * smoothstep(0., 2.2, vFogW.y) , .8) * (1. - .16 * vn(vec2(vPu.x * 3.1, vFogW.y * .16)) ) : 1.; diffuseColor.rgb *= grime;
@@ -72,7 +78,7 @@ export function createSurface({ base, px = 512 }) {
     own.uPh.value = stack(px, out.c, true); own.uPn.value = stack(px, out.n, false); LAYER_NAMES.forEach((n, i) => own.uPg.value[i].set(...info.info[n].gain));
   }
   const mat = wire(new THREE.MeshStandardMaterial({ color: 0xffffff }), 'surface', { edit(s) {
-    Object.assign(s.uniforms, own); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <uv_vertex>', '#include <uv_vertex>\nvPu = aUv; vPt = pow(aCol.rgb, vec3(2.2)); vPl = floor(aCol.a * 255. + .5); vWn = mat3(modelMatrix) * normal; vFl = 0.;');
+    Object.assign(s.uniforms, own); s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\n' + VERT).replace('#include <uv_vertex>', '#include <uv_vertex>\nvPu = aUv; vPt = pow(aCol.rgb, vec3(2.2)); vPl = floor(aCol.a * 255. + .5); vWn = mat3(modelMatrix) * normal; vFl = 0.; vEx = aExt;');
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\n').replace('void main() {', FRAG + '\nvoid main() {').replace('#include <map_fragment>', MAP).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = pRough;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = pMetal;').replace('#include <normal_fragment_maps>', NORMAL).replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
       if (pWetK > .01 && uNight > .01) { vec3 vd = normalize(vFogW - cameraPosition); vec2 sd = normalize(vd.xz + 1e-4) + pn * 1.6; float fr = mix(.06, 1., pow(1. - clamp(-vd.y, 0., 1.), 3.)); vec3 sm = vec3(0.); for (int i = 0; i < 6; i++) { float q = 1.2 + float(i) * float(i) * .75 + float(i) * 1.1; sm += lampAt(vec3(vFogW.x + sd.x * q, 0., vFogW.z + sd.y * q)); } float mir = 1. - smoothstep(.03, .5, pRough); reflectedLight.indirectSpecular += sm * sm * .5 / (.6 + sm) * (.13 * fr * pWetK * (.12 + 1.3 * mir)); }`)
       .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += pEm + diffuseColor.rgb * vec3(1., .72, .42) * pFl * uNight * .8 * (1. - .5 * max(pWn.y, 0.));');
@@ -80,7 +86,7 @@ export function createSurface({ base, px = 512 }) {
   const attr = (a, k, n) => new THREE.BufferAttribute(a, k, n);
   return {
     load, material: mat,
-    geometry(g) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', attr(g.pos, 3)); geo.setAttribute('normal', attr(g.nor, 4, true)); geo.setAttribute('aUv', attr(g.uv, 2)); geo.setAttribute('aCol', attr(g.col, 4, true)); geo.setIndex(attr(g.idx, 1)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(...g.ball), g.ball[3]); return geo; },
+    geometry(g) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', attr(g.pos, 3)); geo.setAttribute('normal', attr(g.nor, 4, true)); geo.setAttribute('aUv', attr(g.uv, 2)); geo.setAttribute('aCol', attr(g.col, 4, true)); if (g.ext) geo.setAttribute('aExt', attr(g.ext, 4)); geo.setIndex(attr(g.idx, 1)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(...g.ball), g.ball[3]); return geo; },
     mesh(g, x, z) { const m = new THREE.Mesh(this.geometry(g), mat); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); return m; },
   };
 }

@@ -7,7 +7,7 @@ import { AIR, AUTO, CALL, GAP, JAM, MEN, MOOD, REACH, STEPS, SUBS, eventOf, leve
 const MATE = ['ちょっと、本気！？', 'もったいないよ！', 'わ、すごい…！'], pick = (a) => a[Math.floor(Math.random() * a.length)];
 export function createCash(X, P) {
   const { G, save, hud, sound, scene, shower, I } = X, F = P.fight, small = X.tier.id === 'low', pile = createPile(), view = createCashView(scene), folk = createScramble({ pile, react: F.react, say: (p, t, s) => F.bub.say(p, t, s), most: small ? MEN.low : MEN.all });
-  let on = false, gratis = false, cool = 0, jam = 0, told = 0, best = -1, spot = null, sweep = 0, back = 0, backT = 0, extra = 0; const us = () => G.land.id === 'us', yen = (i = save.cash) => stepsOf(us())[i], W = { ray: (...a) => G.solids.ray(...a), ground: (x, z, y) => G.solids.ground(x, z, y, 0.05) };
+  let on = false, gratis = false, cool = 0, jam = 0, told = 0, best = -1, spot = null, sweep = 0, back = 0, backT = 0, extra = 0; const us = () => G.land.base === 'us', yen = (i = save.cash) => stepsOf(us())[i], W = { ray: (...a) => G.solids.ray(...a), ground: (x, z, y) => G.solids.ground(x, z, y, 0.05) };
   const flag = () => { hud.root.dataset.cash = on ? 'on' : 'off'; };
   /** 手の場所と、まく向き */
   function hand() {
@@ -17,7 +17,7 @@ export function createCash(X, P) {
   const outside = () => !G.room && !G.seat && (G.mode === 'walk' || G.mode === 'car') && !F.out && !(P.hold > 0);
   /** y 円を飛ばす。gift = 管理者のタダの分（自分では拾えない） */
   function fly(y, gift) {
-    const i = levelOf(y, us()), h = hand(), [far, wide] = REACH[i], big = i >= 3; pile.throw(split(y, us()), h, h.dx, h.dz, far, wide, W, gift); view.tint(G.land.id); shower.toss(h.x, h.y + 0.2, h.z, h.dx, h.dz, Math.round(AIR[i] * (small ? 0.45 : 1)), us() ? 0x9ab894 : 0xdcc9a0, 1.6 + i * 0.75);
+    const i = levelOf(y, us()), h = hand(), [far, wide] = REACH[i], big = i >= 3; pile.throw(split(y, us()), h, h.dx, h.dz, far, wide, W, gift); view.tint(G.land.base); shower.toss(h.x, h.y + 0.2, h.z, h.dx, h.dz, Math.round(AIR[i] * (small ? 0.45 : 1)), us() ? 0x9ab894 : 0xdcc9a0, 1.6 + i * 0.75);
     spot = { x: h.x + h.dx * far, z: h.z + h.dz * far, i: Math.max(i, spot && pile.count ? spot.i : 0) }; sweep = 0; extra = Math.max(extra, small ? Math.min(6, CALL[i][1]) : CALL[i][1]); sound.blows.bills(1 + i * 0.25); if (i >= 2) sound.show.cheer(0.05 + i * 0.025); save.stats.scatter = (save.stats.scatter || 0) + y; save.mood = Math.min(100, save.mood + MOOD[i]);
     if (told <= 0 || i > best) { P.sns.event(eventOf(i)); told = 9; best = i; } if (P.stream.on) { const n = SUBS[i] * (0.7 + Math.random() * 0.6); save.live.subs += n; P.stream.run.got += n; if (save.sns.on) save.sns.fans += Math.round(n * 0.4); }
     if (P.pals.pal && Math.random() < 0.5) F.bub.say(P.pals.pal, pick(MATE), 2.2);
@@ -28,7 +28,7 @@ export function createCash(X, P) {
     pile, folk, get on() { return on; }, get extra() { return extra; }, get name() { return nameOf(save.cash, us()); }, get short() { return !gratis && save.yen < yen(); }, /** 画面に出す文字 */ get text() { return `1 回 ${S.name}${gratis ? '・タダ' : ''}`; }, get free() { return gratis; },
     /** 管理者: まいても減らない。まいた分は、自分では拾えない */ gratis(v) { const was = gratis; gratis = v; if (v && !on) { P.arms.away(); S.put(true); } else if (!v && was) S.put(false); /* うっかり自分のお金をまかないように、しまう */ }, get held() { return us() ? 'cashus' : 'cash'; },
     /** 札束を手に持つ・しまう */
-    put(v) { if (v === on) return; on = v; flag(); if (v) { G.people.arms.warm(S.held); view.tint(G.land.id); hud.say(`札束。「まく」で、1 回 ${S.name}をばらまきます。金額は${I.touch ? '「金額」' : ' K キー'}で変えられます。`, 4); } },
+    put(v) { if (v === on) return; on = v; flag(); if (v) { G.people.arms.warm(S.held); view.tint(G.land.base); hud.say(`札束。「まく」で、1 回 ${S.name}をばらまきます。金額は${I.touch ? '「金額」' : ' K キー'}で変えられます。`, 4); } },
     /** 1 回の金額を変える */ more() { save.cash = (save.cash + 1) % STEPS.length; sound.blip(1); hud.say(`1 回 ${S.name}${S.short ? `（今のお金では、足りません）` : ''}`, 2); },
     /** 1 回まく */
     toss() {

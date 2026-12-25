@@ -15,7 +15,7 @@ import * as US from '../../openworld/src/sns/lines-us.js';
 
 const spy = () => new Proxy({ calls: [] }, { get: (o, k) => (k === 'calls' ? o.calls : k === 'places' ? () => ['駅前'] : k === 'carName' ? (n) => n : (...a) => { o.calls.push([k, ...a]); return 'ok'; }) });
 const world = (land = 'jp') => {
-  const save = { live: freshLive(), sns: null, yen: 0 }, S = (save.sns = { ...freshSns(), time: 50 }), clock = { day: 3, hour: 12 }, said = [], G = { land: { id: land } }, F = createFeed(S, { now: () => S.time, land: () => land, hour: () => 12, rain: () => 0, friends: () => ({}), day: () => 3, burn: () => 0 }), log = [];
+  const save = { live: freshLive(), sns: null, yen: 0 }, S = (save.sns = { ...freshSns(), time: 50 }), clock = { day: 3, hour: 12 }, said = [], G = { land: { id: land, base: land } }, F = createFeed(S, { now: () => S.time, land: () => land, hour: () => 12, rain: () => 0, friends: () => ({}), day: () => 3, burn: () => 0 }), log = [];
   const P = { $: (y) => '¥' + y, sns: { S, F, start() { if (!S.on) { F.fill(); F.join('てすと', 'test'); } } }, stream: { on: false, check: (k) => log.push(['check', k]), desk: { hold: (n) => log.push(['hold', n]), chat: (k) => log.push(['chat', k]), gift: (y) => log.push(['gift', y]), ask: (k) => k !== 'drift', raid: () => 120 } }, watch: { on: false, no: () => '', open(i) { this.on = true; log.push(['watch', i]); } } };
   return { save, S, F, P, clock, said, log, A: createSnsAct({ G, save, clock }, P) };
 };

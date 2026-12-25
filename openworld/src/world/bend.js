@@ -6,13 +6,15 @@
 import { CX, CZ } from './jp/grid.js';
 import { reliefAt } from './relief.js';
 
-export const ROOF = 400, R = 232, N = R * 2 + 1;
+export const ROOF = 400;
+/** 表の半分の大きさ [横, たて]（マス）。本物の街は、たてに長い */
+const SPAN = { tokyo: [244, 224], newyork: [244, 424] }, spanOf = (id) => SPAN[id] || [232, 232];
 /** 表のまん中の列（横のマス）。アメリカは東へ長い */
 export const MID = { jp: 0, us: 132 };
 export function createBend() {
-  let id = '', T = null, mid = 0; const o = [0, 0, 0], J = [1, 0, 0, 1, 0, 0], E = [0, 0], tables = new Map();
+  let id = '', T = null, mid = 0, R = 232, V = 232, N = 465; const o = [0, 0, 0], J = [1, 0, 0, 1, 0, 0], E = [0, 0], tables = new Map();
   /** 角 (a, b) の値の場所。初めて使う時に計算する */
-  const at = (a, b) => { a -= mid; a = a < -R ? -R : a > R ? R : a; b = b < -R ? -R : b > R ? R : b; const i = ((b + R) * N + a + R) * 3; if (T[i + 2] !== T[i + 2]) { reliefAt(id, (a + mid) * CX, b * CZ, o); T[i] = o[0]; T[i + 1] = o[1]; T[i + 2] = o[2]; } return i; };
+  const at = (a, b) => { a -= mid; a = a < -R ? -R : a > R ? R : a; b = b < -V ? -V : b > V ? V : b; const i = ((b + V) * N + a + R) * 3; if (T[i + 2] !== T[i + 2]) { reliefAt(id, (a + mid) * CX, b * CZ, o); T[i] = o[0]; T[i + 1] = o[1]; T[i + 2] = o[2]; } return i; };
   const mix = (x, z, k) => { const a = Math.floor(x / CX), b = Math.floor(z / CZ), f = x / CX - a, g = z / CZ - b, p = T[at(a, b) + k], s = T[at(a + 1, b + 1) + k]; if (f >= g) { const q = T[at(a + 1, b) + k]; return p + (q - p) * f + (s - q) * g; } const r = T[at(a, b + 1) + k]; return p + (r - p) * g + (s - r) * f; };
   /** 角での傾き [dX/dx, dX/dz, dZ/dx, dZ/dz, dH/dx, dH/dz] を、なめらかにつないだ値 → J */
   const slope = (x, z) => { const a = Math.floor(x / CX), b = Math.floor(z / CZ), f = x / CX - a, g = z / CZ - b; J.fill(0); for (let i = 0; i < 2; i++) for (let j = 0; j < 2; j++) { const w = (i ? f : 1 - f) * (j ? g : 1 - g), e = at(a + i + 1, b + j), c = at(a + i - 1, b + j), s = at(a + i, b + j + 1), n = at(a + i, b + j - 1); for (let k = 0; k < 3; k++) { J[k * 2] += (w * (T[e + k] - T[c + k])) / (2 * CX); J[k * 2 + 1] += (w * (T[s + k] - T[n + k])) / (2 * CZ); } } J[0] += 1; J[3] += 1; return J; };
@@ -20,7 +22,7 @@ export function createBend() {
   const cell = (x, z) => { const a = Math.floor(x / CX), b = Math.floor(z / CZ), up = x / CX - a >= z / CZ - b, p = at(a, b), s = at(a + 1, b + 1), q = up ? at(a + 1, b) : at(a, b + 1); for (let k = 0; k < 3; k++) { J[k * 2] = (up ? T[q + k] - T[p + k] : T[s + k] - T[q + k]) / CX; J[k * 2 + 1] = (up ? T[s + k] - T[q + k] : T[q + k] - T[p + k]) / CZ; } J[0] += 1; J[3] += 1; return J; };
   const B = {
     get id() { return id; }, get on() { return !!T; }, slope, cell,
-    use(land) { id = land; mid = MID[land] || 0; if (!tables.has(id)) tables.set(id, new Float32Array(N * N * 3).fill(NaN)); T = tables.get(id); return B; },
+    use(land) { id = land; mid = MID[land] || 0; [R, V] = spanOf(land); N = R * 2 + 1; if (!tables.has(id)) tables.set(id, new Float32Array(N * (V * 2 + 1) * 3).fill(NaN)); T = tables.get(id); return B; },
     /** 決まりの座標 → 見える座標 { x, y, z } */
     to(x, y, z, out) { if (y > ROOF || !T) { out.x = x; out.y = y; out.z = z; return out; } out.x = x + mix(x, z, 0); out.z = z + mix(x, z, 1); out.y = y + mix(x, z, 2); return out; },
     /** 見える座標 → 決まりの座標 { x, z } */

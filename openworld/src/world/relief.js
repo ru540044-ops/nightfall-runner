@@ -1,5 +1,7 @@
 // 土地の形（純ロジック）: 道の曲がり D と、地面の高さ H。どちらも「決まりの座標」（まっすぐで平らなマス目）で決め、描く時にだけ足す。
 // 街のまん中（原点のまわり）は、まっすぐで平らなまま。空港や港のように、まっすぐでないと困る所は STILL に書く。
+import { terrain } from './real/terrain.js';
+
 export const step = (a, b, x) => { const t = Math.max(0, Math.min(1, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
 const hash = (i, j, s) => { let h = (Math.imul(i, 0x27d4eb2d) ^ Math.imul(j, 0x165667b1) ^ Math.imul(s + 1, 0x9e3779b1)) >>> 0; h = Math.imul(h ^ (h >>> 15), 0x2c1b3c6d) >>> 0; return ((h ^ (h >>> 13)) >>> 0) / 4294967296; };
 /** なめらかな乱数の面 0..1 */
@@ -56,6 +58,7 @@ export const RELIEF = { jp: JP, us: US };
 const Q = [0, 0], C = [0, 0];
 /** 決まりの座標 (u, v) の、曲がり [横, たて] と高さ → o */
 export function reliefAt(id, u, v, o) {
+  const real = terrain(id, u, v); if (real !== null) { o[0] = o[1] = 0; o[2] = real; return o; }   // 本物の街は、まっすぐな座標のまま、高さだけを表から読む
   const L = RELIEF[id], r = Math.hypot(u, v), env = step(240, 1300, r); let h = L.high(u, v) * step(200, 1100, r); L.bend(u, v, Q); let x = Q[0] * env, z = Q[1] * env;
   for (const [box, soft] of L.still) { const d = rect(u, v, box); if (d >= soft) continue; const w = 1 - step(0, soft, d), cu = (box[0] + box[1]) / 2, cv = (box[2] + box[3]) / 2, e = step(240, 1300, Math.hypot(cu, cv)); L.bend(cu, cv, C); x += (C[0] * e - x) * w; z += (C[1] * e - z) * w; h += ((L.level ? L.level(cu, cv) : Math.max(0, L.high(cu, cv))) * step(200, 1100, Math.hypot(cu, cv)) - h) * w; }
   o[0] = x; o[1] = z; o[2] = h; return o;

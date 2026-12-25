@@ -23,8 +23,8 @@ export function placesOf(land, buses = []) {
   const id = land.id, L = [], add = (cat, name, x, z, o = {}) => L.push({ id: `${id}:${name}`, name, cat, cats: [cat], x, z, mark: CATS[cat][1], color: CATS[cat][2], hours: null, ...o });
   for (const d of brandDoors(id)) add('shop', BRANDS[d.id].name, d.x, d.z, { hours: BRANDS[d.id].hours || null });
   for (const d of funDoors(id)) add('fun', d.name || FUN[d.id].name, d.x, d.z, { hours: FUN[d.id].hours });
-  add('fun', MUSEUM[id].name, museumDoors(id).front.x, museumDoors(id).front.z, { hours: [9, 18] }); add('fun', id === 'jp' ? 'ほしぞら遊園地' : 'LUNA COASTER（遊園地）', ...FAIR_GATE[id], { hours: [9, 23] });
-  if (id === 'jp') { add('fun', 'みなとスタジアム', ...STADIUM_GATE, { hours: [9, 22] }); add('fun', 'さくら台ゴルフの受付', ...course()[0].tee, { hours: [6, 18.5] }); add('fun', '観覧車', WHEELS.jp.x, WHEELS.jp.z + 14, { hours: [9, 23] }); } else { add('fun', '桟橋の観覧車', WHEEL.x + 12, WHEEL.z, { hours: [9, 23] }); add('fun', 'カジノ街', 2848, 56, { hours: [0, 24] }); }
+  if (!land.real) { add('fun', MUSEUM[id].name, museumDoors(id).front.x, museumDoors(id).front.z, { hours: [9, 18] }); add('fun', id === 'jp' ? 'ほしぞら遊園地' : 'LUNA COASTER（遊園地）', ...FAIR_GATE[id], { hours: [9, 23] });
+  if (id === 'jp') { add('fun', 'みなとスタジアム', ...STADIUM_GATE, { hours: [9, 22] }); add('fun', 'さくら台ゴルフの受付', ...course()[0].tee, { hours: [6, 18.5] }); add('fun', '観覧車', WHEELS.jp.x, WHEELS.jp.z + 14, { hours: [9, 23] }); } else { add('fun', '桟橋の観覧車', WHEEL.x + 12, WHEEL.z, { hours: [9, 23] }); add('fun', 'カジノ街', 2848, 56, { hours: [0, 24] }); } }
   for (const d of civicDoors(id)) if (CIVIC[d.id].n !== undefined) add('life', CIVIC[d.id].name, d.x, d.z, { hours: CIVIC[d.id].hours || null });
   for (const s of stations(id)) add('charge', s.name, s.x, s.z);
   const A = land.air; if (A) add('ride', A.name, A.out[0], A.out[2]); for (const [x, z, name] of [...(land.stations || []), ...(land.lines || []).flatMap((l) => l.stations)]) add('ride', name, x, z); for (const b of buses) add('ride', `バス停 ${b.name}`, b.px, b.pz, { mark: 'バ', minor: 1 });
@@ -33,7 +33,7 @@ export function placesOf(land, buses = []) {
 }
 /** 今いる所のまわりの、街の店（看板から）。title = 種類 → 店の呼び名 */
 export function shopsNear(land, signs, title) {
-  const L = []; for (const s of signs) { const k = shopOf(land.id, s[0]); if (!k || !title[k]) continue; const x = s[1] + Math.sin(s[6]) * 1.4, z = s[3] + Math.cos(s[6]) * 1.4; if (L.some((q) => q.kind === k && Math.hypot(q.x - x, q.z - z) < 9)) continue; const cat = FOOD.has(k) ? 'food' : PLAY.has(k) ? 'fun' : LIVE.has(k) ? 'life' : 'shop'; L.push({ id: '', name: title[k], kind: k, cat, cats: SHOP[k]?.job ? [cat, 'work'] : [cat], x, z, mark: CATS[cat][1], color: CATS[cat][2], hours: null, near: 1 }); } return L;
+  const L = []; for (const s of signs) { const k = shopOf(land.base, s[0]); if (!k || !title[k]) continue; const x = s[1] + Math.sin(s[6]) * 1.4, z = s[3] + Math.cos(s[6]) * 1.4; if (L.some((q) => q.kind === k && Math.hypot(q.x - x, q.z - z) < 9)) continue; const cat = FOOD.has(k) ? 'food' : PLAY.has(k) ? 'fun' : LIVE.has(k) ? 'life' : 'shop'; L.push({ id: '', name: title[k], kind: k, cat, cats: SHOP[k]?.job ? [cat, 'work'] : [cat], x, z, mark: CATS[cat][1], color: CATS[cat][2], hours: null, near: 1 }); } return L;
 }
 /** 開いているか: true / false / null（時間が決まっていない） */
 export function openNow(q, h) { if (q.kind) return isOpen(q.kind, h); if (!q.hours) return null; if (ALWAYS.on) return true; const [a, b] = q.hours; return (h >= a && h < b) || h + 24 < b; }

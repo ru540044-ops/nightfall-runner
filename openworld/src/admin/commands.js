@@ -13,7 +13,7 @@ export const COMMANDS = {
   go: { g: '移動', min: 2, use: '/go 場所の名前', t: '街の場所へ飛ぶ', quick: (A) => A.places().map((n) => [n, n]), run: (a, A) => (a.length ? A.go(a.join(' ')) : null) },
   tp: { g: '移動', min: 2, use: '/tp x z', t: '座標へ飛ぶ', run: ([a, b], A) => { const x = num(a, -4000, 4000), z = num(b, -4000, 4000); return x === null || z === null ? null : A.warp(x, z); } },
   home: { g: '移動', min: 1, use: '/home', t: '自分の家の前へ飛ぶ', quick: [['家へ', '']], run: (a, A) => A.home() },
-  land: { g: '移動', min: 3, use: '/land jp|us', t: '飛行機に乗らずに、国を変える', quick: [['日本', 'jp'], ['アメリカ', 'us']], run: ([a], A) => (a === 'jp' || a === 'us' ? A.land(a) : null) },
+  land: { g: '移動', min: 3, use: '/land tokyo|newyork|jp|us', t: '飛行機に乗らずに、街を変える', quick: [['東京', 'tokyo'], ['ニューヨーク', 'newyork'], ['星渡市', 'jp'], ['サンタルナ', 'us']], run: ([a], A) => (['jp', 'us', 'tokyo', 'newyork'].includes(a) ? A.land(a) : null) },
   yen: { g: 'お金', min: 4, use: '/yen 数（または /yen set 数）', t: 'お金を無料で増やす', quick: [['＋100 万円', String(man(100))], ['＋1 億円', String(man(10000))], ['0 円にする', 'set 0']], run: ([a, b], A) => { if (a === 'set') { const v = num(b, 0, 99_999_999_999, true); return v === null ? null : A.yen(v, true); } const v = num(a, 1, 99_999_999_999, true); return v === null ? null : A.yen(v, false); } },
   stock: { g: 'お金', min: 5, use: '/stock up|down [会社]', t: '株を急に上げる・下げる', quick: [['全部上げる', 'up'], ['全部下げる', 'down']], run: ([a, b = ''], A) => (a === 'up' || a === 'down' ? A.stock(a === 'up' ? 0.25 : -0.25, b) : null) },
   royal: { g: '車', min: 1, use: '/royal', t: '管理者だけの車「ソブリン・ノヴァ」を出す', quick: [['出す', '']], run: (a, A) => A.car('royal') },

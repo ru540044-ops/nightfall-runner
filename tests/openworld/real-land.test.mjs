@@ -1,0 +1,30 @@
+// 本物の街の「国の表」・地名・旅行・看板の数え方
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { LANDS, walkHeight } from '../../openworld/src/world/lands.js';
+import { NAMES } from '../../openworld/src/world/real/names.js';
+import { BOUNDS, local } from '../../openworld/src/world/real/geo.js';
+import { lively } from '../../openworld/src/world/real/busy.js';
+import { STYLES, STYLE_NAMES, FACADE, look } from '../../openworld/src/world/real/styles.js';
+import { kerbNear, walkAround, walkNear } from '../../openworld/src/world/real/spots.js';
+import { TOURS, hoursOf, nameOfLand } from '../../openworld/src/play/tour.js';
+import { placesOf } from '../../openworld/src/play/places.js';
+import { placeOf } from '../../openworld/src/core/place.js';
+import { COMMANDS } from '../../openworld/src/admin/commands.js';
+import { brandDoors } from '../../openworld/src/world/shop/brands.js';
+import { funDoors } from '../../openworld/src/world/fun/sites.js';
+import { civicDoors } from '../../openworld/src/world/civic/sites.js';
+import { stations } from '../../openworld/src/world/charge.js';
+import { atmSpots, emptyHomes, museumDoors, truckAt } from '../../openworld/src/world/raid/sites.js';
+
+const REAL = ['tokyo', 'newyork'];
+test('4 つの街の表に、国（base）と名前・範囲・出発点がある', () => { for (const [id, f] of Object.entries(LANDS)) { const L = f(); assert.equal(L.id, id); assert.ok(['jp', 'us'].includes(L.base), id); assert.ok(L.start.every(Number.isFinite)); assert.ok(L.start[0] > L.bounds.x0 && L.start[0] < L.bounds.x1 && L.start[2] > L.bounds.z0 && L.start[2] < L.bounds.z1); assert.equal(typeof walkHeight(L), 'function'); for (const k of ['nearest', 'at', 'node', 'arms', 'to']) assert.equal(typeof L.roads[k], 'function'); } assert.equal(LANDS.tokyo().roads.side, LANDS.jp().roads.side); assert.equal(LANDS.newyork().roads.side, LANDS.us().roads.side); });
+test('地名: 全部が街の中にあり、名前が重ならない。今いる所の名前が出る', () => { for (const id of REAL) { const b = BOUNDS[id], seen = new Set(); for (const [n, lon, lat, r] of NAMES[id]) { const [x, z] = local(id, lon, lat); assert.ok(x > b.x0 && x < b.x1 && z > b.z0 && z < b.z1, n); assert.ok(r >= 150 && r <= 1100, n); assert.ok(!seen.has(n), n); seen.add(n); } assert.ok(seen.size >= 60); } const T = LANDS.tokyo(), N = LANDS.newyork(), P = (id, a, b) => { const [x, z] = local(id, a, b); return { x, z }; }; assert.equal(placeOf(T, P('tokyo', 139.7454, 35.6586)), '東京タワー'); assert.equal(placeOf(N, P('newyork', -73.9857, 40.7484)), 'エンパイア・ステート・ビル'); assert.equal(placeOf(N, P('newyork', -74.0445, 40.6892)), '自由の女神'); });
+test('本物の距離: 東京タワー〜スカイツリー 8.2 km、自由の女神〜タイムズスクエア 9.1 km', () => { const d = (id, a, b) => { const p = local(id, ...a), q = local(id, ...b); return Math.hypot(p[0] - q[0], p[1] - q[1]); }; assert.ok(Math.abs(d('tokyo', [139.7454, 35.6586], [139.8107, 35.7101]) - 8210) < 60); assert.ok(Math.abs(d('newyork', [-74.0445, 40.6892], [-73.9855, 40.758]) - 9120) < 80); });
+test('店・公共・充電・強盗の表は、本物の街では空（落ちない）', () => { for (const id of REAL) { const L = LANDS[id](); for (const f of [brandDoors, funDoors, civicDoors, stations]) assert.deepEqual(f(id), []); assert.deepEqual(emptyHomes(L, 3), []); assert.deepEqual(atmSpots(L), []); assert.ok(truckAt(L).x > 1e5); assert.ok(museumDoors(id).front.x > 1e5); const p = placesOf(L); assert.equal(p.length, NAMES[id].length); assert.ok(p.every((q) => q.cat === 'area')); } });
+test('にぎやかさ: 渋谷とタイムズスクエアは強く、住宅街と公園は 0', () => { const v = (id, a, b) => lively(id, ...local(id, a, b)); assert.ok(v('tokyo', 139.7003, 35.66) >= 2); assert.ok(v('newyork', -73.9857, 40.7575) >= 2.9); assert.equal(v('tokyo', 139.7528, 35.6852), 0); assert.equal(v('newyork', -73.9665, 40.7805), 0); });
+test('壁の見た目: どの使いみち・高さでも、表にある種類になる', () => { assert.equal(FACADE + STYLE_NAMES.length, 96); for (const us of [true, false]) for (let use = 0; use < 16; use++) for (const h of [4, 9, 16, 30, 60, 150, 300]) for (const a of [60, 200, 900]) for (const k of [0, 0.3, 0.6, 0.99]) { const o = look(us, { use, h, near: 2 }, a, [k, k, k]); assert.ok(STYLES[o.s], o.s); if (o.side) assert.ok(STYLES[o.side]); assert.ok(Number.isInteger(o.c) && Number.isInteger(o.roof)); assert.ok(o.door >= 0 && o.door < 5); if (a > 380) assert.equal(o.side, ''); } });
+test('歩道と車道の点: 升目から選ぶ', () => { const land = { bounds: { x0: -500, x1: 500, z0: -500, z1: 500 }, kind: (x) => (Math.abs(x) < 6 ? 1 : Math.abs(x) < 9 ? 2 : 0) }; let s = 1; const rnd = () => ((s = (s * 16807) % 2147483647) / 2147483647); for (let i = 0; i < 40; i++) { const p = walkAround(land, rnd, 0, 0, 5, 60); assert.equal(land.kind(p.x, p.z), 2); } const w = walkNear(land, 30, 10); assert.equal(land.kind(w.x, w.z), 2); const k = kerbNear(land, 8, 0); assert.equal(land.kind(k[0], k[1]), 1); assert.ok(Math.abs(Math.sin(k[2])) < 0.14, '道にそう向き ' + k[2]); });
+test('旅行: 行き先 4 つ、時間、管理者の /land', () => { assert.deepEqual(TOURS.map((q) => q[0]).sort(), Object.keys(LANDS).sort()); assert.equal(hoursOf('jp', 'tokyo'), 2); assert.equal(hoursOf('tokyo', 'newyork'), 12); assert.equal(nameOfLand('newyork'), 'ニューヨーク'); const got = []; for (const k of ['tokyo', 'newyork', 'jp', 'us']) COMMANDS.land.run([k], { land: (v) => got.push(v) }); assert.equal(got.length, 4); assert.equal(COMMANDS.land.run(['mars'], {}), null); });
+test('看板の絵: 街の名前が入れかわり、広告の場所が表の中に入る', async () => { const { realSheet, BILLS } = await import('../../openworld/src/world/real/bills.js'); for (const base of ['jp', 'us']) { const S = realSheet(base); for (let i = 0; i < BILLS[base]; i++) { const [u, v, w, h] = S.rect('w' + i); assert.ok(u >= 0 && v >= 0 && u + w <= 1.0001 && v + h <= 1.0001, base + i); } assert.ok(S.rect('h3')[2] > 0); } const t = readFileSync(new URL('../../openworld/src/world/real/bills.js', import.meta.url), 'utf8'); assert.match(t, /NEW YORK/); });

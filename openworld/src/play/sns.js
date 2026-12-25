@@ -17,7 +17,7 @@ const KEY = 'ow-sns-v1', POSE = ['idle', 'wave', 'talk', 'listen', 'bow'];
 export function createSns(X, P) {
   let ui = null;
   const { G, save, hud, clock, sound, studio, finder } = X, S = (save.sns = { ...freshSns(), time: 0, ...save.sns }); let photos = {}, quiet = 0, land = '', pose = 0; try { photos = JSON.parse(localStorage.getItem(KEY)) || {}; } catch { photos = {}; }
-  const W = { now: () => S.time, land: () => G.land.id, hour: () => clock.hour, rain: () => clock.w.rain, friends: () => save.friends, day: () => clock.day, burn: () => burnOf(S, save.live.heat) }, F = createFeed(S, W), circle = createCircle(S, W), invites = createInvites(X, P, circle, S), cache = new Map(), night = () => (clock.hour < 5.6 || clock.hour > 18.6 ? 1 : 0);
+  const W = { now: () => S.time, land: () => G.land.base, hour: () => clock.hour, rain: () => clock.w.rain, friends: () => save.friends, day: () => clock.day, burn: () => burnOf(S, save.live.heat) }, F = createFeed(S, W), circle = createCircle(S, W), invites = createInvites(X, P, circle, S), cache = new Map(), night = () => (clock.hour < 5.6 || clock.hour > 18.6 ? 1 : 0);
   /** 写った時のようす（コメントを合わせる） */
   const seen = () => (P.stream ? scenesOf(P.stream.sense.look({ v: 0, t: 0, self: !!G.lens?.self })).filter(([k]) => SCENE.jp[k]).sort((a, b) => b[1] - a[1]).map((q) => q[0]) : []);
   const store = () => { for (let k = 0; k < 6; k++) try { localStorage.setItem(KEY, JSON.stringify(photos)); return true; } catch { const old = Object.keys(photos).sort((a, b) => a - b)[0]; if (!old) return false; delete photos[old]; } return false; };
@@ -50,10 +50,10 @@ export function createSns(X, P) {
     sorry() { const k = F.sorry(clock.day, 'このたびは、ご迷惑をおかけして、本当に申し訳ありませんでした。これからは、気をつけます。'); if (!k) return false; save.live.heat = Math.max(0, save.live.heat - 14 * k); X.keep(); return true; },
     start(name = '', at = '') { if (S.on) return; const tail = String(Math.floor(Math.random() * 9000) + 1000); if (!F.list.length) F.fill(); F.join(name.trim().slice(0, 16) || 'わたし', at.trim().toLowerCase().replace(/[^a-z0-9._]/g, '').slice(0, 20) || 'hoshi_' + tail); },
     post(s, text) { N.start(); const id = S.next; photos[id] = s.small; const { paid, gone } = F.post({ img: id, text, place: s.place, kind: s.kind, sc: s.sc || seen(), score: s.score, brand: s.brand }); for (const g of gone) drop(g); store(); if (paid) P.earn(paid, 'お店からの報酬'); else hud.say('投稿しました！ 「hitokoma」のアプリで、反応を見られます。', 3.5); sound.blip(1); }, erase(id) { const i = F.erase(id); if (i) { drop(i); store(); } },
-    event(k) { F.event(k); addBad(S, k); stirUp(S, k, G.land.id, S.time); }, badge: () => (S.unread > 0 ? Math.min(99, S.unread) : ''),
+    event(k) { F.event(k); addBad(S, k); stirUp(S, k, G.land.base, S.time); }, badge: () => (S.unread > 0 ? Math.min(99, S.unread) : ''),
     /** 国が変わった時・初めて開いた時 */
-    fresh() { if (land === G.land.id && F.list.length) return; land = G.land.id; studio.clear(); F.fill(); },
-    step(dt, hours) { quiet -= dt; if (hours > 0) { S.time += hours; coolBad(S, hours); } if (!S.on) return; invites.step(dt, Math.max(0, hours)); if (land !== G.land.id && F.list.length) N.fresh(); F.step(Math.max(0, hours), N.open); }, day() { const pay = F.day(); if (pay) { save.yen += pay; P.after2(18, () => hud.say(`［hitokoma］広告の収入が、${P.$(pay)} 入りました。`, 4)); } },
+    fresh() { if (land === G.land.base && F.list.length) return; land = G.land.base; studio.clear(); F.fill(); },
+    step(dt, hours) { quiet -= dt; if (hours > 0) { S.time += hours; coolBad(S, hours); } if (!S.on) return; invites.step(dt, Math.max(0, hours)); if (land !== G.land.base && F.list.length) N.fresh(); F.step(Math.max(0, hours), N.open); }, day() { const pay = F.day(); if (pay) { save.yen += pay; P.after2(18, () => hud.say(`［hitokoma］広告の収入が、${P.$(pay)} 入りました。`, 4)); } },
   };
   F.onTell = (k, who, text) => { if (N.open) return N.onNote?.(); if (quiet > 0 || save.dev.batt <= 0 || G.mode === 'fly') return; quiet = 40; const p = F.known(who); hud.say(`［hitokoma］${p ? p.name : ''}${text}`, 3.5); sound.blip(1); }; return N;
 }

@@ -23,5 +23,5 @@ export const siteAt = (land, a, b) => SITES[land][a + ',' + b] || funAt(land, a,
 const VEC = [[0, 1], [1, 0], [0, -1], [-1, 0]], front = ([x0, x1, z0, z1], dir, out) => { const [vx, vz] = VEC[dir]; return { x: (x0 + x1) / 2 + vx * ((x1 - x0) / 2 + out), z: (z0 + z1) / 2 + vz * ((z1 - z0) / 2 + out), yaw: Math.atan2(vx, vz), dir }; };
 /** 入口の前の点。{ id, x, z, yaw = 店を背にした向き } */
 export function brandDoors(land) {
-  const out = []; for (const [k, v] of Object.entries(SITES[land])) { const [a, b] = k.split(',').map(Number); if (land === 'jp') out.push({ id: v, ...front(jpLot(a, b).r, b < 0 ? 0 : 2, 0.5) }); else quarters(usLot(a, b).r).forEach(([r, dir], i) => { if (v[i]) out.push({ id: v[i], ...front(r, dir, 0.6) }); }); } void BACK; void HALF; return out;
+  const out = []; for (const [k, v] of Object.entries(SITES[land] || {})) { const [a, b] = k.split(',').map(Number); if (land === 'jp') out.push({ id: v, ...front(jpLot(a, b).r, b < 0 ? 0 : 2, 0.5) }); else quarters(usLot(a, b).r).forEach(([r, dir], i) => { if (v[i]) out.push({ id: v[i], ...front(r, dir, 0.6) }); }); } void BACK; void HALF; return out;
 }

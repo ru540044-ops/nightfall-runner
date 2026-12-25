@@ -6,13 +6,13 @@ import { CHUNK_D, CHUNK_W } from '../world/jp/grid.js';
 
 const HANG = { jp: ['squat', 'idle2', 'squat', 'phone'], us: ['idle2', 'talk', 'listen', 'phone'] };
 export function createToughs(X, P) {
-  const { G, save, hud, dialog, clock, sound } = X, F = P.fight, R = F.react; let crews = [], wait = 3, peace = -1, id = 0, eye = 0; const now = () => clock.day * 24 + clock.hour, say = (g, k, p = g.men[0], kind = 'bad') => F.bub.say(p, lineFor(G.land.id, k), 2.8, kind), alive = (g) => g.men.filter((p) => !p.beat && !(p.fear > 0));
+  const { G, save, hud, dialog, clock, sound } = X, F = P.fight, R = F.react; let crews = [], wait = 3, peace = -1, id = 0, eye = 0; const now = () => clock.day * 24 + clock.hour, say = (g, k, p = g.men[0], kind = 'bad') => F.bub.say(p, lineFor(G.land.base, k), 2.8, kind), alive = (g) => g.men.filter((p) => !p.beat && !(p.fear > 0));
   const T = {
     get list() { return crews; }, get count() { return crews.reduce((a, g) => a + g.men.length, 0); }, zone: (x, z) => G.land.zoneAt(x, z),
     /** この場所に、1 組おく（テストと、ふつうの出現で同じ物を使う） */
-    put(at, men = crewOf(G.land.id, clock.hour)) {
+    put(at, men = crewOf(G.land.base, clock.hour)) {
       const g = { id: ++id, x: at.x, z: at.z, yaw: at.yaw || 0, mode: 'hang', rolled: false, men: [], t: 0 }; men.forEach((q, i) => {
-        const a = g.yaw + (i - (men.length - 1) / 2) * 1.15, r = 1.05, x = at.x - Math.sin(g.yaw) * 0.3 + Math.sin(a) * r, z = at.z - Math.cos(g.yaw) * 0.3 + Math.cos(a) * r, n = G.land.roads.nearest(x, z), h = HANG[G.land.id], clip = q.arm ? 'idle2' : h[Math.floor(q.seed * 97 + i) % h.length];
+        const a = g.yaw + (i - (men.length - 1) / 2) * 1.15, r = 1.05, x = at.x - Math.sin(g.yaw) * 0.3 + Math.sin(a) * r, z = at.z - Math.cos(g.yaw) * 0.3 + Math.cos(a) * r, n = G.land.roads.nearest(x, z), h = HANG[G.land.base], clip = q.arm ? 'idle2' : h[Math.floor(q.seed * 97 + i) % h.length];
         const p = { ...q, id: `t${g.id}-${i}`, x, z, y: 0.14, yaw: Math.atan2(at.x - x, at.z - z) + (q.seed - 0.5), j: 0, n, sx: 1, sz: 1, from: 0, tx: x, tz: z, leg: { t: 'along', d: 0, n, sx: 1, sz: 1 }, state: 'stay', still: 'idle', hold: 0, v: 0, pace: 1.3, clip, home: { x, z, clip }, t: q.seed * 4, from2: null, fromT: 0, blend: 1, phone: false, dodge: 0, fear: 0, down: 0, crossed: false, bag: -1, tough: 1, keep: 1, crew: g, hp: q.max, pow: q.boss ? 0.75 : 0.5, club: q.arm === 'bat' || q.arm === 'sword', gunner: q.arm === 'pistol', shoot: 1.2, mind };
         if (p.gunner) { p.hide = 'pistol'; p.arm = ''; } if (q.arm) G.people.arms.warm(q.arm); G.solids.push(p, 0.35, 0.6, 1.7); G.crowd.list.push(p); g.men.push(p);
       }); crews.push(g); return g;
@@ -45,7 +45,7 @@ export function createToughs(X, P) {
   const flee = (g) => { say(g, 'run'); for (const p of g.men) if (!(p.down > 0)) { p.keep = 0; p.mad = 0; R.flee(p, 14); } end(g); };
   /** 「金を貸せ」 */
   function ask(g) {
-    const b = g.men[0], land = G.land.id, y = demandOf(save.yen, Math.random, land === 'us' ? 750 : 500), pay = Math.min(y, save.yen); g.mode = 'ask'; g.t = 0; let done = false; const once = (f) => () => { if (done) return; done = true; dialog.close(); f(); }; if (b.hide) { b.arm = b.hide; b.point = 1; }
+    const b = g.men[0], land = G.land.base, y = demandOf(save.yen, Math.random, land === 'us' ? 750 : 500), pay = Math.min(y, save.yen); g.mode = 'ask'; g.t = 0; let done = false; const once = (f) => () => { if (done) return; done = true; dialog.close(); f(); }; if (b.hide) { b.arm = b.hide; b.point = 1; }
     const refused = () => { const r = refuse(); if (r === 'fight') brawl(g); else { say(g, 'leave'); T.calm(0.7); leave(g); } };
     eye = 0.45; dialog.show({ aside: true, who: lineFor(land, 'name'), text: lineFor(land, 'ask').replace('{y}', P.$(y)), near: b, close: () => { if (done) return; done = true; brawl(g, 'chase'); }, picks: [
       { t: pay < y ? 'あるだけ払う' : '払う', note: P.$(pay), f: once(() => { save.yen -= pay; sound.cash(); F.bub.say(b, lineFor(land, pay < y ? 'poor' : 'paid'), 3, 'bad'); T.calm(4); leave(g); P.sns.event('paid'); }) }, { t: 'ことわる', f: once(refused) }, { t: 'なぐる', f: once(() => { brawl(g); X.I.once.add('hit'); G.me.yaw = Math.atan2(b.x - G.me.x, b.z - G.me.z); }) },
@@ -63,7 +63,7 @@ export function createToughs(X, P) {
     if (p.shoot <= 0 && F.ready) { p.shoot = 1.5 + Math.random() * 1.3; p.kick = 1; F.shotAt(p, Math.random() < shotChance(d, G.me.speed || 0)); } return true;
   }
   F.onTough = (p) => { const g = p.crew; if (!g || g.mode === 'fight') return; if (g.mode === 'hang' || g.mode === 'back') F.crime(1, p); if (dialog.at?.near === g.men[0]) dialog.close(); brawl(g); };
-  F.onDown = (p) => { if (!p.tough || p.beat) return; p.beat = 1; p.keep = 0; P.earn(dropOf(G.land.id, p.boss), `${lineFor(G.land.id, 'name')}が落としたお金`); };
+  F.onDown = (p) => { if (!p.tough || p.beat) return; p.beat = 1; p.keep = 0; P.earn(dropOf(G.land.base, p.boss), `${lineFor(G.land.base, 'name')}が落としたお金`); };
   F.onAim = (p) => { const g = p.crew; if (!g || g.mode === 'gone') return false; if (p.gunner && g.mode !== 'fight' && Math.random() < 0.5) { brawl(g); return true; } if (g.mode === 'fight' && p.gunner) return true; if (g.mode !== 'fight') { for (const q of g.men) if (q !== p && !(q.down > 0)) { q.keep = 0; R.flee(q, 12); } end(g); } p.keep = 0; return false; };
   F.onKo = (by, lost) => { if (!by?.tough) return; T.calm(4); for (const g of crews) if (g.mode === 'fight') { if (lost) say(g, 'win', by); leave(g); } }; return T;
 }

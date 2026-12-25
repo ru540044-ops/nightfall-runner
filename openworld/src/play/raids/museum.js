@@ -9,9 +9,9 @@ const ENTRY = 1200, act = (label, f) => ({ what: 'act', label, f });
 export function createMuseum(X, P) {
   const { G, save, hud, dialog, clock, gear } = X; let folk = [], saw = new Set(), D = null, land = ''; const doors = () => { if (land !== G.land.id) { land = G.land.id; D = museumDoors(land); } return D; };
   const S = {
-    get doors() { return doors(); }, name: () => MUSEUM[G.land.id].name,
+    get doors() { return doors(); }, name: () => MUSEUM[G.land.id]?.name || '美術館',
     near(m) {
-      if (m.y > 3) return null; const { front: f, back: b } = doors(), d = (q) => Math.hypot(q.x - m.x, q.z - m.z); if (d(f) < 2.6) return act(`${S.name()}に入る`, S.day); if (d(b) < 1.9) return act('美術館の裏口を開ける', S.night); return null;
+      if (m.y > 3 || G.land.real) return null; const { front: f, back: b } = doors(), d = (q) => Math.hypot(q.x - m.x, q.z - m.z); if (d(f) < 2.6) return act(`${S.name()}に入る`, S.day); if (d(b) < 1.9) return act('美術館の裏口を開ける', S.night); return null;
     },
     day() {
       if (P.cops.level > 0) return hud.say('警察に追われている間は、入れません。', 3); if (P.raids.rest('museum')) return hud.say('盗難の調べのため、しばらく休館です。', 4); if (clock.hour < 9 || clock.hour >= 18) return hud.say(`${S.name()}は閉まっています。（9:00〜18:00）`, 4);

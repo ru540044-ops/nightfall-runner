@@ -3,6 +3,7 @@ import { BEND } from '../world/bend.js';
 
 const MAX = 3072, FINE = 0.5;   // 1 辺の点の数の上限（iPhone は大きすぎる絵を描けない）、1 m あたりの点の数
 export function drawLand(land) {
+  if (land.real) { const { pic, info } = land.pic, b = land.bounds, PX = info.map.k; return { canvas: pic, PX, X: (x) => (x - b.x0) * PX, Z: (z) => (z - b.z0) * PX, back: (px, py) => [px / PX + b.x0, py / PX + b.z0] }; }   // 本物の街は、できている絵を使う
   BEND.use(land.id); const { x0, x1, z0, z1 } = land.bounds, W = {}, at = (x, z) => BEND.to(x, 0, z, W), box = [1e9, -1e9, 1e9, -1e9];
   for (let k = 0; k <= 40; k++) for (const [x, z] of [[x0 + ((x1 - x0) * k) / 40, z0], [x0 + ((x1 - x0) * k) / 40, z1], [x0, z0 + ((z1 - z0) * k) / 40], [x1, z0 + ((z1 - z0) * k) / 40]]) { at(x, z); box[0] = Math.min(box[0], W.x); box[1] = Math.max(box[1], W.x); box[2] = Math.min(box[2], W.z); box[3] = Math.max(box[3], W.z); }
   const w = box[1] - box[0], h = box[3] - box[2], PX = Math.min(FINE, MAX / Math.max(w, h)), c = document.createElement('canvas'), g = c.getContext('2d'), R = land.roads; c.width = Math.ceil(w * PX); c.height = Math.ceil(h * PX); const X = (x) => (x - box[0]) * PX, Z = (z) => (z - box[2]) * PX, go = (x, z, first) => { at(x, z); if (first) g.moveTo(X(W.x), Z(W.z)); else g.lineTo(X(W.x), Z(W.z)); };

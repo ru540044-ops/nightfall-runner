@@ -1,0 +1,11 @@
+/* はじめの画面の、街を選ぶボタン。地図データの出典 */
+.gate .gate-to { display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 16px; }
+.gate .gate-to button { display: grid; gap: 4px; justify-items: start; min-height: 52px; padding: 8px 16px; border: 1.5px solid rgba(255, 255, 255, 0.34); border-radius: 12px; background: rgba(10, 15, 22, 0.62); color: #fff; font-size: 16px; font-weight: 700; line-height: 1.1; touch-action: manipulation; }
+.gate .gate-to button small { margin: 0; color: #c8d3de; font-size: 11.5px; font-weight: 400; }
+.gate .gate-to button[aria-pressed='true'] { border-color: var(--key); background: rgba(60, 44, 6, 0.78); }
+.gate .gate-to button[aria-pressed='true'] small { color: #ffe3a3; }
+.gate .gate-to button:focus-visible { outline: 3px solid #fff; outline-offset: 2px; }
+@media (max-height: 420px) { .gate .gate-to { margin-bottom: 10px; } .gate p { margin: 6px 0 10px; } }
+/* 大きな地図の、データの出典 */
+.bigmap .bm-by { position: absolute; left: calc(10px + var(--sal)); bottom: calc(4px + var(--sab)); max-width: calc(100% - 20px); padding: 1px 6px; border-radius: 5px; background: rgba(255, 255, 255, 0.78); color: #2a3138; font-size: 10.5px; line-height: 1.35; pointer-events: none; }
+.bigmap .bm-by:empty { display: none; }

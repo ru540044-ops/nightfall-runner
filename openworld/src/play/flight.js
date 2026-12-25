@@ -18,10 +18,10 @@ export function createFlight(X, P) {
     get on() { return !!trip; }, get stage() { return stage; }, get trip() { return trip; }, get plug() { return stage === 'fly'; },
     /** カウンター: 席を選ぶ */
     desk() {
-      const o = TRIPS[G.land.id]; say(land().name + ' 国際線カウンター', `${o.name}行き ${o.fly}、${o.hours}の空の旅です。お席は、どちらになさいますか？`, [...CLASS_IDS.map((k) => { const C = CLASSES[k]; return { t: C.name, note: P.$(C.yen), off: save.yen < C.yen, f: () => say(C.name, `${C.text}\n${C.perk}`, [{ t: 'この席にする', note: P.$(C.yen), f: () => { if (P.pay(C.yen)) { save.ticket = C.yen; F.gate(k); } } }, { t: 'ほかの席を見る', f: F.desk }]) }; }), { t: 'やめておく' }]);
+      const o = TRIPS[G.land.base]; say(land().name + ' 国際線カウンター', `${o.name}行き ${o.fly}、${o.hours}の空の旅です。お席は、どちらになさいますか？`, [...CLASS_IDS.map((k) => { const C = CLASSES[k]; return { t: C.name, note: P.$(C.yen), off: save.yen < C.yen, f: () => say(C.name, `${C.text}\n${C.perk}`, [{ t: 'この席にする', note: P.$(C.yen), f: () => { if (P.pay(C.yen)) { save.ticket = C.yen; F.gate(k); } } }, { t: 'ほかの席を見る', f: F.desk }]) }; }), { t: 'やめておく' }]);
     },
     /** 保安検査と搭乗口。ビジネスとファーストは、その後ラウンジへ行ける */
-    gate(k) { if (P.work.job) P.work.quit(); trip = createTrip(k, HOURS[G.land.id]); checked = false; R.from([...land().out]); P.fade('出発', '保安検査へ お進みください', 1, () => hall('gate')); },
+    gate(k) { if (P.work.job) P.work.quit(); trip = createTrip(k, HOURS[G.land.base]); checked = false; R.from([...land().out]); P.fade('出発', '保安検査へ お進みください', 1, () => hall('gate')); },
     near(m) {
       if (!trip) return null; const O = R.data.at, d = (p) => p && Math.hypot(O[0] + p[0] - m.x, O[2] + p[1] - m.z);
       if (stage === 'fly' || stage === 'cabin') { if (G.seat) return act(stage === 'fly' ? '機内のメニュー' : '出発する', stage === 'fly' ? F.menu : F.takeoff); const s = mine(); return Math.hypot(s[0] - m.x, s[1] - m.z) < 1.65 ? act(`自分の席（${trip.C.seat}）に座る`, F.sit) : null; }
@@ -34,7 +34,7 @@ export function createFlight(X, P) {
     /** 空の上に着いた（外から見る離陸の後） */
     cruise() { if (!trip) return false; h0 = clock.hour; d0 = clock.day; miles = dive = 0; G.mode = 'walk'; hud.mode('walk'); cabin(true); F.sit(); X.veil.set(false); hud.say('ポーン。シートベルト着用のサインが消えました。', 4); sound.chime(); return true; },
     menu() {
-      prop.hide(); const T = trip, L = T.menu, o = TRIPS[G.land.id]; if (T.done) return F.descend();
+      prop.hide(); const T = trip, L = T.menu, o = TRIPS[G.land.base]; if (T.done) return F.descend();
       say(`${o.fly}　${o.name}行き`, `着陸まで、あと ${pad2(T.left)}です。`, [...(L ? [{ t: T.served ? '着陸前の食事をする' : '食事をする', note: '1 時間', f: () => say('お食事', T.served ? 'お目覚めですか？ 軽いお食事はいかがですか。' : '本日のメニューは、こちらです。', L.map((q, i) => ({ t: q[0], f: () => meal(q, i) }))) }] : []), { t: '映画を見る', note: '2 時間', f: () => P.fade('映画', ['砂漠を走る車の映画です', '海の上の、恋の話です', '宇宙で道に迷う話です'][Math.floor(Math.random() * 3)], 1.4, () => { T.film(); up(T.C.film); pass('いい映画でした。'); }) }, { t: T.C.rank ? 'ベッドにして眠る' : '席を少し倒して眠る', note: `${T.C.sleep} 時間`, f: () => { dim = 0; P.fade('おやすみなさい', ['ひざに毛布をかけて…', '席がたいらになって、足がのばせます', '寝まきに着がえて、ふかふかのベッドへ'][T.C.rank], 2, () => { T.sleep(); dim = 1; pass(['首が少し痛いですが、眠れました。', 'よく眠れました。', '家のベッドより、よく眠れました。'][T.C.rank]); }); } }, { t: '仕事をする', f: () => { const a = clock.hour; P.desk(false, () => { T.spend((clock.hour - a + 24) % 24); pass(''); }); } }, { t: '窓の外をながめる', note: '1 時間', f: () => { dialog.close(); T.spend(1); up(4); G.cam.yaw = 1.35; G.cam.pitch = -0.1; pass('雲の海が、どこまでも続いています。'); } }, { t: '席を立つ', f: () => { dialog.close(); stand(); } }, { t: '着陸まで休む', f: () => P.fade('', '', 1, () => { T.spend(T.left); F.descend(); }) }]);
     },
     descend() { P.fade('まもなく着陸します', 'シートベルトを お締めください', 1.4, () => { prop.hide(); G.seat = null; clock.hour = h0; R.drop(); stage = 'air'; X.veil.set(true, 'まもなく着陸します', ''); TV.cross(); }); dive = 1; },

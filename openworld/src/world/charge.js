@@ -14,7 +14,7 @@ export const chargeAt = (land, a, b) => at.get(land + a + ',' + b);
 const VEC = [[0, 1], [1, 0], [0, -1], [-1, 0]], SPEC = { jp: { n: 6, pitch: 2.9, mid: 15.1, off: -3, deep: 6.9, trees: [9.6, 20.6] }, us: { n: 8, pitch: 3.1, mid: 51, off: -3.5, deep: 13, trees: [44, 58] } };
 /** 充電スタンドの表 [{ id, name, x, z, dir, bays: [{ x, z, yaw 入る向き, back 道の真ん中から土地まで, deep 土地のふちから車のまん中まで, auto 自動運転が使える }] }] */
 export function stations(land) {
-  const S = SPEC[land]; return PLACES[land].map(([a, b, dir, name], i) => {
+  const S = SPEC[land]; return (PLACES[land] || []).map(([a, b, dir, name], i) => {
     const l = land === 'jp' ? jpLot(a, b) : usLot(a, b), [x0, x1, z0, z1] = l.r, [vx, vz] = VEC[dir], w = land === 'jp' ? CX : BW, d = land === 'jp' ? CZ : BD, edge = dir === 0 ? z1 : dir === 1 ? x1 : dir === 2 ? z0 : x0, line = dir === 0 ? (b + 1) * d : dir === 1 ? (a + 1) * w : dir === 2 ? b * d : a * w, start = dir % 2 ? b * d : a * w, bays = [];
     for (let k = 0; k < S.n; k++) { const t = S.mid + (k + S.off) * S.pitch, p = start + t, q = edge - (vx + vz) * S.deep; bays.push({ x: dir % 2 ? q : p, z: dir % 2 ? p : q, yaw: Math.atan2(-vx, -vz), back: Math.abs(line - edge), deep: S.deep, t, auto: S.trees.every((v) => Math.abs(v - t) > 1.7) && t > S.trees[0] && t < S.trees[1] }); }
     const c = bays[Math.floor(S.n / 2)]; return { id: land + i, name, dir, x: c.x + vx * 6, z: c.z + vz * 6, road: { w: dir % 2 ? (dir === 1 ? l.e : l.w) : dir ? l.n : l.s }, rect: l.r, bays };
