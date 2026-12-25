@@ -1,6 +1,9 @@
 // 管理者のコマンドの表 2: 自分の力・街で起こす事・車・配信・そのほか。形は commands.js の COMMANDS と同じ
+import { STEPS, nameOf } from '../play/cash-rules.js';
 import { num, number, plain, toggle } from './args.js';
 
+/** お金をばらまく金額 */
+const strew = (a, A) => { const v = num(a, STEPS[0], STEPS[5], true); return v === null ? null : A.scatter(v); };
 const ON = (a, b = 'もとに戻す') => [[a, 'on'], [b, 'off']];
 export const PAINT = { black: ['黒', 0x09090c], white: ['白', 0xf2f3f4], red: ['赤', 0xb3141c], blue: ['青', 0x1450b8], yellow: ['黄色', 0xf0c010], green: ['緑', 0x147a46], pink: ['ピンク', 0xf078b0], gold: ['金', 0xd8a63a] };
 export const SHELLS = { mix: 'いろいろ', ball: '丸', ring: '輪', willow: 'しだれ', palm: 'やし', heart: 'ハート' };
@@ -18,7 +21,9 @@ export const MORE = {
   back: { g: '移動', min: 2, use: '/back', t: '飛ぶ前にいた所へ戻る', quick: [['戻る', '']], run: plain('back') },
   firework: { g: 'イベント', min: 2, use: '/firework mix|ball|ring|willow|palm|heart', t: '花火を上げる（夜がきれい）', quick: Object.entries(SHELLS).map(([k, n]) => [n, k]), run: ([a = 'mix'], A) => (Object.hasOwn(SHELLS, a) ? A.firework(a) : null) },
   confetti: { g: 'イベント', min: 1, use: '/confetti', t: '紙吹雪を降らせる', quick: [['降らせる', '']], run: plain('confetti') },
-  bills: { g: 'イベント', min: 4, use: '/bills（または /bills 金額）', t: 'お札の雨。金額をつけると、タダで本物をばらまく（1 万〜10 億円。街の人が拾う）', quick: [['作り物の雨', ''], ['100 万円', '1000000'], ['1 億円', '100000000'], ['10 億円', '1000000000']], run: ([a], A) => { if (a === undefined) return A.bills(); const v = num(a, 10_000, 1_000_000_000, true); return v === null ? null : A.scatter(v); } },
+  bills: { g: 'イベント', min: 4, use: '/bills', t: 'お札の雨（作り物。お金は増えない）', quick: [['降らせる', '']], run: ([a], A) => (a === undefined ? A.bills() : strew(a, A)) },
+  scatter: { g: 'お金', min: 4, use: '/scatter 金額（1 万〜10 億）', t: 'お金をばらまく（自分のお金は減らない。街の人が拾う）', quick: STEPS.map((y, i) => [nameOf(i), String(y)]), run: ([a], A) => strew(a, A) },
+  free: { g: 'お金', min: 4, use: '/free on|off', t: 'タダでまく（札束を持って、画面の「まく」を押すたびに、何回でも）', quick: ON('オン', 'オフ'), run: toggle('freeCash') },
   festival: { g: 'イベント', min: 5, use: '/festival on|off', t: '近くの道で、お祭りを開く（屋台・踊り・花火）', quick: ON('開く', '片づける'), run: toggle('festival') },
   parade: { g: 'イベント', min: 5, use: '/parade', t: '近くの大通りを、パレードが通る', quick: [['始める', '']], run: plain('parade') },
   ufo: { g: 'イベント', min: 6, use: '/ufo', t: 'UFO を呼ぶ', quick: [['呼ぶ', '']], run: plain('ufo') },
@@ -40,7 +45,7 @@ export const MORE = {
   ui: { g: '画面', min: 2, use: '/ui on|off', t: '画面の文字とボタンを消す（きれいに撮る時に）', quick: [['消す', 'off'], ['出す', 'on']], run: toggle('ui') },
 };
 /** 使ったら CMD の画面を閉じて、街を見せる物 */
-export const AWAY = new Set(['fly', 'ghost', 'size', 'hide', 'cam', 'pick', 'back', 'go', 'tp', 'home', 'land', 'fence', 'royal', 'car', 'firework', 'confetti', 'bills', 'festival', 'parade', 'ufo', 'gather', 'dance', 'freeze', 'snow', 'ui']);
+export const AWAY = new Set(['fly', 'ghost', 'size', 'hide', 'cam', 'pick', 'back', 'go', 'tp', 'home', 'land', 'fence', 'royal', 'car', 'firework', 'confetti', 'bills', 'scatter', 'free', 'festival', 'parade', 'ufo', 'gather', 'dance', 'freeze', 'snow', 'ui']);
 /** 探す時の読み方（漢字の言葉だけ） */
 export const YOMI = { hour: 'じこく', tp: 'ざひょう とぶ', jump: 'じゃんぷ たかい', parade: 'ぱれーど だし', ufo: 'ゆーふぉー うちゅうじん', unban: 'かいじょ', weather: 'てんき あめ はれ', day: 'ひにち あした', go: 'ばしょ とぶ', home: 'いえ じたく', land: 'くに にほん', yen: 'おかね えん', stock: 'かぶ', royal: 'くるま', car: 'くるま', own: 'くるま', clear: 'てはい けいさつ', wanted: 'てはい けいさつ', safe: 'けいさつ', tools: 'ごうとう どうぐ', open: 'みせ ぎんこう', fence: 'とうなんしょう', full: 'でんち', coat: 'ふく かいきゅう', speed: 'はしる はやい', closet: 'ふく', house: 'いえ', friends: 'ともだち', crowd: 'ひと', traffic: 'くるま',
-  fly: 'そらをとぶ ひこう', ghost: 'かべ', god: 'むてき', size: 'からだ おおきさ きょじん', hide: 'すがた とうめい', gravity: 'じゅうりょく つき', cam: 'じゆうなかめら', arms: 'ぶき じゅう', reset: 'もとにもどす', pick: 'ちず とぶ', back: 'もどる まえ', firework: 'はなび', confetti: 'かみふぶき', bills: 'おさつ おかね あめ', festival: 'おまつり やたい', gather: 'ひとをあつめる', dance: 'おどる', freeze: 'じかんをとめる', shops: 'みせ', time: 'じかん はやさ', snow: 'ゆき', fix: 'なおす くるま でんち', boost: 'くるま はやさ', paint: 'くるま いろ', fans: 'とうろくしゃ はいしん', verify: 'こうしきまーく', calm: 'えんじょう', seen: 'ちず ばしょ', food: 'りょうり ざいりょう', info: 'すうじ おもさ ばしょ', ui: 'がめん けす', who: 'かいきゅう', ban: 'きんし' };
+  fly: 'そらをとぶ ひこう', ghost: 'かべ', god: 'むてき', size: 'からだ おおきさ きょじん', hide: 'すがた とうめい', gravity: 'じゅうりょく つき', cam: 'じゆうなかめら', arms: 'ぶき じゅう', reset: 'もとにもどす', pick: 'ちず とぶ', back: 'もどる まえ', firework: 'はなび', confetti: 'かみふぶき', bills: 'おさつ おかね あめ', scatter: 'おかね ばらまき かねばらまき さつたば', free: 'ただ むりょう おかね ばらまき', festival: 'おまつり やたい', gather: 'ひとをあつめる', dance: 'おどる', freeze: 'じかんをとめる', shops: 'みせ', time: 'じかん はやさ', snow: 'ゆき', fix: 'なおす くるま でんち', boost: 'くるま はやさ', paint: 'くるま いろ', fans: 'とうろくしゃ はいしん', verify: 'こうしきまーく', calm: 'えんじょう', seen: 'ちず ばしょ', food: 'りょうり ざいりょう', info: 'すうじ おもさ ばしょ', ui: 'がめん けす', who: 'かいきゅう', ban: 'きんし' };

@@ -13,6 +13,7 @@ import { parse } from '../../openworld/src/core/save.js';
 import { money } from '../../openworld/src/core/money.js';
 import { LANDS } from '../../openworld/src/world/lands.js';
 import { createSolids } from '../../openworld/src/world/solids.js';
+import { run, search } from '../../openworld/src/admin/commands.js';
 import { MORE } from '../../openworld/src/admin/commands-more.js';
 
 const lcg = (s = 7) => () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296), FLAT = { ray: () => 1, ground: () => 0 };
@@ -53,7 +54,11 @@ test('人だかりの間、パトカーはほとんど進めない', () => {
 });
 test('配信: 1000 万円からは、もっと盛り上がる。くり返すと、あきられる', () => { assert.equal(eventOf(2), 'money'); assert.equal(eventOf(3), 'moneyBig'); assert.ok(ACTS.moneyBig.up > ACTS.money.up * 2); const L = freshLive(), R = freshRun(L), a = perform(L, R, 'money'), b = perform(L, R, 'money'); assert.ok(a > b && b > 0); assert.equal(L.heat, 0); for (const k of ['money', 'moneyBig']) assert.ok(commentOf(k, () => 0).text); });
 test('古いセーブにも、金額の項目が入る。おかしな値は、直す', () => { assert.equal(fill(parse('{}')).cash, 0); for (const v of [9, -1, 1.5, 'x', null]) assert.equal(fill({ ...parse('{}'), cash: v }).cash, 0); assert.equal(fill({ ...parse('{}'), cash: 5 }).cash, 5); });
-test('管理者の /bills は、1 万円から 10 億円まで', () => { const A = { bills: () => 'rain', scatter: (v) => v }, run = (...a) => MORE.bills.run(a, A); assert.equal(run(), 'rain'); assert.equal(run('1000000000'), 1e9); for (const v of ['9999', '1000000001', 'abc', '1.5']) assert.equal(run(v), null); for (const [, a] of MORE.bills.quick) assert.ok(run(...(a ? [a] : [])) !== null); assert.equal(MORE.bills.min, 4); });
+test('管理者の「お金をばらまく」: 6 つのボタン・1 万円から 10 億円まで。「お札の雨」は作り物だけ', async () => {
+  const calls = [], A = { places: () => [], carName: (k) => k, bills: () => 'rain', scatter: (v) => { calls.push(v); return 'ok'; }, freeCash: (v) => { calls.push(v); return 'ok'; } }, C = (tier) => ({ tier, link: {}, A }); assert.deepEqual(MORE.scatter.quick.map(([, a]) => Number(a)), STEPS); assert.deepEqual(MORE.scatter.quick.map(([t]) => t), STEPS.map((_, i) => nameOf(i))); assert.equal(MORE.scatter.g, 'お金'); assert.equal(MORE.free.g, 'お金');
+  for (const [, a] of MORE.scatter.quick) assert.equal((await run('/scatter ' + a, C('head'))).ok, true); assert.deepEqual(calls.splice(0), STEPS); for (const v of ['', '9999', '1000000001', 'abc', '1.5', '-10000']) assert.equal((await run('/scatter ' + v, C('head'))).ok, false, v); for (const t of ['petit', 'normal', 'full', null]) for (const c of ['/scatter 10000', '/free on']) assert.equal((await run(c, C(t))).ok, false, `${t} ${c}`); assert.equal(calls.length, 0);
+  assert.equal((await run('/free on', C('head'))).ok, true); assert.equal((await run('/free off', C('head'))).ok, true); assert.deepEqual(calls.splice(0), [true, false]); assert.equal((await run('/free maybe', C('head'))).ok, false); assert.equal(MORE.bills.quick.length, 1); assert.equal((await run('/bills 100000', C('head'))).ok, true); assert.deepEqual(calls, [100000]); for (const w of ['ばらまき', 'おかね', 'お金をばらまく']) assert.ok(search('head', w, A).some(([k]) => k === 'scatter'), w);
+});
 test('まく・拾う動きと、お札の形は、数がこわれていない', async () => {
   for (const c of ['toss', 'fling', 'gather']) for (let t = 0; t <= 1; t += 0.05) for (const v of poseOf(c, t)) assert.ok(Number.isFinite(v)); const { cashGeo, SHAPES } = await import('../../openworld/src/render/cash.js'), { armGeo } = await import('../../openworld/src/render/arms.js');
   for (const g of [...Object.keys(SHAPES).map(cashGeo), armGeo('cash'), armGeo('cashus')]) { const n = g.attributes.normal, p = g.attributes.position; for (let i = 0; i < n.count; i++) { assert.ok(Math.abs(Math.hypot(n.getX(i), n.getY(i), n.getZ(i)) - 1) < 1e-3); assert.ok(Number.isFinite(p.getX(i) + p.getY(i) + p.getZ(i))); } assert.ok(p.count < 1200); }

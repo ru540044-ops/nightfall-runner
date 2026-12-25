@@ -51,7 +51,7 @@ export function createFight(X, P) {
       if (move) swing(dt); m.aim = move ? '' : W?.gun ? (ready ? W.hold : '') : P.stream.film ? 'film' : ''; m.face = W?.gun ? G.cam.yaw + Math.PI : null; const aim = !!W?.gun && !!m.aim && !(m.clip === 'run' || m.clip === 'jog');
       if (ready && P.cash.on) { if (I.take('hit') || (save.cash <= AUTO && I.hold.has('hit'))) P.cash.toss(); if (I.take('kick')) P.cash.more(); }
       if (ready && I.take('kick')) begin('kick'); if (ready && W?.gun) { if ((I.take('hit') || (W.auto && I.hold.has('hit'))) && cool <= 0 && aim) fire(W); } else if (ready && I.take('hit')) begin('hit');
-      look -= dt; if (look < 0) { look = 0.12; aimed = aim ? (point(W) ? 2 : 1) : 0; } show.on = G.mode === 'walk' && !G.room; show.gun = !!W?.gun; show.cash = P.cash.on; show.name = show.cash ? '札束' : W?.n || ''; show.ammo = show.cash ? `1 回 ${P.cash.name}` : P.arms.text; show.short = show.cash && P.cash.short; show.talk = dialog.open; show.hp = Math.max(0, hp); show.aim = aim ? aimed : 0; show.blood = edgeOf(hp, death.on); death.step(dt); ui.show(show); if (out > 0) out -= dt;
+      look -= dt; if (look < 0) { look = 0.12; aimed = aim ? (point(W) ? 2 : 1) : 0; } show.on = G.mode === 'walk' && !G.room; show.gun = !!W?.gun; show.cash = P.cash.on; show.name = show.cash ? '札束' : W?.n || ''; show.ammo = show.cash ? P.cash.text : P.arms.text; show.short = show.cash && P.cash.short; show.talk = dialog.open; show.hp = Math.max(0, hp); show.aim = aim ? aimed : 0; show.blood = edgeOf(hp, death.on); death.step(dt); ui.show(show); if (out > 0) out -= dt;
     },
     late(dt) { sparks.update(dt); blood.update(dt); bub.update(dt); },
   };
