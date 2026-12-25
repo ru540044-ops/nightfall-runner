@@ -23,6 +23,6 @@ export function createTour(X, P) {
       P.hold = 1.2; P.after = () => { P.wait = 1; on = false; hud.say(G.land.real ? `${G.land.name}に着きました。本物と同じ道と建物の街です。車と人は、今作っている所です。` : `${nameOfLand(id)}に着きました。`, 6); }; return true;
     },
     /** スマホの画面 */
-    page(close) { const why = no(); return { title: '旅行', text: why || `今いる街: ${nameOfLand(G.land.id)}\n押すと、すぐに出発します。お金はかかりません。${G.land.credit ? '\n地図のデータ: ' + G.land.credit : ''}`, rows: TOURS.map(([id, n, c, t]) => ({ t: n, sub: `${c}・${t}`, note: id === G.land.id ? '今ここ' : '行く', on: id === G.land.id, off: !!why || id === G.land.id, f: () => { close(); T.go(id); } })) }; },
+    page(close) { const why = no(); return { title: '旅行', text: why || `今いる街: ${nameOfLand(G.land.id)}\n押すと、すぐに出発します。お金はかかりません。\n東京とニューヨークは、作っている途中です。街を歩く人と車は、これから増えます。${G.land.credit ? '\n地図のデータ: ' + G.land.credit : ''}`, rows: TOURS.map(([id, n, c, t]) => ({ t: n, sub: `${c}・${t}`, note: id === G.land.id ? '今ここ' : '行く', on: id === G.land.id, off: !!why || id === G.land.id, f: () => { close(); T.go(id); } })) }; },
   }; return T;
 }
