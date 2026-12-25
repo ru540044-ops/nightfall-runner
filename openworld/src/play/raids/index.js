@@ -11,7 +11,7 @@ import { createSneak } from './room.js';
 import { CREW, RAIDS, REST, edge, hoursText, openAt } from './table.js';
 import { createVan } from './van.js';
 
-const TOOL = Object.fromEntries(TOOLS.map(([k, n]) => [k, n])), LANDS = { jp: '日本', us: 'アメリカ' };
+const TOOL = Object.fromEntries(TOOLS.map(([k, n]) => [k, n])), LANDS = { jp: '日本', us: 'アメリカ' }, HERE = new Set(['shop', 'lux', 'sneak', 'day', 'bank']);   // HERE = 本物の街でもできる強盗
 export function createRaids(X, P) {
   const { G, save, hud, dialog, clock, sound, gear } = X, H = () => save.heist, plan = () => H().plan; let cur = null, aim = null; gear.use(TOYS_RAID);
   const R = {
@@ -25,7 +25,7 @@ export function createRaids(X, P) {
     over(caught) { const p = plan(); if (caught) R.cargo.lose(''); if (!p.now) return; p.now = ''; cur = null; if (p.crew.length) { hud.say(caught ? '仲間は、先に逃げました。' : `${p.crew.map((k) => CREW[k].n).join('・')}「いい仕事だった。またな」`, 4); p.crew = []; } },
     rest: (id) => Math.max(0, (H().rest[id] || 0) - clock.day),
     /** できない理由。chase = 追われていてもよい */
-    no(id, chase = false) { const Q = RAIDS[id]; if (G.land.real && id !== 'shop') return `${G.land.name}では、まだできません。`; if (Q.land && Q.land !== G.land.id) return `${LANDS[Q.land]}でだけ、できます。`; if (!chase && P.cops.level > 0) return '警察がいる間は、無理です。'; if (R.rest(id)) return `警戒がきびしくなっています。あと ${R.rest(id)} 日待ちましょう。`; if (!openAt(id, clock.hour)) return `今はできません。（${hoursText(id)}）`; const t = Q.need.filter((k) => !H()[k]); return t.length ? `「${t.map((k) => TOOL[k]).join('」「')}」が必要です。夜、盗難商から買えます。` : ''; },
+    no(id, chase = false) { const Q = RAIDS[id]; if (G.land.real && !HERE.has(id)) return `${G.land.name}では、まだできません。`; if (Q.land && Q.land !== G.land.id) return `${LANDS[Q.land]}でだけ、できます。`; if (!chase && P.cops.level > 0) return '警察がいる間は、無理です。'; if (R.rest(id)) return `警戒がきびしくなっています。あと ${R.rest(id)} 日待ちましょう。`; if (!openAt(id, clock.hour)) return `今はできません。（${hoursText(id)}）`; const t = Q.need.filter((k) => !H()[k]); return t.length ? `「${t.map((k) => TOOL[k]).join('」「')}」が必要です。夜、盗難商から買えます。` : ''; },
     confirm(who, text, f) { dialog.show({ who, text: `${text}\nつかまると、盗んだ物は全部取り上げられます。`, near: { x: G.me.x, z: G.me.z }, picks: [{ t: 'やる', f: () => { dialog.close(); f(); } }, { t: 'やめる' }] }); },
     hire(k) { const p = plan(), C = CREW[k]; if (p.crew.includes(k) || !P.pay(C.yen)) return; p.crew.push(k); hud.say(`${C.n}「まかせろ。次の仕事で、力になる」`, 4); },
     /** 運転手のジン: 逃げる時に、速い車を用意する */
@@ -33,7 +33,7 @@ export function createRaids(X, P) {
     /** 仕事の場所 { x, z, name }。決まった場所がない時は null */
     place(id) {
       const m = G.me, near = (L) => L.reduce((a, b) => (!a || Math.hypot(b.x - m.x, b.z - m.z) < Math.hypot(a.x - m.x, a.z - m.z) ? b : a), null), at = (q, name) => (q ? { x: q.x, z: q.z, name } : null);
-      if (id === 'atm') return at(near(R.atm.spots), 'ATM'); if (id === 'home') return at(near(R.home.spots), '留守の豪邸'); if (id === 'cargo') return at(R.cargo.at, '港のトラック'); if (id === 'museum') return at(R.museum.doors.back, '美術館の裏口'); if (id === 'van') return at(R.van.car, '現金輸送車'); if (id === 'lux' || id === 'sneak') { const d = near(P.store.doors.filter((q) => BRANDS[q.id].rank === 'lux')); return at(d, d && BRANDS[d.id].name); } if (id === 'vault' && G.land.id === 'us') return { x: 2848, z: 56, name: 'カジノ街' }; return null;
+      if (id === 'atm') return at(near(R.atm.spots), 'ATM'); if (id === 'home') return at(near(R.home.spots), '留守の豪邸'); if (id === 'cargo') return at(R.cargo.at, '港のトラック'); if (id === 'museum') return at(R.museum.doors.back, '美術館の裏口'); if (id === 'van') return at(R.van.car, '現金輸送車'); if (id === 'lux' || id === 'sneak') { const d = near(P.store.doors.filter((q) => BRANDS[q.id].rank === 'lux')); return at(d, d && (d.name || BRANDS[d.id].name)); } if (id === 'vault' && G.land.id === 'us') return { x: 2848, z: 56, name: 'カジノ街' }; return null;
     },
     /** 下見に行く: 着いたら、きき目がつく */
     go(id, look) { const q = R.place(id); if (!q) return; aim = look ? { id, x: q.x, z: q.z } : null; P.mark(id === 'van' ? q : { x: q.x, z: q.z }, q.name); if (look) hud.say('近くまで行くと、下見ができます。', 3.5); },

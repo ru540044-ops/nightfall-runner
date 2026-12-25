@@ -4,6 +4,7 @@
 import { bigTorii, gateSolids, hondo, hozomon, kaminarimon, pagoda } from './asakusa.js';
 import { angelFountain, flatRing, flatiron, grandCentral, redSteps, spiralMuseum, stepSolids, timesArts, timesTower, washingtonArch } from './city.js';
 import { chrysler, empire, oneWorld } from './gotham.js';
+import { frontMarks } from './fronts.js';
 import { rect } from './kit.js';
 import { SPANS } from './span-list.js';
 import { liberty } from './statue.js';
@@ -26,7 +27,7 @@ export const MARKS = {
     { id: 'clock', name: '銀座の時計塔', at: [1362.4, 717.6], yaw: 96, near: 170, seen: 900, cut: [{ x: 1363, z: 708, r: 6, trim: 33 }], make: clockTower },
     { id: 'torii', name: '明治神宮の大鳥居', at: [-4446, 1012], yaw: 55, near: 170, seen: 800, make: bigTorii, solids: () => [-4.8, 4.8].map((x) => [rect(1.3, 1.3, x), -1, 9]) },
     { id: 'hachi', name: 'ハチ公', at: [-4447, 2092], yaw: -50, near: 130, tiny: 1, make: hachiko, solids: () => [[rect(2.2, 1.9), -0.5, 0.36], [rect(1.5, 1.15), 0, 2.6]] },
-    ...SPANS.tokyo,
+    ...SPANS.tokyo, ...frontMarks('tokyo'),
   ],
   newyork: [
     { id: 'liberty', name: '自由の女神', at: [-5574, 10355], yaw: 33, near: 420, cut: [{ x: -5574, z: 10355, r: 22 }], make: liberty, solids: () => [[rect(76, 76), -3, 10], [rect(27.4, 27.4), 10, 14.4], [rect(21, 21), 14.4, 18.4], [rect(18, 18), 18.4, 47], [rect(10, 10), 47, 80]] },
@@ -40,6 +41,6 @@ export const MARKS = {
     { id: 'arch', name: 'ワシントン・スクエアの門', at: [-1570.3, 5693], yaw: -32.8, near: 220, seen: 1200, cut: [{ x: -1570, z: 5693, r: 6 }], make: washingtonArch, solids: () => [[rect(4.9, 7.1, -6.65), -2, 18], [rect(4.9, 7.1, 6.65), -2, 18], [rect(18, 7), 14.6, 22]] },
     { id: 'museum', name: 'らせんの美術館', at: [1655.7, -55.8], yaw: -119, near: 240, seen: 1200, cut: [{ x: 1648, z: -49, r: 16, over: 20 }], make: spiralMuseum, solids: () => [[rect(58, 24, 6, 2), 4.4, 9.8], [rect(52, 20, 6, 1), -3, 4.4], [rect(38, 13, 6, -14), -3, 40], [rect(22, 22, 17, 3), 9, 28]] },
     { id: 'angel', name: 'ベセスダの噴水', at: [646.5, 908], yaw: 151, near: 300, tiny: 1, make: angelFountain, solids: () => [[Array.from({ length: 12 }, (_, i) => [Math.sin((i * Math.PI) / 6) * 14.6, -Math.cos((i * Math.PI) / 6) * 14.6]).flat(), -2, 0.7], [rect(3, 3), 0, 9]] },
-    ...SPANS.newyork,
+    ...SPANS.newyork, ...frontMarks('newyork'),
   ],
 };

@@ -27,3 +27,6 @@ export function realSheet(base) {
   return { size, tall, cap: 2200, dim: 0, k: us ? 0.85 : undefined, box: us ? US_DIM : undefined, rect: (id) => { if (id[0] !== 'w') return rect(id); const [x, y] = spot(+id.slice(1) % BILLS[base]); return [x / size, 1 - (y + S) / tall, S / size, S / tall]; },
     draw(c) { const put = c.fillText; c.fillText = (t, ...a) => put.call(c, SWAP[base].reduce((s, [q, w]) => s.replace(q, w), String(t)), ...a); (us ? drawUsArt : drawJpArt)(c); c.textAlign = 'center'; c.textBaseline = 'middle'; (us ? US : JP).forEach((f, n) => { const [x, y] = spot(n); c.save(); c.beginPath(); c.rect(x, y, S, S); c.clip(); c.translate(x, y); f(c); c.restore(); }); delete c.fillText; return c; } };
 }
+/** 公共の建物の看板: 今ある 2 つの街の名前を、外す */
+const PLAIN = { 星渡中央郵便局: '郵便局', 星渡中央病院: '総合病院', 'HOSHIWATARI HOSPITAL': 'GENERAL HOSPITAL', 'SANTA LUNA · CENTRAL PRECINCT': 'NEW YORK', 'SANTA LUNA POST': 'POST OFFICE', 'MAIN STREET OFFICE': 'NEW YORK', 'LUNA GENERAL HOSPITAL': 'GENERAL HOSPITAL', みなとスタジアム: '空港行き のりば', 'MINATO STADIUM': 'AIRPORT TRAIN' };
+export const realCivicArt = (draw) => (c) => { const put = c.fillText; c.fillText = (t, ...a) => put.call(c, PLAIN[t] || t, ...a); draw(c); delete c.fillText; return c; };

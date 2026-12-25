@@ -3,7 +3,7 @@ import { LANDS } from '../world/lands.js';
 import { REAL } from '../world/real/lands.js';
 
 /** 行き先 [id, 名前, 国, 説明] */
-export const TOURS = [['tokyo', '東京', '日本', '本物の大きさの東京。渋谷・新宿・浅草・お台場まで'], ['newyork', 'ニューヨーク', 'アメリカ', '本物の大きさのマンハッタン。橋と、まわりの街も'], ['jp', '星渡市', '日本', '店・家・仕事・温泉がある街'], ['us', 'サンタルナ', 'アメリカ', '海と砂漠と、カジノの街']];
+export const TOURS = [['tokyo', '東京', '日本', '本物の大きさの東京。店・家・仕事も、本物の町の場所に'], ['newyork', 'ニューヨーク', 'アメリカ', '本物の大きさのマンハッタン。店・家・仕事もあります'], ['jp', '星渡市', '日本', '店・家・仕事・温泉がある街'], ['us', 'サンタルナ', 'アメリカ', '海と砂漠と、カジノの街']];
 export const nameOfLand = (id) => TOURS.find((q) => q[0] === id)?.[1] || id;
 const BASE = { jp: 'jp', tokyo: 'jp', us: 'us', newyork: 'us' };
 /** 着くまでにかかる時間 [時間]。同じ国 = 2、海の向こう = 12 */
@@ -23,6 +23,6 @@ export function createTour(X, P) {
       P.hold = 1.2; P.after = () => { P.wait = 1; on = false; hud.say(G.land.real ? `${G.land.name}に着きました。本物と同じ道と建物の街です。電車も、本物の線路を走っています。` : `${nameOfLand(id)}に着きました。`, 6); }; return true;
     },
     /** スマホの画面 */
-    page(close) { const why = no(); return { title: '旅行', text: why || `今いる街: ${nameOfLand(G.land.id)}\n押すと、すぐに出発します。お金はかかりません。\n東京とニューヨークは、作っている途中です。街を歩く人と車は、これから増えます。${G.land.credit ? '\n地図のデータ: ' + G.land.credit : ''}`, rows: TOURS.map(([id, n, c, t]) => ({ t: n, sub: `${c}・${t}`, note: id === G.land.id ? '今ここ' : '行く', on: id === G.land.id, off: !!why || id === G.land.id, f: () => { close(); T.go(id); } })) }; },
+    page(close) { const why = no(); return { title: '旅行', text: why || `今いる街: ${nameOfLand(G.land.id)}\n押すと、すぐに出発します。お金はかかりません。\n海の向こうへは、飛行機の席に座って行く事もできます。${G.land.credit ? '\n地図のデータ: ' + G.land.credit : ''}`, rows: TOURS.map(([id, n, c, t]) => ({ t: n, sub: `${c}・${t}`, note: id === G.land.id ? '今ここ' : '行く', on: id === G.land.id, off: !!why || id === G.land.id, f: () => { close(); T.go(id); } })) }; },
   }; return T;
 }

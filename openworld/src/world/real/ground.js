@@ -35,7 +35,7 @@ export function buildGround(S, g, us, x0, z0, near) {
 export function buildPaint(S, p, us) {
   const f = L('flat'), y = 0.026, strip = (ax, az, bx, bz, w, c) => { const d = Math.hypot(bx - ax, bz - az) || 1, nx = (-(bz - az) / d) * w * 0.5, nz = ((bx - ax) / d) * w * 0.5; S.quad([ax - nx, y, az - nz], [ax + nx, y, az + nz], [bx + nx, y, bz + nz], [bx - nx, y, bz - nz], 0, 1, 0, [[0, 0], [w, 0], [w, d], [0, d]], c, f); };
   for (const [k, w, r] of p) {
-    const c = k === 'double' ? YELLOW : WHITE; let run = 0; for (let i = 0; i + 3 < r.length; i += 2) {
+    const c = k === 'double' ? YELLOW : k === 'bay' ? 0x2f9f68 : WHITE; let run = 0; for (let i = 0; i + 3 < r.length; i += 2) {
       const ax = r[i], az = r[i + 1], bx = r[i + 2], bz = r[i + 3], len = Math.hypot(bx - ax, bz - az); if (len < 0.1) continue; const ux = (bx - ax) / len, uz = (bz - az) / len;
       if (k === 'zebra') { const n = Math.floor(len / 0.9); for (let q = 0; q < n; q++) { const t = (q + 0.5) * (len / n), x = ax + ux * t, z = az + uz * t; strip(x - uz * w * 0.5, z + ux * w * 0.5, x + uz * w * 0.5, z - ux * w * 0.5, 0.45, WHITE); } }
       else if (k === 'dash') { const P = us ? 12 : 10, on = us ? 3 : 5; for (let q = Math.floor(run / P) * P; q < run + len; q += P) { const a = Math.max(0, q - run), b = Math.min(len, q + on - run); if (b - a > 0.3) strip(ax + ux * a, az + uz * a, ax + ux * b, az + uz * b, Math.max(0.12, w), c); } run += len; }

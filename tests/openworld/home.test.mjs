@@ -13,4 +13,4 @@ for (const id in PLANS) test(`${id}: 玄関から全部の場所へ行ける`, (
   for (const s of h.spots) assert.ok(reach.some(([x, z]) => Math.hypot(x - s.x, z - s.z) < 0.5), `${s.act} へ行けない`); assert.ok(Math.abs(S.ground(dx, dz, dy + 0.4) - 500) < 0.01, '床が無い'); for (const a of ['bed', 'cook', 'wear', 'pc', 'bath']) assert.ok(h.spots.some((s) => s.act === a), a + ' が無い');
   assert.ok(h.bulbs.length <= 8 && h.wins.length <= 8 && h.wins.length > 0);
 });
-test('家の表と間取りが合っている', () => { for (const h of HOMES) assert.ok(PLANS[h.id], h.id); assert.ok(TONES.length >= 4); for (let t = 0; t < TONES.length; t++) buildHome('jp2', [0, 500, 0], t); });
+test('家の表と間取りが合っている', () => { for (const h of HOMES) assert.ok(PLANS[h.plan || h.id], h.id); assert.ok(TONES.length >= 4); for (let t = 0; t < TONES.length; t++) buildHome('jp2', [0, 500, 0], t); });

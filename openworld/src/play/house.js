@@ -11,7 +11,7 @@ export function createHouse(X, P) {
   const fade = (...a) => P.fade(...a);
   /** 部屋を作って、中に立たせる */
   function build(place) {
-    const p = planOf(home.o.id), rec = save.homes.find((q) => q.id === home.o.id); R.open(buildHome(home.o.id, [home.x - p.door[0], UP, home.z - p.door[1]], rec?.tone || 0), { x: home.x, z: home.z, view: p.view, first: 1, near: H.near }, place);
+    const k = home.o.plan || home.o.id, p = planOf(k), rec = save.homes.find((q) => q.id === home.o.id); R.open(buildHome(k, [home.x - p.door[0], UP, home.z - p.door[1]], rec?.tone || 0), { x: home.x, z: home.z, view: home.o.view || p.view, first: 1, near: H.near }, place);
   }
   const H = {
     get data() { return R.data; },

@@ -14,6 +14,7 @@ import { buildProps, parked } from './props.js';
 import { TOWER, gapOf, pylonForms } from './pylon.js';
 import { buildSigns } from './signs.js';
 import { lively } from './busy.js';
+import { atBay, bayPaint, clearFronts, overFront } from './marks/fronts.js';
 import { buildMark, cutHouses, farMarks, markArts } from './marks/index.js';
 import { createShell, join } from './shell.js';
 import { createStore } from './store.js';
@@ -40,10 +41,10 @@ export function createReal(id, base, shapes) {
     async near(n, t) {
       await store.open(); const c = await store.chunk(n, t), x0 = n * W, z0 = t * D, x = x0 + W / 2, z = z0 + D / 2; if (!c) return { n, t, x, z, solid: null, leaf: null, arts: [], solids: new Float32Array(0), lights: new Float32Array(0), forms: [], raster: null, marks: [] };
       const nine = await Promise.all([-1, 0, 1].flatMap((i) => [-1, 0, 1].map((j) => store.chunk(n + i, t + j)))), around = nine.filter(Boolean), kind = footing((a, b) => nine[(a - n + 1) * 3 + b - t + 1]); BEND.use(id); const all = around.flatMap((q) => q.d.map(deckIn)), decks = c.d.map(deckIn);
-      const S = createShell(x, z), T = createShell(x, z), A = createShell(x, z), M = createMesher(x, z), N = createMesher(x, z), F = createMesher(x, z), boxes = [], lights = [], marks = [], fronts = [], light = (a, b, q, k, r) => lights.push(a, b, q[0] * k, q[1] * k, q[2] * k, r), put = (kind, a, y, b, o, yaw = 0) => { F.at(a, y, b, yaw); shapes[kind]((BIG.has(kind) ? M : N).at(a, y, b, yaw), o, F); };
-      const raster = rasterOf(c.g, x0, z0), env = { S: T, put, us, raster, x0, z0, high, marks, light, box: (a, y, b, w, h, d) => boxes.push(a, y, b, w, h, d), tree(kind, a, y, b, h, seed, thin) { if (thin) return plant.push({ t: 'tree', kind, x: a, z: b, h, seed, y0: y }); put('tree', a, y, b, { kind, h, seed }); } }, plant = [];
-      const block = createBlock(around.flatMap((q) => q.b), x0, z0); buildHouses(S, c.b, us, high, true, put, fronts, townOf(busyOf(id), raster, x0, z0, block)); buildDecks(S, decks, all, us, high, 1, kind); buildGround(A, c.g, us, x0, z0, true); buildPaint(A, c.p, us); buildProps(c.t, env); fillLamps(env, lights, lively(id, x, z)); parked(c.g, env); meshFar(plant, shapes, x, z, N, F);
-      const arts = reachable(buildSigns(fronts, us, high, light), high, block), g = bendPack(A.done(), x, z), solid = join([done(S), done(M), done(T), g, done(N)]), leaf = join([done(F)]); if (solid) { solid.big = solid.cuts[2]; solid.main = solid.cuts[4]; solid.wx = x; solid.wz = z; } if (leaf) { leaf.big = leaf.main = leaf.idx.length; leaf.wx = x; leaf.wz = z; }
+      const S = createShell(x, z), T = createShell(x, z), A = createShell(x, z), M = createMesher(x, z), N = createMesher(x, z), F = createMesher(x, z), boxes = [], lights = [], marks = [], fronts = [], light = (a, b, q, k, r) => lights.push(a, b, q[0] * k, q[1] * k, q[2] * k, r), put = (kind, a, y, b, o, yaw = 0) => { if (kind === 'escape' && overFront(id, a, b)) return; F.at(a, y, b, yaw); shapes[kind]((BIG.has(kind) ? M : N).at(a, y, b, yaw), o, F); };
+      const raster = rasterOf(c.g, x0, z0), env = { S: T, put, us, taken: (a, b) => atBay(id, a, b), raster, x0, z0, high, marks, light, box: (a, y, b, w, h, d) => boxes.push(a, y, b, w, h, d), tree(kind, a, y, b, h, seed, thin) { if (thin) return plant.push({ t: 'tree', kind, x: a, z: b, h, seed, y0: y }); put('tree', a, y, b, { kind, h, seed }); } }, plant = [];
+      const block = createBlock(around.flatMap((q) => q.b), x0, z0); buildHouses(S, c.b, us, high, true, put, fronts, townOf(busyOf(id), raster, x0, z0, block)); buildDecks(S, decks, all, us, high, 1, kind); buildGround(A, c.g, us, x0, z0, true); buildPaint(A, [...c.p, ...bayPaint(id, x0, z0, W, D)], us); buildProps(c.t, env); fillLamps(env, lights, lively(id, x, z)); parked(c.g, env); meshFar(plant, shapes, x, z, N, F);
+      const arts = clearFronts(id, reachable(buildSigns(fronts, us, high, light), high, block)), g = bendPack(A.done(), x, z), solid = join([done(S), done(M), done(T), g, done(N)]), leaf = join([done(F)]); if (solid) { solid.big = solid.cuts[2]; solid.main = solid.cuts[4]; solid.wx = x; solid.wz = z; } if (leaf) { leaf.big = leaf.main = leaf.idx.length; leaf.wx = x; leaf.wz = z; }
       return { n, t, x, z, solid, leaf, arts, solids: Float32Array.from(boxes), forms: formsOf(c, decks, all, us, kind), raster, lights: Float32Array.from(lights), marks };
     },
     async far(N0, T0) {

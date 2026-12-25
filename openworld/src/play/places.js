@@ -21,13 +21,13 @@ function dry(land, a) { const X = (a.x0 + a.x1) / 2, Z = (a.z0 + a.z1) / 2; if (
 /** 動かない場所。buses = 停留所 [{ name, px, pz }] */
 export function placesOf(land, buses = []) {
   const id = land.id, L = [], add = (cat, name, x, z, o = {}) => L.push({ id: `${id}:${name}`, name, cat, cats: [cat], x, z, mark: CATS[cat][1], color: CATS[cat][2], hours: null, ...o });
-  for (const d of brandDoors(id)) add('shop', BRANDS[d.id].name, d.x, d.z, { hours: BRANDS[d.id].hours || null });
+  for (const d of brandDoors(id)) add('shop', d.name || BRANDS[d.id].name, d.x, d.z, { hours: BRANDS[d.id].hours || null });
   for (const d of funDoors(id)) add('fun', d.name || FUN[d.id].name, d.x, d.z, { hours: FUN[d.id].hours });
   if (!land.real) { add('fun', MUSEUM[id].name, museumDoors(id).front.x, museumDoors(id).front.z, { hours: [9, 18] }); add('fun', id === 'jp' ? 'ほしぞら遊園地' : 'LUNA COASTER（遊園地）', ...FAIR_GATE[id], { hours: [9, 23] });
   if (id === 'jp') { add('fun', 'みなとスタジアム', ...STADIUM_GATE, { hours: [9, 22] }); add('fun', 'さくら台ゴルフの受付', ...course()[0].tee, { hours: [6, 18.5] }); add('fun', '観覧車', WHEELS.jp.x, WHEELS.jp.z + 14, { hours: [9, 23] }); } else { add('fun', '桟橋の観覧車', WHEEL.x + 12, WHEEL.z, { hours: [9, 23] }); add('fun', 'カジノ街', 2848, 56, { hours: [0, 24] }); } }
-  for (const d of civicDoors(id)) if (CIVIC[d.id].n !== undefined) add('life', CIVIC[d.id].name, d.x, d.z, { hours: CIVIC[d.id].hours || null });
-  for (const s of stations(id)) add('charge', s.name, s.x, s.z);
-  const A = land.air; if (A) add('ride', A.name, A.out[0], A.out[2]); for (const [x, z, name] of [...(land.stations || []), ...(land.lines || []).flatMap((l) => l.stations)]) add('ride', name, x, z); for (const b of buses) add('ride', `バス停 ${b.name}`, b.px, b.pz, { mark: 'バ', minor: 1 });
+  for (const d of civicDoors(id)) if (CIVIC[d.id].n !== undefined) add('life', d.name || CIVIC[d.id].name, d.x, d.z, { hours: CIVIC[d.id].hours || null });
+  for (const s of stations(id)) add('charge', land.real ? `充電スタンド（${s.name}）` : s.name, s.x, s.z);
+  const A = land.air; if (A) add('ride', A.stop ? `空港行きの電車（${A.stop}）` : A.name, A.out[0], A.out[2]); for (const [x, z, name] of [...(land.stations || []), ...(land.lines || []).flatMap((l) => l.stations)]) add('ride', name, x, z); for (const b of buses) add('ride', `バス停 ${b.name}`, b.px, b.pz, { mark: 'バ', minor: 1 });
   const seen = new Set(L.map((q) => q.id)); for (const a of land.areas) { if (!a.name || seen.has(`${id}:${a.name}`)) continue; seen.add(`${id}:${a.name}`); const [x, z] = dry(land, a); add('area', a.name, x, z, { box: [a.x0, a.x1, a.z0, a.z1] }); }
   const u = new Map(); for (const q of L) { if (u.has(q.id)) q.id += '#' + Math.round(q.x) + ',' + Math.round(q.z); u.set(q.id, q); } return L;
 }

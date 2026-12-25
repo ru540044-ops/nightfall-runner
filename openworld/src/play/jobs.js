@@ -1,5 +1,5 @@
 // 仕事（純ロジック）: 配達・タクシー・レース。行き先と残り時間と給料を決めて、進み具合を返す
-import { spotAround } from './spots.js';
+import { gateAt, spotAround } from './spots.js';
 
 export const JOBS = {
   deliver: { name: '配達', text: '荷物を受け取って、時間までに届けます。歩きでも車でも、できます。' },
@@ -14,7 +14,7 @@ export function startJob(kind, ctx) {
   const { land, rnd, x, z, lv = 0 } = ctx, k = rate(lv), D = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
   if (kind === 'deliver') { const a = ctx.from || spotAround(land, rnd, x, z, 60, 190), b = spotAround(land, rnd, a.x, a.z, 260, 620), d = D(a, b), what = ITEMS[Math.floor(rnd() * ITEMS.length)], to = WHERE[Math.floor(rnd() * WHERE.length)]; return { kind, stage: ctx.from ? 'drop' : 'pick', a, b, what, to, left: ctx.from ? d / 3.1 + 55 : 240, time: d / 3.1 + 55, pay: Math.round((2600 + d * 16) * k / 10) * 10, crash: 0 }; }
   if (kind === 'taxi') { const a = spotAround(land, rnd, x, z, 80, 260), b = spotAround(land, rnd, a.x, a.z, 420, 1100), d = D(a, b); return { kind, stage: 'pick', a, b, what: 'お客さん', left: 240, time: d / 5.2 + 60, pay: Math.round((2200 + d * 15) * k / 10) * 10, crash: 0, wait: 0 }; }
-  const pts = []; let p = { x, z }; for (let i = 0; i < 6; i++) { p = spotAround(land, rnd, p.x, p.z, 170, 300); const n = land.roads.nearest(p.x, p.z); pts.push({ x: n.x, z: n.z }); } let len = 0, q = { x, z }; for (const o of pts) { len += Math.abs(o.x - q.x) + Math.abs(o.z - q.z); q = o; } return { kind, stage: 'run', pts, i: 0, a: pts[0], b: pts[5], t: 0, par: len / 14, left: len / 6 + 30, pay: Math.round((22000 + len * 14) * k / 100) * 100, crash: 0 };
+  const pts = []; let p = { x, z }; for (let i = 0; i < 6; i++) { p = spotAround(land, rnd, p.x, p.z, 170, 300); pts.push(gateAt(land, p.x, p.z)); } let len = 0, q = { x, z }; for (const o of pts) { len += Math.abs(o.x - q.x) + Math.abs(o.z - q.z); q = o; } return { kind, stage: 'run', pts, i: 0, a: pts[0], b: pts[5], t: 0, par: len / 14, left: len / 6 + 30, pay: Math.round((22000 + len * 14) * k / 100) * 100, crash: 0 };
 }
 /** 今の行き先 */
 export const goalOf = (j) => (j.kind === 'race' ? j.pts[j.i] : j.stage === 'pick' ? j.a : j.b);

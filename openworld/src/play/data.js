@@ -1,4 +1,6 @@
 // 服・車・家・おつかいの表（純データ）。値段は円
+import { realDoors } from '../world/real/doors.js';
+
 /** 服 = 体ごと着替える */
 export const LOOKS = [['manA', 'ふだん着（シャツ）', 0], ['tee', 'T シャツ', 3900], ['jacket', '革のジャケット', 28000], ['suit', 'スーツ', 68000], ['worker', '作業着', 6800], ['elder', 'カーディガン', 12800], ['ladyA', 'ワンピース', 12800], ['ladyB', 'ブラウスとパンツ', 9800], ['ladyC', '落ち着いた上着', 18800], ['office', 'オフィスの服', 22000], ['casual', 'カジュアル', 7800], ['sporty', 'スポーツウェア', 8800]];
 const hex = (c) => [(c >> 16) / 255, ((c >> 8) & 255) / 255, (c & 255) / 255].map((v) => +(v ** 2.2).toFixed(4));
@@ -12,6 +14,7 @@ export const USED = [['scooter', 52000], ['bike', 140000], ['keitruck', 160000, 
 /** レンタカー 1 日分 */
 export const RENT = { jp: [['scooter', 2600], ['kei', 4800], ['bike', 5200], ['sedan', 7200], ['camper', 19800], ['cabrio', 22000]], us: [['sedan', 7500], ['suv', 9800], ['pickup', 10500], ['muscle', 18800], ['camper', 21000], ['cabrio', 23000]] };
 /** 家。rent = 1 日の家賃（借りる家）、yen = 買う値段。park = 置ける車の数 */
+const realHomes = (T) => ['tokyo', 'newyork'].flatMap((land) => realDoors(land, 'home').map((d) => ({ id: d.id, at: [d.x, d.z], ...T[d.id] })));
 export const HOMES = [
   { id: 'jp1', land: 'jp', at: [-480, 390], name: '住宅街のアパート 1K', rent: 2400, yen: 0, park: 1, text: '南向きの 6 畳。駅まで歩いて 12 分。家賃は 1 日ごとに払います。' },
   { id: 'jp2', land: 'jp', at: [-1128, 312], name: '山手の一戸建て', yen: 32_000_000, park: 3, text: '庭と車庫のある、静かな家。' },
@@ -21,6 +24,10 @@ export const HOMES = [
   { id: 'us2', land: 'us', at: [390, 760], name: '郊外のプールつきの家', yen: 78_000_000, park: 3, text: '芝生の庭と、青いプール。' },
   { id: 'us3', land: 'us', at: [-1000, -300], name: '海の見える家', yen: 240_000_000, park: 4, text: 'ドアを開けると、すぐ砂浜です。' },
   { id: 'us4', land: 'us', at: [1040, 60], name: '砂漠のトレーラー', yen: 3_600_000, park: 2, text: '星がきれいで、となりの家は 2 km 先。' },
+  ...realHomes({   // 本物の街の家。plan = 中の間取り、view = 窓の外を見る高さ
+    tk1: { land: 'tokyo', plan: 'jp1', name: '谷中の下町アパート 1K', rent: 3200, yen: 0, park: 1, view: 5.5, text: '商店街のすぐ裏。家賃は 1 日ごとに払います。' }, tk2: { land: 'tokyo', plan: 'jp2', name: '松濤の一戸建て', yen: 380_000_000, park: 3, view: 5, text: '渋谷の駅から歩ける、静かなお屋敷町です。' }, tk3: { land: 'tokyo', plan: 'jp3', name: '六本木タワーの高層階', yen: 520_000_000, park: 4, view: 168, text: '東京タワーと街の明かりを、ぜんぶ見下ろせます。' }, tk4: { land: 'tokyo', plan: 'us1', name: '清澄白河の倉庫ロフト', yen: 86_000_000, park: 2, view: 8, text: 'れんがの壁を残した、広い部屋。近くに川があります。' },
+    ny1: { land: 'newyork', plan: 'us1', name: 'イーストビレッジのアパート', rent: 9800, yen: 0, park: 1, view: 9, text: '非常階段つきの、古いアパート。家賃は 1 日ごとに払います。' }, ny2: { land: 'newyork', plan: 'us2', name: 'ブルックリン・ハイツの家', yen: 640_000_000, park: 3, view: 7, text: '対岸に、マンハッタンのビルが並びます。' }, ny3: { land: 'newyork', plan: 'jp3', name: '57 丁目のペントハウス', yen: 1_800_000_000, park: 4, view: 190, text: 'セントラルパークを、上から全部見わたせます。' }, ny4: { land: 'newyork', plan: 'us1', name: 'ハーレムのブラウンストーン', yen: 190_000_000, park: 2, view: 8, text: '石の階段のある、古くて立派な家です。' },
+  }),
 ];
 export const homeOf = (id) => HOMES.find((h) => h.id === id) || null;
 /** ローン: 頭金 1 割、残りを 60 日に分けて払う */

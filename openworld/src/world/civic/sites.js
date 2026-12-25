@@ -3,6 +3,7 @@ import { ALWAYS } from '../always.js';
 import { lotOf as jpLot } from '../jp/plan.js';
 import { lotOf as usLot } from '../us/plan.js';
 import { quarters } from '../shop/lots.js';
+import { realDoors } from '../real/doors.js';
 
 // n = 看板の番号（civic/art.js の xn◯）。room = 中に入れる間取り（civic/plans.js）。hours = 開く時・閉まる時
 export const CIVIC = {
@@ -28,7 +29,7 @@ const VEC = [[0, 1], [1, 0], [0, -1], [-1, 0]], front = ([x0, x1, z0, z1], dir, 
 let memo = {};
 /** 入口の前の点 [{ id, x, z, yaw = 建物を背にした向き }]。中に入れない建物も入る（地図の印） */
 export function civicDoors(land) {
-  if (memo[land]) return memo[land]; const out = []; for (const [k, v] of Object.entries(CIVIC_SITES[land] || {})) { const [a, b] = k.split(',').map(Number); if (land === 'jp') out.push({ id: v[0], ...front(jpLot(a, b).r, v[1], 0.5) }); else quarters(usLot(a, b).r).forEach(([r, dir], i) => { if (v[i]) out.push({ id: v[i], ...front(r, dir, 0.6) }); }); } return (memo[land] = out);
+  if (memo[land]) return memo[land]; if (!CIVIC_SITES[land]) return (memo[land] = realDoors(land, 'civic')); const out = []; for (const [k, v] of Object.entries(CIVIC_SITES[land])) { const [a, b] = k.split(',').map(Number); if (land === 'jp') out.push({ id: v[0], ...front(jpLot(a, b).r, v[1], 0.5) }); else quarters(usLot(a, b).r).forEach(([r, dir], i) => { if (v[i]) out.push({ id: v[i], ...front(r, dir, 0.6) }); }); } return (memo[land] = out);
 }
 /** いちばん近い、その種類の建物の入口 */
 export const nearCivic = (land, ids, x, z) => civicDoors(land).filter((d) => ids.includes(d.id)).sort((p, q) => Math.hypot(p.x - x, p.z - z) - Math.hypot(q.x - x, q.z - z))[0] || null;

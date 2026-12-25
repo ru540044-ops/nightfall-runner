@@ -22,9 +22,15 @@ export function laneAt(S, r) { const e = S.way.edgeAt(r.x, r.z, r.y || 0, 'law',
 export function headingAt(S, x, z) { const q = laneFrom(S, x, z); return q && q.yaw; }
 /** いちばん近い、走れる車線の上 → { x, z, yaw } */
 export function laneFrom(S, x, z) { const N = S.N, e = S.way.edgeAt(x, z, 0, 'law', 40); if (!e || e.d > 40) return null; const a = N.good[e.e * 2], b = N.good[e.e * 2 + 1], d = a && b ? (e.off * S.side >= 0 ? 0 : 1) : a ? 0 : 1, h = e.e * 2 + d, L = N.len[e.e], s = Math.max(Math.min(N.cut[h] + 3, L * 0.5), Math.min(L - Math.min(N.cut[h ^ 1] + 3, L * 0.5), d ? L - e.s : e.s)); N.at(h, s, S.lanes(h).off(S.lanes(h).n - 1), T); return { x: T[0], z: T[1], yaw: Math.atan2(T[2], T[3]) }; }
+/** (x, z) に近い道ばたで、自動運転の車が止まる点 → { x, z, yaw, edge: 車のまん中から道のふちまで }。step = 道にそって、ずらす m */
+export function curbPose(S, x, z, W = 0.95, step = 0) {
+  const N = S.N, e = S.way.edgeAt(x, z, 0, 'law', 60); if (!e || N.up[e.e] || N.rank[e.e] === 7) return null; const a = N.good[e.e * 2], b = N.good[e.e * 2 + 1], d = a && b ? (e.off * S.side >= 0 ? 0 : 1) : a ? 0 : 1, h = e.e * 2 + d, L = N.len[e.e], s = (d ? L - e.s : e.s) + step; if (s < N.cut[h] + 7 || s > L - N.cut[h ^ 1] - 7) return null;
+  const g = S.lanes(h), o = g.off(g.n - 1), k = spare(S, h, W); N.at(h, s, o, T); return { x: T[0] + T[3] * S.side * k, z: T[1] - T[2] * S.side * k, yaw: Math.atan2(T[2], T[3]), edge: W + 0.4 + (S.us && N.W[e.e] >= 11 ? 2.4 : 0) };
+}
 /** 行き先 to = { x, z } まで → { path, legs } か、理由の文字 */
 export function planTo(S, r, to) {
   const a = laneAt(S, r); if (!a) return 'road'; const N = S.N, goals = new Map(), first = S.way.edgeAt(to.x, to.z, 0, 'law'); if (!first) return 'goal';
+  if (to.deep) { const L = N.len[first.e]; for (const d of [0, 1]) { const h = first.e * 2 + d; if (!N.good[h]) continue; N.at(h, d ? L - first.s : first.s, 0, T); if (T[2] * Math.sin(to.yaw) + T[3] * Math.cos(to.yaw) > 0.5) goals.set(h, [d ? L - first.s : first.s, 0]); } const q = goals.size && S.way.seek([[a.h, a.s]], goals, to.x, to.z, 'law', 90000); if (q && q.ok) return { legs: [], path: trace(S, q.hs, q.from, q.to, spare(S, q.hs[q.hs.length - 1], r.model.W), r) }; goals.clear(); }   // 充電の場所: その向きで、ぴったり止まる
   // いちばん近い道と、その近くの道（一方通行などで着けない時のため）。遠い道ほど、後まわし
   for (const e of new Set([first.e, ...N.around(to.x, to.z)])) { const b = e === first.e ? first : N.up[e] || N.rank[e] === 7 || !(N.good[e * 2] || N.good[e * 2 + 1]) ? null : N.nearest(to.x, to.z, (k) => k === e, first.d + 70); if (!b) continue; const L = N.len[e]; for (const d of [0, 1]) { const h = e * 2 + d; if (!N.good[h]) continue; const s = Math.max(Math.min(N.cut[h] + 5, L * 0.5), Math.min(L - Math.min(N.cut[h ^ 1] + 5, L * 0.5), d ? L - b.s : b.s)); N.at(h, s, S.side * N.W[e] * 0.3, T); goals.set(h, [s, Math.hypot(T[0] - to.x, T[1] - to.z) * (e === first.e ? 0.3 : 1.2)]); } } if (!goals.size) return 'goal';
   const q = S.way.seek([[a.h, a.s]], goals, to.x, to.z, 'law', 60000); if (!q || !q.ok) return 'dead'; return { legs: [], path: trace(S, q.hs, q.from, q.to, spare(S, q.hs[q.hs.length - 1], r.model.W), r) };

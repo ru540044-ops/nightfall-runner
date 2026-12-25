@@ -1,4 +1,5 @@
 // 友だち: 連絡先の交換・電話で呼ぶ・いっしょに歩く・ごはん・贈り物
+import { nameOfLand } from './tour.js';
 import { WOMEN, nameOf } from '../life/talk.js';
 import { bond } from './data.js';
 import { GOODS } from './shops.js';
@@ -16,10 +17,10 @@ export function createPals(X, P) {
     get pal() { return pal; }, bond,
     /** 話している時に増える選択肢 */
     picks(p, again) {
-      if (p.kind.startsWith('kid')) return []; if (p.pal) return withPal(p, again); if (p.met < 2) return []; return [{ t: '連絡先を交換する', f: () => { const kind = p.seed * 100 % 1; if (kind < 0.24) { p.met = 1; return dialog.show({ who: nameOf(p, G.land.id), text: 'うーん、まだよく知らないから…。もう少し話してからね。', picks: [{ t: 'そうだね', f: again }], near: p, close: dialog.at?.close }); } const id = G.land.id + Math.floor(p.seed * 1e6); F()[id] = { name: nameOf(p, G.land.id), kind: p.kind, land: G.land.id, top: p.top, low: p.low, hair: p.hair, skin: p.skin, size: p.size, seed: p.seed, v: 8, day: 0, up: 0 }; p.pal = id; hud.say(`${F()[id].name}と、連絡先を交換しました。スマホで呼べます。`, 5); sound.blip(1); again(); } }];
+      if (p.kind.startsWith('kid')) return []; if (p.pal) return withPal(p, again); if (p.met < 2) return []; return [{ t: '連絡先を交換する', f: () => { const kind = p.seed * 100 % 1; if (kind < 0.24) { p.met = 1; return dialog.show({ who: nameOf(p, G.land.base), text: 'うーん、まだよく知らないから…。もう少し話してからね。', picks: [{ t: 'そうだね', f: again }], near: p, close: dialog.at?.close }); } const id = G.land.id + Math.floor(p.seed * 1e6); F()[id] = { name: nameOf(p, G.land.base), kind: p.kind, land: G.land.id, top: p.top, low: p.low, hair: p.hair, skin: p.skin, size: p.size, seed: p.seed, v: 8, day: 0, up: 0 }; p.pal = id; hud.say(`${F()[id].name}と、連絡先を交換しました。スマホで呼べます。`, 5); sound.blip(1); again(); } }];
     },
     call(id) {
-      const f = F()[id]; if (!f) return; if (pal) return hud.say('今は、ほかの人といっしょです。'); if (f.land !== G.land.id) return hud.say(`${f.name}は、${f.land === 'jp' ? '日本' : 'アメリカ'}にいます。`); if (clock.hour < 6) return hud.say('こんな時間に、電話は悪いですね。'); if (P.cops.level) return hud.say('今は、それどころではありません！');
+      const f = F()[id]; if (!f) return; if (pal) return hud.say('今は、ほかの人といっしょです。'); if (f.land !== G.land.id) return hud.say(`${f.name}は、${nameOfLand(f.land)}にいます。`); if (clock.hour < 6) return hud.say('こんな時間に、電話は悪いですね。'); if (P.cops.level) return hud.say('今は、それどころではありません！');
       const m = G.me; if (bring(id, f)) hud.say(`${f.name}「${pick(CALL)}」`, 4);
     },
     /** 待ち合わせの場所にいる。着いたら、いっしょに歩く */

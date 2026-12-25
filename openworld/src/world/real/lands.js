@@ -6,6 +6,7 @@ import { createStreets } from './flow.js';
 import { readNet } from './net.js';
 import { createWay } from './way.js';
 import { BOUNDS, local } from './geo.js';
+import { realAir } from './doors.js';
 import { FLOOR, NW, STEP } from './ground.js';
 import { NAMES } from './names.js';
 import { createStore } from './store.js';
@@ -28,7 +29,7 @@ function realLand(id, o) {
   const kind = (x, z) => { const n = Math.floor(x / W), t = Math.floor(z / D), r = rasters.get(n + ',' + t); return r ? r[Math.floor((z - t * D) / STEP) * NW + Math.floor((x - n * W) / STEP)] : -1; }, floor = (x, z) => { const k = kind(x, z); return k < 0 ? 0 : FLOOR[k]; };
   let streets, stops; const lively = places.filter((p) => p.r >= 200); return {
     get streets() { return streets === undefined ? (streets = livingOf(id, o.base === 'us', kind)) : streets; }, get railway() { return got.get(id)?.v?.rail || null; }, get stations() { return stops?.length ? stops : (stops = railStops(id)); },
-    id, real: true, credit: '© OpenStreetMap contributors・Overture Maps（ODbL）' + (o.base === 'jp' ? '・国土交通省 PLATEAU' : ''), roads, BACK: [0, 4, 7, 12], air: null, start: [sx, 0.2, sz, START[id][2]], bounds: { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1 }, view: [vx - sx, VIEW[id][2], vz - sz, VIEW[id][3], VIEW[id][4]], areas: places.map((p) => ({ name: p.name, x0: p.x - p.r * 0.7, x1: p.x + p.r * 0.7, z0: p.z - p.r * 0.7, z1: p.z + p.r * 0.7, color: '' })), ring: null, places, get pic() { return got.get(id)?.v; }, kind, floor, walk: floor, ...o,
+    id, real: true, credit: '© OpenStreetMap contributors・Overture Maps（ODbL）' + (o.base === 'jp' ? '・国土交通省 PLATEAU' : ''), roads, BACK: [0, 4, 7, 12], air: realAir(id), start: [sx, 0.2, sz, START[id][2]], bounds: { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1 }, view: [vx - sx, VIEW[id][2], vz - sz, VIEW[id][3], VIEW[id][4]], areas: places.map((p) => ({ name: p.name, x0: p.x - p.r * 0.7, x1: p.x + p.r * 0.7, z0: p.z - p.r * 0.7, z1: p.z + p.r * 0.7, color: '' })), ring: null, places, get pic() { return got.get(id)?.v; }, kind, floor, walk: floor, ...o,
     addChunk(c) { if (c.raster) rasters.set(c.key, c.raster); }, dropChunk(c) { rasters.delete(c.key); },
     /** いちばん近い所の名前 */
     spotAt(x, z) { let best = '', m = 1.9; for (const p of places) { const d = Math.hypot(p.x - x, p.z - z) / p.r; if (d < m) { m = d; best = p.name; } } return best; },

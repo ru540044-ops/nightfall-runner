@@ -7,7 +7,6 @@ export function createWork(X, P) {
   const W = {
     get job() { return job; },
     start(kind, from = null) {
-      if (G.land.real) return hud.say(`${G.land.name}の仕事は、まだ準備中です。星渡市とサンタルナでは、働けます。`, 5);
       if (job) return hud.say('今の仕事が終わってからにしましょう。'); if (JOBS[kind].car && G.mode !== 'car') return hud.say('この仕事は、車に乗ってから始めます。'); if (P.cops.level) return hud.say('パトカーに追われていて、それどころではありません！');
       const m = G.me; job = startJob(kind, { land: G.land, rnd: Math.random, x: m.x, z: m.z, lv: save.skill[kind] || 0, from }); hud.say(kind === 'race' ? '光る輪を、順番に通ってください！' : job.stage === 'drop' ? `「${job.what}」を、${job.to}まで届けてください。` : kind === 'taxi' ? 'お客さんが待っています。光の柱で止まってください。' : `光の柱で、「${job.what}」を受け取ってください。`, 5); P.pins(); sound.blip(1);
     },

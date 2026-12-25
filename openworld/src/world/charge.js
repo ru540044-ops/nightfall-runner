@@ -1,6 +1,7 @@
 // 電気自動車だけの充電スタンド「ソラ・チャージ」。場所・車を置く所・建物の形（配置だけ。純ロジック）
 import { CX, CZ } from './jp/grid.js';
 import { lotOf as jpLot } from './jp/plan.js';
+import { realStations } from './real/doors.js';
 import { BD, BW, lotOf as usLot } from './us/plan.js';
 
 /** [マス（日本）か街区（アメリカ）, 向き（0 南・1 東・2 北・3 西）, 名前]。どれも大通りに面した所 */
@@ -14,7 +15,7 @@ export const chargeAt = (land, a, b) => at.get(land + a + ',' + b);
 const VEC = [[0, 1], [1, 0], [0, -1], [-1, 0]], SPEC = { jp: { n: 6, pitch: 2.9, mid: 15.1, off: -3, deep: 6.9, trees: [9.6, 20.6] }, us: { n: 8, pitch: 3.1, mid: 51, off: -3.5, deep: 13, trees: [44, 58] } };
 /** 充電スタンドの表 [{ id, name, x, z, dir, bays: [{ x, z, yaw 入る向き, back 道の真ん中から土地まで, deep 土地のふちから車のまん中まで, auto 自動運転が使える }] }] */
 export function stations(land) {
-  const S = SPEC[land]; return (PLACES[land] || []).map(([a, b, dir, name], i) => {
+  if (!PLACES[land]) return realStations(land); const S = SPEC[land]; return PLACES[land].map(([a, b, dir, name], i) => {
     const l = land === 'jp' ? jpLot(a, b) : usLot(a, b), [x0, x1, z0, z1] = l.r, [vx, vz] = VEC[dir], w = land === 'jp' ? CX : BW, d = land === 'jp' ? CZ : BD, edge = dir === 0 ? z1 : dir === 1 ? x1 : dir === 2 ? z0 : x0, line = dir === 0 ? (b + 1) * d : dir === 1 ? (a + 1) * w : dir === 2 ? b * d : a * w, start = dir % 2 ? b * d : a * w, bays = [];
     for (let k = 0; k < S.n; k++) { const t = S.mid + (k + S.off) * S.pitch, p = start + t, q = edge - (vx + vz) * S.deep; bays.push({ x: dir % 2 ? q : p, z: dir % 2 ? p : q, yaw: Math.atan2(-vx, -vz), back: Math.abs(line - edge), deep: S.deep, t, auto: S.trees.every((v) => Math.abs(v - t) > 1.7) && t > S.trees[0] && t < S.trees[1] }); }
     const c = bays[Math.floor(S.n / 2)]; return { id: land + i, name, dir, x: c.x + vx * 6, z: c.z + vz * 6, road: { w: dir % 2 ? (dir === 1 ? l.e : l.w) : dir ? l.n : l.s }, rect: l.r, bays };
@@ -28,9 +29,9 @@ const ZAP = [[0.02, 1], [0.44, 1], [0.15, 0.2], [0.52, 0.2], [-0.3, -1], [-0.03,
 const strips = (n) => Array.from({ length: n }, (_, i) => { const y = 1 - ((i + 0.5) * 2) / n, X = []; for (let a = 0; a < ZAP.length; a++) { const [x0, y0] = ZAP[a], [x1, y1] = ZAP[(a + 1) % ZAP.length]; if (y0 > y !== y1 > y) X.push(x0 + ((y - y0) / (y1 - y0)) * (x1 - x0)); } const l = Math.min(...X), h = Math.max(...X); return [(l + h) / 2, y, h - l, 2 / n]; });
 const SIGN = strips(14), MARK = strips(12);
 /** いなずまの印（立てた看板） */
-const bolt = (T, x, y, z, k) => { for (const [a, b, w, h] of SIGN) T.box(GREEN, x + a * k, y + b * k, z, w * k, h * k + 0.004, 0.06, { m: 'glow' }); };
+export const bolt = (T, x, y, z, k) => { for (const [a, b, w, h] of SIGN) T.box(GREEN, x + a * k, y + b * k, z, w * k, h * k + 0.004, 0.06, { m: 'glow' }); };
 /** 充電器 1 台。白い柱・画面・緑の光・電線 */
-function post(T, x, z) {
+export function post(T, x, z) {
   T.box(0xb9bab4, x, 0.2, z, 1.1, 0.16, 0.8, { m: 'concrete', s: 1 }).block(WHITE, x, 0.27, z, 0.62, 1.86, 0.34, { m: 'gloss' }).box(DARK, x, 1.42, z + 0.18, 0.44, 0.94, 0.03, { m: 'gloss' }).box(0x9fe8ff, x, 1.62, z + 0.2, 0.32, 0.22, 0.02, { m: 'glow' }).box(GREEN, x, 2.15, z, 0.64, 0.05, 0.36, { m: 'glow' });
   for (const s of [-1, 1]) T.box(GREEN, x + s * 0.315, 1.2, z + 0.1, 0.02, 1.7, 0.04, { m: 'glow' }); T.pipe(0x17181a, 0.03, [x + 0.24, 1.15, z + 0.2], [x + 0.4, 0.62, z + 0.34]).pipe(0x17181a, 0.03, [x + 0.4, 0.62, z + 0.34], [x + 0.3, 1.0, z + 0.26]);
 }
