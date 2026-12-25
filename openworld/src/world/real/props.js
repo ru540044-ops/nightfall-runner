@@ -1,7 +1,7 @@
 // 本物の街の、道ばたの物: 木・街灯・自販機・止まっている車など（純ロジック）。場所は写し取った物、形は今までの街の形を使う
 import { layerOf } from '../jp/layers.js';
 import { VEND_COLOR } from '../jp/vend.js';
-import { chance } from './houses.js';
+import { chance } from './dice.js';
 import { D, FLOOR, NW, ND, STEP, W } from './ground.js';
 
 const GLOSS = layerOf('gloss'), FLAT = layerOf('flat'), GLOW = layerOf('lamp'), CONC = layerOf('concrete'), WARM = [1, 0.85, 0.62], COOL = [0.85, 0.95, 1];

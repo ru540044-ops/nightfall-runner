@@ -4,6 +4,7 @@ import { bendPack } from '../bend-mesh.js';
 import { meshFar } from '../chunk.js';
 import { createMesher } from '../jp/mesh.js';
 import { CHUNK_D as D, CHUNK_W as W } from '../jp/grid.js';
+import { stepBack } from './crown.js';
 import { buildDecks, deckAt, deckOf, piers, railed } from './decks.js';
 import { NW, STEP, buildGround, buildPaint, rasterOf } from './ground.js';
 import { createBlock, reachable, townOf } from './front.js';
@@ -35,7 +36,7 @@ const mid = (r) => { let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { x
 
 const busyOf = (id) => (a, b) => lively(id, a, b);
 export function createReal(id, base, shapes) {
-  const store = createStore(base, id, undefined, (b) => cutHouses(id, b)), us = id === 'newyork';
+  const store = createStore(base, id, undefined, (b) => { const l = cutHouses(id, b); return us ? l.map(stepBack) : l; }), us = id === 'newyork';
   return {
     id, real: true, store,
     async near(n, t) {

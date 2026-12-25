@@ -11,7 +11,7 @@ export const LAYERS = {
 };
 export const LAYER_NAMES = Object.keys(LAYERS);
 // 絵を使わない質感: gloss 塗った金属・つやのある物／glow いつもその色で光る／flat つや消し／window 部屋の見える窓／lamp 夜だけ光る灯り／neon 夜に強く光る看板／water 水面／boutique・clothes 高級店・服の店の中が見える窓
-export const PLAIN = { gloss: 60, glow: 61, flat: 62, window: 63, lamp: 64, neon: 65, water: 66, chrome: 67, boutique: 69, clothes: 70 };
+export const PLAIN = { gloss: 60, glow: 61, flat: 62, window: 63, lamp: 64, neon: 65, water: 66, chrome: 67, boutique: 69, clothes: 70, /* 屋上の床（render/roof-map.js） */ roof: 72 };
 export const layerOf = (name) => PLAIN[name] ?? LAYER_NAMES.indexOf(name);
 const OLD = new Set(LAYER_NAMES.slice(0, 10));
 /** 日本の細かい形（shapes.js）が受け持つ材質か */

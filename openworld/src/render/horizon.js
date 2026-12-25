@@ -1,6 +1,7 @@
 // 地平線までの景色を描く: 山・海・町の地面が 1 回、遠くの建物が 1 回。近くの街ができている所は、表（mask）を見て消す
 import * as THREE from 'three';
 import { CX, CZ } from '../world/jp/grid.js';
+import { FACADE_FAR } from './facade-far.js';
 import { wire } from './shared.js';
 
 const SIZE = 128, TW = CX * 8, TD = CZ * 8, HASH = 'float hh(vec2 p) { p = fract(p * vec2(.1031, .1373)); p += dot(p, p.yx + 33.33); return fract((p.x + p.y) * p.x); }\nfloat vn(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3. - 2. * f); return mix(mix(hh(i), hh(i + vec2(1., 0.)), f.x), mix(hh(i + vec2(0., 1.)), hh(i + 1.), f.x), f.y); }\n';
@@ -24,6 +25,17 @@ const TALL = `
   vec3 wall = uUs > .5 ? (r < .25 ? vec3(.33, .17, .12) : r < .5 ? vec3(.42, .37, .3) : vec3(.36, .36, .36)) : (r < .3 ? vec3(.5, .49, .46) : r < .5 ? vec3(.36, .33, .3) : vec3(.42, .43, .44)); vec3 pane = mix(vec3(.05, .07, .085), vec3(.13, .2, .26), glass); float win = abs(vN.y) > .5 ? 0. : mix(.42, step(f.x, .33) * step(f.y, .27), fine);
   vec3 c = mix(wall * (.8 + .4 * fract(tw * 37.)), pane, mix(win, .82, glass)); if (vKindB < .5 && vN.y > .5) c = r < .4 ? vec3(.12, .13, .15) : vec3(.2, .11, .08); if (vKindB > 1.5) c = fract(vFogW.y / 46.) < .5 ? vec3(.55, .07, .03) : vec3(.7, .68, .64); if (vN.y > .5) c = mix(c, vec3(.7, .75, .82), uSnow * .85); diffuseColor.rgb = c; diffuseColor.a = 1.;
   float on = hh(floor(g) + floor(tw * 977.)), lit = mix(.035 + .06 * hh(vInfo.xy * .37), step(.6, on) * step(f.x, .33) * step(f.y, .27), fine) * step(abs(vN.y), .5); vLit = (vKindB > 1.5 ? vec3(1.3, .35, .1) * .5 : vec3(1., .78, .5) * lit * 1.15) * uNight; `;
+/** 本物の街の箱: 近くの建物と同じ表（色・窓・飾り）で描く。vTint = 色と、見た目の番号 + 1 */
+const REAL = `
+  int s = int(vTint.a * 255. + .5) - 1; vec4 D = FDIM[s]; float seed = floor(vInfo.z * 255.), G = min(4.6, vSize.y * .4), fl = max(1., floor((vSize.y - G) / D.y + .4)), fh = (vSize.y - G - .8) / fl; vec3 tint = pow(vTint.rgb, vec3(2.2)); vMix = vec2(.85, 0.);
+  if (abs(vN.y) > .5) {
+    vec2 m = vP.xz * vSize.xz, e = vSize.xz * .5 - abs(m); vec3 c = mix(vec3(.24, .22, .19), vec3(.5, .46, .39), hh(vec2(seed, 5.))) * (.8 + .3 * vn(m * .13 + seed)); vec2 hc = (vec2(hh(vec2(seed, 1.)), hh(vec2(seed, 2.))) - .5) * vSize.xz * .4, q = abs(m - hc) - vSize.xz * .16;
+    c = mix(c, tint * .9 + .03, step(max(q.x, q.y), 0.)); c *= 1. - .3 * step(min(e.x, e.y), 1.); diffuseColor.rgb = mix(c, vec3(.7, .75, .82), uSnow * .85); vLit = vec3(0.);
+  } else {
+    vec2 p = vec2((abs(vN.x) > .5 ? vP.z * vSize.z : vP.x * vSize.x) / D.x + 40., (vP.y * vSize.y - G) / fh), gx = dFdx(p), gy = dFdy(p), fw = max(sqrt(gx * gx + gy * gy), vec2(1e-4)); float groove, win; vec3 wall = dress(s, p, fw, fl, seed, tint * .95, groove), c, em, v = normalize(vFogW - cameraPosition), n = normalize(vWn2); farWall(s, p, fw, fl, seed, wall, tint, groove, c, em, win);
+    float glassy = D.w > 2.5 && D.w < 3.5 ? 1. : 0., fres = pow(1. - clamp(-dot(v, n), 0., 1.), 4.); em += townRef(reflect(v, n), seed, 0.) * win * (.1 + .7 * fres); vMix = vec2(mix(.8, mix(.22, .06, glassy), win), win * mix(.5, .82, glassy)); diffuseColor.rgb = c; vLit = em;
+  }
+  diffuseColor.a = 1.;`;
 export function createHorizon(scene) {
   const cells = new Uint8Array(SIZE * SIZE * 4), mask = new THREE.DataTexture(cells, SIZE, SIZE), own = { uMask: { value: mask }, uUs: { value: 0 } }; mask.magFilter = mask.minFilter = THREE.NearestFilter; let made = [];
   const land = wire(new THREE.MeshStandardMaterial({ roughness: 1, metalness: 0 }), 'farland', { lamps: false, edit(s) {
@@ -32,8 +44,8 @@ export function createHorizon(scene) {
     s.fragmentShader = s.fragmentShader.replace(/}\s*$/, BLUE + '\n}');
   } });
   const tall = wire(new THREE.MeshStandardMaterial({ roughness: 0.75, metalness: 0 }), 'fartall', { lamps: false, edit(s) {
-    Object.assign(s.uniforms, own); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${MASK}attribute vec4 iInfo; attribute vec4 iSize; varying vec4 vInfo; varying vec3 vSize; varying vec3 vP; varying vec3 vN; varying float vKindB;`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvInfo = iInfo; vSize = iSize.xyz; vKindB = iSize.w; vP = position; vN = normal; transformed.xz *= mix(1., iInfo.w, step(.5, position.y)); if (loaded(iInfo.xy)) transformed = vec3(0.);');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${HASH}uniform float uUs; uniform float uNight; uniform float uSnow; varying vec4 vInfo; varying vec3 vSize; varying vec3 vP; varying vec3 vN; varying float vKindB; vec3 vLit;`).replace('#include <map_fragment>', `{${TALL}}`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vLit;'); s.fragmentShader = s.fragmentShader.replace(/}\s*$/, BLUE + '\n}');
+    Object.assign(s.uniforms, own); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${MASK}attribute vec4 iInfo; attribute vec4 iSize; attribute vec4 iTint; varying vec4 vInfo; varying vec4 vTint; varying vec3 vWn2; varying vec3 vSize; varying vec3 vP; varying vec3 vN; varying float vKindB;`).replace('#include <begin_vertex>', '#include <begin_vertex>\nvInfo = iInfo; vTint = iTint; vWn2 = mat3(instanceMatrix) * normal; vSize = iSize.xyz; vKindB = iSize.w; vP = position; vN = normal; transformed.xz *= mix(1., iInfo.w, step(.5, position.y)); if (loaded(iInfo.xy)) transformed = vec3(0.);');
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${HASH}uniform float uUs; uniform float uNight; uniform float uSnow; varying vec4 vInfo; varying vec3 vSize; varying vec3 vP; varying vec3 vN; varying float vKindB; varying vec4 vTint; varying vec3 vWn2; vec3 vLit; vec2 vMix;`).replace('void main() {', FACADE_FAR + '\nvoid main() {').replace('#include <map_fragment>', `if (vTint.a > .002) {${REAL}} else { vMix = vec2(.75, 0.); ${TALL}}`).replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vMix.x;').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vMix.y;').replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance = vLit;'); s.fragmentShader = s.fragmentShader.replace(/}\s*$/, BLUE + '\n}');
   } });
   const add = (m) => { m.frustumCulled = false; m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = false; scene.add(m); made.push(m); };
   return {
@@ -41,7 +53,7 @@ export function createHorizon(scene) {
     /** h = buildHorizon の結果 */
     show(h, us) {
       for (const m of made.splice(0)) { scene.remove(m); m.geometry.dispose(); m.dispose?.(); } own.uUs.value = us ? 1 : 0; const g = new THREE.BufferGeometry(), A = (a, k, norm) => new THREE.BufferAttribute(a, k, norm); g.setAttribute('position', A(h.pos, 3)); g.setAttribute('normal', A(h.nor, 4, true)); g.setAttribute('aKind', A(h.kind, 4, true)); g.setAttribute('aMore', A(h.more, 4, true)); g.setAttribute('aLog', A(h.log, 2)); g.setIndex(A(h.idx, 1)); add(new THREE.Mesh(g, land));
-      const b = new THREE.BoxGeometry(1, 1, 1); b.translate(0, 0.5, 0); const N = h.box.n, inst = (a) => new THREE.InstancedBufferAttribute(a, 4); b.setAttribute('iInfo', inst(h.box.info)); b.setAttribute('iSize', inst(h.box.size)); const m = new THREE.InstancedMesh(b, tall, N), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(); for (let i = 0; i < N; i++) { const o = i * 4; m.setMatrixAt(i, M.compose(P.set(h.box.at[o], h.box.at[o + 1] - 1.5, h.box.at[o + 2]), Q.setFromAxisAngle(Y, h.box.at[o + 3]), S.set(h.box.size[o], h.box.size[o + 1] + 1.5, h.box.size[o + 2]))); } add(m);
+      const b = new THREE.BoxGeometry(1, 1, 1); b.translate(0, 0.5, 0); const N = h.box.n, inst = (a) => new THREE.InstancedBufferAttribute(a, 4); b.setAttribute('iInfo', inst(h.box.info)); b.setAttribute('iSize', inst(h.box.size)); b.setAttribute('iTint', new THREE.InstancedBufferAttribute(h.box.tint || new Uint8Array(N * 4), 4, true)); const m = new THREE.InstancedMesh(b, tall, N), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(); for (let i = 0; i < N; i++) { const o = i * 4; m.setMatrixAt(i, M.compose(P.set(h.box.at[o], h.box.at[o + 1] - 1.5, h.box.at[o + 2]), Q.setFromAxisAngle(Y, h.box.at[o + 3]), S.set(h.box.size[o], h.box.size[o + 1] + 1.5, h.box.size[o + 2]))); } add(m);
     },
     /** 近くの街ができた・消えた（遠い区画の番号） */
     cover(N, T, on) { const a = N + SIZE / 2, b = T + SIZE / 2; if (a < 0 || b < 0 || a >= SIZE || b >= SIZE) return; const v = on ? 255 : 0, i = (b * SIZE + a) * 4; if (cells[i] === v) return; cells[i] = v; mask.needsUpdate = true; },

@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import { LAYERS, LAYER_NAMES } from '../world/jp/layers.js';
 import { FACADE_MAP, FACADE_PARS, FACADE_VERT } from './facade.js';
+import { ROOF_MAP, ROOF_TEST } from './roof-map.js';
 import { U, wire } from './shared.js';
 
 const N = LAYER_NAMES.length, list = (f) => `float[${N}](${LAYER_NAMES.map((k) => (f(LAYERS[k]) ?? 0).toFixed(3)).join(',')})`;
@@ -44,7 +45,7 @@ vec3 room(vec3 wp, vec3 n, vec3 v, float shop, out float on, out float veil) {
 ${FACADE_PARS}`;
 const MAP = `
 float pFl = step(127.5, vPl), pL = vPl - 128. * pFl; int pi = int(min(pL, ${N - 1}.)); float pon = step(pL, ${N - 1}.5), pdist = length(vViewPosition); vec3 pWn = normalize(vWn); vec4 pm = vec4(.5, .5, .8, 1.); vec3 pEm = vec3(0.); float pRough = .8, pMetal = 0., pWetK = 0.; vec2 pn = vec2(0.);
-if (pL > 75.5) { ${FACADE_MAP} } else if (pon > .5) {
+if (pL > 75.5) { ${FACADE_MAP} } else if (${ROOF_TEST}) { ${ROOF_MAP} } else if (pon > .5) {
   vec3 pc = texture(uPh, vec3(vPu, float(pi))).rgb * uPg[pi]; vec3 pf = texture(uPh, vec3(vPu * .137 + .31, float(pi))).rgb * uPg[pi]; pc = min(pc, vec3(3.)) * mix(1., clamp(dot(pf, vec3(.333)), .5, 1.6), .45);
   pm = texture(uPn, vec3(vPu, float(pi))); pn = (pm.xy * 2. - 1.) * PBUMP[pi] * (1. - smoothstep(40., 120., pdist)); pRough = clamp(pm.z * PROUGH[pi], .08, 1.); pMetal = PMETAL[pi]; diffuseColor.rgb *= vPt * pc;
   float grime = abs(pWn.y) < .5 ? mix(1., .8 + .2 * smoothstep(0., 2.2, vFogW.y) , .8) * (1. - .16 * vn(vec2(vPu.x * 3.1, vFogW.y * .16)) ) : 1.; diffuseColor.rgb *= grime;

@@ -1,5 +1,5 @@
 // 本物の街の、足りない街灯をおぎなう（純ロジック）。データにある街灯は一部だけなので、暗い道と歩道に、同じ間かくで立てる
-import { chance } from './houses.js';
+import { chance } from './dice.js';
 import { D, FLOOR, ND, NW, STEP, W } from './ground.js';
 
 const GAP = 17, REACH = 6.5, WARM = [1, 0.85, 0.62], US = [1, 0.8, 0.52], GLOW = [[1, 0.62, 0.78], [0.62, 0.84, 1], [1, 0.82, 0.55], [0.8, 0.7, 1]];

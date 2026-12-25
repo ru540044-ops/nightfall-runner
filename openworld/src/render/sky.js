@@ -38,7 +38,7 @@ export function createSky({ scene, renderer, loader, base }) {
     dome, get ready() { return !!env; },
     /** L = daylight() の結果。now = 一度に計算を終わらせる */
     update(L, dt, now = false) {
-      U.uSunD.value.set(...L.sun); U.uSunC.value.setRGB(...L.color).multiplyScalar(L.key); U.uAir.value.set(L.fog, 70, L.over, L.night); own.uCv.value.x = L.cloud; own.uCv.value.y = (own.uCv.value.y + dt * 0.00022) % 1; own.uMoonD.value.set(...L.moon); U.uNight.value = L.lamps; U.uWet.value = L.wet; U.uRain.value = L.rain; U.uTime.value = (U.uTime.value + dt) % 3600; U.uGlow.value.setRGB(0.024, 0.017, 0.012).multiplyScalar(L.night * (1 + L.over * 1.6));
+      U.uSunD.value.set(...L.sun); U.uSunC.value.setRGB(...L.color).multiplyScalar(L.key); U.uAir.value.set(L.fog, 70, L.over, L.night); own.uCv.value.x = L.cloud; own.uCv.value.y = (own.uCv.value.y + dt * 0.00022) % 1; own.uMoonD.value.set(...L.moon); U.uNight.value = L.lamps; U.uWet.value = L.wet; U.uRain.value = L.rain; U.uTime.value = (U.uTime.value + dt) % 3600; U.uGlow.value.setRGB(0.024, 0.017, 0.012).multiplyScalar(L.night * (1 + L.over * 1.6)); const g = L.gold * L.day; U.uGlow.value.r += 0.27 * g; U.uGlow.value.g += 0.165 * g; U.uGlow.value.b += 0.06 * g; U.uFill.value.setRGB(...L.fill);
       const stale = Math.abs(L.el - last.el) > (Math.abs(L.el) < 0.25 ? 0.008 : 0.03) || Math.abs(L.over - last.over) > 0.12 || Math.abs(L.haze - last.haze) > 0.25; if (row >= H && (stale || now)) { job = { el: L.el, haze: L.haze }; last = { el: L.el, over: L.over, haze: L.haze }; row = 0; }
       if (row < H) { const n = now ? H : 2; for (let k = 0; k < n && row < H; k++) line(row++); if (row >= H) finish(); }
     },

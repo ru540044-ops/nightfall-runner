@@ -2,7 +2,10 @@
 import { BEND } from '../bend.js';
 import { CHUNK_D as D, CHUNK_W as W } from '../jp/grid.js';
 import { noise, ridges } from '../relief.js';
+import { spireOf, steps } from './crown.js';
+import { TOWERS, chance, towerDice } from './dice.js';
 import { keepHeight } from './marks/index.js';
+import { STYLE_NAMES, look } from './styles.js';
 
 const STEP = 126, SEA = -1.6, OUT = 15500;
 /** 東京から見える富士山。本物は 99 km 先なので、同じ大きさに見えるように縮めて、近くに置く [x, z, 高さ, すその半径] */
@@ -21,8 +24,13 @@ export function buildRealHorizon(id, info, cover, sky, max) {
   for (let j = 0; j < m - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.push(a, c, d, a, d, b); }
   return { pos, nor, kind, more, log, idx: Uint32Array.from(idx), box: boxes(id, info.sky, sky, max) };
 }
+/** 遠くの建物の箱。色・窓・段は、近くの建物と同じ決め方（styles.js・crown.js）。tint = 色と、見た目の番号 + 1 */
 function boxes(id, all, sky, max) {
-  const v = new Int16Array(sky.buffer.slice(sky.byteOffset, sky.byteOffset + all * 14)), n = Math.min(all, max || all), at = new Float32Array(n * 4), size = new Float32Array(n * 4), info = new Float32Array(n * 4), g = (k, i) => v[k * all + i];
-  for (let i = 0; i < n; i++) { const x = g(0, i) / 2, z = g(1, i) / 2, h = keepHeight(id, x, z, g(4, i) / 10) || 0.01; /* 目印の所は、どける */ at.set([x, BEND.high(x, z), z, (g(5, i) / 1000) * Math.PI], i * 4); size.set([g(2, i) / 10, h, g(3, i) / 10, h > 10.5 ? 1 : 0], i * 4); info.set([x, z, ((x * 13.7 + z * 7.3) % 1 + 1) % 1, 1], i * 4); }
-  return { at, size, info, n };
+  const v = new Int16Array(sky.buffer.slice(sky.byteOffset, sky.byteOffset + all * 14)), n = Math.min(all, max || all), g = (k, i) => v[k * all + i], us = id === 'newyork', at = [], size = [], info = [], tint = [];
+  for (let i = 0; i < n; i++) {
+    const x = g(0, i) / 2, z = g(1, i) / 2, w = g(2, i) / 10, d = g(3, i) / 10, h = keepHeight(id, x, z, g(4, i) / 10); if (!h) continue; /* 目印の所は、どける */ const a = w * d, q = h > TOWERS ? towerDice(x, z) : [1, 2, 3].map((k) => chance(x, z, k)), o = look(us, { use: 0, h, near: 0 }, a, q), T = us ? steps(o.s, h, a, q[2]) : null, up = T ? spireOf(o.s, h, a, q[2]) : 0, y = BEND.high(x, z), yaw = (g(5, i) / 1000) * Math.PI, seed = Math.floor(chance(x, z, 4) * 255) / 255 + 0.001;
+    const put = (k, y0, hh, taper) => { at.push(x, y0, z, yaw); size.push(w * k, hh, d * k, h > 10.5 ? 1 : 0); info.push(x, z, seed, taper); tint.push(o.c >> 16, (o.c >> 8) & 255, o.c & 255, STYLE_NAMES.indexOf(o.s) + 1); };
+    if (!T) put(1, y, h, 1); else { const full = h - up; for (const [t, k] of T) put(k, y, t * full, 1); if (up) put(T[T.length - 1][1], y + full, up, 0.04); }
+  }
+  return { at: Float32Array.from(at), size: Float32Array.from(size), info: Float32Array.from(info), tint: Uint8Array.from(tint), n: at.length / 4 };
 }

@@ -6,7 +6,7 @@ export const W = 48, D = 52, LOT = -0.06, SEA = -1.45, DEEP = -3.4, STEP = 0.5, 
 const L = (n) => layerOf(n);
 /** 種類 → [高さ, 質感, 日本の色, アメリカの色, 升目の番号] */
 const KIND = {
-  road: [0, L('road'), 0x5a5d60, 0x54565a, 1], walk: [0.14, L('paver'), 0xb1ada3, 0xb9b5ab, 2], rail: [0.03, L('jari'), 0x857d72, 0x7d776e, 4], court: [0.1, L('sand'), 0xb59a72, 0x7f9a78, 3], plaza: [0.14, L('ishidatami'), 0xc4bdae, 0xb8b2a6, 2],
+  road: [0, L('road'), 0x686762, 0x6b6861, 1], walk: [0.14, L('paver'), 0xb1ada3, 0xb9b5ab, 2], rail: [0.03, L('jari'), 0x857d72, 0x7d776e, 4], court: [0.1, L('sand'), 0xb59a72, 0x7f9a78, 3], plaza: [0.14, L('ishidatami'), 0xc4bdae, 0xb8b2a6, 2],
   grass: [0.11, L('lawn'), 0x7f9a58, 0x86a05c, 3], wood: [0.11, L('kusa'), 0x5f7a44, 0x64804a, 3], gravel: [0.08, L('jari'), 0xa8a296, 0xa39d90, 3], sand: [0.08, L('sand'), 0xd8c89c, 0xd8c89c, 3], lot: [LOT, L('concrete'), 0x8f8c84, 0x86837c, 0], water: [SEA, L('water'), 0x2f5a60, 0x2c5258, 5],
 };
 /** 升目の番号 → 足もとの高さ */
