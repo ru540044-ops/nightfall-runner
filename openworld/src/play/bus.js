@@ -11,7 +11,8 @@ export function createBusRide(X, P) {
   const S = {
     get on() { return on; }, get B() { return B; }, get want() { return want; },
     lay() { land = G.land.id; B = createBuses(land, G.land.roads, G.traffic); on = want = told = null; folk.clear(); },
-    pins: () => (B ? B.lines.slice(0, 1).flatMap((L) => L.stops.map((q) => ({ x: q.px, z: q.pz, mark: 'バ', color: '#9ad0ff' }))) : []),
+    /** 地図で探せる停留所 */ get stops() { return B ? B.lines[0].stops : []; },
+    pins: () => (B ? B.lines.slice(0, 1).flatMap((L) => L.stops.map((q) => ({ x: q.px, z: q.pz, mark: 'バ', color: '#9ad0ff', minor: 1 }))) : []),
     near(m) {
       if (!B || m.y > 2) return null; for (const b of B.list) if (b.at && b.car && b.wait > 0.8 && Math.hypot(b.x - m.x, b.z - m.z) < 7.2) return act(`バスに乗る　${P.$(line().fare)}`, () => S.board(b)); const n = B.near(m.x, m.z, 2.9); return n ? act('バスの時刻表を見る', () => S.table(n)) : null;
     },

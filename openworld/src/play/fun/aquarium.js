@@ -13,7 +13,7 @@ export function createAquarium(F) {
   function learn(k) { const fresh = !book().includes(k); if (fresh) { book().push(k); seen++; save.mood = Math.min(100, save.mood + 3); } ui.info(BOOK[k][1]); ui.pop(BOOK[k][0], 1.6, '#bfeaff'); sound.blip(1); keys(); if (fresh && book().length === Object.keys(BOOK).length) { save.sea.push('all'); P.earn(10_000, '生き物図鑑の完成のお祝い'); sound.fun.cheer(); X.keep(); } }
   const G = {
     /** 部屋に入った時から出るまで、ずっと動かす */ always: (dt) => { t += dt; feed -= dt; draw(dt); }, enter() { fill(); paid = 0; }, get swim() { return swim; },
-    ticket(f) { const day = clock.day; if (save.seaDay === day || paid) return f(); F.talk('星渡アクアリウム', `入館券は ${P.$(PRICE)} です。今日は 1 日、出入りできます。`, [{ t: '買う', note: P.$(PRICE), f: () => F.pay(PRICE, () => { paid = 1; save.seaDay = day; f(); }) }, { t: 'やめる' }]); },
+    ticket(f) { const day = clock.day; if (save.seaDay === day || paid) return f(); F.talk(F.title, `入館券は ${P.$(PRICE)} です。今日は 1 日、出入りできます。`, [{ t: '買う', note: P.$(PRICE), f: () => F.pay(PRICE, () => { paid = 1; save.seaDay = day; f(); }) }, { t: 'やめる' }]); },
     look(k) { G.ticket(() => { at = k; seen = 0; F.begin(G, { tank: '大水そう', reef: 'サンゴの海', jelly: 'クラゲの部屋', ice: 'ペンギンの島' }[k], () => { at = ''; const n = seen; F.stop(); save.mood = Math.min(100, save.mood + 6); P.treat({ mood: 6 }); clock.pass(0.2); if (n) hud.say(`図鑑に ${n} 種類、書きました。（全部で ${book().filter((q) => q !== 'all').length} / ${Object.keys(BOOK).length}）`, 4); }); ui.info('名前を押すと、図鑑に残ります'); keys(); }); },
     near: () => null, step() { const v = VIEW[at]; if (v) F.cam(v[0] + S(t * 0.2) * 0.5 * (at === 'tank' ? 1.6 : 0.4), v[1], v[2], v[3], v[4], v[5], v[6]); }, stop() { at = ''; },
   }; return G;

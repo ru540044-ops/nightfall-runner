@@ -3,6 +3,7 @@ import { lotOf as jpLot } from '../jp/plan.js';
 import { lotOf as usLot } from '../us/plan.js';
 import { quarters } from '../shop/lots.js';
 import { AQUA } from './aqua-at.js';
+import { AQUA_US } from './aqua-us.js';
 
 // n = 看板の番号（art.js）。hours = 開く時・閉まる時（24 をこえたら、次の日の朝まで）
 export const FUN = {
@@ -25,5 +26,5 @@ export const funOpen = (id, h) => { const [a, b] = FUN[id].hours; return (h >= a
 const VEC = [[0, 1], [1, 0], [0, -1], [-1, 0]], front = ([x0, x1, z0, z1], dir, out) => { const [vx, vz] = VEC[dir]; return { x: (x0 + x1) / 2 + vx * ((x1 - x0) / 2 + out), z: (z0 + z1) / 2 + vz * ((z1 - z0) / 2 + out), yaw: Math.atan2(vx, vz), dir }; };
 /** 入口の前の点。{ id, x, z, yaw = 建物を背にした向き } */
 export function funDoors(land) {
-  const out = []; for (const [k, v] of Object.entries(FUN_SITES[land])) { const [a, b] = k.split(',').map(Number); if (land === 'jp') out.push({ id: v, ...front(jpLot(a, b).r, b < 0 ? 0 : 2, 0.5) }); else quarters(usLot(a, b).r).forEach(([r, dir], i) => { if (v[i]) out.push({ id: v[i], ...front(r, dir, 0.6) }); }); } if (land === 'jp') out.push({ id: 'aqua', x: AQUA.x, z: AQUA.z + AQUA.d / 2 + 0.9, yaw: 0 }); return out;
+  const out = []; for (const [k, v] of Object.entries(FUN_SITES[land])) { const [a, b] = k.split(',').map(Number); if (land === 'jp') out.push({ id: v, ...front(jpLot(a, b).r, b < 0 ? 0 : 2, 0.5) }); else quarters(usLot(a, b).r).forEach(([r, dir], i) => { if (v[i]) out.push({ id: v[i], ...front(r, dir, 0.6) }); }); } if (land === 'jp') out.push({ id: 'aqua', x: AQUA.x, z: AQUA.z + AQUA.d / 2 + 0.9, yaw: 0 }); else out.push({ id: 'aqua', name: 'ルナ・ベイ水族館', en: 'LUNA BAY AQUARIUM', x: AQUA_US.x, z: AQUA_US.z + AQUA_US.d / 2 + 0.9, yaw: 0 }); return out;
 }

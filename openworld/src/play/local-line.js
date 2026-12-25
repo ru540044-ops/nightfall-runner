@@ -11,7 +11,7 @@ export function createLocalLine(X, P) {
   const { G, sound, gear, hud } = X; let L = null, t = 0, ding = 0, sore = 0; gear.use(GATE_TOYS);
   return {
     get L() { return L; }, lay() { L = G.land.id === 'jp' ? createLocal() : null; }, blocks: (out) => L?.blocks(out, G.me.x, G.me.z, G.land.roads.side),
-    pins: () => (L ? L.gates.filter((_, i) => i % 3 === 1).map((g) => ({ x: g.x, z: g.z, mark: '踏', color: '#ffd84a' })) : []),
+    pins: () => (L ? L.gates.filter((_, i) => i % 3 === 1).map((g) => ({ x: g.x, z: g.z, mark: '踏', color: '#ffd84a', minor: 1 })) : []),
     step(dt) {
       if (!L) return; L.step(dt); t += dt; sore -= dt; const m = G.me; if (Math.abs(m.z - LOCAL.z) > 400 || G.room) return; const n = L.near(m.x, m.z); if (n && n.g.shut && n.d < 85 && (ding -= dt) < 0) { ding = 0.46; sound.kan?.(Math.max(0, 1 - n.d / 85)); }
       if (sore <= 0 && m.y < 2.4 && L.hit(m.x, m.z, G.mode === 'car' ? 1.2 : 0.35)) { sore = 3; const s = m.z > LOCAL.z ? 1 : -1, w = L.train.way; sound.crash(14); if (G.mode === 'car') { const r = G.ride; r.vx = w * L.train.v * 0.7; r.vz = s * 8; r.z = LOCAL.z + s * 3.4; r.hp = Math.max(0, r.hp - 40); G.cam.shake = 1.5; hud.say('電車とぶつかりました！ 踏切では、かならず止まりましょう。', 4); } else { m.z = LOCAL.z + s * 2.4; m.vz = s * 4; P.fight.hurt(70, { x: m.x, z: LOCAL.z }); hud.say('あぶない！ 線路の中には、入らないでください。', 4); } }

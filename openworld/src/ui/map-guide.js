@@ -1,0 +1,6 @@
+// 道案内の札（DOM）: 小さい地図のとなりに「次を右 120 m」を出す。中身は play/guide-rules.js
+const SHAPE = { up: '<path d="M12 21V4M5.5 10.5L12 4l6.5 6.5"/>', right: '<path d="M6 21v-9a4 4 0 014-4h9M13.5 2.5L19 8l-5.5 5.5"/>', left: '<path d="M18 21v-9a4 4 0 00-4-4H5M10.5 2.5L5 8l5.5 5.5"/>', back: '<path d="M6 21V9a5 5 0 0110 0v8M11 13l5 5 5-5"/>', goal: '<path d="M6 21V4M6 5h12l-3 4 3 4H6"/>' };
+export function createMapGuide(root) {
+  const el = document.createElement('div'), ico = document.createElement('i'), big = document.createElement('b'), small = document.createElement('span'), all = document.createElement('small'); el.className = 'guide'; el.hidden = true; el.setAttribute('aria-live', 'off'); el.append(ico, big, small, all); root.append(el); let last = '', way = '';
+  return { el, /** g = { way, d 文字, text, all 文字, near } | null */ set(g) { const k = g ? `${g.way}|${g.d}|${g.text}|${g.all}|${g.near}` : ''; if (k === last) return; last = k; el.hidden = !g; if (!g) return; if (way !== g.way) { way = g.way; ico.innerHTML = `<svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${SHAPE[way]}</svg>`; } big.textContent = g.d; small.textContent = g.text; all.textContent = g.all; el.classList.toggle('near', !!g.near); } };
+}

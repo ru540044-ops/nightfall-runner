@@ -29,6 +29,6 @@ function usa(u, v, o) {
 export const REGION = { jp, us: usa };
 /** もう設計のある所の、高い建物の高さ（0 = 低い）。k = 0..1 の乱数 */
 export function planTall(id, u, v, k) {
-  if (id === 'jp') { const a = Math.floor(u / CX), b = Math.floor(v / CZ); if (!inJp(a, b)) return -1; const q = jpKind(a, b); if (q === 'lot') return { bay: 62 + 80 * k, danchi: 20 + 16 * k, mall: 14, expo: 16, aqua: 17, fair: 22, museum: 14, onsen: 12 }[typeAt(a, b)] || 0; return q === 'tower' || q === 'screen' ? 34 + 22 * k + 34 * Math.max(0, 1 - Math.hypot(a, b) / 16) : q === 'mansion' ? 16 + 14 * k : q === 'zakkyo' ? 13 + 8 * k : 0; }
+  if (id === 'jp') { const a = Math.floor(u / CX), b = Math.floor(v / CZ); if (!inJp(a, b)) return -1; const q = jpKind(a, b); if (q === 'lot') return { bay: 62 + 80 * k, danchi: 20 + 16 * k, mall: 14, expo: 16, aqua: 17, fair: 22, museum: 14, stadium: 20, onsen: 12 }[typeAt(a, b)] || 0; return q === 'tower' || q === 'screen' ? 34 + 22 * k + 34 * Math.max(0, 1 - Math.hypot(a, b) / 16) : q === 'mansion' ? 16 + 14 * k : q === 'zakkyo' ? 13 + 8 * k : 0; }
   const i = Math.floor(u / us.BW), j = Math.floor(v / us.BD); if (!us.inUs(i, j)) return -1; const q = us.kindOf(i, j); return q === 'towers' ? 70 + 80 * k : q === 'highrise' ? 40 + 35 * k : q === 'casino' ? (i === 28 || i === 31 ? 50 : 60 + 24 * k) : q === 'hotel' ? 22 : q === 'walkup' || q === 'brownstone' ? 13 + 5 * k : 0;
 }

@@ -2,4 +2,5 @@
 import { FAIR_GATE } from './outside.js';
 import { WHEELS } from './coaster.js';
 import { WHEEL } from '../us/marks.js';
-export const FUN_PINS = { jp: [FAIR_GATE.jp, [WHEELS.jp.x, WHEELS.jp.z + 14]], us: [FAIR_GATE.us, [WHEEL.x + 12, WHEEL.z], [2848, 56]] };
+import { STADIUM_GATE } from './stadium.js';
+export const FUN_PINS = { jp: [FAIR_GATE.jp, STADIUM_GATE, [WHEELS.jp.x, WHEELS.jp.z + 14]], us: [FAIR_GATE.us, [WHEEL.x + 12, WHEEL.z], [2848, 56]] };

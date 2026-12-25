@@ -30,7 +30,7 @@ export function quarter(i, j) {
 }
 /** 街区に建てる物 */
 export function kindOf(i, j) {
-  const q = quarter(i, j), k = chance(i, j, 1), d = Math.hypot(i + 0.5, j + 0.5); if (q === 'zone') return zoneOf(i, j).id; if (!inCore(i, j)) return outerKind(i, j); if (i === -3 && j === -4) return 'museum';
+  const q = quarter(i, j), k = chance(i, j, 1), d = Math.hypot(i + 0.5, j + 0.5); if (q === 'zone') return zoneOf(i, j).id; if (!inCore(i, j)) return outerKind(i, j); if (i === -3 && j === -4) return 'museum'; if (i === -10 && j === 1) return 'aquarium';
   if (q === 'downtown') return d < 1 ? 'square' : i === -3 && j === 0 ? 'cityhall' : d < 2.4 ? (k < 0.62 ? 'towers' : 'highrise') : k < 0.34 ? 'towers' : k < 0.8 ? 'highrise' : k < 0.9 ? 'garage' : 'plaza';
   if (q === 'brick') return i === 4 && j === 3 ? 'chinatown' : k < 0.7 ? 'walkup' : k < 0.86 ? 'brownstone' : 'court'; if (q === 'strip') return ['diner', 'gas', 'mall', 'motel', 'burger', 'cinema', 'cars', 'mall'][(((i * 3 + j * 5) % 8) + 8) % 8];
   if (q === 'coast') return j >= 6 ? 'warehouse' : k < 0.5 ? 'bungalow' : k < 0.8 ? 'surf' : 'hotel'; if (q === 'desert') return i === 10 && j === 0 ? 'route' : k < 0.12 ? 'trailers' : k < 0.2 ? 'wind' : 'sand'; if (q === 'suburb') return k < 0.05 ? 'church' : k < 0.12 ? 'playground' : k < 0.16 ? 'gas' : 'homes'; return q;

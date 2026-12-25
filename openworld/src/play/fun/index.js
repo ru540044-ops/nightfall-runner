@@ -17,20 +17,21 @@ import { createCasino } from './casino.js';
 import { createAquarium } from './aquarium.js';
 import { createPark } from './park.js';
 import { createGolf } from './golf.js';
+import { PK_TOYS, createPk } from './pk.js';
 
-const GAMES = { bowl: createBowling, dart: createDarts, pool: createPool, bat: createBatting, ticket: createCinema, stage: createLive, sea: createAquarium, park: createPark, golf: createGolf, ...Object.fromEntries(['slot', 'bj', 'roul'].map((k) => [k, (F) => createCasino(F, k)])) }, PLANS = { ...FUNS, ...FUNS2 };
+const GAMES = { bowl: createBowling, dart: createDarts, pool: createPool, bat: createBatting, ticket: createCinema, stage: createLive, sea: createAquarium, park: createPark, golf: createGolf, pk: createPk, ...Object.fromEntries(['slot', 'bj', 'roul'].map((k) => [k, (F) => createCasino(F, k)])) }, PLANS = { ...FUNS, ...FUNS2 };
 const RIVAL = [['ゲンさん', 'manA'], ['アヤ', 'ladyC'], ['タクヤ', 'tee'], ['ミホ', 'sporty']];
 export function createFun(X, P) {
-  const { G, save, hud, dialog, clock, sound, toys, fun: ui, studio } = X, R = P.rooms, act = (label, f) => ({ what: 'act', label, f }); let doors = [], halls = [], title = '', id = '', Q = null, folk = [], game = null, was = false; const games = {}; toys.use({ ...TOYS, ...TOYS2, ...TOYS3 });
+  const { G, save, hud, dialog, clock, sound, toys, fun: ui, studio } = X, R = P.rooms, act = (label, f) => ({ what: 'act', label, f }); let doors = [], halls = [], title = '', id = '', Q = null, folk = [], game = null, was = false; const games = {}; toys.use({ ...TOYS, ...TOYS2, ...TOYS3, ...PK_TOYS });
   const play = (p, clip) => { if (p.clip === clip) return; p.from = p.clip; p.fromT = p.t; p.blend = 0; p.clip = clip; p.t = 0; }, clock2 = (h) => `${h > 24 ? '翌 ' + (h - 24) : h}:00`, O = () => R.data.at;
   const F = {
-    X, P, ui, toys, play, UP, get on() { return !!id; }, get id() { return id; }, get plan() { return Q; }, get game() { return game; }, get folk() { return folk; }, /** 手に持つ物（バット） */ get arm() { return game?.arm || ''; }, get doors() { return doors; }, games,
+    X, P, ui, toys, play, UP, get on() { return !!id; }, get id() { return id; }, get title() { return title; }, get plan() { return Q; }, get game() { return game; }, get folk() { return folk; }, /** 手に持つ物（バット） */ get arm() { return game?.arm || ''; }, get doors() { return doors; }, games,
     lay() { doors = funDoors(G.land.id); halls = []; },
     /** 近くの看板から、カジノの入口を見つける */ signs(list) { halls = G.land.id === 'us' ? list.map(casinoOf).filter(Boolean) : []; }, get halls() { return halls; }, /** ゴルフの受付（地図の印） */ get tees() { return G.land?.id === 'jp' ? [F.of('golf').course()[0].tee] : []; },
-    door(m) { const g = F.of('park').near(m) || F.of('golf').door(m); if (g) return g; if (m.y > 3) return null; for (const h of halls) if (Math.hypot(h.x - m.x, h.z - m.z) < 3.4) return act(`${h.name}に入る`, () => F.enter(h)); const d = doors.find((q) => Math.hypot(q.x - m.x, q.z - m.z) < 2.3); return d ? act(`${FUN[d.id].name}に入る`, () => F.enter(d)) : null; },
+    door(m) { const g = F.of('park').near(m) || F.of('golf').door(m) || F.of('pk').door(m); if (g) return g; if (m.y > 3) return null; for (const h of halls) if (Math.hypot(h.x - m.x, h.z - m.z) < 3.4) return act(`${h.name}に入る`, () => F.enter(h)); const d = doors.find((q) => Math.hypot(q.x - m.x, q.z - m.z) < 2.3); return d ? act(`${d.name || FUN[d.id].name}に入る`, () => F.enter(d)) : null; },
     enter(d) {
       const V = FUN[d.id], [a, b] = V.hours; title = d.name || V.name; if (P.cops.level > 0) return hud.say('警察に追われている間は、入れません。', 3); if (!funOpen(d.id, clock.hour)) return hud.say(`${V.name}は閉まっています。（${clock2(a)}〜${clock2(b)}）`, 4);
-      R.from([d.x, 0.2, d.z, d.yaw]); sound.bell(); P.fade(title, V.en, 0.9, () => {
+      R.from([d.x, 0.2, d.z, d.yaw]); sound.bell(); P.fade(title, d.en || V.en, 0.9, () => {
         id = d.id; Q = PLANS[id]; const o = [d.x - Q.door[0], UP, d.z - Q.door[1]]; folk = [...Q.staff.map((q) => [q, 0]), ...Q.guests.map((q) => [q, 1]), ...(Q.band || []).map((q) => [q, 2])].map(([[k0, x, z, yaw = 0, c, l], g]) => { const sit = k0 === 'sit', kind = sit || g === 2 && k0 === 'sit' ? c : k0; G.people.kind(kind); const clip = sit ? 'sit' : g === 2 ? c : g ? 'idle2' : 'idle'; return { kind, x: o[0] + x, y: UP + (sit ? 0.02 : 0) + (g === 2 ? Q.rise || 0 : 0), z: o[2] + z, yaw, home: yaw, clip, base: clip, t: x * 1.7 + z, fromT: 0, blend: 1, from: null, size: 1, skin: 1, top: g ? undefined : c, low: g ? undefined : l, hair: null, sit, role: g }; });
         R.open(buildRoom(Q, Q.tone, o, 'fun' + id), { x: d.x, z: d.z, view: Q.view, lit: 1, stand: 1.4, near: F.near, people: F.people, step: F.step, leave: F.leave }); hud.say(`「${V.hi}」`, 4); if (id === 'aqua') F.of('sea').enter();
       });
@@ -58,7 +59,7 @@ export function createFun(X, P) {
     async end(r) {
       const pic = r.post && save.dev.batt > 0 ? await Promise.race([studio.now(540, 675, 0).then((s) => s.small, () => null), new Promise((ok) => setTimeout(ok, 1500, null))]) : null; if (!game) return;
       const best = (save.best ||= {}), top = r.key && r.score > (best[r.key] || 0); if (top) best[r.key] = r.score; save.mood = Math.min(100, save.mood + (r.mood ?? 10)); save.food = Math.max(0, save.food - (r.hungry ?? 4)); clock.pass(r.hours ?? 0.4); P.treat({ mood: r.mood ?? 10 }); P.sns.event('fun'); F.stop(); X.keep();
-      F.talk(r.who || (id && title) || '', r.text + (top ? '\n自分の最高記録です！' : r.key ? `\n最高記録は ${best[r.key]}${r.unit || ' 点'}です。` : ''), [...(r.again ? [{ t: 'もう一度', f: r.again }] : []), ...(pic ? [{ t: '写真と結果を、SNS にのせる', f: () => { P.sns.post({ small: pic, place: FUN[id]?.name || r.place || '', kind: 'fun', score: Math.min(96, 50 + (r.shine || 0) * 45) }, r.post); } }] : []), { t: 'おわり' }]);
+      F.talk(r.who || (id && title) || '', r.text + (top ? '\n自分の最高記録です！' : r.key ? `\n最高記録は ${best[r.key] || 0}${r.unit || ' 点'}です。` : ''), [...(r.again ? [{ t: 'もう一度', f: r.again }] : []), ...(pic ? [{ t: '写真と結果を、SNS にのせる', f: () => { P.sns.post({ small: pic, place: (id && title) || r.place || '', kind: 'fun', score: Math.min(96, 50 + (r.shine || 0) * 45) }, r.post); } }] : []), { t: 'おわり' }]);
     },
     step(dt) {
       const m = G.me; ui.step(dt); toys.begin(); if (id === 'aqua') F.of('sea').always(dt); game?.step?.(dt); toys.end();

@@ -47,7 +47,7 @@ export function railCell(a, b) {
 const downtown = (a, b) => a >= -14 && a <= 13 && b >= -7 && b <= 13;
 const denki = (a, b) => a >= 14 && a <= 21 && b >= 2 && b <= 13;
 const yoko = (a, b) => a >= -21 && a <= -15 && b >= 3 && b <= 9;
-const LAND = { downtown, denki, yoko }, WIDE_Q = { bay: 'bay', new: 'newtown', mall: 'newtown', danchi: 'newtown', station: 'bay', expo: 'bay', fair: 'bay', aqua: 'bay', museum: 'bay', villa: 'newtown', bayside: 'bay', factory: 'industry', tanks: 'industry', depot: 'industry', power: 'industry', quay: 'industry', onsen: 'onsen', field: 'country', farm: 'country', tea: 'country', solar: 'country', golf: 'country', wood: 'forest', beach: 'shore', sea: 'shore' };
+const LAND = { downtown, denki, yoko }, WIDE_Q = { bay: 'bay', new: 'newtown', mall: 'newtown', danchi: 'newtown', station: 'bay', expo: 'bay', fair: 'bay', aqua: 'bay', museum: 'bay', stadium: 'bay', villa: 'newtown', bayside: 'bay', factory: 'industry', tanks: 'industry', depot: 'industry', power: 'industry', quay: 'industry', onsen: 'onsen', field: 'country', farm: 'country', tea: 'country', solar: 'country', golf: 'country', wood: 'forest', beach: 'shore', sea: 'shore' };
 export const quarter = (a, b) => (!inCore(a, b) ? WIDE_Q[typeAt(a, b)] || 'outer' : coreQuarter(a, b));
 const coreQuarter = (a, b) => Object.keys(LAND).find((k) => LAND[k](a, b)) || (Math.max(Math.abs(a), Math.abs(b - 6)) < 24 ? 'inner' : 'outer');
 /** マスに建てる物の種類 */

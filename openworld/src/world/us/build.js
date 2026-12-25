@@ -6,6 +6,7 @@ import { CX, CZ } from '../jp/grid.js';
 import { splitBig } from '../jp/marks.js';
 import { lunaLot } from '../fun/outside.js';
 import { museumUs } from '../raid/outside.js';
+import { aquariumUs } from '../fun/aqua-us.js';
 import { roofLanterns } from './china.js';
 import { brownstoneBlock, court, walkupBlock } from './brick.js';
 import { casino, casinoGate } from './casino.js';
@@ -38,7 +39,7 @@ function downtown(P, kind, i, j, rect, r) {
   for (let k = 0; k < 4; k++) { const x = (x0 + x1) / 2 + (k % 2 ? 1.9 : -1.9), z = z0 + 10 + k * 20; P.box(0x2f5a3a, x, 0.85, z, 1.4, 1.3, 2.4, { m: 'metal', s: 1 }).box(0x1a1c1e, x, 1.55, z, 1.46, 0.1, 2.46, {}); }
 }
 const LOTS = {
-  walkup: (P, rect, r, i) => walkupBlock(P, rect, r, Math.abs(i) < 6), brownstone: brownstoneBlock, chinatown: (P, rect, r) => { walkupBlock(P, rect, r, 1); roofLanterns(P, rect, r); }, homes, bungalow: bungalows, surf: surfRow, hotel, warehouse, church, playground, trailers, wind, route, barn, cattle, crops, orchard, pivot, mainst, townhall, ghost, casino, camp, luna: lunaLot, museum: museumUs, pines: (P, rect, r) => pines(P, rect, r),
+  walkup: (P, rect, r, i) => walkupBlock(P, rect, r, Math.abs(i) < 6), brownstone: brownstoneBlock, chinatown: (P, rect, r) => { walkupBlock(P, rect, r, 1); roofLanterns(P, rect, r); }, homes, bungalow: bungalows, surf: surfRow, hotel, warehouse, church, playground, trailers, wind, route, barn, cattle, crops, orchard, pivot, mainst, townhall, ghost, casino, camp, luna: lunaLot, museum: museumUs, aquarium: aquariumUs, pines: (P, rect, r) => pines(P, rect, r),
   rocks: (P, rect, r) => { sand(P, rect, r, 0.7); const [a, b, c, d] = rect, x = (a + b) / 2, z = (c + d) / 2; if (r() < 0.5) mesa(P, x + (r() - 0.5) * 16, z + (r() - 0.5) * 16, 26 + r() * 22, 24 + r() * 20, 16 + r() * 26, r); else for (let k = 0; k < 3; k++) spire(P, a + 16 + r() * (b - a - 32), c + 16 + r() * (d - c - 32), r); },
   court: (P, rect, r) => { const [a, b, c, d] = rect; P.box(0x7f9a4c, (a + b) / 2, 0.07, (c + d) / 2, b - a, 0.14, d - c, { m: 'lawn', s: 1 }); for (const s of [-1, 1]) court(P, (a + b) / 2 + s * 12, (c + d) / 2 - 18, r); const q = plot(P, [a, b, (c + d) / 2 + 2, d], 0); plaza(q.T, q.W - 4, q.D - 2, r); for (let k = 0; k < 14; k++) P.tree('leaf', a + 3 + (k * (b - a - 6)) / 13, c + 2.4, 7 + r() * 3, 1 + Math.floor(r() * 9e5), 0.1); },
 };
