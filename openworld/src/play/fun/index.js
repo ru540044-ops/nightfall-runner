@@ -58,7 +58,7 @@ export function createFun(X, P) {
     /** 終わり。r = { key 記録の名前, score, text, mood, win, unit } */
     async end(r) {
       const pic = r.post && save.dev.batt > 0 ? await Promise.race([studio.now(540, 675, 0).then((s) => s.small, () => null), new Promise((ok) => setTimeout(ok, 1500, null))]) : null; if (!game) return;
-      const best = (save.best ||= {}), top = r.key && r.score > (best[r.key] || 0); if (top) best[r.key] = r.score; save.mood = Math.min(100, save.mood + (r.mood ?? 10)); save.food = Math.max(0, save.food - (r.hungry ?? 4)); clock.pass(r.hours ?? 0.4); P.treat({ mood: r.mood ?? 10 }); P.sns.event('fun'); F.stop(); X.keep();
+      const best = (save.best ||= {}), top = r.key && r.score > (best[r.key] || 0); if (top) best[r.key] = r.score; save.mood = Math.min(100, save.mood + (r.mood ?? 10)); save.food = Math.max(0, save.food - (r.hungry ?? 4)); clock.pass(r.hours ?? 0.4); P.treat({ mood: r.mood ?? 10 }); P.sns.event('fun', { g: (id && title) || r.place || '' }); F.stop(); X.keep();
       F.talk(r.who || (id && title) || '', r.text + (top ? '\n自分の最高記録です！' : r.key ? `\n最高記録は ${best[r.key] || 0}${r.unit || ' 点'}です。` : ''), [...(r.again ? [{ t: 'もう一度', f: r.again }] : []), ...(pic ? [{ t: '写真と結果を、SNS にのせる', f: () => { P.sns.post({ small: pic, place: (id && title) || r.place || '', kind: 'fun', score: Math.min(96, 50 + (r.shine || 0) * 45) }, r.post); } }] : []), { t: 'おわり' }]);
     },
     step(dt) {

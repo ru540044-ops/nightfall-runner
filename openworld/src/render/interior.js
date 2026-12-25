@@ -35,6 +35,8 @@ export function createInterior({ scene, renderer, camera, surface, clouds = null
     /** 部屋にいる間に、外の街を外の明かりで描く（SNS の写真） */
     outside(f) { if (!home) return f(); const r = U.uRoom.value, w = U.uWet.value, a = U.uAir.value.x; U.uRoom.value = 0; U.uWet.value = home.wet; U.uAir.value.x = home.air; const v = f(); U.uRoom.value = r; U.uWet.value = w; U.uAir.value.x = a; return v; },
     again() { quick = 2; },
+    /** 部屋にいたまま、外の街を映す（配信を見ている間）。false = 部屋にもどる */
+    pause(v) { if (!home) return; if (v) { U.uRoom.value = 0; U.uWet.value = home.wet; U.uAir.value.x = home.air; camera.layers.set(0); } else { camera.layers.set(1); quick = 1; } },
     /** 空の上: 進んだ道のり（m）に合わせて、雲を後ろへ流す */
     fly(miles) { if (home?.sky) clouds?.at(...eye, miles); },
   };

@@ -1,7 +1,8 @@
 // 生配信の決まり: 人・投げ銭・あきられる・炎上・配信停止・あやまる
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { ACTS, BAN_AT, banDay, canLive, commentOf, cool, freshLive, freshRun, moodOf, perform, prime, rankOf, sorry, stageOf, tick } from '../../openworld/src/play/stream-rules.js';
+import { ACTS, BAN_AT, banDay, canLive, cool, freshLive, freshRun, moodOf, perform, prime, rankOf, sorry, stageOf, tick } from '../../openworld/src/play/stream-rules.js';
+import { commentOf } from '../../openworld/src/play/live-chat.js';
 import { FULL, fill } from '../../openworld/src/play/wallet.js';
 import { CLIPS, poseOf } from '../../openworld/src/people/motion.js';
 

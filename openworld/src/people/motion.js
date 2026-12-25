@@ -4,6 +4,7 @@ import { cashClips } from './motion-cash.js';
 import { fightClips } from './motion-fight.js';
 import { roomClips } from './motion-room.js';
 import { streamClips } from './motion-stream.js';
+import { watchClips } from './motion-watch.js';
 export const B = Object.fromEntries(['hips', 'spine', 'chest', 'neck', 'head', 'clavL', 'armL', 'foreL', 'handL', 'clavR', 'armR', 'foreR', 'handR', 'legL', 'shinL', 'footL', 'toeL', 'legR', 'shinR', 'footR', 'toeR'].map((n, i) => [n, i])), NB = 21;
 const D = Math.PI / 180, wrap = (t) => t - Math.floor(t);
 /** 周期 1 の点 [[時刻, 値], …] をなめらかに通る線 */
@@ -51,7 +52,7 @@ export const CLIPS = {
 };
 function phone(o) { set(o, B.armR, -30 * D, 0, -2 * D); set(o, B.foreR, -92 * D, 26 * D, 0); set(o, B.handR, -8 * D, 0, 0); o[B.neck * 3] = 13 * D; o[B.head * 3] = 16 * D; }
 function sitLegs(o, h, k) { for (const [L, s] of [['L', 1], ['R', -1]]) { set(o, B['leg' + L], -h * D, 0, s * 4 * D); set(o, B['shin' + L], k * D); set(o, B['foot' + L], (h - k) * D * 0.9); set(o, B['toe' + L], 0); } set(o, B.hips, 0); }
-Object.assign(CLIPS, fightClips({ B, D, S, TAU, stand, legs, ease, WALK }), streamClips({ B, D, S, TAU, set, stand, legs, sitLegs, WALK }), roomClips({ B, D, S, TAU, set, stand, ease }), cashClips({ B, D, S, TAU, stand, ease }));
+Object.assign(CLIPS, fightClips({ B, D, S, TAU, stand, legs, ease, WALK }), streamClips({ B, D, S, TAU, set, stand, legs, sitLegs, WALK }), watchClips({ B, D, S, TAU, set, stand }), roomClips({ B, D, S, TAU, set, stand, ease }), cashClips({ B, D, S, TAU, stand, ease }));
 export const NAMES = Object.keys(CLIPS);
 /** 1 つの姿勢の関節の角度 */
 export function poseOf(name, t, out = new Float32Array(NB * 3)) { out.fill(0); CLIPS[name].f(out, t); return out; }

@@ -3,7 +3,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { BODIES, CAR_KILL, CRY, bloodOf, dies, edgeOf, goneBy, killHeat } from '../../openworld/src/play/death-rules.js';
-import { ACTS, BAN_AT, commentOf, freshLive, freshRun, moodOf, perform, tick } from '../../openworld/src/play/stream-rules.js';
+import { ACTS, BAN_AT, freshLive, freshRun, moodOf, perform, tick } from '../../openworld/src/play/stream-rules.js';
+import { commentOf } from '../../openworld/src/play/live-chat.js';
 import { fresh, parse } from '../../openworld/src/core/save.js';
 import { CLIPS, poseOf } from '../../openworld/src/people/motion.js';
 

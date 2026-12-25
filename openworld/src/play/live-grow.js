@@ -36,7 +36,7 @@ export function score(L, R, day) { const w = weekOf(day); if (L.week?.n !== w) L
 export function closeWeek(L, day) { const w = weekOf(day); if (!L.week || L.week.n >= w) return null; const last = (L.week.n + 1) * 7 + 0.999, pt = L.week.pt, n = L.week.n; const place = pt > 0 ? board({ ...L, week: { n, pt } }, last).findIndex((r) => r.me) + 1 : 0; L.week = { n: w, pt: 0 }; return place ? { place, yen: PRIZE[place - 1] || 0 } : null; }
 
 /** コラボのさそい: 自分の少し上の人から。1 日 1 回まで、来るとは限らない */
-export function collabFor(L, day, rnd = Math.random) { if (L.subs < 150 || L.col || L.heat >= 60 || rnd() > 0.55) return null; const like = RIVALS.map((r, i) => [Math.abs(Math.log((L.subs + 50) / (r[2] * 0.35 + 50))), i]).sort((a, b) => a[0] - b[0]), i = like[Math.floor(rnd() * 3)][1]; return { i, day, ok: 0 }; }
+export function collabFor(L, day, rnd = Math.random) { if (L.subs < 150 || L.col || L.heat >= 60 || rnd() > 0.55) return null; const like = RIVALS.map((r, i) => [Math.abs(Math.log((L.subs + 50) / (r[2] * 0.35 + 50))), i]).sort((a, b) => a[0] - b[0]), dear = Object.keys(L.fav || {}).filter((k) => L.fav[k].n * 0.8 + L.fav[k].y / 2500 >= 9), i = dear.length && rnd() < 0.6 ? +dear[Math.floor(rnd() * dear.length)] : like[Math.floor(rnd() * 3)][1]; return { i, day, ok: 0 }; }
 /** 人が流れてくる: 盛り上がっている時だけ。戻り値 { name, n } か null */
 export function raidFor(L, R, dt, rnd = Math.random) { if (R.raids > 1 || R.t < 60 || R.hype < 0.55 || R.kills || rnd() > dt / 150) return null; R.raids = (R.raids || 0) + 1; const i = Math.min(RIVALS.length - 1, Math.floor(Math.log10(1 + L.subs) * 2 + rnd() * 3)); return { name: RIVALS[i][0], n: Math.round(12 + R.v * (0.5 + rnd() * 0.9) + rnd() * 20) }; }
 /** 切り抜きをのせた: 次の配信に、見に来る人 */

@@ -1,5 +1,5 @@
 // 配信中のやり取りの画面（DOM）: リクエストの札・話しかけてきた人の札・飛んでくる贈り物
-const ART = {
+export const ART = {
   flower: '<g fill="#ff9ac0"><circle cx="32" cy="17" r="9"/><circle cx="46" cy="28" r="9"/><circle cx="41" cy="44" r="9"/><circle cx="23" cy="44" r="9"/><circle cx="18" cy="28" r="9"/></g><circle cx="32" cy="32" r="8" fill="#ffe08a"/>',
   fire: '<g stroke-width="4" stroke-linecap="round" fill="none"><path stroke="#ffd34d" d="M32 24V8M32 40v16M24 32H8M40 32h16"/><path stroke="#ff7a5a" d="M26 26 15 15M38 26l11-11M26 38 15 49M38 38l11 11"/></g><circle cx="32" cy="32" r="5" fill="#fff"/>',
   rocket: '<path fill="#e9eef4" d="M32 5c9 7 13 17 13 28l-4 12H23l-4-12C19 22 23 12 32 5z"/><circle cx="32" cy="25" r="6" fill="#4a9fe0"/><path fill="#d92038" d="M19 32 9 45l12-1zM45 32l10 13-12-1z"/><path fill="#ffb13d" d="M26 47h12l-6 13z"/>',

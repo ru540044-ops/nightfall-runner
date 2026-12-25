@@ -37,7 +37,7 @@ export function createKitchen(X, P) {
       gauge.start({ ...o, low: 1, title: `${on.i + 1} / ${q.steps.length}　${o.title}`, beat: (ok) => sound.blip(ok ? 1 : 0), done: (n) => { on.hit += n; on.i++; K.next(); } });
     },
     finish() {
-      const q = on.q, stars = starsOf(on.hit, on.all), first = stars > (C.best[q.id] || 0), l0 = lv(); on.done = true; on.stars = stars; clock.pass(q.h); C.made++; C.xp += stars * (first ? 1.5 : 1) * (0.8 + q.lv * 0.2); if (first) C.best[q.id] = stars; prop.show((Q) => DISHES[q.dish](Q), ...spot.board, spot.yaw); look(spot.board); sound.bell(); const l1 = lv(); if (l1 > l0) hud.say(`料理レベルが ${l1} に上がりました！ 新しいレシピを覚えました。`, 5); P.sns.event('cook'); X.keep(); K.done();
+      const q = on.q, stars = starsOf(on.hit, on.all), first = stars > (C.best[q.id] || 0), l0 = lv(); on.done = true; on.stars = stars; clock.pass(q.h); C.made++; C.xp += stars * (first ? 1.5 : 1) * (0.8 + q.lv * 0.2); if (first) C.best[q.id] = stars; prop.show((Q) => DISHES[q.dish](Q), ...spot.board, spot.yaw); look(spot.board); sound.bell(); const l1 = lv(); if (l1 > l0) hud.say(`料理レベルが ${l1} に上がりました！ 新しいレシピを覚えました。`, 5); P.sns.event('cook', { f: q.t }); X.keep(); K.done();
     },
     /** 出来上がり: 何をするか */
     done() {

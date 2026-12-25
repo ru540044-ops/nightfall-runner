@@ -12,7 +12,7 @@ export function createCorner(X, P) {
   const { G, save, hud, dialog, clock, sound, prop } = X, R = P.rooms, act = (label, f) => ({ what: 'act', label, f }); let shop = null, Q = null, folk = [], seat = null, read = 0, dark = false;
   const play = (p, clip) => { if (p.clip === clip) return; p.from = p.clip; p.fromT = p.t; p.blend = 0; p.clip = clip; p.t = 0; }, order = () => P.shop.open(shop, seat ? '席を立つ' : 'もう少し見る', seat ? S.stand : null);
   const S = {
-    get on() { return !!shop; }, get seat() { return seat; }, get night() { return dark; },
+    get on() { return !!shop; }, get kind() { return shop?.kind || ''; }, get seat() { return seat; }, get night() { return dark; },
     /** quiet = 夜、裏口から（人がいない・暗い）。now = すぐに作る（お風呂からもどる時） */
     enter(t, quiet = false, now = false) {
       if (!quiet && !now && !isOpen(t.kind, clock.hour)) return P.shop.open(t); if (!quiet && P.heist.shut(t)) return hud.say(P.heist.shut(t), 3.5); if (P.cops.level > 0) return hud.say('警察に追われている間は、店に入れません。', 3); const m = G.me, s = Math.sin(t.yaw || 0), c = Math.cos(t.yaw || 0), f = (m.x - t.x) * s + (m.z - t.z) * c, k = Math.max(0, 1.3 - f);
