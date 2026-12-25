@@ -1,6 +1,7 @@
 // 管理者のコマンドの表 2: 自分の力・街で起こす事・車・配信・そのほか。形は commands.js の COMMANDS と同じ
 import { STEPS, nameOf } from '../play/cash-rules.js';
 import { num, number, plain, toggle } from './args.js';
+import { SNS_AWAY, SNS_YOMI } from './commands-sns.js';
 
 /** お金をばらまく金額 */
 const strew = (a, A) => { const v = num(a, STEPS[0], STEPS[5], true); return v === null ? null : A.scatter(v); };
@@ -37,7 +38,7 @@ export const MORE = {
   boost: { g: '車', min: 4, use: '/boost 1〜3', t: '自分の車の速さ（倍）', quick: [['ふつう', '1'], ['1.5 倍', '1.5'], ['3 倍', '3']], run: number('boost', 1, 3) },
   paint: { g: '車', min: 2, use: '/paint 色', t: '車の色をぬりかえる', quick: Object.entries(PAINT).map(([k, q]) => [q[0], k]), run: ([a], A) => (Object.hasOwn(PAINT, a || '') ? A.paint(PAINT[a]) : null) },
   fans: { g: '配信', min: 5, use: '/fans 数', t: '配信の登録者を増やす', quick: [['＋1,000 人', '1000'], ['＋10 万人', '100000']], run: number('fans', 1, 10_000_000, { whole: true }) },
-  verify: { g: '配信', min: 6, use: '/verify', t: 'SNS の公式マークをもらう', quick: [['もらう', '']], run: plain('verify') },
+  verify: { g: 'SNS', min: 6, use: '/verify', t: 'SNS の公式マークをもらう', quick: [['もらう', '']], run: plain('verify') },
   calm: { g: '配信', min: 3, use: '/calm', t: '炎上と、配信の停止を消す', quick: [['消す', '']], run: plain('calm') },
   seen: { g: '自分', min: 5, use: '/seen', t: '地図の場所を、全部「行った」にする', quick: [['全部', '']], run: plain('seen') },
   food: { g: '自分', min: 3, use: '/food', t: '料理の材料を、全部もらう', quick: [['もらう', '']], run: plain('food') },
@@ -45,7 +46,7 @@ export const MORE = {
   ui: { g: '画面', min: 2, use: '/ui on|off', t: '画面の文字とボタンを消す（きれいに撮る時に）', quick: [['消す', 'off'], ['出す', 'on']], run: toggle('ui') },
 };
 /** 使ったら CMD の画面を閉じて、街を見せる物 */
-export const AWAY = new Set(['fly', 'ghost', 'size', 'hide', 'cam', 'pick', 'back', 'go', 'tp', 'home', 'land', 'fence', 'royal', 'car', 'firework', 'confetti', 'bills', 'scatter', 'free', 'festival', 'parade', 'ufo', 'gather', 'dance', 'freeze', 'snow', 'ui']);
+export const AWAY = new Set(['fly', 'ghost', 'size', 'hide', 'cam', 'pick', 'back', 'go', 'tp', 'home', 'land', 'fence', 'royal', 'car', 'firework', 'confetti', 'bills', 'scatter', 'free', 'festival', 'parade', 'ufo', 'gather', 'dance', 'freeze', 'snow', 'ui', ...SNS_AWAY]);
 /** 探す時の読み方（漢字の言葉だけ） */
-export const YOMI = { hour: 'じこく', tp: 'ざひょう とぶ', jump: 'じゃんぷ たかい', parade: 'ぱれーど だし', ufo: 'ゆーふぉー うちゅうじん', unban: 'かいじょ', weather: 'てんき あめ はれ', day: 'ひにち あした', go: 'ばしょ とぶ', home: 'いえ じたく', land: 'くに にほん', yen: 'おかね えん', stock: 'かぶ', royal: 'くるま', car: 'くるま', own: 'くるま', clear: 'てはい けいさつ', wanted: 'てはい けいさつ', safe: 'けいさつ', tools: 'ごうとう どうぐ', open: 'みせ ぎんこう', fence: 'とうなんしょう', full: 'でんち', coat: 'ふく かいきゅう', speed: 'はしる はやい', closet: 'ふく', house: 'いえ', friends: 'ともだち', crowd: 'ひと', traffic: 'くるま',
+export const YOMI = { ...SNS_YOMI, hour: 'じこく', tp: 'ざひょう とぶ', jump: 'じゃんぷ たかい', parade: 'ぱれーど だし', ufo: 'ゆーふぉー うちゅうじん', unban: 'かいじょ', weather: 'てんき あめ はれ', day: 'ひにち あした', go: 'ばしょ とぶ', home: 'いえ じたく', land: 'くに にほん', yen: 'おかね えん', stock: 'かぶ', royal: 'くるま', car: 'くるま', own: 'くるま', clear: 'てはい けいさつ', wanted: 'てはい けいさつ', safe: 'けいさつ', tools: 'ごうとう どうぐ', open: 'みせ ぎんこう', fence: 'とうなんしょう', full: 'でんち', coat: 'ふく かいきゅう', speed: 'はしる はやい', closet: 'ふく', house: 'いえ', friends: 'ともだち', crowd: 'ひと', traffic: 'くるま',
   fly: 'そらをとぶ ひこう', ghost: 'かべ', god: 'むてき', size: 'からだ おおきさ きょじん', hide: 'すがた とうめい', gravity: 'じゅうりょく つき', cam: 'じゆうなかめら', arms: 'ぶき じゅう', reset: 'もとにもどす', pick: 'ちず とぶ', back: 'もどる まえ', firework: 'はなび', confetti: 'かみふぶき', bills: 'おさつ おかね あめ', scatter: 'おかね ばらまき かねばらまき さつたば', free: 'ただ むりょう おかね ばらまき', festival: 'おまつり やたい', gather: 'ひとをあつめる', dance: 'おどる', freeze: 'じかんをとめる', shops: 'みせ', time: 'じかん はやさ', snow: 'ゆき', fix: 'なおす くるま でんち', boost: 'くるま はやさ', paint: 'くるま いろ', fans: 'とうろくしゃ はいしん', verify: 'こうしきまーく', calm: 'えんじょう', seen: 'ちず ばしょ', food: 'りょうり ざいりょう', info: 'すうじ おもさ ばしょ', ui: 'がめん けす', who: 'かいきゅう', ban: 'きんし' };

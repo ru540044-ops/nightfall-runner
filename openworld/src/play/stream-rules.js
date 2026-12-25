@@ -25,6 +25,8 @@ export function tick(L, R, dt, hour, rnd = Math.random, K = K0) {
   const goal = (6 + L.subs * 0.07 + 26 * R.hype) * (0.35 + R.hype * 2.4) * prime(hour) * (1 + L.heat / 130) * (1 + R.rush * 2.2) * K.view + 420 * R.rush, k = R.rush > 0.3 && R.v < goal ? 0.22 : R.v < goal ? 0.09 : 0.05; R.v += (goal - R.v) * Math.min(1, dt * k); R.top = Math.max(R.top, R.v); R.sum += R.v * dt; const g = R.v * dt * 0.0016 * (0.3 + R.hype) * K.subs; L.subs += g; R.got += g;
   if (R.rush > 0.2) return 0; if (rnd() > Math.min(0.42, 0.02 + R.v * 0.00028) * (0.2 + R.hype) * dt * K.dear) return 0; const r = rnd(), y0 = r < 0.62 ? 100 + Math.floor(rnd() * 5) * 100 : r < 0.92 ? 500 + Math.floor(rnd() * 6) * 500 : r < 0.99 ? 5000 : 10_000, y = Math.round((y0 * K.tip) / 100) * 100; R.tips += y; return y;
 }
+/** 管理者が決めた「見せかけの人数」R.hold = { n, left 秒 }。登録者・お金・順位の点は動かない */
+export function pretend(L, R, dt, hour) { const s = [L.subs, R.got, R.sum, R.tips, R.top, R.v]; tick(L, R, dt, hour, () => 1); [L.subs, R.got, R.sum, R.tips, R.top, R.v] = s; R.v += (R.hold.n - R.v) * Math.min(1, dt * 1.5); if (Math.abs(R.hold.n - R.v) < 1) R.v = R.hold.n; if ((R.hold.left -= dt) <= 0) R.hold = null; return 0; }
 /** 配信停止は、次の日いっぱい */
 export const banDay = (day) => day + 1;
 export const canLive = (L, day) => !(L.ban >= day);

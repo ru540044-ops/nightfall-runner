@@ -23,7 +23,7 @@ export function scenesOf(c) {
 }
 const HOLE = /\{(\w)\}/g;
 /** 穴うめ。値が無い時は null（その文は使わない） */
-export function fillLine(t, d) { let ok = true; const s = t.replace(HOLE, (_, k) => { const v = d[k]; if (v === undefined || v === null || v === '') { ok = false; return ''; } return v; }); return ok ? s : null; }
+export function fillLine(t, d) { let ok = true; const s = t.replace(/\{p\} (?=[ぁ-んァ-ヶ一-龠])/g, '{p}').replace(HOLE, (_, k) => { const v = d[k]; if (v === undefined || v === null || v === '') { ok = false; return ''; } return v; }); return ok ? s : null; }
 const pick = (a, rnd) => a[Math.floor(rnd() * a.length)], WHO = [...new Set([...NAMES, ...Object.values(VOICE).slice(0, 6).flat()])], VOICES = Object.keys(SAY), KEEP = 60;
 export const catOf = (k) => Object.keys(CAT).find((c) => CAT[c].includes(k)) || '';
 /** しばらく出していない文を選ぶ。L = 文、または [英語, 訳]。戻り値 { text, ja, raw } */

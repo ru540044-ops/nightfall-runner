@@ -1,6 +1,7 @@
 // 管理者のコマンド（画面に依存しない）。文字で打っても、ボタンで押しても、同じ表を使う。A = ゲームを動かす係（admin/act.js）
 import { man, num, onoff } from './args.js';
 import { MORE, YOMI } from './commands-more.js';
+import { SNS } from './commands-sns.js';
 import { NAMES, TIERS, rankOf } from './tiers.js';
 
 const WEATHER = { clear: '快晴', fair: '晴れ', cloudy: 'くもり', rain: '雨', mist: 'もや' }, OWN = ['super', 'sports', 'drift', 'muscle', 'cabrio', 'limo', 'grand', 'ev', 'coco', 'mare', 'block', 'sedan', 'wagon', 'kei', 'retro', 'suv', 'jeep', 'van', 'camper', 'pickup', 'keitruck', 'truck', 'bike', 'chopper', 'scooter'], CARS = [...OWN, 'taxi', 'bus', 'school', 'ambulance', 'fire'];
@@ -33,12 +34,12 @@ export const COMMANDS = {
   friends: { g: '街', min: 5, use: '/friends', t: '友だち全員と、いちばん仲よくなる', quick: [['仲よくなる', '']], run: (a, A) => A.friends() },
   crowd: { g: '街', min: 3, use: '/crowd 0〜2', t: '歩く人の多さ', quick: [['いない', '0'], ['ふつう', '1'], ['2 倍', '2']], run: ([a], A) => { const v = num(a, 0, 2); return v === null ? null : A.crowd(v); } },
   traffic: { g: '街', min: 3, use: '/traffic 0〜2', t: '走る車の多さ', quick: [['いない', '0'], ['ふつう', '1'], ['2 倍', '2']], run: ([a], A) => { const v = num(a, 0, 2); return v === null ? null : A.traffic(v); } },
-  ...MORE,
+  ...MORE, ...SNS,
   who: { g: 'ほかの人', min: 4, use: '/who ID', t: '相手の階級と BAN を見る', server: 1 },
   ban: { g: 'ほかの人', min: 4, use: '/ban ID [spam|abuse|exploit|severe] [1|3|7|30|perm]', t: 'BAN する（perm は Creator だけ）', server: 1 },
   unban: { g: 'ほかの人', min: 9, use: '/unban ID', t: 'BAN を解除する', server: 1 },
 };
-export const GROUPS = ['力', '移動', '時間', 'イベント', '街', '車', 'お金', '警察', '自分', '配信', '画面', 'ほかの人'];
+export const GROUPS = ['力', '移動', '時間', 'イベント', '街', '車', 'お金', '警察', '自分', '配信', 'SNS', '画面', 'ほかの人'];
 export const usable = (tier, g = '') => Object.entries(COMMANDS).filter(([, c]) => rankOf(tier) >= c.min && (!g || c.g === g));
 const kata = (s) => String(s).normalize('NFKC').toLowerCase().replace(/[ァ-ヶ]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 96)).replace(/\s+/g, '');
 /** 文字で探す（名前・説明・ボタンの文字）。ひらがなでも、カタカナでもよい。名前で始まる物が先。「/」で始めると、名前だけを見る */

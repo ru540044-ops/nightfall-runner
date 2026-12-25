@@ -2,8 +2,8 @@
 import { createStreamUi } from '../ui/stream.js';
 import { createLivePanel } from '../ui/live-panel.js';
 import { createLiveResult } from '../ui/live-result.js';
-import { ACTS, banDay, canLive, cool, freshRun, moodOf, perform, rankOf, stageOf, tick } from './stream-rules.js';
-import { TITLES, answer, askFor, dearGain, doneAsk, giftOf, lateAsk, metAsk, nameOf, stepAsk, stepTroll, talkFor, thank, tierOf, tipBy, topOf, trollLine } from './live-asks.js';
+import { ACTS, banDay, canLive, cool, freshRun, moodOf, perform, pretend, rankOf, stageOf, tick } from './stream-rules.js';
+import { TITLES, answer, askFor, askOf, dearGain, doneAsk, giftOf, lateAsk, metAsk, nameOf, stepAsk, stepTroll, talkFor, thank, tierOf, tipBy, topOf, trollLine } from './live-asks.js';
 import { RIVALS, boost, closeWeek, collabFor, memberPay, placeOf, raidFor, score } from './live-grow.js';
 import { isKid } from './fight-rules.js';
 import { SCOLD, createActs } from './live-acts.js';
@@ -36,6 +36,7 @@ export function createStream(X, P) {
   function clip(k, up) { const run = R, t = performance.now(); if (!run || run.kills || t - cutAt < 12_000 || !CUT[k]) return; if (run.clips.length >= 3 && Math.min(...run.clips.map((c) => c.up)) >= up) return; cutAt = t; P.clips.cut(1).then((frames) => { if (!frames || run.kills) return; run.clips.push({ label: CUT[k], up, k, frames }); run.clips.sort((a, b) => b.up - a.up); run.clips.length = Math.min(3, run.clips.length); run.view?.draw(); }); }
   /** コメントだけのネタ（人や炎上は動かない）: 雨が降りだした・着いた・ぶつけた など */
   function note(k) { if (!R || !k || R.rush > 0.2) return; recall(R, k); burst.push(k, k, ...(R.v > 60 ? [k] : [])); chat = Math.min(chat, 0.5); }
+  const raided = (q) => { R.v += q.n; hud.say(`${q.name}の配信から、${num(q.n)} 人が来ました！`, 4); S.event('raid'); burst.push('raid', 'raid', 'raid'); };
   const sense = createSense(X, P, note);
   function doAct(k) { if (!R) return; const walk = G.mode === 'walk' && !G.seat; if (k === 'self') return S.flip(true); if (!walk || P.hold > 0 || F.out) return; if (R.self) S.flip(false); acts[k]?.(); }
   const S = {
@@ -55,6 +56,11 @@ export function createStream(X, P) {
       r.view = result.show({ why, log: r.log, rows, top: topOf(r).map(([n, y]) => [n, P.$(y)]), clips: r.clips, onPost: (c) => P.sns.clip(c.frames, `配信の切り抜き「${c.label}」`, { up: c.up }) });
     },
     note, sense,
+    /** 管理者のコマンド（admin/act-sns.js）だけが使う */
+    desk: {
+      chat(k) { burst = Array(9).fill(k); chat = 0.2; }, hold(n) { R.hold = { n, left: 180 }; }, gift(yen) { R.tips += yen; tipped(nameOf(R), yen); }, raid() { const n = Math.round(80 + R.v * 1.2 + Math.random() * 60); raided({ name: pick(RIVALS)[0], n }); return n; },
+      ask(k) { const q = askOf(R, k, { ...now(true), day: true }); if (!q) return false; if (R.ask && R.ask.k === 'go' && P.marked?.ask) P.unmark(); R.ask = q; panel.ask(q); sound.blip(1); return true; },
+    },
     /** 自分を映す・前を映す */
     flip(v = !R?.self) {
       if (!R || !!R.self === v) return; if (v && (G.mode !== 'walk' || G.seat || P.arms.id || F.out || X.finder?.open)) return hud.say('歩いている時だけ、自分を映せます。', 2.5); R.self = v; if (v) { R.first = G.cam.first; G.cam.first = false; G.lens = { zoom: 1, self: true, live: 1 }; G.cam.yaw += Math.PI; G.cam.pitch = 0; } else if (G.lens?.live) { G.lens = null; G.cam.first = R.first; G.cam.yaw += Math.PI; } G.cam.snap();
@@ -70,12 +76,12 @@ export function createStream(X, P) {
       if (W) P.after2(9.5, () => { if (W.yen) P.earn(W.yen, `先週の配信ランキング ${W.place} 位の賞金`); else hud.say(`先週の配信ランキングは、${W.place} 位でした。`, 4); }); if (col) { L.col = col; P.after2(14, () => hud.say(`${RIVALS[col.i][0]}から、コラボのさそいが来ました。スマホの「LIVE」で返事ができます。`, 5)); }
     },
     step(dt) {
-      if (X.I.take('live')) S.menu(); const quick = X.I.take('say'); P.fans.step(dt); if (!R) return; const m = G.me, c = now(), K = boost(L, c); K.dear = dearGain(R); if (!m.on && air && m.vy > 1) jumps++; air = m.on; const yen = tick(L, R, dt, clock.hour, Math.random, K); if (yen) tipped(nameOf(R), yen);
+      if (X.I.take('live')) S.menu(); const quick = X.I.take('say'); P.fans.step(dt); if (!R) return; const m = G.me, c = now(), K = boost(L, c); K.dear = dearGain(R); if (!m.on && air && m.vy > 1) jumps++; air = m.on; const yen = R.hold ? pretend(L, R, dt, clock.hour) : tick(L, R, dt, clock.hour, Math.random, K); if (yen) tipped(nameOf(R), yen);
       save.dev.batt = Math.max(0, save.dev.batt - dt * 0.08 * K.batt); if (save.dev.batt <= 0) return S.stop('電話の電池が切れました。'); if (G.mode === 'fly') return S.stop('飛行機の中では、配信できません。'); if (R.self && (!G.lens?.live || G.mode !== 'walk' || G.seat || P.arms.id || F.out || acts.on)) S.flip(false);
       ui.show(R.v, P.$(R.tips), L.heat); sense.step(dt); coolScenes(R, dt); { const n = R.v >= 10_000 ? 10_000 : R.v >= 1000 ? 1000 : R.v >= 100 ? 100 : 0; if (n > (R.mile || 0)) { R.mile = n; note('mile' + n); } } if ((sample -= dt) < 0) { sample = Math.max(1, R.t / 120); R.log.push(R.v); if (R.log.length > 240) R.log = R.log.filter((_, i) => i % 2); }
       if (R.ask) { const e = stepAsk(R.ask, now(), dt); if (e === 'late') lateAsk(R, false); if (e) endAsk(e); else panel.ask(R.ask); } else if ((askIn -= dt) < 0 && !R.kills) { const q = askFor(L, R, now(true)); askIn = 9; if (q) { R.ask = q; panel.ask(q); sound.blip(1); if (q.at && !P.marked && !P.work.job) P.mark(q.at, q.at.name, 1); } }
       if (R.talk) { if ((R.talk.left -= dt) <= 0) { if (R.talk.kind === 'q') R.hype = Math.max(0.05, R.hype - 0.02); R.talk = null; panel.talk(null); talkIn = 9 + Math.random() * 12; } else panel.talk(R.talk); } else if ((talkIn -= dt) < 0 && !R.kills) { talkIn = 12; R.talk = talkFor(L, R); panel.talk(R.talk); } if (stepTroll(R, dt)) ui.say({ who: R.troll.who, text: trollLine(), bad: 1 });
-      if (quick && !dialog.open) { if (R.talk?.kind === 'q') S.reply(); else panel.primary(); } const raid = raidFor(L, R, dt); if (raid) { R.v += raid.n; hud.say(`${raid.name}の配信から、${num(raid.n)} 人が来ました！`, 4); S.event('raid'); burst.push('raid', 'raid', 'raid'); }
+      if (quick && !dialog.open) { if (R.talk?.kind === 'q') S.reply(); else panel.primary(); } const raid = raidFor(L, R, dt); if (raid) raided(raid);
       chat -= dt; if (chat < 0) { chat = R.rush > 0.35 ? 0.14 + Math.random() * 0.2 : Math.max(0.32, 2.6 / (1 + Math.log10(1 + R.v) * 1.2) * (0.6 + Math.random())); say(burst.length ? burst.shift() : moodOf(L, R)); if (burst.length > 14) burst.length = 14; }
       acts.step(dt); known -= dt; if (known < 0) { known = 5 + Math.random() * 7; const st = stageOf(L.heat), p = st > 0 && G.mode === 'walk' && !G.room ? near(6, (q) => !(q.gawk > 0) && !(q.mad > 0) && !(q.fan > 0)) : null; if (p) { if (st >= 2 && Math.random() < 0.3) { F.bub.say(p, pick(SCOLD), 2.6, 'bad'); F.react.anger(p, 12); } else { F.bub.say(p, pick(KNOWN), 2.6); F.react.gawk(p, 5, true); } } }
     },

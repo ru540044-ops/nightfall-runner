@@ -33,7 +33,11 @@ export const ASKS = {
 /** 次のリクエスト。c = 今のようす。題に合う物が出やすい。悪いノリは「突撃」か、炎上している時だけ */
 export function askFor(L, R, c, rnd = Math.random) {
   const like = TITLES[R.title]?.like || [], bag = []; for (const [k, A] of Object.entries(ASKS)) { if (R.last?.includes(k) || !A.can(c)) continue; if (A.bad && R.title !== 'raid' && L.heat < 40) continue; const n = like.includes(k) ? 3 : 1; for (let i = 0; i < n; i++) bag.push(k); }
-  if (!bag.length) return null; const k = bag[Math.floor(rnd() * bag.length)], A = ASKS[k], q = { k, who: nameOf(R, rnd), text: A.t[Math.floor(rnd() * A.t.length)], left: A.sec, sec: A.sec, on: 0, act: A.act || '' }; if (k === 'go') { q.at = c.spot; q.far = Math.hypot(c.spot.x - c.x, c.spot.z - c.z); q.text = q.text.replace('%', c.spot.name); }
+  if (!bag.length) return null; return askOf(R, bag[Math.floor(rnd() * bag.length)], c, rnd);
+}
+/** 決まった種類のリクエストを作る。今の場所でできない時は null */
+export function askOf(R, k, c, rnd = Math.random) {
+  const A = ASKS[k]; if (!A.can(c)) return null; const q = { k, who: nameOf(R, rnd), text: A.t[Math.floor(rnd() * A.t.length)], left: A.sec, sec: A.sec, on: 0, act: A.act || '' }; if (k === 'go') { q.at = c.spot; q.far = Math.hypot(c.spot.x - c.x, c.spot.z - c.z); q.text = q.text.replace('%', c.spot.name); }
   R.last = [...(R.last || []), k].slice(-4); return q;
 }
 /** 1 こま。戻り値 'done'・'late'・'' */
