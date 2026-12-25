@@ -2,9 +2,11 @@
 import { CHUNK_D, CHUNK_W } from './jp/grid.js';
 
 const FAR = 4, TW = CHUNK_W * FAR, TD = CHUNK_D * FAR;
-export function createStreamer({ scene, surface, leaves, scans, city = '', tier, onNear = () => {}, onDrop = () => {}, onFar = () => {}, onHorizon = () => {}, onCover = () => {} }) {
+export function createStreamer({ scene, surface, leaves, scans, city = '', tier, onNear = () => {}, onDrop = () => {}, onFar = () => {}, onHorizon = () => {}, onMarks = () => {}, onMark = () => {}, onCover = () => {} }) {
   const count = Math.max(1, Math.min(3, (navigator.hardwareConcurrency || 4) - 2)), workers = Array.from({ length: count }, () => new Worker(new URL('./worker.js', import.meta.url), { type: 'module' })), near = new Map(), far = new Map(), asked = new Map(), idle = [...workers]; let land = '', queue = [], ex = 0, ez = 0;
-  for (const w of workers) { w.postMessage({ scans, city }); w.onmessage = ({ data }) => { idle.push(w); asked.delete(data.job + data.key); if (data.error) { console.error('[街]', data.key, data.error); if (data.again && data.job === 'horizon' && data.land === land) queue.push({ job: 'horizon', key: '', a: tier.sky, b: 0, d: 0 }); } else if (data.land === land) (data.job === 'near' ? addNear : data.job === 'far' ? addFar : onHorizon)(data); pump(); }; w.onerror = (e) => console.error('[街] Worker', e.message); }
+  for (const w of workers) { w.postMessage({ scans, city }); w.onmessage = ({ data }) => { idle.push(w); asked.delete(data.job + data.key); if (data.error) { console.error('[街]', data.key, data.error); if (data.again && ONCE[data.job] && data.land === land) queue.push(ONCE[data.job]()); } else if (data.land === land) ({ near: addNear, far: addFar, horizon: onHorizon, marks: onMarks, mark: onMark })[data.job](data); pump(); }; w.onerror = (e) => console.error('[街] Worker', e.message); }
+  /** 街ごとに 1 回だけの仕事: 地平線の景色・目印の遠くの形 */
+  const ONCE = { horizon: () => ({ job: 'horizon', key: '', a: tier.sky, b: 0, d: 0 }), marks: () => ({ job: 'marks', key: '', a: 0, b: 0, d: 0 }) }, KEEP = new Set(['horizon', 'marks', 'mark']);
   const free = (m) => { if (m) { scene.remove(m); m.geometry.dispose(); } };
   /** 遠くと影では、小さい物を描かない */
   const trim = (m, g) => { const all = g.idx.length, main = g.main, big = g.big, x = g.wx, z = g.wz; { m.onBeforeRender = (r, s, cam) => { const e = cam.matrixWorld.elements; m.geometry.setDrawRange(0, Math.hypot(e[12] - x, e[14] - z) > 78 ? main : all); }; m.onBeforeShadow = () => m.geometry.setDrawRange(0, big); } return m; };
@@ -24,13 +26,15 @@ export function createStreamer({ scene, surface, leaves, scans, city = '', tier,
     /** 遠くの区画の、大きな看板 */
     *signs() { for (const f of far.values()) for (const a of f.arts) if (!near.has(Math.floor(a[1] / CHUNK_W) + ',' + Math.floor(a[3] / CHUNK_D))) yield a; },
     get busy() { return queue.length + asked.size; },
-    go(id) { land = id; for (const [k, o] of near) { free(o.solidMesh); free(o.leafMesh); onDrop(o); near.delete(k); } for (const [k, o] of far) { for (const [m] of o.parts) free(m); far.delete(k); } queue = id ? [{ job: 'horizon', key: '', a: tier.sky, b: 0, d: 0 }] : []; asked.clear(); },
+    /** 目印の細かい形を頼む */
+    mark(i) { const key = i + ',0'; if (asked.has('mark' + key) || queue.some((q) => q.job === 'mark' && q.key === key)) return; queue.unshift({ job: 'mark', key, a: i, b: 0, d: 0 }); pump(); },
+    go(id, real = false) { land = id; for (const [k, o] of near) { free(o.solidMesh); free(o.leafMesh); onDrop(o); near.delete(k); } for (const [k, o] of far) { for (const [m] of o.parts) free(m); far.delete(k); } queue = id ? [ONCE.horizon(), ...(real ? [ONCE.marks()] : [])] : []; asked.clear(); },
     /** 目の位置に合わせて、作る区画と捨てる区画を決める */
     update(x, z) {
       ex = x; ez = z; const R = tier.near * CHUNK_W, want = []; const n0 = Math.floor(x / CHUNK_W), t0 = Math.floor(z / CHUNK_D), r = Math.ceil(tier.near) + 1;
       for (let i = n0 - r; i <= n0 + r; i++) for (let j = t0 - r; j <= t0 + r; j++) { const d = Math.hypot((i + 0.5) * CHUNK_W - x, (j + 0.5) * CHUNK_D - z), key = i + ',' + j; if (d < R && !near.has(key) && !asked.has('near' + key)) want.push({ job: 'near', key, a: i, b: j, d }); }
       const N0 = Math.floor(x / TW), T0 = Math.floor(z / TD), q = tier.far; for (let i = N0 - q; i <= N0 + q; i++) for (let j = T0 - q; j <= T0 + q; j++) { const key = i + ',' + j; if (!far.has(key) && !asked.has('far' + key)) want.push({ job: 'far', key, a: i, b: j, d: 60 + Math.hypot((i + 0.5) * TW - x, (j + 0.5) * TD - z) }); }
-      queue = [...queue.filter((q) => q.job === 'horizon'), ...want.sort((a, b) => a.d - b.d)]; pump();
+      queue = [...queue.filter((q) => KEEP.has(q.job)), ...want.sort((a, b) => a.d - b.d)]; pump();
       for (const [k, o] of near) if (Math.hypot(o.x - x, o.z - z) > R + 60) { free(o.solidMesh); free(o.leafMesh); near.delete(k); onDrop(o); hideFar(); }
       for (const [k, o] of far) if (Math.max(Math.abs(o.N - N0), Math.abs(o.T - T0)) > q + 1) { for (const [m] of o.parts) free(m); far.delete(k); onCover(o.N, o.T, false); }
     },

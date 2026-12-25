@@ -3,7 +3,7 @@ import { layerOf } from '../jp/layers.js';
 
 const L = Object.fromEntries(['road', 'concrete', 'jari', 'gloss', 'flat', 'metal', 'paint', 'pave'].map((k) => [k, layerOf(k)]));
 /** 切れ d = [種類, 幅, 格, 点, 高さ] → 使いやすい形 */
-export function deckOf([kind, w, rank, r, hs]) { const dx = r[2] - r[0], dz = r[3] - r[1], len = Math.hypot(dx, dz) || 0.01; return { kind, w, rank, x: (r[0] + r[2]) / 2, z: (r[1] + r[3]) / 2, ax: r[0], az: r[1], bx: r[2], bz: r[3], ux: dx / len, uz: dz / len, len, h0: hs[0], h1: hs[1], thick: kind === 'foot' ? 0.5 : kind === 'rail' ? 1.1 : 1.3 }; }
+export function deckOf([kind, w, rank, r, hs]) { const dx = r[2] - r[0], dz = r[3] - r[1], len = Math.hypot(dx, dz) || 0.01, flat = Math.abs(hs[1] - hs[0]) > len, h = (hs[0] + hs[1]) / 2; /* とても短い切れ端は、かたむきが針のようになるので平らにする */ return { kind, w, rank, x: (r[0] + r[2]) / 2, z: (r[1] + r[3]) / 2, ax: r[0], az: r[1], bx: r[2], bz: r[3], ux: dx / len, uz: dz / len, len, h0: flat ? h : hs[0], h1: flat ? h : hs[1], thick: kind === 'foot' ? 0.5 : kind === 'rail' ? 1.1 : 1.3 }; }
 /** 点が切れの上（はしから m 内がわ）なら、そこの高さ */
 export function deckAt(d, x, z, m = 0) { const px = x - d.x, pz = z - d.z, a = px * d.ux + pz * d.uz, s = px * d.uz - pz * d.ux; return Math.abs(a) > d.len / 2 + 0.05 || Math.abs(s) > d.w / 2 - m ? null : (d.h0 + d.h1) / 2 + ((d.h1 - d.h0) * a) / d.len; }
 /** ふちのさくを付ける所か（ほかの道と合わさる所には、付けない） */

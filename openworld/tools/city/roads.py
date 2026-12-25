@@ -15,6 +15,7 @@ RANK = {'motorway': 7, 'trunk': 6, 'primary': 5, 'secondary': 4, 'tertiary': 3, 
 WIDE_JP = {'motorway': 8.2, 'trunk': 18, 'primary': 16, 'secondary': 13, 'tertiary': 9, 'unclassified': 5.6, 'residential': 4.6, 'living_street': 4.6, 'service': 3.4}
 WIDE_US = {'motorway': 11.4, 'trunk': 13, 'primary': 18.3, 'secondary': 17, 'tertiary': 12.2, 'unclassified': 9.2, 'residential': 10, 'living_street': 7, 'service': 4.2}
 SLOPE = 0.065
+LIFT = 23      # ふつうの高架で、足もとの地面から上げる高さの上限 m
 
 
 def between(rules, value, a, b):
@@ -120,15 +121,18 @@ def heights(list_, high, water):
             ground |= {(r['kind'], r['a']), (r['kind'], r['b'])}
     tree = shapely.STRtree(water)
     nodes, edges, fixed = {}, defaultdict(list), set()
+    for r in ups:
+        near = tree.query(r['line'], predicate='intersects')
+        r['over'] = max((q.length for k in near for q in lines(shapely.intersection(r['line'], water[k]))), default=0)      # 水の上を通る長さ
+    storeys([r for r in ups if r['over'] > 250])
     for i, r in enumerate(ups):
         g = shapely.segmentize(r['line'], 24)
         c = np.array(g.coords)
-        near = tree.query(g, predicate='intersects')
-        over = max((q.length for k in near for q in lines(shapely.intersection(g, water[k]))), default=0)
+        over = r['over']
         foot = r['kind'] == 'road' and r['cls'] not in ROAD
         lv = min(3, max(1, r['level']))
         base = 5.2 + (lv - 1) * 4.5 if foot else 7 + (lv - 1) * 6 if r['kind'] == 'rail' else (9.5 if r['cls'] == 'motorway' else 6.4) + (lv - 1) * 6.4
-        r['top'] = max(base, min(60, 0.05 * over + 9)) if over > 250 else base      # 長い橋: 500 m で 34 m、1 km で 59 m（船が下を通れる高さ）
+        r['top'] = max(base, min(60, 0.05 * over + 9)) + r['storey'] * 6.4 if over > 250 else base      # 長い橋: 500 m で 34 m、1 km で 59 m（船が下を通れる高さ）
         r['pts'], r['ids'] = c, []
         for j, p in enumerate(c):
             k = (r['kind'], r['a'], '') if j == 0 and r['a'] else (r['kind'], r['b'], '') if j == len(c) - 1 and r['b'] else (i, j, 'm')
@@ -139,7 +143,7 @@ def heights(list_, high, water):
             nodes[k] = min(nodes.get(k, 1e9), t)
             if j:
                 L = float(np.hypot(*(p - c[j - 1])))
-                s = 0.45 if r['cls'] == 'steps' else 0.12 if foot else 0.03 if r['kind'] == 'rail' else SLOPE
+                s = 0.45 if r['cls'] == 'steps' else 0.12 if foot and over < 250 else 0.03 if r['kind'] == 'rail' else SLOPE      # 長い橋の歩道は、となりの車道と同じ坂
                 edges[r['ids'][j - 1]].append((k, L * s))
                 edges[k].append((r['ids'][j - 1], L * s))
     banks, grade = embankment(list_, nodes, edges, fixed)
@@ -166,7 +170,9 @@ def heights(list_, high, water):
         g = np.array([high(*p) for p in r['pts']])
         n = len(g)
         line = np.linspace(g[0], g[-1], n) if n > 2 else g      # 下の土地のでこぼこは、橋には出さない
-        r['z'] = np.maximum(np.maximum(line, g * 0.0) + [best[k] for k in r['ids']], g + 0.02)
+        up, line = np.array([best[k] for k in r['ids']]), np.maximum(line, 0)
+        r['z'] = np.maximum(np.maximum(line + np.minimum(up, LIFT), up), g + 0.02)      # 船が下を通れる高さは、海からの高さ。がけの上から渡る橋に、二重に足さない
+    follow(ups, edges, fixed)
     for r in banks:
         r['rise'] = np.array([best[k] for k in r['ids']])
         r['z'] = np.array([high(*p) for p in r['pts']]) + r['rise']
@@ -174,6 +180,39 @@ def heights(list_, high, water):
     for r in banks:
         r['rise'] = r['z'] - np.array([high(*p) for p in r['pts']])
     return ups
+
+
+def follow(ups, edges, fixed):
+    """長い橋の歩道は、車道の高さに合わせる: 車道と重なる所は 4.5 m 上（まん中の遊歩道）、横にある所は同じ高さ"""
+    cars = [r for r in ups if r['kind'] == 'road' and r['cls'] in ROAD and r['over'] > 250]
+    walks = [r for r in ups if r['kind'] == 'road' and r['cls'] not in ROAD]
+    tree = shapely.STRtree([r['line'] for r in cars])
+    if not cars:
+        return
+    for r in walks:
+        for j, p in enumerate(r['pts']):
+            q = shapely.Point(*p)
+            above, beside = [], []
+            for i in tree.query(q.buffer(16), predicate='intersects'):
+                c = cars[i]
+                if c['level'] > r['level']:
+                    continue
+                at = np.concatenate([[0], np.cumsum(np.hypot(*np.diff(c['pts'], axis=0).T))])
+                z = float(np.interp(c['line'].project(q), at, c['z']))
+                (above if q.distance(c['line']) < c['w'] / 2 + 0.8 else beside).append(z)
+            if above or beside:
+                r['z'][j] = max(above) + 4.5 if above else max(beside)
+    gentle(walks, edges, fixed)
+
+
+def storeys(long):
+    """2 階建てや 3 階建ての長い橋: 上から見て重なる物を、下から数える（同じ高さに重ねない）"""
+    foot = [r['line'].buffer((r.get('w') or (3 if r['kind'] == 'road' else 4)) / 2 - 0.4, cap_style='flat') for r in long]
+    tree = shapely.STRtree(foot)
+    for i in sorted(range(len(long)), key=lambda k: long[k]['level']):
+        r = long[i]
+        under = [k for k in tree.query(foot[i], predicate='intersects') if long[k]['level'] < r['level'] and foot[k].intersection(foot[i]).area > 0.1 * foot[i].area]      # 横切るだけの道は、数えない
+        r['storey'] = max((long[k]['storey'] + 1 for k in under), default=0)
 
 
 def gentle(rails, edges, grade):

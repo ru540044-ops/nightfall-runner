@@ -14,6 +14,7 @@ import { buildProps, parked } from './props.js';
 import { TOWER, gapOf, pylonForms } from './pylon.js';
 import { buildSigns } from './signs.js';
 import { lively } from './busy.js';
+import { buildMark, cutHouses, farMarks, markArts } from './marks/index.js';
 import { createShell, join } from './shell.js';
 import { createStore } from './store.js';
 
@@ -33,7 +34,7 @@ const mid = (r) => { let x = 0, z = 0; for (let i = 0; i < r.length; i += 2) { x
 
 const busyOf = (id) => (a, b) => lively(id, a, b);
 export function createReal(id, base, shapes) {
-  const store = createStore(base, id), us = id === 'newyork';
+  const store = createStore(base, id, undefined, (b) => cutHouses(id, b)), us = id === 'newyork';
   return {
     id, real: true, store,
     async near(n, t) {
@@ -51,6 +52,9 @@ export function createReal(id, base, shapes) {
         meshFar(c.t.filter((q) => q[0] === 'tree' || q[0] === 'wood').map((q) => ({ t: 'tree', kind: 'leaf', x: q[1], z: q[2], h: q[0] === 'wood' ? 10 : 8, seed: 1, y0: high(q[1], q[2]) })), shapes, x, z, M, F); parts.push(done(S), bendPack(A.done(), x, z, [], true)); leaves.push(done(F)); });
       const solid = join(parts), leaf = join(leaves); if (solid) { solid.wx = x; solid.wz = z; solid.main = solid.big = solid.idx.length; } if (leaf) { leaf.wx = x; leaf.wz = z; leaf.main = leaf.big = leaf.idx.length; } return { N: N0, T: T0, x, z, solid, leaf, cuts: [solid ? solid.cuts.filter((_, i) => i % 2 === 0) : [0], leaf ? leaf.cuts : [0]], arts };
     },
+    /** 目印: 遠くの形を全部 / 近くの細かい形 1 つ */
+    async marks() { await store.open(); BEND.use(id); return { marks: farMarks(id, shapes), arts: markArts(id) }; },
+    async mark(i) { await store.open(); BEND.use(id); return { i, pack: buildMark(id, i, true, shapes) }; },
     async horizon(max) { await store.open(); const [cover, sky] = await Promise.all([store.unzip('cover.bin'), store.unzip('skyline.bin')]); BEND.use(id); return buildRealHorizon(id, store.info, cover, sky, max); },
   };
 }

@@ -2,6 +2,7 @@
 import { BEND } from '../bend.js';
 import { CHUNK_D as D, CHUNK_W as W } from '../jp/grid.js';
 import { noise, ridges } from '../relief.js';
+import { keepHeight } from './marks/index.js';
 
 const STEP = 126, SEA = -1.6, OUT = 15500;
 /** 東京から見える富士山。本物は 99 km 先なので、同じ大きさに見えるように縮めて、近くに置く [x, z, 高さ, すその半径] */
@@ -18,10 +19,10 @@ export function buildRealHorizon(id, info, cover, sky, max) {
   }
   for (let j = 0; j < m; j++) for (let i = 0; i < n; i++) { const k = j * n + i, l = j * n + Math.max(0, i - 1), r = j * n + Math.min(n - 1, i + 1), t = Math.max(0, j - 1) * n + i, b = Math.min(m - 1, j + 1) * n + i, y = (q) => Math.max(0, pos[q * 3 + 1]), gx = (y(r) - y(l)) / (pos[r * 3] - pos[l * 3]), gz = (y(b) - y(t)) / (pos[b * 3 + 2] - pos[t * 3 + 2]), d = Math.hypot(gx, 1, gz); nor.set([(-gx / d) * 127, (1 / d) * 127, (-gz / d) * 127, 0], k * 4); }
   for (let j = 0; j < m - 1; j++) for (let i = 0; i < n - 1; i++) { const a = j * n + i, b = a + 1, c = a + n, d = c + 1; idx.push(a, c, d, a, d, b); }
-  return { pos, nor, kind, more, log, idx: Uint32Array.from(idx), box: boxes(info.sky, sky, max) };
+  return { pos, nor, kind, more, log, idx: Uint32Array.from(idx), box: boxes(id, info.sky, sky, max) };
 }
-function boxes(all, sky, max) {
+function boxes(id, all, sky, max) {
   const v = new Int16Array(sky.buffer.slice(sky.byteOffset, sky.byteOffset + all * 14)), n = Math.min(all, max || all), at = new Float32Array(n * 4), size = new Float32Array(n * 4), info = new Float32Array(n * 4), g = (k, i) => v[k * all + i];
-  for (let i = 0; i < n; i++) { const x = g(0, i) / 2, z = g(1, i) / 2, h = g(4, i) / 10; at.set([x, BEND.high(x, z), z, (g(5, i) / 1000) * Math.PI], i * 4); size.set([g(2, i) / 10, h, g(3, i) / 10, h > 10.5 ? 1 : 0], i * 4); info.set([x, z, ((x * 13.7 + z * 7.3) % 1 + 1) % 1, 1], i * 4); }
+  for (let i = 0; i < n; i++) { const x = g(0, i) / 2, z = g(1, i) / 2, h = keepHeight(id, x, z, g(4, i) / 10) || 0.01; /* 目印の所は、どける */ at.set([x, BEND.high(x, z), z, (g(5, i) / 1000) * Math.PI], i * 4); size.set([g(2, i) / 10, h, g(3, i) / 10, h > 10.5 ? 1 : 0], i * 4); info.set([x, z, ((x * 13.7 + z * 7.3) % 1 + 1) % 1, 1], i * 4); }
   return { at, size, info, n };
 }
