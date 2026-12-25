@@ -13,6 +13,7 @@ export function createBlows() {
     empty() { tone(1900, 1500, 0.09, 0.03, 'square'); }, load() { hiss('bandpass', 1500, 4, 0.3, 0.05); hiss('bandpass', 900, 3, 0.34, 0.06, 0.55); tone(1200, 900, 0.07, 0.04, 'square', 0.56); }, draw() { hiss('bandpass', 2600, 3, 0.2, 0.06); hiss('bandpass', 1500, 4, 0.22, 0.05, 0.09); },
     flesh() { hiss('lowpass', 520, 1.1, 0.42, 0.07); hiss('bandpass', 1300, 2.2, 0.2, 0.09, 0.015, 500); tone(110, 52, 0.3, 0.1); },
     /** 大声の歌（へたなカラオケ） */ sing(sec = 5) { const N = [294, 330, 392, 440, 392, 330, 370, 294]; for (let t = 0, i = 0; t < sec; i++) { const d = 0.28 + (i % 3) * 0.14, f = N[(i * 5 + 1) % 8] * (0.98 + Math.random() * 0.04); tone(f * 0.97, f * 1.02, 0.13, d, 'sawtooth', t); tone(f * 2, f * 1.98, 0.05, d, 'triangle', t + 0.02); t += d * 0.95; } },
+    /** お札が舞う */ bills(k = 1) { const g = Math.min(1.8, k); for (let i = 0; i < 5; i++) hiss('bandpass', 2600 + Math.random() * 1800, 1.6, 0.1 * g, 0.05 + Math.random() * 0.05, i * 0.045 + Math.random() * 0.02, 1500); hiss('highpass', 4200, 0.6, 0.05 * g, 0.4, 0.06); },
     spark() { tone(3200, 1700, 0.05, 0.09, 'triangle'); hiss('highpass', 3600, 0.7, 0.14, 0.06); },
   };
 }

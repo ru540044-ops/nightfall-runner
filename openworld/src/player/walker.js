@@ -1,6 +1,6 @@
 // 主人公の歩き・走り・ジャンプ（純ロジック）。p = { x, y, z, vx, vy, vz, yaw, clip, t … }
 /** けんかの動き: 出している間は、ほとんど歩けない */
-export const BLOW = new Set(['punch', 'punchL', 'hook', 'kick', 'swing', 'flinch']);
+export const BLOW = new Set(['toss', 'fling', 'punch', 'punchL', 'hook', 'kick', 'swing', 'flinch']);
 const STEP = 0.46, R = 0.3, TALL = 1.74, WALK = 1.75, RUN = 5.6;
 export function createWalker(solids, at = [0, 0, 0, 0]) {
   const p = { x: at[0], y: at[1], z: at[2], vx: 0, vy: 0, vz: 0, yaw: at[3] || 0, on: true, clip: 'idle', t: 0, from: null, fromT: 0, blend: 1, air: 0, landed: 0, act: null, actT: 0, aim: '', face: 0, stamina: 1, steps: 0, fell: 0 };

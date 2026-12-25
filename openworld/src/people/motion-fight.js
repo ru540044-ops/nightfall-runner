@@ -1,7 +1,7 @@
 // けんか・銃・たむろの体の動き（純ロジック）。腕の角度は、手の場所から逆に計算した値。motion.js の道具を受け取って、同じ形の表を返す
 const mix = (a, b, k) => a + (b - a) * k;
 /** 腕の形: [肩 x, y, z, ひじ x, y] を右・左に */
-const pose = (torso, R, L, legs = {}) => ({ ...torso, armR: R.slice(0, 3), foreR: [R[3], R[4], 0], armL: L.slice(0, 3), foreL: [L[3], L[4], 0], handR: [0, 0, 0], handL: [0, 0, 0], ...legs });
+export const pose = (torso, R, L, legs = {}) => ({ ...torso, armR: R.slice(0, 3), foreR: [R[3], R[4], 0], armL: L.slice(0, 3), foreL: [L[3], L[4], 0], handR: [0, 0, 0], handL: [0, 0, 0], ...legs });
 const RR = [-60, 14, -33, -88, 36], RL = [-55, 22, 2, -59, -27], PR = [-74, 17, 0, -37, 43], PL = [-55, 21, -6, -71, -50];
 const STANCE = { legL: [-18, 0, 5], shinL: [20, 0, 0], footL: [-4, 0, 0], legR: [10, 0, -6], shinR: [16, 0, 0], footR: [-10, 0, 0] };
 const GUARD = pose({ hips: [2, -22, 0], spine: [4, -6, 0], chest: [6, -8, 0], neck: [0, 14, 0], head: [2, 18, 0] }, [-32, 16, -23, -122, 40], [-16, 35, -19, -140, -23], STANCE);
@@ -18,10 +18,13 @@ const REEL = pose({ hips: [-14, 10, 0], spine: [-8, 6, 0], chest: [-10, 6, 6], n
 const HUNCH = pose({ hips: [20, -6, 0], spine: [12, 0, 0], chest: [10, 0, 0], neck: [6, 0, 0], head: [12, 6, 0] }, [-34, 0, 4, -96, 44], [-30, 0, -4, -100, -44], { legL: [-34, 0, 6], shinL: [34, 0, 0], footL: [-8, 0, 0], legR: [-22, 0, -8], shinR: [36, 0, 0], footR: [-14, 0, 0] });
 const SQUAT = pose({ hips: [24, 0, 0], spine: [16, 0, 0], chest: [8, 0, 0], neck: [-14, 0, 0], head: [-16, 0, 0] }, [-47, -1, -9, -64, 7], [-55, 0, 8, -49, -7], { legL: [-134, 16, 24], shinL: [142, 0, 0], footL: [-30, 0, 0], legR: [-134, -16, -24], shinR: [142, 0, 0], footR: [-30, 0, 0] });
 
-export function fightClips({ B, D, S, TAU, stand, legs, ease, WALK }) {
+/** 姿勢を入れる put と、時刻つきの姿勢をなめらかにつなぐ run */
+export function poser({ B, D, ease }) {
   const put = (o, p, k = 1) => { for (const b in p) { const i = B[b] * 3, v = p[b]; for (let n = 0; n < 3; n++) o[i + n] = mix(o[i + n], v[n] * D, k); } };
-  /** 時刻つきの姿勢を、なめらかにつなぐ */
-  const run = (o, K, t) => { let i = 0; while (i < K.length - 2 && K[i + 1][0] <= t) i++; const [a, p] = K[i], [b, q] = K[i + 1], k = ease(Math.max(0, Math.min(1, (t - a) / (b - a)))); put(o, p); put(o, q, k); };
+  const run = (o, K, t) => { let i = 0; while (i < K.length - 2 && K[i + 1][0] <= t) i++; const [a, p] = K[i], [b, q] = K[i + 1], k = ease(Math.max(0, Math.min(1, (t - a) / (b - a)))); put(o, p); put(o, q, k); }; return { put, run };
+}
+export function fightClips({ B, D, S, TAU, stand, legs, ease, WALK }) {
+  const { put, run } = poser({ B, D, ease });
   const once = (sec, K) => ({ sec, once: 1, f: (o, t) => { stand(o, 0); run(o, K, t); } }), add = (o, b, x, y = 0, z = 0) => { const i = B[b] * 3; o[i] += x * D; o[i + 1] += y * D; o[i + 2] += z * D; };
   const hold = (P, sec) => ({ sec, f: (o, t) => { stand(o, t); put(o, P); put(o, STANCE); const b = S(t * TAU); add(o, 'chest', b * 0.8); add(o, 'armR', -b * 0.5); add(o, 'armL', -b * 0.5); } }), march = (P) => ({ sec: 1.06, gait: 1, f: (o, t) => { legs(o, WALK, t); put(o, P); add(o, 'spine', 0, S(t * TAU) * 1.5); } });
   const hold2 = (P, sec) => ({ sec, f: (o, t) => { stand(o, 0); put(o, P); const b = S(t * TAU); add(o, 'chest', b * 0.7); } });

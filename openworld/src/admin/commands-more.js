@@ -1,5 +1,5 @@
 // 管理者のコマンドの表 2: 自分の力・街で起こす事・車・配信・そのほか。形は commands.js の COMMANDS と同じ
-import { number, plain, toggle } from './args.js';
+import { num, number, plain, toggle } from './args.js';
 
 const ON = (a, b = 'もとに戻す') => [[a, 'on'], [b, 'off']];
 export const PAINT = { black: ['黒', 0x09090c], white: ['白', 0xf2f3f4], red: ['赤', 0xb3141c], blue: ['青', 0x1450b8], yellow: ['黄色', 0xf0c010], green: ['緑', 0x147a46], pink: ['ピンク', 0xf078b0], gold: ['金', 0xd8a63a] };
@@ -18,7 +18,7 @@ export const MORE = {
   back: { g: '移動', min: 2, use: '/back', t: '飛ぶ前にいた所へ戻る', quick: [['戻る', '']], run: plain('back') },
   firework: { g: 'イベント', min: 2, use: '/firework mix|ball|ring|willow|palm|heart', t: '花火を上げる（夜がきれい）', quick: Object.entries(SHELLS).map(([k, n]) => [n, k]), run: ([a = 'mix'], A) => (Object.hasOwn(SHELLS, a) ? A.firework(a) : null) },
   confetti: { g: 'イベント', min: 1, use: '/confetti', t: '紙吹雪を降らせる', quick: [['降らせる', '']], run: plain('confetti') },
-  bills: { g: 'イベント', min: 4, use: '/bills', t: 'お札の雨。近くの人が集まってくる', quick: [['降らせる', '']], run: plain('bills') },
+  bills: { g: 'イベント', min: 4, use: '/bills（または /bills 金額）', t: 'お札の雨。金額をつけると、タダで本物をばらまく（1 万〜10 億円。街の人が拾う）', quick: [['作り物の雨', ''], ['100 万円', '1000000'], ['1 億円', '100000000'], ['10 億円', '1000000000']], run: ([a], A) => { if (a === undefined) return A.bills(); const v = num(a, 10_000, 1_000_000_000, true); return v === null ? null : A.scatter(v); } },
   festival: { g: 'イベント', min: 5, use: '/festival on|off', t: '近くの道で、お祭りを開く（屋台・踊り・花火）', quick: ON('開く', '片づける'), run: toggle('festival') },
   parade: { g: 'イベント', min: 5, use: '/parade', t: '近くの大通りを、パレードが通る', quick: [['始める', '']], run: plain('parade') },
   ufo: { g: 'イベント', min: 6, use: '/ufo', t: 'UFO を呼ぶ', quick: [['呼ぶ', '']], run: plain('ufo') },

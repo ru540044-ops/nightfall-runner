@@ -12,7 +12,7 @@ import { spotAt } from './spots.js';
 import { walkHeight } from '../world/lands.js';
 
 const pick = (a) => a[Math.floor(Math.random() * a.length)], KNOWN = ['あ、あの配信者だ…', '撮らないでもらえます？', 'また来たよ、この人。', 'うわ、本物だ。'], num = (v) => Math.round(v).toLocaleString('ja-JP');
-const CUT = { dance: 'おどった', sing: '大声で歌った', race: 'レース', drift: 'ドリフト', win: 'けんかに勝った', chase: 'パトカーから逃げた', road: '車道にすわった', shop: '店で大さわぎ', tease: '突撃', raid: '人がどっと来た', collab: 'コラボ', done: 'リクエストに成功', gift: '大きな贈り物', jump: 'ジャンプ' };
+const CUT = { money: 'お金をばらまいた', moneyBig: '札束の雨', dance: 'おどった', sing: '大声で歌った', race: 'レース', drift: 'ドリフト', win: 'けんかに勝った', chase: 'パトカーから逃げた', road: '車道にすわった', shop: '店で大さわぎ', tease: '突撃', raid: '人がどっと来た', collab: 'コラボ', done: 'リクエストに成功', gift: '大きな贈り物', jump: 'ジャンプ' };
 export function createStream(X, P) {
   const { G, save, hud, dialog, sound, clock } = X, L = save.live, F = P.fight, ui = createStreamUi(hud.root), result = createLiveResult(hud.root); let R = null, chat = 0, burst = [], known = 6, was = 0, askIn = 0, talkIn = 0, sample = 0, air = true, jumps = 0, cutAt = 0;
   const say = (k, more = null) => ui.say({ ...commentOf(k), ...more }), panel = createLivePanel(hud.root, { act: () => R?.ask?.act && doAct(R.ask.act), no: () => { if (!R?.ask) return; lateAsk(R, true); endAsk('late'); }, talk: () => S.reply(), quick: () => R?.talk && reply(0) });
@@ -34,7 +34,7 @@ export function createStream(X, P) {
   function clip(k, up) { const run = R, t = performance.now(); if (!run || run.kills || t - cutAt < 12_000 || !CUT[k]) return; if (run.clips.length >= 3 && Math.min(...run.clips.map((c) => c.up)) >= up) return; cutAt = t; P.clips.cut(1).then((frames) => { if (!frames || run.kills) return; run.clips.push({ label: CUT[k], up, k, frames }); run.clips.sort((a, b) => b.up - a.up); run.clips.length = Math.min(3, run.clips.length); run.view?.draw(); }); }
   function doAct(k) { if (!R) return; const walk = G.mode === 'walk' && !G.seat; if (k === 'self') return S.flip(true); if (!walk || P.hold > 0 || F.out) return; if (R.self) S.flip(false); acts[k]?.(); }
   const S = {
-    near, get on() { return !!R; }, get run() { return R; }, get result() { return result; }, /** スマホを前にかかげているか */ get film() { return !!R && !P.arms.id && !acts.on; },
+    near, get on() { return !!R; }, get run() { return R; }, get result() { return result; }, /** スマホを前にかかげているか */ get film() { return !!R && !P.arms.id && !P.cash.on && !acts.on; },
     /** 車道の上にいるか */ get onRoad() { return G.me.y < 0.1 && walkHeight(G.land)(G.me.x, G.me.z) === 0; },
     /** 街で起きた事（SNS と同じ合図）が、そのまま配信のネタになる */
     event(k) { if (!R || !ACTS[k]) return; const up = perform(L, R, k); if (k === 'kill') { burst = Array(6).fill('kill'); chat = 0.3; R.clips.length = 0; } else if (R.rush > 0.2) burst.push('kill', 'kill'); else if (up > 0.04) burst.push(k, k, 'up'); if (up >= 0.16) clip(k, up); if (metAsk(R.ask, k)) endAsk('done'); S.check(k); },
@@ -57,7 +57,7 @@ export function createStream(X, P) {
     /** ネタの一覧 */
     menu() {
       if (!R) return; if (dialog.open) return dialog.close(); if (P.hold > 0 || F.out) return; const m = G.me, walking = G.mode === 'walk' && !G.seat, room = !!G.room, w = (k) => { const n = Math.round(R.bored[k] || 0); return n > 1 ? 'あきられ気味' : ACTS[k].heat >= 9 ? '迷惑' : TITLES[R.title]?.like.includes(k) ? '題に合う' : ''; }, o = (k, off = false) => ({ t: ACTS[k].n, note: off ? '' : w(k), off, f: () => { dialog.close(); doAct(k); } });
-      dialog.show({ aside: true, who: 'ネタ', text: `炎上 ${Math.round(L.heat)} / 100${['', '（顔ばれ）', '（怒る人あり）', '（通報される）', ''][stageOf(L.heat)]}`, near: { x: m.x, z: m.z }, picks: [{ t: R.self ? '前を映す' : '自分を映す', note: 'カメラ', off: !walking || !!P.arms.id, f: () => { dialog.close(); S.flip(); } }, o('tour', !walking), o('dance', !walking), o('sing', !walking), o('tease', !walking || room), o('road', !walking || room), o('shop', !(P.corner.on || P.store.id) || !!P.heist.on), { t: '配信を終える', f: () => { dialog.close(); S.stop(); } }] });
+      dialog.show({ aside: true, who: 'ネタ', text: `炎上 ${Math.round(L.heat)} / 100${['', '（顔ばれ）', '（怒る人あり）', '（通報される）', ''][stageOf(L.heat)]}`, near: { x: m.x, z: m.z }, picks: [{ t: R.self ? '前を映す' : '自分を映す', note: 'カメラ', off: !walking || !!P.arms.prop, f: () => { dialog.close(); S.flip(); } }, o('tour', !walking), o('dance', !walking), o('sing', !walking), o('tease', !walking || room), o('money', !walking || room || P.cash.short), o('road', !walking || room), o('shop', !(P.corner.on || P.store.id) || !!P.heist.on), { t: '配信を終える', f: () => { dialog.close(); S.stop(); } }] });
     },
     day() {
       cool(L); const pay = memberPay(L, clock.day), W = closeWeek(L, clock.day), col = L.col && clock.day - L.col.day > 2 ? ((L.col = null), null) : collabFor(L, clock.day); L.buzz = Math.floor((L.buzz || 0) * 0.6); if (pay) { save.yen += pay; L.got += pay; P.after2(5, () => hud.say(`配信のメンバーから、${P.$(pay)} が入りました。`, 3.5)); }

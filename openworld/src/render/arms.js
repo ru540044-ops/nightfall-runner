@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { wire } from './shared.js';
 
-const STEEL = [0x1d2024, 0.36, 0.9], BLUE = [0x14171c, 0.3, 0.95], POLY = [0x17181a, 0.72, 0.05], WOOD = [0x7a4321, 0.5, 0, 1], WOOD2 = [0x5a2f18, 0.44, 0, 1], OAK = [0xa8733c, 0.46, 0, 1], ALU = [0xc6cbd0, 0.26, 0.95], RED = [0xa81c1c, 0.32, 0.3], TAPE = [0x1a1a1c, 0.9, 0];
+const STEEL = [0x1d2024, 0.36, 0.9], BLUE = [0x14171c, 0.3, 0.95], POLY = [0x17181a, 0.72, 0.05], WOOD = [0x7a4321, 0.5, 0, 1], WOOD2 = [0x5a2f18, 0.44, 0, 1], OAK = [0xa8733c, 0.46, 0, 1], ALU = [0xc6cbd0, 0.26, 0.95], RED = [0xa81c1c, 0.32, 0.3], TAPE = [0x1a1a1c, 0.9, 0], YEN = [0xcdbf9f, 0.82, 0], USD = [0xb9c9ae, 0.82, 0], BAND = [0xe9e4d8, 0.8, 0], INK = [0x6b4a2e, 0.8, 0], GREEN = [0x2f5a3c, 0.8, 0];
 /** 色・粗さ・金属・木目を、点ごとに持たせる */
 function tint(g, [c, r, m, w = 0]) { if (g.index) g = g.toNonIndexed(); g.deleteAttribute('uv'); const n = g.attributes.position.count, k = new THREE.Color(c), col = new Float32Array(n * 3), rm = new Float32Array(n * 3); for (let i = 0; i < n; i++) { col.set([k.r, k.g, k.b], i * 3); rm.set([r, m, w], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setAttribute('aM', new THREE.BufferAttribute(rm, 3)); g.clearGroups(); return g; }
 /** 横から見た形 [[z, y], …] を、幅 w の厚みにする。hole = 穴 */
@@ -13,7 +13,10 @@ const box = (x, y, z, w, h, d, mat) => { const g = new THREE.BoxGeometry(w, h, d
 const turn = (pts, mat, seg = 20) => { const g = new THREE.LatheGeometry(pts.map(([z, r]) => new THREE.Vector2(r, z)), seg); g.rotateX(Math.PI / 2); return tint(g, mat); };
 const guard = (z0, z1, y0, y1) => slab([[z0, y1], [z1, y1], [z1, y0 + 0.012], [z1 - 0.012, y0], [z0 + 0.012, y0], [z0, y0 + 0.012]], 0.009, STEEL, 0.001, [[z0 + 0.004, y1 - 0.002], [z0 + 0.004, y0 + 0.013], [z0 + 0.013, y0 + 0.004], [z1 - 0.013, y0 + 0.004], [z1 - 0.004, y0 + 0.013], [z1 - 0.004, y1 - 0.002]]);
 
+/** にぎった札束: 帯でまとめた束と、先が少し開いたお札 */
+const notes = (paper, ink) => () => [box(0, 0.006, 0.05, 0.105, 0.034, 0.23, paper), box(0, 0.006, 0.0, 0.108, 0.037, 0.036, BAND), box(0, 0.0238, 0.1, 0.07, 0.0012, 0.1, ink), ...[-2, -1, 0, 1, 2].map((i) => { const g = box(i * 0.011, 0.026 + Math.abs(i) * 0.002, 0.075, 0.1, 0.0016, 0.21, i % 2 ? ink : paper); g.rotateY(i * 0.13); return g; })];
 const MAKE = {
+  cash: notes(YEN, INK), cashus: notes(USD, GREEN),
   bat: () => [turn([[-0.075, 0.0005], [-0.072, 0.021], [-0.062, 0.024], [-0.055, 0.02], [-0.05, 0.0135]], ALU), turn([[-0.05, 0.0148], [0.02, 0.0142], [0.12, 0.0146], [0.21, 0.0158]], TAPE), turn([[0.21, 0.0142], [0.3, 0.0172], [0.4, 0.0245], [0.48, 0.0305], [0.52, 0.0325]], ALU), turn([[0.52, 0.0327], [0.6, 0.0332]], RED), turn([[0.6, 0.0328], [0.7, 0.033], [0.735, 0.031], [0.752, 0.024], [0.758, 0.0005]], ALU)],
   sword: () => { const g = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([-0.2, 0, 0.2, 0.42, 0.62, 0.78].map((z) => new THREE.Vector3(0, 0.05 * (z / 0.78) ** 2 * Math.sign(z), z))), 28, 0.0165, 10), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const z = p.getZ(i), k = z > 0.7 ? Math.max(0.25, 1 - (z - 0.7) * 8) : 1 - Math.max(0, z) * 0.16, c = 0.05 * (z / 0.78) ** 2 * Math.sign(z); p.setXYZ(i, p.getX(i) * 0.72 * k, c + (p.getY(i) - c) * k, z); } g.computeVertexNormals(); return [tint(g, OAK), rod(0.0168, 0.0168, 0.075, 0.082, 0.001, WOOD2), rod(0.016, 0.0125, -0.204, -0.196, -0.0033, WOOD2)]; },
   /** ゴルフのクラブ */ iron: () => [rod(0.0125, 0.0105, -0.08, 0.2, 0, TAPE), rod(0.0068, 0.0052, 0.2, 0.86, 0, ALU), slab([[0.845, 0.008], [0.86, 0.012], [0.898, -0.066], [0.872, -0.074], [0.848, -0.03]], 0.016, STEEL, 0.002)],
@@ -32,7 +35,7 @@ export const MUZZLE = { pistol: [0.052, 0.14], shotgun: [0.074, 0.63], ak: [0.06
 /** 銃を前に向けている動き */
 const AIMED = new Set(['aim', 'rifle', 'rifleWalk', 'pistol', 'pistolWalk']);
 const GRIP = (deg, y = 0, z = 0) => ({ q: new THREE.Quaternion().setFromEuler(new THREE.Euler((deg * Math.PI) / 180, 0, 0)), o: new THREE.Vector3(0, y, z) });
-const HOLD = { bat: GRIP(48), sword: GRIP(44), iron: GRIP(26), pistol: GRIP(90), shotgun: GRIP(78), ak: GRIP(78) };
+const HOLD = { cash: GRIP(62), cashus: GRIP(62), bat: GRIP(48), sword: GRIP(44), iron: GRIP(26), pistol: GRIP(90), shotgun: GRIP(78), ak: GRIP(78) };
 
 export function createArms(scene, cap = 14) {
   const mat = wire(new THREE.MeshStandardMaterial({ vertexColors: true }), 'arms', { edit(s) {

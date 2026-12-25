@@ -6,6 +6,7 @@ import { createSparks } from '../render/sparks.js';
 import { createBubbles } from '../ui/bubbles.js';
 import { createFightUi } from '../ui/fight.js';
 import { ARMS, HEAT, HP, MOVES, inFront, isKid, lineHit, lossOf, nextMove, reactOf } from './fight-rules.js';
+import { AUTO } from './cash-rules.js';
 import { createDeath } from './death.js';
 import { bloodOf, edgeOf } from './death-rules.js';
 import { spotAround } from './spots.js';
@@ -16,7 +17,7 @@ export function createFight(X, P) {
   let hp = HP.me, rest = 0, move = null, combo = 0, comboT = 0, queued = '', cool = 0, kick = 0, heat = 0, extra = 0, look = 0, aimed = 0, out = 0, calls = []; const pushed = new Set(), show = { on: false, gun: false, name: '', ammo: '', hp: 100, aim: 0 };
   const me = { x: 0, y: 0, z: 0, ok: false }, react = createReact({ hit: (d, p, V) => S.hurt(d, p, V), foe: () => me });
   const S = {
-    react, bub, sparks, get hp() { return hp; }, heal() { hp = HP.me; }, get death() { return death; }, get blood() { return blood; }, /** 自分の服のしみ */ get wound() { return death.on ? Math.max(0, 1 - hp / 100) * 0.95 : 0; }, get kick() { return kick; }, get out() { return out > 0; }, /** 自分の目で見ている時に、手元を描くか */ get hands() { return !!move || !!(P.arms.id && G.me.aim) || (P.arms.club && out <= 0) || G.me.act === 'flinch'; }, /** 銃を前に向けているか */ get aiming() { return !!G.me.aim && P.arms.gun; }, mz: new Vector3(),
+    react, bub, sparks, get hp() { return hp; }, heal() { hp = HP.me; }, get death() { return death; }, get blood() { return blood; }, /** 自分の服のしみ */ get wound() { return death.on ? Math.max(0, 1 - hp / 100) * 0.95 : 0; }, get kick() { return kick; }, get out() { return out > 0; }, /** 自分の目で見ている時に、手元を描くか */ get hands() { return !!move || !!(P.arms.id && G.me.aim) || ((P.arms.club || P.cash.on) && out <= 0) || G.me.act === 'flinch'; }, /** 銃を前に向けているか */ get aiming() { return !!G.me.aim && P.arms.gun; }, mz: new Vector3(),
     /** 主人公が、今けんかできるか */
     get ready() { return G.mode === 'walk' && !G.room && !G.seat && !(P.hold > 0) && !P.busy && !G.lens && !dialog.open && !X.phone.open && !X.map.open && out <= 0; },
     /** 見ていた人がいるか。who = やられた本人は、数えない */
@@ -48,8 +49,9 @@ export function createFight(X, P) {
       for (let i = calls.length - 1; i >= 0; i--) { const c = calls[i]; c.t -= dt; if (c.p.dead) { calls.splice(i, 1); continue; } if (c.p.down > 0) c.t = Math.max(c.t, 2); if (c.t > 0) continue; calls.splice(i, 1); if (G.crowd.list.includes(c.p)) { bub.say(c.p, 'もしもし、警察ですか！？', 3); S.report(c.n); } }
       if (ready) { if (I.take('arm')) P.arms.next(); if (I.take('reset')) P.arms.load(); }
       if (move) swing(dt); m.aim = move ? '' : W?.gun ? (ready ? W.hold : '') : P.stream.film ? 'film' : ''; m.face = W?.gun ? G.cam.yaw + Math.PI : null; const aim = !!W?.gun && !!m.aim && !(m.clip === 'run' || m.clip === 'jog');
+      if (ready && P.cash.on) { if (I.take('hit') || (save.cash <= AUTO && I.hold.has('hit'))) P.cash.toss(); if (I.take('kick')) P.cash.more(); }
       if (ready && I.take('kick')) begin('kick'); if (ready && W?.gun) { if ((I.take('hit') || (W.auto && I.hold.has('hit'))) && cool <= 0 && aim) fire(W); } else if (ready && I.take('hit')) begin('hit');
-      look -= dt; if (look < 0) { look = 0.12; aimed = aim ? (point(W) ? 2 : 1) : 0; } show.on = G.mode === 'walk' && !G.room; show.gun = !!W?.gun; show.name = W?.n || ''; show.ammo = P.arms.text; show.hp = Math.max(0, hp); show.aim = aim ? aimed : 0; show.blood = edgeOf(hp, death.on); death.step(dt); ui.show(show); if (out > 0) out -= dt;
+      look -= dt; if (look < 0) { look = 0.12; aimed = aim ? (point(W) ? 2 : 1) : 0; } show.on = G.mode === 'walk' && !G.room; show.gun = !!W?.gun; show.cash = P.cash.on; show.name = show.cash ? '札束' : W?.n || ''; show.ammo = show.cash ? `1 回 ${P.cash.name}` : P.arms.text; show.short = show.cash && P.cash.short; show.talk = dialog.open; show.hp = Math.max(0, hp); show.aim = aim ? aimed : 0; show.blood = edgeOf(hp, death.on); death.step(dt); ui.show(show); if (out > 0) out -= dt;
     },
     late(dt) { sparks.update(dt); blood.update(dt); bub.update(dt); },
   };

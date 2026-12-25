@@ -7,7 +7,7 @@ import { spotAround } from './spots.js';
 const NAVY = [0.012, 0.022, 0.06], DARK = [0.01, 0.014, 0.03];
 export function createCrime(X, P) {
   const { G, save, hud, sound, veil, clock } = X; let C = null, was = 0, told = 0; const S = {
-    go() { C = createPolice(G.land, G.solids, { max: X.tier.id === 'low' ? 3 : 5 }); was = 0; }, get level() { return C ? C.level || (C.coming ? 0.5 : 0) : 0; }, get calm() { return C?.calm || 0; }, get units() { return C ? C.units : []; }, clear() { C?.clear(); }, report(n, sec) { C?.report(n, sec); }, fade(sec) { C?.fade(sec); }, bust: (n) => bust(n), /** 交番で自首する */ turnIn: (d) => bust(C?.level || 1, d),
+    go() { C = createPolice(G.land, G.solids, { max: X.tier.id === 'low' ? 3 : 5 }); was = 0; }, get level() { return C ? C.level || (C.coming ? 0.5 : 0) : 0; }, get calm() { return C?.calm || 0; }, get units() { return C ? C.units : []; }, clear() { C?.clear(); }, jam: (x, z, r, sec) => C?.jam(x, z, r, sec) || 0, report(n, sec) { C?.report(n, sec); }, fade(sec) { C?.fade(sec); }, bust: (n) => bust(n), /** 交番で自首する */ turnIn: (d) => bust(C?.level || 1, d),
     /** 見ていた人がいるか（近くに人か車がいれば、見られる） */
     seen: (x, z, r = 26) => !G.hid && (G.crowd.list.some((p) => !p.follow && Math.hypot(p.x - x, p.z - z) < r) || G.traffic.cars.some((c) => Math.hypot(c.x - x, c.z - z) < r)),
     steal(kind) { if (kind === 'traffic' || S.seen(G.me.x, G.me.z)) { hud.say(kind === 'traffic' ? '「どろぼう！ 警察を呼んで！」' : 'だれかに見られました。通報されたようです。', 4); C.report(1, 5); } else hud.say('だれにも見られていないようです…。', 3); save.stats.crime = (save.stats.crime || 0) + 1; if (C && !C.level && !C.coming) P.fence.meet(); },

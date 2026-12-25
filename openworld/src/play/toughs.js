@@ -20,6 +20,8 @@ export function createToughs(X, P) {
     clear() { for (const g of crews) for (const p of g.men) p.keep = 0; crews = []; wait = 3; },
     /** 話しかけた時 */ talk(p) { const g = p.crew; if (g.mode === 'hang' || g.mode === 'come') ask(g); },
     calm(h = 3) { peace = now() + h; },
+    /** お金をまかれた時: 近くの組は、からむのをやめる。戻り値 = 拾いに行ける人 */
+    lure(x, z, r) { const out = []; for (const g of crews) { if (g.mode === 'gone' || g.mode === 'ask' || !g.men.some((p) => Math.hypot(p.x - x, p.z - z) < r)) continue; if (g.mode !== 'hang') T.calm(0.6); leave(g); for (const p of g.men) if (!p.beat && !(p.down > 0) && !p.dead) out.push(p); } return out; },
     step(dt) {
       const m = G.me, L = G.land; for (let i = crews.length - 1; i >= 0; i--) { const g = crews[i]; const gx = g.men[0].x - m.x, gz = g.men[0].z - m.z, gd = Math.hypot(gx, gz); if (gd > 105 || (gd > 50 && g.mode === 'hang' && -Math.sin(G.cam.yaw) * gx - Math.cos(G.cam.yaw) * gz < 0) || (g.mode === 'gone' && (g.t += dt) > 12)) { for (const p of g.men) p.keep = 0; crews.splice(i, 1); continue; } run(g, dt); }
       // 話しかけられたら、相手の方へ向く

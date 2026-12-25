@@ -44,6 +44,8 @@ export function createShower(scene, cap = 3600) {
     launch(x, z, h, { kind = 'ball', color = COLORS[0], color2 = COLORS[2], r = 30, wait = 0 } = {}) { shells.push({ x, z, h, kind, color, color2, r, t: -wait, up: 0.9 + h / 90 }); },
     /** 紙吹雪（bill = お札）。(x, y, z) のまわり r m に n 枚 */
     paper(x, y, z, r, n, bill = 0, up = 0) { for (let i = 0; i < n; i++) { const a = Math.random() * 6.2832, d = Math.sqrt(Math.random()) * r; BEND.to(x + Math.cos(a) * (up ? 0.3 : d), y + (up ? 0 : Math.random() * 5), z + Math.sin(a) * (up ? 0.3 : d), P); put(P.x, P.y, P.z, up ? Math.cos(a) * d : 0, up ? up * (0.6 + Math.random() * 0.6) : 0, up ? Math.sin(a) * d : 0, rgb(bill ? bill : PAPER[i % PAPER.length]), bill ? 2 : 1, 7 + Math.random() * 4, bill ? 0.3 : 0.16, Math.random() * (up ? 0.15 : 1.6)); } },
+    /** 手からまくお札。(dx, dz) = 向き、pow = 勢い */
+    toss(x, y, z, dx, dz, n, c, pow) { BEND.to(x, y, z, P); const px = P.x, py = P.y, pz = P.z; for (let i = 0; i < n; i++) { const a = Math.random() * 6.2832, r = pow * 0.55 * Math.sqrt(Math.random()), f = pow * (0.5 + Math.random() * 0.9); put(px, py, pz, dx * f + Math.cos(a) * r, pow * (0.7 + Math.random() * 1.1), dz * f + Math.sin(a) * r, rgb(c), 2, 2.4 + Math.random() * 2.2 + pow * 0.35, 0.24, Math.random() * 0.12); } },
     /** 開いた時に onBang(x, y, z) を呼ぶ */ onBang: null,
     step(dt, day = 1) {
       time += dt; u.uT.value = time; u.uDay.value = day;

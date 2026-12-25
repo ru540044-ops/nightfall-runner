@@ -8,13 +8,13 @@ export const SCOLD = ['いいかげんにしろ！', '迷惑なんだよ！', '�
 export function createActs(X, P, S) {
   const { G, save, hud, sound } = X, L = save.live, F = P.fight; let act = null;
   function doIt(k, clip, sec, step = null) {
-    const m = G.me; if (P.arms.id) P.arms.away(); m.play(clip, sec); act = { k, t: sec, step }; if (k === 'sing') sound.blows.sing(sec); S.event(k);
+    const m = G.me; if (P.arms.id || P.cash.on) P.arms.away(); m.play(clip, sec); act = { k, t: sec, step }; if (k === 'sing') sound.blows.sing(sec); S.event(k);
     if (k !== 'tour') for (const p of G.crowd.list) { const d = Math.hypot(p.x - m.x, p.z - m.z); if (d < 9 && d > 1.4 && p.seed > 0.35 && !p.tough) F.react.gawk(p, sec * (0.6 + p.seed * 0.5), p.seed > 0.6); }
   }
   const A = {
     get on() { return !!act; }, clear() { act = null; },
     step(dt) { if (!act) return; act.t -= dt; act.step?.(dt); if (act && (act.t <= 0 || !G.me.act)) act = null; },
-    tour: () => doIt('tour', 'talk', 4), dance: () => doIt('dance', 'dance', 7), sing: () => doIt('sing', 'sing', 6),
+    tour: () => doIt('tour', 'talk', 4), dance: () => doIt('dance', 'dance', 7), /** お金をばらまく */ money() { P.arms.away(); P.cash.put(true); P.cash.toss(); }, sing: () => doIt('sing', 'sing', 6),
     tease() {
       const p = S.near(5); if (!p) return hud.say('近くに、からむ相手がいません。', 2.5); const m = G.me; m.yaw = Math.atan2(p.x - m.x, p.z - m.z); F.react.gawk(p, 3, false); p.gawk = 2.4; doIt('tease', 'tease', 2.6); F.bub.say(p, pick(TEASED), 2.6);
       P.after2(2.2, () => { if (p.down > 0 || p.up > 0) return; if (reactOf(p) === 'fight' || (stageOf(L.heat) >= 2 && Math.random() < 0.4)) { F.bub.say(p, pick(SCOLD), 2.4, 'bad'); F.react.anger(p, 14); } else F.react.flee(p, 5); });
