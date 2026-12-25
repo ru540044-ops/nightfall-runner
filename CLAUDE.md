@@ -70,7 +70,7 @@
 - `core/`=起動・時計・入力・保存（`ow-save-v1`、項目は足すだけ）/ `world/`=街・家・店・空港の形（DOM/three 非依存の純ロジック。`world/jp`・`world/us`・`world/home`・`world/shop`・`world/corner`・`world/air`・`world/civic`（公共の建物と道ばたの物））/ `render/`=描画 / `play/`=遊び（店・仕事・警察・飛行機・強盗（新しい種類は `play/raids/`。表は `table.js`）・けんか・ヤンキー・生配信・ほかの配信者を見る `watch*.js`。決まりは `*-rules.js`。コメントの文は `live-lines*.js` に足すだけ）/ `market/`=株 / `admin/`=管理者（階級はサーバーの返事だけで決める。コマンドは `commands.js` の表に足す）/ `sns/`=SNS の中身（文は `lines-*.js` に足すだけ） / `audio/`=生成音 / `ui/`=画面。
 - 室内は全部 `play/room.js` + `world/home/build.js` の `buildRoom(間取り, 色, 位置, id)`。店を足す = 間取り（純データ）を 1 つ書く。会社名・ロゴ・柄は架空だけ。
 - 計算は「まっすぐで平らなマス目」の座標で行い、描く時だけ `world/bend.js` の `BEND.to` / `BEND.yaw` で、曲がりと坂を付ける。カメラは `render/lens.js` の `setLens` で置く。日本の外側（約 10 km 四方）の街区・道の網・高速は `world/jp/wide.js` が決め、`world/jp/outer.js` が建物に振り分ける。アメリカの外側は `world/us/wide.js` が決め、`world/us/build.js` が振り分ける。
-- 本物の大きさの東京・ニューヨークは `world/real/`（データは `release/city/`、作る道具は `openworld/tools/city/`。手で直さず、道具で作り直す）。国の決まり（お金・右左・言葉）は `land.base`、場所の表は `land.id` で引く。本物の街には道の網が無いので `land.real` で分け、道・歩道は `land.kind(x, z)` で調べる。データの出典（ODbL・PLATEAU）の表示を消さない。
+- 本物の大きさの東京・ニューヨークは `world/real/`（データは `release/city/`、作る道具は `openworld/tools/city/`。手で直さず、道具で作り直す）。国の決まり（お金・右左・言葉）は `land.base`、場所の表は `land.id` で引く。道・歩道は `land.kind(x, z)` で調べる。マス目の道 `land.roads` は空なので `land.real` で分け、道のつながりは `land.streets`（`net` 読む・`flow` 車・`foot` 人・`way` 道さがし・`pilot` 自動運転・`poles` 信号。読み終わるまで null）、線路は `land.railway` + `life/rail-line.js` を使う。データの出典（ODbL・PLATEAU）の表示を消さない。
 - `npm run ow:dev` で開発、`npm run ow:build` で `external/nightfall-html/release/world/` に出力（コミットする）。テスト = `tests/openworld/`。
 
 ## ストーリー（docs/STORY_BIBLE.md が正本）

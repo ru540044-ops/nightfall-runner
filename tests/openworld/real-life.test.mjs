@@ -10,12 +10,14 @@ import { createTraffic } from '../../openworld/src/life/traffic.js';
 import { createPilot } from '../../openworld/src/player/autopilot.js';
 import { ahead, trip } from '../../openworld/src/play/transit-rules.js';
 import { BEND } from '../../openworld/src/world/bend.js';
+import { deckOf, piers } from '../../openworld/src/world/real/decks.js';
 import { createStreets } from '../../openworld/src/world/real/flow.js';
 import { createFoot } from '../../openworld/src/world/real/foot.js';
 import { local } from '../../openworld/src/world/real/geo.js';
 import { NW, STEP, rasterOf } from '../../openworld/src/world/real/ground.js';
 import { readNet } from '../../openworld/src/world/real/net.js';
 import { planTo } from '../../openworld/src/world/real/pilot.js';
+import { inside } from '../../openworld/src/world/real/poly.js';
 import { signalPlan } from '../../openworld/src/world/real/poles.js';
 import { createStore } from '../../openworld/src/world/real/store.js';
 import { createWay } from '../../openworld/src/world/real/way.js';
@@ -43,7 +45,13 @@ for (const id of ['tokyo', 'newyork']) {
     assert.ok(water < n * 0.02, `水・線路 ${water}/${n}`); assert.ok(across > 10, `渡った ${across}`); assert.ok(moved > 8, `動いた ${moved}`);
   });
   test(`${id}: 信号の柱は歩道に立ち、来る車のほうを向く`, async () => {
-    const { S, st } = await town(id), [x, z] = local(id, lon, lat), kind = await footing(st, x, z, 4), q = signalPlan({ streets: S, kind, floor: () => 0.14 }, x, z, 150); assert.ok(q.cars.length > 4, `車の信号 ${q.cars.length}`); assert.ok(q.walks.length > 6, `人の信号 ${q.walks.length}`); for (const p of [...q.cars, ...q.walks]) assert.ok([2, 3].includes(kind(p.x, p.z)), '歩道の外'); for (const p of q.cars) assert.ok(Number.isFinite(p.yaw) && p.arm >= 2);
+    const { S, st } = await town(id), [x, z] = local(id, lon, lat), kind = await footing(st, x, z, 4), q = signalPlan({ streets: S, kind, floor: () => 0.14 }, x, z, 150); assert.ok(q.cars.length > 4, `車の信号 ${q.cars.length}`); assert.ok(q.walks.length > 6, `人の信号 ${q.walks.length}`); for (const p of [...q.cars, ...q.walks]) assert.ok([2, 3].includes(kind(p.x, p.z)), `歩道の外 ${kind(p.x, p.z)} ${p.x.toFixed(1)},${p.z.toFixed(1)} ${p.arm || '人'}`); for (const p of q.cars) assert.ok(Number.isFinite(p.yaw) && p.arm >= 2);
+  });
+  test(`${id}: 車線の上に、建物と高架の柱が無い`, async () => {
+    const { N, S, st } = await town(id); BEND.use(id); const spots = id === 'tokyo' ? [[139.7006, 35.6594], [139.7628, 35.6745], [139.773, 35.6985]] : [[-73.93, 40.756], [-73.9855, 40.758]]; let n = 0, wall = 0, post = 0, posts = 0;
+    for (const ll of spots) { const [x, z] = local(id, ...ll), kind = await footing(st, x, z, 5), B = [], P = []; for (let a = -5; a <= 5; a++) for (let b = -5; b <= 5; b++) { const c = await st.chunk(Math.floor(x / 48) + a, Math.floor(z / 52) + b); if (!c) continue; for (const q of c.b) if (!q.y0) { const r = q.rings[0], X = r.filter((_, i) => !(i % 2)), Z = r.filter((_, i) => i % 2); B.push([Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z), q.rings]); } for (const d of c.d.map(deckOf)) P.push(...piers(d, id === 'newyork', BEND.high, kind)); } posts += P.length;
+      const T = [0, 0, 0, 0, 0], seen = new Set(); for (let i = -2; i <= 2; i++) for (let j = -2; j <= 2; j++) for (const e of N.around(x + i * 96, z + j * 96)) { if (seen.has(e) || N.up[e] || N.rank[e] < 1) continue; seen.add(e); for (const h of [e * 2, e * 2 + 1]) { if (!N.good[h]) continue; const L = S.lanes(h); for (let k = 0; k < L.n; k++) for (let s = 1; s < N.len[e]; s += 3) { N.at(h, s, L.off(k), T); if (Math.hypot(T[0] - x, T[1] - z) > 210) continue; n++; if (B.some((q) => T[0] > q[0] && T[0] < q[1] && T[1] > q[2] && T[1] < q[3] && inside(q[4], T[0], T[1]))) wall++; if (P.some((q) => Math.hypot(q[0] - T[0], q[1] - T[1]) < q[2] + 0.7)) post++; } } } }
+    assert.ok(n > 2000 && posts > 100, `点 ${n} 柱 ${posts}`); assert.ok(wall < n * 0.004, `建物の中 ${wall}/${n}`); assert.ok(post < n * 0.004, `柱に当たる ${post}/${n}`);
   });
   test(`${id}: 道案内は、とぎれずに行き先まで続く`, async () => {
     const { N, S } = await town(id), [x, z] = local(id, lon, lat), to = id === 'tokyo' ? [[139.7655, 35.6812], [139.7955, 35.7115]] : [[-74.0105, 40.7065], [-73.985, 40.69]]; for (const [a, b] of to) for (const how of ['law', 'chase', 'foot']) { const [u, v] = local(id, a, b), end = S.way.edgeAt(u, v, 0, how), r = S.way.find({ x, z }, { x: u, z: v }, how); assert.ok(r?.ok, how); for (let i = 1; i < r.hs.length; i++) { assert.equal(N.from(r.hs[i]), N.to(r.hs[i - 1])); if (how === 'law') assert.ok(N.drive(r.hs[i]), '逆走'); } const p = S.way.points(r, 0, 0, true); assert.ok(Math.hypot(p[p.length - 1][0] - u, p[p.length - 1][1] - v) < end.d + 12, `${how} 行き先から遠い`); }

@@ -68,7 +68,7 @@ export function createGame({ view, surface, clock, tier, base, save, input: I, h
   }
   const all = [], things = [], high = [], own = { gas: 0, brake: 0, x: 0, hand: false }; G.things = things;
   G.step = (dt) => {
-    if (G.unsure && G.mode === 'walk' && !G.room && [-1, 0, 1].every((i) => [-1, 0, 1].every((j) => G.loaded.has(Math.floor(G.me.x / CHUNK_W) + i + ',' + (Math.floor(G.me.z / CHUNK_D) + j))))) settle(G.me); G.time += dt; I.read(); G.play?.admin.power.step(dt, I); const m = G.me, r = G.ride, solid = G.loaded.has(Math.floor(m.x / CHUNK_W) + ',' + Math.floor(m.z / CHUNK_D));   // 足元の街ができるまでは、落ちないように止めておく
+    if (G.unsure && G.mode === 'walk' && !G.room && [-28, 0, 28].every((i) => [-28, 0, 28].every((j) => G.loaded.has(Math.floor((G.me.x + i) / CHUNK_W) + ',' + Math.floor((G.me.z + j) / CHUNK_D))))) settle(G.me); G.time += dt; I.read(); G.play?.admin.power.step(dt, I); const m = G.me, r = G.ride, solid = G.loaded.has(Math.floor(m.x / CHUNK_W) + ',' + Math.floor(m.z / CHUNK_D));   // 足元の街ができるまでは、落ちないように止めておく
     const T = G.traffic, C = G.crowd; if (I.take('view') && !G.seat) { G.cam.first = !G.cam.first; save.set.first = G.cam.first; G.cam.snap(); }
     // 主人公
     const sy = Math.sin(G.cam.yaw), cy = Math.cos(G.cam.yaw); G.near = null;

@@ -15,7 +15,7 @@ export function signalPlan(land, x, z, far = 190) {
   /** 道 h の終わりの信号。左側通行なら左、右側通行なら右の歩道に立てる */
   function approach(h, out) {
     const e = h >> 1, L = N.len[e], side = S.side, w = N.W[e] / 2, m = N.mid[e] * (h & 1 ? -1 : 1); N.at(h, L - Math.min(N.cut[out], L * 0.8), 0, T); const [px, pz, hx, hz] = T, face = Math.atan2(-hx, -hz), put = (t, o) => { const u = m + side * (w + o); return [px + hx * t + hz * u, pz + hz * t - hx * u]; };
-    for (const o of [0.9, 1.7, 2.8, 4.2]) { let road = false; for (let t = 1; t < 46; t += 0.75) { const [u, v] = put(t, o), q = kind(u, v); if (q < 0) break; if (q === ROAD) { road = true; continue; } if (road && q === WALK && kind(u + hx * 0.8, v + hz * 0.8) === WALK) return done(u + hx * 0.5, v + hz * 0.5, o); } }
+    for (const o of [0.9, 1.7, 2.8, 4.2]) { let road = false; for (let t = 1; t < 46; t += 0.75) { const [u, v] = put(t, o), q = kind(u, v); if (q < 0) break; if (q === ROAD) { road = true; continue; } if (road && q === WALK && kind(u + hx * 0.8, v + hz * 0.8) === WALK) { const f = kind(u + hx * 0.5, v + hz * 0.5) === WALK ? 0.5 : 0.8; return done(u + hx * f, v + hz * f, o); } } }
     for (const o of [0.7, 1.3, 2.2]) for (const t of [1.5, 0, 3, -1.5]) { const [u, v] = put(t, o); if (kind(u, v) === WALK) return done(u, v, o); } return null;
     function done(u, v, o) { return { x: u, y: floor(u, v), z: v, yaw: face, arm: Math.min(S.us ? 7 : 5.5, Math.max(2, o + w * (N.way[e] ? 0.7 : 0.55))), dir: side }; }
   }

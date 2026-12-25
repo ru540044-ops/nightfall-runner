@@ -11,7 +11,7 @@ export function railed(d, side, all, high) { if (!d.rank) return false; if ((d.h
 
 /** 柱で支えるか。海や大きな川（地面が海の高さ）の上の、高い橋は、つり橋なので柱を立てない */
 const posted = (d, y, g) => d.rank > 0 && y - g > 3 && d.len > 9 && !(g < 0.6 && y - g > 14);
-export function buildDecks(S, list, all, us, high, near) {
+export function buildDecks(S, list, all, us, high, near, kind) {
   for (const d of list) {
     const e = d.rank ? 0.25 + d.w * 0.05 : 0.02, hw = d.w / 2, at = (a, s, y) => [d.x + d.ux * a + d.uz * s, (d.h0 + d.h1) / 2 + ((d.h1 - d.h0) * a) / d.len + y, d.z + d.uz * a - d.ux * s], A = -d.len / 2 - e, B = d.len / 2 + e, ln = B - A;
     /** 上（up）か横か下の、細長い面。s0..s1 = 横の位置、y0..y1 = 高さ */
@@ -22,8 +22,14 @@ export function buildDecks(S, list, all, us, high, near) {
     if (d.kind === 'rail') for (const c of d.w > 7 ? [-2, 2] : [0]) for (const s of [-0.72, 0.72]) flat(c + s - 0.05, c + s + 0.05, 0.18, 0xb0a89c, L.gloss);
     if (d.kind === 'road' && d.rank) { const y = 0.03, white = 0xe8e8e4; for (const s of [-1, 1]) flat(s * (hw - 0.75) - 0.08, s * (hw - 0.75) + 0.08, y, white, L.flat); const n = Math.max(1, Math.round((d.w - 1.5) / 3.6)); for (let k = 1; k < n; k++) { const s = -hw + 0.75 + (k * (d.w - 1.5)) / n; for (let a = -d.len / 2; a < d.len / 2 - 2; a += 12) flat(s - 0.07, s + 0.07, y, white, L.flat, a, Math.min(d.len / 2, a + 5)); } }
     for (const s of [-1, 1]) { if (!railed(d, s, all, high)) continue; const h = d.kind === 'foot' ? 1.1 : us ? 0.85 : 1.05, i = s * (hw - 0.22); if (d.kind === 'foot') { for (const y of [0.5, 1.02]) { side(s * hw, y, y + 0.07, 0x8e9698, L.gloss, s); side(s * hw - s * 0.05, y, y + 0.07, 0x8e9698, L.gloss, -s); } if (near) for (let a = -d.len / 2; a <= d.len / 2; a += 2) { const p = at(a, s * (hw - 0.03), 0); S.box(p[0], p[1], p[2], 0.05, 1.08, 0.05, 0, 0x8e9698, L.gloss); } } else { side(s * hw, 0, h, body, us ? L.metal : L.concrete, s); side(i, 0, h, 0xc9c8c2, L.concrete, -s); flat(Math.min(i, s * hw), Math.max(i, s * hw), h, 0xc9c8c2, L.concrete); } }
-    const g = high(d.x, d.z), y = (d.h0 + d.h1) / 2 - d.thick; if (posted(d, y, g)) { const yaw = Math.atan2(d.ux, d.uz), wide = Math.min(d.w * 0.86, 15), t = d.kind === 'foot' ? 0.45 : us ? 0.9 : 1.7, c = us ? steel : 0xaaa9a2, l = us ? L.metal : L.concrete; if (us && d.kind !== 'foot') { for (const s of [-1, 1]) { const p = at(0, s * wide * 0.44, 0); S.box(p[0], g - 3, p[2], 0.8, y - g + 2.4, 0.8, yaw, c, l); } S.box(d.x, y - 0.9, d.z, wide, 0.9, 0.7, yaw, c, l); } else { S.box(d.x, g - 3, d.z, t * (d.kind === 'foot' ? 1 : 1.15), y - g + 3, t, yaw, c, l); if (d.kind !== 'foot') S.box(d.x, y - 1.3, d.z, wide, 1.3, t * 0.9, yaw, c, l); } }
+    const y = (d.h0 + d.h1) / 2 - d.thick, F = feet(d, us, high, kind); if (F) { const yaw = Math.atan2(d.ux, d.uz), wide = Math.min(d.w * 0.86, 15), c = us ? steel : 0xaaa9a2, l = us ? L.metal : L.concrete, foot = d.kind === 'foot', b0 = Math.min(-wide / 2, ...F.map((q) => q[3])), b1 = Math.max(wide / 2, ...F.map((q) => q[3])), m = at(0, (b0 + b1) / 2, 0); for (const [x, z, t] of F) { const q = high(x, z); S.box(x, q - 3, z, t * (foot || us ? 1 : 1.15), y - q + (us && !foot ? 2.4 : 3), t, yaw, c, l); } if (!foot) S.box(m[0], y - (us ? 0.9 : 1.3), m[2], b1 - b0, us ? 0.9 : 1.3, us ? 0.7 : 1.5, yaw, c, l); }
   }
 }
+/** 柱の場所 [[x, z, 太さ, 横の位置]]。車道の上には立てず、道の両わきに立つ門の形にする。立てる所が無ければ null。kind(x, z) = 足もとの種類（1 = 車道） */
+export function feet(d, us, high, kind = () => 0) {
+  const y = (d.h0 + d.h1) / 2 - d.thick; if (!posted(d, y, high(d.x, d.z))) return null; const foot = d.kind === 'foot', wide = Math.min(d.w * 0.86, 15), at = (s) => [d.x + d.uz * s, d.z - d.ux * s], road = (s, r) => [-r, 0, r].some((e) => [-r, r].some((a) => { const p = at(s + e); return kind(p[0] + d.ux * a, p[1] + d.uz * a) === 1; })), find = (s0, g, r, far) => { for (let s = s0; s < far; s += 0.6) if (!road(s * g, r)) return s * g; return null; };
+  if (foot || !us) { const t = foot ? 0.45 : 1.7; if (!road(0, t * 0.75)) return [[...at(0), t, 0]]; if (foot) { const s = find(0.6, 1, 0.4, 5) ?? find(0.6, -1, 0.4, 5); return s === null ? null : [[...at(s), t, s]]; } }
+  const r = us ? 0.7 : 0.9, a = find(us ? wide * 0.44 : 1, 1, r, 18), b = find(us ? wide * 0.44 : 1, -1, r, 18); return a === null || b === null ? null : [a, b].map((s) => [...at(s), us ? 0.8 : 1.2, s]);
+}
 /** 柱の場所（当たり判定用）[x, z, 幅] */
-export function piers(d, us, high) { const g = high(d.x, d.z), y = (d.h0 + d.h1) / 2 - d.thick; if (!posted(d, y, g)) return []; const w = Math.min(d.w * 0.86, 15); return us && d.kind !== 'foot' ? [-1, 1].map((s) => [d.x + d.uz * s * w * 0.44, d.z - d.ux * s * w * 0.44, 0.8]) : [[d.x, d.z, d.kind === 'foot' ? 0.5 : 1.8]]; }
+export const piers = (d, us, high, kind) => (feet(d, us, high, kind) || []).map(([x, z, t]) => [x, z, d.kind === 'foot' ? 0.5 : t + 0.1]);
