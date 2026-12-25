@@ -18,7 +18,7 @@ vec3 goods(vec2 g, float id) {
 // 窓の中の部屋: 視線が部屋の壁・床・天井のどこに当たるかを計算する。x = 窓の横、y = 高さ
 vec3 room(vec3 wp, vec3 n, vec3 v, float shop, out float on, out float veil) {
   vec3 t = normalize(cross(vec3(0., 1., 0.), n)); vec3 size = shop > .5 ? vec3(5.4, 4.5, 5.) : vec3(3.1, 3., 4.2); vec2 p = vec2(dot(wp, t), wp.y) / size.xy; float face = floor(dot(wp, n) * .5 + .25); vec2 id = floor(p) + face * 17.3; vec2 f = fract(p); vec3 d = vec3(dot(v, t), v.y, -dot(v, n)) / size; d.z = max(d.z, .01);
-  float r1 = hh(id), r2 = hh(id + 7.7), r3 = hh(id + 3.1); vec2 s = step(0., d.xy), k = (s - f) / (d.xy + (1. - step(vec2(1e-4), abs(d.xy))) * 1e-4); float tz = 1. / d.z, tm = min(min(k.x, k.y), tz); vec3 h = vec3(f, 0.) + d * tm;
+  float r1 = hh(id), r2 = hh(id + 7.7), r3 = hh(id + 3.1); vec2 s = step(0., d.xy), k = (s - f) / ((s * 2. - 1.) * max(abs(d.xy), vec2(1e-4))); float tz = 1. / d.z, tm = min(min(k.x, k.y), tz); vec3 h = vec3(f, 0.) + d * tm;
   vec3 wall = mix(vec3(.72, .66, .56), vec3(.6, .64, .66), r2), c; float ao = .55 + .45 * smoothstep(0., .25, min(min(h.x, 1. - h.x), min(h.y, 1. - h.y)) + step(tz, tm + 1e-4) * .1);
   if (tm == tz) { c = wall; vec2 g = h.xy; float sh = step(.08, g.x) * step(g.x, .45 + r3 * .3) * step(g.y, .28 + .5 * r1); vec3 obj = mix(vec3(.34, .22, .13), vec3(.75, .72, .66), hh(id + floor(g * vec2(7., 9.)))); c = mix(c, obj * (shop > .5 ? 1.2 : .8), sh * (shop > .5 ? step(.12, fract(g.y * 9.)) : .9)); }
   else if (tm == k.y) c = s.y > .5 ? vec3(.86) : mix(vec3(.4, .28, .18), vec3(.5, .48, .45), r3); else c = wall * .82;

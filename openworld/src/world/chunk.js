@@ -36,7 +36,7 @@ export function meshChunk(list, shapes, cx, cz, lit = null) {
   for (const rank of [0, 1, 2]) {
     if (rank === 1) big = [M.tris * 3, F.tris * 3]; if (rank === 2) main = [M.tris * 3, F.tris * 3];
     for (const p of list) {
-      if (p.low || p.t === 'solid' || p.t === 'ladder' || p.kind === 'car' || rankOf(p) !== rank) continue; const up = p.t === 'tree' ? p.kind === 'sakura' : !!lit && !PLANT.has(p.t) && !(p.t === 'box' && (GROUND.has(p.m) || p.h < 0.3)); M.flood(up && p.t !== 'tree'); F.flood(up);
+      if (p.low || p.t === 'solid' || p.t === 'ladder' || p.kind === 'car' || p.kind === 'light' || rankOf(p) !== rank) continue; const up = p.t === 'tree' ? p.kind === 'sakura' : !!lit && !PLANT.has(p.t) && !(p.t === 'box' && (GROUND.has(p.m) || p.h < 0.3)); M.flood(up && p.t !== 'tree'); F.flood(up);
       if (p.t === 'mesh') put(p.kind, p.x, p.y, p.z, p.o, p.yaw || 0);
       else if (p.t === 'tree') { put('tree', p.x, p.y0 || 0, p.z, p); }
       else if (p.t === 'bush') put('bush', p.x, 0, p.z, p); else if (p.t === 'weed') put('weed', p.x, 0, p.z, p);
@@ -71,7 +71,7 @@ export function lightsOf(list, arts) {
   const out = [], add = (x, z, c, k, r) => out.push(x, z, c[0] * k, c[1] * k, c[2] * k, r), WARM = [1, 0.85, 0.62], COOL = [0.85, 0.95, 1];
   for (const p of list) {
     if (p.low) continue;
-    if (p.t === 'mesh') { const C = Math.cos(p.yaw || 0), S = Math.sin(p.yaw || 0); if (p.kind === 'lamp') add(p.x + C * 1.4, p.z - S * 1.4, WARM, 1.1, p.o.h > 6.5 ? 19 : 12); else if (p.kind === 'scan' && p.o.id === 'lampA') add(p.x, p.z, WARM, 0.7, 7); else if (p.kind === 'vend') add(p.x + S * 0.9, p.z + C * 0.9, COOL, 0.6, 3.6); else if (p.kind === 'toro') add(p.x, p.z, WARM, 0.5, 3.4); }
+    if (p.t === 'mesh') { const C = Math.cos(p.yaw || 0), S = Math.sin(p.yaw || 0); if (p.kind === 'lamp') add(p.x + C * 1.4, p.z - S * 1.4, WARM, 1.1, p.o.h > 6.5 ? 19 : 12); else if (p.kind === 'scan' && p.o.id === 'lampA') add(p.x, p.z, WARM, 0.7, 7); else if (p.kind === 'vend') add(p.x + S * 0.9, p.z + C * 0.9, COOL, 0.6, 3.6); else if (p.kind === 'light') add(p.x, p.z, rgb(p.o.c), p.o.k, p.o.r); /* 形の無い灯り: 地面だけを照らす */ else if (p.kind === 'toro') add(p.x, p.z, WARM, 0.5, 3.4); }
     else if (p.t === 'box' && p.y < 9) { const big = Math.max(p.w, p.d); if (THIN.has(p.m) && p.m !== 'glass' && p.y < 3.4 && big > 1.2) add(p.x, p.z, rgb(p.c), 0.6, 3.6 + big * 0.55); else if (p.m === 'neon' || p.m === 'red') add(p.x, p.z, rgb(p.c), 0.5, 4 + big * 0.5); else if (p.m === 'beacon') add(p.x, p.z, WARM, 0.6, 6); }
   }
   for (const s of arts) if (s[2] < 11 && !s[7]) { const id = s[0], S = Math.sin(s[6]), C = Math.cos(s[6]); if (id === 'stop' || id === 'speed' || id === 'park' || id === 'menu' || id[0] === 's' && id[1] === 't') continue; const h = (id.charCodeAt(1) * 7 + (id.charCodeAt(2) || 3) * 5) % 5, c = [[1, 0.35, 0.3], [0.4, 0.75, 1], [1, 0.75, 0.4], [1, 0.45, 0.8], [0.6, 1, 0.8]][h], big = Math.max(s[4], s[5]); add(s[1] + S * 1.5, s[3] + C * 1.5, c, id.startsWith('screen') ? 0.8 : 0.42, 3 + big * 0.9); }
