@@ -27,7 +27,7 @@ const TALL = `
   float on = hh(floor(g) + floor(tw * 977.)), lit = mix(.035 + .06 * hh(vInfo.xy * .37), step(.6, on) * step(f.x, .33) * step(f.y, .27), fine) * step(abs(vN.y), .5); vLit = (vKindB > 1.5 ? vec3(1.3, .35, .1) * .5 : vec3(1., .78, .5) * lit * 1.15) * uNight; `;
 /** 本物の街の箱: 近くの建物と同じ表（色・窓・飾り）で描く。vTint = 色と、見た目の番号 + 1 */
 const REAL = `
-  int s = int(vTint.a * 255. + .5) - 1; vec4 D = FDIM[s]; float seed = floor(vInfo.z * 255.), G = min(4.6, vSize.y * .4), fl = max(1., floor((vSize.y - G) / D.y + .4)), fh = (vSize.y - G - .8) / fl; vec3 tint = pow(vTint.rgb, vec3(2.2)); vMix = vec2(.85, 0.);
+  int s = int(vTint.a * 255. + .5) - 1; vec4 D = FDIM[s]; float seed = floor(vInfo.z * 255.), G = min(4.6, vSize.y * .4), fl = max(1., floor((vSize.y - G) / D.y + .4)), fh = (vSize.y - G - .8) / fl; vec3 tint = pow(max(vTint.rgb, 0.), vec3(2.2)); vMix = vec2(.85, 0.);
   if (abs(vN.y) > .5) {
     vec2 m = vP.xz * vSize.xz, e = vSize.xz * .5 - abs(m); vec3 c = mix(vec3(.24, .22, .19), vec3(.5, .46, .39), hh(vec2(seed, 5.))) * (.8 + .3 * vn(m * .13 + seed)); vec2 hc = (vec2(hh(vec2(seed, 1.)), hh(vec2(seed, 2.))) - .5) * vSize.xz * .4, q = abs(m - hc) - vSize.xz * .16;
     c = mix(c, tint * .9 + .03, step(max(q.x, q.y), 0.)); c *= 1. - .3 * step(min(e.x, e.y), 1.); diffuseColor.rgb = mix(c, vec3(.7, .75, .82), uSnow * .85); vLit = vec3(0.);

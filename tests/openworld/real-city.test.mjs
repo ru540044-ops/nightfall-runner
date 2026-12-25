@@ -27,7 +27,7 @@ test('区画: 壊れた点と裏返しの面が無く、三角は 4 万まで。
 });
 test('遠くの束: 16 区画の切れ目があり、近い所より軽い。にぎやかな所は大きな画面が残る', async () => {
   const [n, t] = at('newyork', SPOT.newyork[0]), f = await SRC.newyork.far(Math.floor(n / 4), Math.floor(t / 4)); assert.equal(f.cuts[0].length, 17); assert.ok(!f.leaf || f.cuts[1].length === 17); assert.equal(check(f.solid)[0], 0); assert.ok(f.solid.tris < 30000); let big = 0; for (let a = -1; a < 2; a++) for (let b = -1; b < 2; b++) big += (await SRC.newyork.far(Math.floor(n / 4) + a, Math.floor(t / 4) + b)).arts.length; assert.ok(big > 25, '画面 ' + big);
-  const s = await SRC.tokyo.horizon(7000); assert.equal(s.box.n, 7000); for (const v of s.pos) assert.ok(Number.isFinite(v));
+  const s = await SRC.tokyo.horizon(7000); assert.ok(s.box.n > 6900 && s.box.n <= 7000, '目印の所の箱だけ、どける'); assert.equal(s.box.tint.length, s.box.n * 4); for (const v of s.pos) assert.ok(Number.isFinite(v));
 });
 test('当たり判定: 建物に入れない・壁の中からは出される・視線がさえぎられる・道には立てる', async () => {
   for (const id of IDS) {
