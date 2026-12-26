@@ -19,6 +19,7 @@ S = [
     ('desert', 'dirt_aerial_03', None, .9, 135, .9, ''), ('lawn', 'sparse_grass', None, 1.0, 104, .9, ''), ('floor', 'laminate_floor_02', None, .9, 150, 1.0, ''), ('scrub', 'grass_path_2', None, .9, 130, .9, ''),
     ('cloth', 'rough_linen', None, .0, 175, 1.5, ''), ('wool', 'poly_wool_herringbone', None, .1, 150, 1.4, ''), ('tatami', 'tatami_mat', None, .95, 150, 1.05, ''),
     ('oak', 'oak_veneer_01', None, .75, 165, 1.0, 'turn'), ('marble', 'marble_01', None, .30, 185, .8, ''),
+    ('party', 'mixed_brick_wall', None, .75, 120, 1.0, ''), ('ashlar', 'stone_tile_wall', None, .2, 160, 1.25, ''), ('longtile', 'long_white_tiles', None, .2, 170, 1.15, ''), ('mosaic', 'rectangular_facade_tiles_02', None, .5, 125, 1.05, ''),
 ]
 
 

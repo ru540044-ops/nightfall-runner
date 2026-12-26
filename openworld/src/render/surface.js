@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { LAYERS, LAYER_NAMES } from '../world/jp/layers.js';
 import { FACADE_MAP, FACADE_PARS, FACADE_VERT } from './facade.js';
 import { ROOF_MAP, ROOF_TEST } from './roof-map.js';
+import { createShopBoards } from './shop-boards.js';
 import { U, wire } from './shared.js';
 
 const N = LAYER_NAMES.length, list = (f) => `float[${N}](${LAYER_NAMES.map((k) => (f(LAYERS[k]) ?? 0).toFixed(3)).join(',')})`;
@@ -49,6 +50,7 @@ if (pL > 75.5) { ${FACADE_MAP} } else if (${ROOF_TEST}) { ${ROOF_MAP} } else if 
   vec3 pc = texture(uPh, vec3(vPu, float(pi))).rgb * uPg[pi]; vec3 pf = texture(uPh, vec3(vPu * .137 + .31, float(pi))).rgb * uPg[pi]; pc = min(pc, vec3(3.)) * mix(1., clamp(dot(pf, vec3(.333)), .5, 1.6), .45);
   pm = texture(uPn, vec3(vPu, float(pi))); pn = (pm.xy * 2. - 1.) * PBUMP[pi] * (1. - smoothstep(40., 120., pdist)); pRough = clamp(pm.z * PROUGH[pi], .08, 1.); pMetal = PMETAL[pi]; diffuseColor.rgb *= vPt * pc;
   float grime = abs(pWn.y) < .5 ? mix(1., .8 + .2 * smoothstep(0., 2.2, vFogW.y) , .8) * (1. - .16 * vn(vec2(vPu.x * 3.1, vFogW.y * .16)) ) : 1.; diffuseColor.rgb *= grime;
+  if (uNight > .01 && uRoom < .5 && (pi == ${LAYER_NAMES.indexOf('road')} || pi == ${LAYER_NAMES.indexOf('roadold')}) && pWn.y > .6) pEm += vec3(1., .7, .4) * (.16 + .5 * smoothstep(.45, .8, vn(vFogW.xz * .045))) * .2 * uNight * smoothstep(80., 190., pdist);   // 遠くの道: 街灯の光の帯
 } else {
   diffuseColor.rgb *= vPt; float k = pL - 60.;
   if (k < .5) pRough = .3; else if (k < 1.5) { pEm = vPt * mix(.4, 1.9, uNight); diffuseColor.rgb *= .5; } else if (k < 2.5) pRough = .86;
@@ -69,7 +71,7 @@ const NORMAL = `#include <normal_fragment_maps>
 { vec3 q0 = dFdx(-vViewPosition), q1 = dFdy(-vViewPosition); vec2 s0 = dFdx(vPu), s1 = dFdy(vPu); vec3 S = normalize(q0 * s1.y - q1 * s0.y + 1e-9), T = normalize(q1 * s0.x - q0 * s1.x + 1e-9); float dt = sign(s0.x * s1.y - s0.y * s1.x); if (pL > 62.5 || dt == 0.) { S = normalize(cross((viewMatrix * vec4(0., 1., 0., 0.)).xyz, normal) + 1e-5); T = cross(normal, S); dt = 1.; } S *= dt; T *= dt; S = normalize(S - normal * dot(S, normal)); T = normalize(T - normal * dot(T, normal)); normal = normalize(normal + S * pn.x + T * pn.y); }`;
 
 export function createSurface({ base, px = 512 }) {
-  const own = { uPh: { value: null }, uPn: { value: null }, uPg: { value: Array.from({ length: N }, () => new THREE.Vector3(1, 1, 1)) } };
+  let shops = ''; const own = { uSb: { value: null }, uPh: { value: null }, uPn: { value: null }, uPg: { value: Array.from({ length: N }, () => new THREE.Vector3(1, 1, 1)) } };
   const stack = (size, bytes, srgb) => { const t = new THREE.DataArrayTexture(bytes, size, size, N); t.format = THREE.RGBAFormat; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.minFilter = THREE.LinearMipmapLinearFilter; t.magFilter = THREE.LinearFilter; t.generateMipmaps = true; t.anisotropy = 8; if (srgb) t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; t.onUpdate = () => { t.image.data = null; t.onUpdate = null; }; return t; };
   const flat = (v) => { const t = new THREE.DataArrayTexture(new Uint8Array(N * 4).map((_, i) => v[i % 4]), 1, 1, N); t.needsUpdate = true; return t; }; own.uPh.value = flat([255, 255, 255, 255]); own.uPn.value = flat([128, 128, 210, 255]);
   async function load(tick = () => {}) {
@@ -87,6 +89,8 @@ export function createSurface({ base, px = 512 }) {
   const attr = (a, k, n) => new THREE.BufferAttribute(a, k, n);
   return {
     load, material: mat,
+    /** 本物の街の、店の名前の絵。base = 'jp' | 'us' */
+    shops(base) { if (base === shops) return; shops = base; own.uSb.value?.dispose(); own.uSb.value = createShopBoards(base); },
     geometry(g) { const geo = new THREE.BufferGeometry(); geo.setAttribute('position', attr(g.pos, 3)); geo.setAttribute('normal', attr(g.nor, 4, true)); geo.setAttribute('aUv', attr(g.uv, 2)); geo.setAttribute('aCol', attr(g.col, 4, true)); if (g.ext) geo.setAttribute('aExt', attr(g.ext, 4)); geo.setIndex(attr(g.idx, 1)); geo.boundingSphere = new THREE.Sphere(new THREE.Vector3(...g.ball), g.ball[3]); return geo; },
     mesh(g, x, z) { const m = new THREE.Mesh(this.geometry(g), mat); m.position.set(x, 0, z); m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.updateMatrix(); return m; },
   };

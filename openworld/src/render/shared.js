@@ -5,18 +5,18 @@ import { SHADE_GLSL, SHADE_U, SHADE_USE } from './city-shade.js';
 
 const black = new THREE.DataTexture(new Uint8Array([0, 0, 0, 255]), 1, 1); black.needsUpdate = true;
 export const U = {
-  uSky: { value: null }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uAir: { value: new THREE.Vector4(0.0004, 60, 0, 0) },   // 霧の濃さ・霧の厚み（高さ）・雲におおわれた割合・夜
+  uSky: { value: null }, uSunD: { value: new THREE.Vector3(0, 1, 0) }, uSunC: { value: new THREE.Color() }, uAir: { value: new THREE.Vector4(0.0004, 60, 0, 0) }, /** かすみの色（夕方はあたたかい） */ uMist: { value: new THREE.Color(0.92, 0.92, 0.92) },   // 霧の濃さ・霧の厚み（高さ）・雲におおわれた割合・夜
   uLm: { value: black }, uLmR: { value: new THREE.Vector4(0, 0, 1, 0) }, /** 灯りの高さの元になる地面: 中心 x, z と、坂の傾き（高さは uLmR.w） */ uLmH: { value: new THREE.Vector4() }, uNight: { value: 0 }, uWet: { value: 0 }, uTime: { value: 0 }, uRain: { value: 0 }, /** 積もった雪 0..1 */ uSnow: { value: 0 }, uGlow: { value: new THREE.Color(0, 0, 0) }, /** 日なたの地面と壁からの照り返し（影の側を明るくする） */ uFill: { value: new THREE.Color(0, 0, 0) },
   uRoom: { value: 0 }, uRoomLit: { value: 0 }, uRoomSky: { value: new THREE.Color(0, 0, 0) }, uRoomB: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uRoomW: { value: Array.from({ length: 8 }, () => new THREE.Vector4()) }, uRoomN: { value: Array.from({ length: 8 }, () => new THREE.Vector2()) },   // 家の中: 電球（位置・強さ）と、窓（位置・広さ・向き）
 };
 export const SKY_GLSL = `
-uniform sampler2D uSky; uniform vec3 uSunD; uniform vec3 uSunC; uniform vec4 uAir; uniform vec3 uGlow;
+uniform sampler2D uSky; uniform vec3 uSunD; uniform vec3 uSunC; uniform vec4 uAir; uniform vec3 uGlow; uniform vec3 uMist;
 vec3 skyBase(vec3 d) {
   float el = asin(clamp(d.y, 0., 1.)) / 1.5708; vec2 a = normalize(d.xz + 1e-5), s = normalize(uSunD.xz + 1e-5);
   float az = acos(clamp(dot(a, s), -1., 1.)) / 3.14159; vec3 c = texture2D(uSky, vec2(az * (23. / 24.) + .5 / 24., sqrt(el) * (27. / 28.) + .5 / 28.)).rgb; return c / (1. + .3 * max(c.r, max(c.g, c.b)));
 }
 vec3 overcast(vec3 c, float y) { float g = dot(c, vec3(.3, .5, .2)); return mix(c, vec3(.93, .98, 1.05) * (g * .5 + dot(uSunC, vec3(.33)) * .16) * (.75 + .35 * y), uAir.z); }
-vec3 airLight(vec3 d) { vec3 c = overcast(skyBase(vec3(d.x, max(d.y, .03), d.z)), 0.); return c * .92 + uGlow * exp(-max(d.y, 0.) * 5.); }
+vec3 airLight(vec3 d) { vec3 c = overcast(skyBase(vec3(d.x, max(d.y, .03), d.z)), 0.); return c * uMist + uGlow * exp(-max(d.y, 0.) * 5.); }
 `;
 const FOG_PARS = `#ifdef USE_FOG\nvarying vec3 vFogW; ${SKY_GLSL}\n#endif`;
 const FOG = `#ifdef USE_FOG

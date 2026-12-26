@@ -33,7 +33,7 @@ const REAL = `
     c = mix(c, tint * .9 + .03, step(max(q.x, q.y), 0.)); c *= 1. - .3 * step(min(e.x, e.y), 1.); diffuseColor.rgb = mix(c, vec3(.7, .75, .82), uSnow * .85); vLit = vec3(0.);
   } else {
     vec2 p = vec2((abs(vN.x) > .5 ? vP.z * vSize.z : vP.x * vSize.x) / D.x + 40., (vP.y * vSize.y - G) / fh), gx = dFdx(p), gy = dFdy(p), fw = max(sqrt(gx * gx + gy * gy), vec2(1e-4)); float groove, win; vec3 wall = dress(s, p, fw, fl, seed, tint * .95, groove), c, em, v = normalize(vFogW - cameraPosition), n = normalize(vWn2); farWall(s, p, fw, fl, seed, wall, tint, groove, c, em, win);
-    float glassy = D.w > 2.5 && D.w < 3.5 ? 1. : 0., fres = pow(1. - clamp(-dot(v, n), 0., 1.), 4.); em += townRef(reflect(v, n), seed, 0.) * win * (.1 + .7 * fres); vMix = vec2(mix(.8, mix(.22, .06, glassy), win), win * mix(.5, .82, glassy)); diffuseColor.rgb = c; vLit = em;
+    float glassy = D.w > 2.5 && D.w < 3.5 ? 1. : 0., fres = pow(1. - clamp(-dot(v, n), 0., 1.), 4.); em += townRef(reflect(v, n), seed, 0.) * win * (.1 + .7 * fres) + c * cityGlow(vP.y * vSize.y); c = mix(c, vec3(.8, .84, .88), fres * .75 * win * glassy); vMix = vec2(mix(.8, mix(.22, .06, glassy), win), win * mix(.5, .82, glassy)); diffuseColor.rgb = c; vLit = em;
   }
   diffuseColor.a = 1.;`;
 export function createHorizon(scene) {

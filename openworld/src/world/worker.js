@@ -7,7 +7,7 @@ import { setScans } from './jp/props.js';
 import { createReal } from './real/build.js';
 
 let city = ''; const LANDS = { jp: createJp, us: createUs, tokyo: () => createReal('tokyo', city, createJp().shapes), newyork: () => createReal('newyork', city, createUs().shapes) }; let land = null, id = '';
-const bufs = (o) => { const out = []; for (const g of [o.solid, o.leaf]) if (g) { out.push(g.pos.buffer, g.nor.buffer, g.uv.buffer, g.col.buffer, g.idx.buffer); if (g.ext) out.push(g.ext.buffer); } if (o.raster) out.push(o.raster.buffer); if (o.solids) out.push(o.solids.buffer, o.lights.buffer); return out; };
+const bufs = (o) => { const out = []; for (const g of [o.solid, o.leaf]) if (g) { out.push(g.pos.buffer, g.nor.buffer, g.uv.buffer, g.col.buffer, g.idx.buffer); if (g.ext) out.push(g.ext.buffer); } if (o.raster) out.push(o.raster.buffer); if (o.solids) out.push(o.solids.buffer, o.lights.buffer); if (o.walls) out.push(o.walls.buffer); return out; };
 const KEYED = new Set(['near', 'far', 'mark']);
 /** 本物の街: データを取ってから作る */
 async function real(d, src) { const r = await src[d.job](d.a, d.b); r.job = d.job; r.key = KEYED.has(d.job) ? d.a + ',' + d.b : ''; r.land = src.id; self.postMessage(r, d.job === 'horizon' ? sheet(r) : d.job === 'marks' ? r.marks.flatMap((m) => bufs({ solid: m.pack })) : d.job === 'mark' ? bufs({ solid: r.pack }) : bufs(r)); }

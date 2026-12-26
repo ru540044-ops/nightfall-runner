@@ -11,15 +11,16 @@ import { area, inRing } from '../../openworld/src/world/real/poly.js';
 import { ROOF, deckInfo, roofWork, yawOf } from '../../openworld/src/world/real/roof.js';
 import { createShell } from '../../openworld/src/world/real/shell.js';
 import { STYLES, STYLE_NAMES, look } from '../../openworld/src/world/real/styles.js';
+import { LAYERS } from '../../openworld/src/world/jp/layers.js';
 
 const box = (x, z, w, d, a = 0) => { const C = Math.cos(a), S = Math.sin(a); return [[-w, -d], [-w, d], [w, d], [w, -d]].flatMap(([u, v]) => [x + (u * C + v * S) / 2, z + (-u * S + v * C) / 2]); };
 const house = (o) => ({ use: 0, piece: false, low: o.h, y0: 0, front: 0, near: 1, parts: null, ...o, rings: o.rings || [o.r] }), flat = () => 0;
 test('見た目の表: 飾りの種類がどれにもあり、シェーダーの表と数が合う', () => {
-  for (const n of STYLE_NAMES) { const t = STYLES[n]; assert.equal(t.length, 10, n); assert.ok([0, 1, 2, 3].includes(t[9]), n); } const N = STYLE_NAMES.length; for (const k of ['FWIN', 'FDIM', 'FZON']) assert.ok(FACADE_FAR.includes(`${k}[${N}]`), k); assert.ok(FACADE_PARS.includes(FACADE_FAR));
+  for (const n of STYLE_NAMES) { const t = STYLES[n]; assert.ok(t.length === 10 || (t.length === 11 && LAYERS[t[10]]), n); assert.ok([0, 1, 2, 3].includes(t[9]), n); } const N = STYLE_NAMES.length; for (const k of ['FWIN', 'FDIM', 'FZON']) assert.ok(FACADE_FAR.includes(`${k}[${N}]`), k); assert.ok(FACADE_PARS.includes(FACADE_FAR));
   assert.equal((FACADE_PARS.match(/float bx\(/g) || []).length, 1, '同じ道具を 2 回書かない'); assert.ok(FACADE_MAP.includes('facade('));
 });
 test('壁の色: どの戻り道でも、色を入れてから戻る（入れ忘れると真っ黒になる）', () => {
-  const body = FACADE_PARS.slice(FACADE_PARS.indexOf('void facade(')), bad = (t) => t.split('return;').slice(0, -1).filter((q) => !/col = [^;]+;/.test(q.slice(-560))).length; assert.ok(body.split('return;').length >= 6); assert.equal(bad(body), 0);
+  const body = FACADE_PARS.slice(FACADE_PARS.indexOf('void facadeDay(')), bad = (t) => t.split('return;').slice(0, -1).filter((q) => !/col = [^;]+;/.test(q.slice(-560))).length; assert.ok(body.split('return;').length >= 6); assert.equal(bad(body), 0);
   assert.ok(bad(body.replaceAll('col = wall; return;', 'return;')) >= 2, 'この検査は、入れ忘れを見つけられる');
 });
 test('段々の形: 上ほど細く、足もとの形からはみ出さず、いちばん上の高さは変わらない', () => {

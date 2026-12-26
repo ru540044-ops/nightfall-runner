@@ -6,8 +6,8 @@ export const ROOF = layerOf('roof');
 const [CON, GLOSS, METAL, BRICK, FLAT] = ['concrete', 'gloss', 'metal', 'brick', 'flat'].map(layerOf);
 /** いちばん長い辺の向き */
 export function yawOf(r) { let m = 0, y = 0; for (let i = 0; i < r.length; i += 2) { const j = (i + 2) % r.length, dx = r[j] - r[i], dz = r[j + 1] - r[i + 1], l = dx * dx + dz * dz; if (l > m) { m = l; y = Math.atan2(-dz, dx); } } return y; }
-/** 屋上の床の情報（render/roof-map.js が読む）: [種類, 乱数, 向き, 0]。種類 0 砂利と防水の紙・1 白い膜・2 四角い板・3 緑の塗り */
-export const deckInfo = (us, k, yaw) => [us ? (k(14) < 0.45 ? 0 : k(14) < 0.75 ? 1 : 2) : k(14) < 0.3 ? 3 : k(14) < 0.7 ? 2 : 1, Math.floor(k(15) * 255), Math.floor((((yaw % Math.PI) + Math.PI) % Math.PI) / Math.PI * 255), 0];
+/** 屋上の床の情報（render/roof-map.js が読む）: [種類, 乱数, 向き, 遠くか（機械を絵で描く）]。種類 0 砂利と防水の紙・1 白い膜・2 四角い板・3 緑の塗り */
+export const deckInfo = (us, k, yaw, far = 0) => [us ? (k(14) < 0.45 ? 0 : k(14) < 0.75 ? 1 : 2) : k(14) < 0.3 ? 3 : k(14) < 0.7 ? 2 : 1, Math.floor(k(15) * 255), Math.floor((((yaw % Math.PI) + Math.PI) % Math.PI) / Math.PI * 255), far];
 /** 置き場所を決める道具。spot(w, d, 何番目) → [x, z] か null。前に置いた物とは重ならない */
 function placer(r, yaw, k) {
   const C = Math.cos(yaw), N = Math.sin(yaw), at = (u, v) => [u * C + v * N, -u * N + v * C]; let u0 = 1e9, u1 = -1e9, v0 = 1e9, v1 = -1e9; for (let i = 0; i < r.length; i += 2) { const u = r[i] * C - r[i + 1] * N, v = r[i] * N + r[i + 1] * C; u0 = Math.min(u0, u); u1 = Math.max(u1, u); v0 = Math.min(v0, v); v1 = Math.max(v1, v); }
@@ -16,7 +16,7 @@ function placer(r, yaw, k) {
 }
 /** r = 屋上の輪、y = 床、b = 建物、a = 広さ、c = 壁の色、near = 細かい物も置く */
 export function roofWork(S, put, r, y, { b, a, us, k, c, near, s }) {
-  if (a < 42) return; const yaw = yawOf(r), P = placer(r, yaw, k), R = Math.sqrt(a), tall = b.h > 45, hut = us ? c : 0xcac8c0, bw = Math.min(tall ? 16 : 6.5, Math.max(2.2, R * (tall ? 0.44 : 0.27))), bd = Math.min(tall ? 11 : 4.6, Math.max(2, R * (tall ? 0.3 : 0.2))), bh = tall ? 3.6 + k(21) * 3 : 2.5 + k(21) * 0.8;
+  if (a < 42) return; const yaw = yawOf(r), P = placer(r, yaw, k), R = Math.sqrt(a), tall = b.h > 45, hut = us ? ((c >> 1) & 0x7f7f7f) + 0x3a3631 : 0xb4b2aa, bw = Math.min(tall ? 16 : 6.5, Math.max(2.2, R * (tall ? 0.44 : 0.27))), bd = Math.min(tall ? 11 : 4.6, Math.max(2, R * (tall ? 0.3 : 0.2))), bh = tall ? 3.6 + k(21) * 3 : 2.5 + k(21) * 0.8;
   const main = a > 60 ? P.spot(bw, bd, 0) : null; if (main) { S.box(main[0], y, main[1], bw, bh, bd, yaw, hut, us && !tall ? BRICK : CON, 0.92); if (near) { S.box(main[0], y + bh, main[1], bw + 0.3, 0.16, bd + 0.3, yaw, us ? 0xb9ae9a : 0xd6d4cc, CON); const q = P.at(main.u + bw * 0.2, main.v + bd / 2 + 0.03); S.box(q[0], y, q[1], 0.95, 2.05, 0.08, yaw, us ? 0x4a3a30 : 0x8a9296, GLOSS); } }
   if (!near) return; let n = 1; const spot = (w, d) => P.spot(w, d, n++);
   if (us) {

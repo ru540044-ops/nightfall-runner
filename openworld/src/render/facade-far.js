@@ -19,7 +19,7 @@ vec2 zones(int s, float floors, float seed) { float k = FZON[s].x; if (k < .5 ||
 vec3 dress(int s, vec2 p, vec2 fw, float floors, float seed, vec3 wall, out float groove) {
   float k = FZON[s].x; groove = 0.; if (k < .5 || floors < .5) return wall; vec2 z = zones(s, floors, seed); float w = max(fw.y, .012);
   if (k > 1.5) { wall = mix(wall, wall * .5 + vec3(.012, .01, .009), band(p.y, -9., 0., w) * step(.5, z.x)); if (k > 2.5 && fract(seed * .31) > .55) wall *= 1. - .34 * pul(p.x / 4., 0., .25, max(fw.x, .02) / 4.); return wall * (1. - .18 * band(p.y, floors + .02, floors + .1, w)); }
-  vec3 st = mix(vec3(.56, .49, .385), wall * 1.12, .34); float lo = band(p.y, -9., z.x, w) * step(.5, z.x), hi = band(p.y, floors - z.y, 999., w) * step(.5, z.y), up = floors - z.y;
+  vec3 st = mix(vec3(.5, .455, .385), wall * 1.12, .34); float lo = band(p.y, -9., z.x, w) * step(.5, z.x), hi = band(p.y, floors - z.y, 999., w) * step(.5, z.y), up = floors - z.y;
   wall = mix(wall, st, max(lo, hi)); groove = max(hi * step(1.5, z.y), step(.62, fract(seed * .211)) * .6);
   if (z.x > .5) { wall *= 1. - .42 * (band(p.y, z.x - .13, z.x - .01, w) + band(p.y, up - .13, up - .01, w)); wall = mix(wall, st * 1.16, band(p.y, z.x - .01, z.x + .13, w) + band(p.y, up - .01, up + .15, w)); }
   wall *= 1. - .4 * band(p.y, floors - .06, floors + .06, w); return mix(wall, st * 1.12, band(p.y, floors + .06, floors + .4, w));
@@ -29,8 +29,10 @@ vec3 townRef(vec3 r, float seed, float fine) {
   float az = atan(r.z, r.x) * 7. + seed, id = floor(az), h = hh(vec2(id, 3.7)), edge = .06 + .34 * h, day = dot(uSunC, vec3(.3, .5, .2)); vec3 b = mix(vec3(.2, .155, .115), vec3(.4, .345, .27), fract(h * 7.3)); float w = step(.42, fract(r.y * 46.)) * step(.3, fract(az * 9.));
   b *= mix(.78, 1. - .5 * w, fine); b = mix(b, vec3(.12, .115, .11), smoothstep(-.12, -.4, r.y)); return b * day * .19 * (1. - smoothstep(edge - .02, edge + .02, r.y));
 }
-vec3 paneOf(vec3 tint) { return tint * 1.1 + .035; }
+vec3 paneOf(vec3 tint) { return tint * 1.25 + .05; }
 vec3 barOf(vec3 tint, float seed) { return fract(seed * .173) < .4 ? vec3(.36, .355, .34) : tint * .5 + .03; }
+/** 街の灯りの照り返し（下ほど明るい）。近くと遠くの箱で同じ */
+vec3 cityGlow(float gy) { return vec3(1., .8, .62) * (.07 + .17 * exp(-max(gy, 0.) * .055)) * uNight; }
 /** 遠くから見た壁。win = ガラスの割合 */
 void farWall(int s, vec2 p, vec2 fw, float floors, float seed, vec3 wall, vec3 tint, float groove, out vec3 col, out vec3 em, out float win) {
   vec4 R = FWIN[s], D = FDIM[s]; vec2 w = max(fw, vec2(.004)); float body = band(p.y, 0., floors, w.y), k = 1. - smoothstep(.3, .8, max(w.x, w.y)); vec3 pane = vec3(.13, .15, .165);
