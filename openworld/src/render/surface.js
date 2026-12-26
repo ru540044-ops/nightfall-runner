@@ -50,7 +50,7 @@ if (pL > 75.5) { ${FACADE_MAP} } else if (${ROOF_TEST}) { ${ROOF_MAP} } else if 
   vec3 pc = texture(uPh, vec3(vPu, float(pi))).rgb * uPg[pi]; vec3 pf = texture(uPh, vec3(vPu * .137 + .31, float(pi))).rgb * uPg[pi]; pc = min(pc, vec3(3.)) * mix(1., clamp(dot(pf, vec3(.333)), .5, 1.6), .45);
   pm = texture(uPn, vec3(vPu, float(pi))); pn = (pm.xy * 2. - 1.) * PBUMP[pi] * (1. - smoothstep(40., 120., pdist)); pRough = clamp(pm.z * PROUGH[pi], .08, 1.); pMetal = PMETAL[pi]; diffuseColor.rgb *= vPt * pc;
   float grime = abs(pWn.y) < .5 ? mix(1., .8 + .2 * smoothstep(0., 2.2, vFogW.y) , .8) * (1. - .16 * vn(vec2(vPu.x * 3.1, vFogW.y * .16)) ) : 1.; diffuseColor.rgb *= grime;
-  if (uNight > .01 && uRoom < .5 && (pi == ${LAYER_NAMES.indexOf('road')} || pi == ${LAYER_NAMES.indexOf('roadold')}) && pWn.y > .6) pEm += vec3(1., .7, .4) * (.16 + .5 * smoothstep(.45, .8, vn(vFogW.xz * .045))) * .2 * uNight * smoothstep(80., 190., pdist);   // 遠くの道: 街灯の光の帯
+  if (uNight > .01 && uRoom < .5 && (pi == ${LAYER_NAMES.indexOf('road')} || pi == ${LAYER_NAMES.indexOf('roadold')}) && pWn.y > .6) pEm += vec3(1., .7, .4) * (.16 + .5 * smoothstep(.45, .8, vn(vFogW.xz * .045))) * .5 * uNight * smoothstep(80., 190., pdist);   // 遠くの道: 街灯の光の帯
 } else {
   diffuseColor.rgb *= vPt; float k = pL - 60.;
   if (k < .5) pRough = .3; else if (k < 1.5) { pEm = vPt * mix(.4, 1.9, uNight); diffuseColor.rgb *= .5; } else if (k < 2.5) pRough = .86;

@@ -29,7 +29,7 @@ vec3 townRef(vec3 r, float seed, float fine) {
   float az = atan(r.z, r.x) * 7. + seed, id = floor(az), h = hh(vec2(id, 3.7)), edge = .06 + .34 * h, day = dot(uSunC, vec3(.3, .5, .2)); vec3 b = mix(vec3(.2, .155, .115), vec3(.4, .345, .27), fract(h * 7.3)); float w = step(.42, fract(r.y * 46.)) * step(.3, fract(az * 9.));
   b *= mix(.78, 1. - .5 * w, fine); b = mix(b, vec3(.12, .115, .11), smoothstep(-.12, -.4, r.y)); return b * day * .19 * (1. - smoothstep(edge - .02, edge + .02, r.y));
 }
-vec3 paneOf(vec3 tint) { return tint * 1.25 + .05; }
+vec3 paneOf(vec3 tint) { return tint * 1.5 + .075; }
 vec3 barOf(vec3 tint, float seed) { return fract(seed * .173) < .4 ? vec3(.36, .355, .34) : tint * .5 + .03; }
 /** 街の灯りの照り返し（下ほど明るい）。近くと遠くの箱で同じ */
 vec3 cityGlow(float gy) { return vec3(1., .8, .62) * (.07 + .17 * exp(-max(gy, 0.) * .055)) * uNight; }

@@ -15,8 +15,8 @@ import { createStore } from './store.js';
 export const REAL = new Set(['tokyo', 'newyork']); const got = new Map(), W = 48, D = 52, WATER = 5;
 /** 街へ行く前に 1 回: 一覧・土地の高さ・地図の絵を取っておく */
 export function openCity(base, id) { if (!got.has(id)) { const s = createStore(base, id); const p = Promise.all([s.open(), s.raw('map.webp').then((b) => createImageBitmap(new Blob([b], { type: 'image/webp' }))), s.unzip('graph.bin'), s.unzip('rail.bin')]).then(([info, pic, net, rail]) => ({ info, pic, store: s, net: readNet(net), rail: JSON.parse(new TextDecoder().decode(rail)) })); got.set(id, p); p.then((v) => got.set(id, Object.assign(p, { v })), () => got.delete(id)); } return got.get(id); }
-/** はじめの画面のカメラ [経度, 緯度, 高さ, 上下, 向き（北 = 0、東がマイナス）] */
-const VIEW = { tokyo: [139.70125, 35.65885, 40, -0.42, 0.72], newyork: [-73.9857, 40.7567, 26, -0.05, -0.33] };
+/** はじめの画面のカメラ: 自分のいる所を、空から見る [東へ m, 高さ, 南へ m, 上下, 向き（北 = 0、東がマイナス）] */
+const VIEW = { tokyo: [118, 200, -253, -0.5, 2.5], newyork: [27, 235, -437, -0.46, -2.9] };
 const START = { tokyo: [139.70065, 35.65905, 2.4], newyork: [-73.98545, 40.75785, 3.6] };
 /** 地名の表 → 座標つき */
 export const placesOf = (id) => NAMES[id].map(([name, lon, lat, r, sight]) => { const [x, z] = local(id, lon, lat); return { name, x, z, r, sight: !!sight }; });
@@ -26,11 +26,11 @@ function livingOf(id, us, kind) { const v = got.get(id)?.v; if (!v?.net) return 
 /** 電車の駅だけ [[x, z, 名前, 路線の番号の並び]] */
 const railStops = (id) => { const d = got.get(id)?.v?.rail; return d ? servedStations(d).map(([n, x, z, on]) => [x, z, n, [...new Set(on.map(([t]) => d.tracks[t][0]))]]) : []; };
 function realLand(id, o) {
-  const rasters = new Map(), places = placesOf(id), HALF = [0, 3, 5, 9], b = BOUNDS[id], [sx, sz] = local(id, START[id][0], START[id][1]), [vx, vz] = local(id, VIEW[id][0], VIEW[id][1]), roads = createRoads({ armsAt: () => ({ e: 0, s: 0, w: 0, n: 0 }), signalAt: () => false, CX: 24, CZ: 26, HALF, left: o.base === 'jp', us: o.base === 'us' });
+  const rasters = new Map(), places = placesOf(id), HALF = [0, 3, 5, 9], b = BOUNDS[id], [sx, sz] = local(id, START[id][0], START[id][1]), roads = createRoads({ armsAt: () => ({ e: 0, s: 0, w: 0, n: 0 }), signalAt: () => false, CX: 24, CZ: 26, HALF, left: o.base === 'jp', us: o.base === 'us' });
   const kind = (x, z) => { const n = Math.floor(x / W), t = Math.floor(z / D), r = rasters.get(n + ',' + t); return r ? r[Math.floor((z - t * D) / STEP) * NW + Math.floor((x - n * W) / STEP)] : -1; }, floor = (x, z) => { const k = kind(x, z); return k < 0 ? 0 : FLOOR[k]; };
   let streets, stops; const lively = places.filter((p) => p.r >= 200); return {
     get streets() { return streets === undefined ? (streets = livingOf(id, o.base === 'us', kind)) : streets; }, get railway() { return got.get(id)?.v?.rail || null; }, get stations() { return stops?.length ? stops : (stops = railStops(id)); },
-    id, real: true, credit: '© OpenStreetMap contributors・Overture Maps（ODbL）' + (o.base === 'jp' ? '・国土交通省 PLATEAU' : ''), roads, BACK: [0, 4, 7, 12], air: realAir(id), start: [sx, 0.2, sz, START[id][2]], bounds: { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1 }, view: [vx - sx, VIEW[id][2], vz - sz, VIEW[id][3], VIEW[id][4]], areas: places.map((p) => ({ name: p.name, x0: p.x - p.r * 0.7, x1: p.x + p.r * 0.7, z0: p.z - p.r * 0.7, z1: p.z + p.r * 0.7, color: '' })), ring: null, places, get pic() { return got.get(id)?.v; }, kind, floor, walk: floor, ...o,
+    id, real: true, credit: '© OpenStreetMap contributors・Overture Maps（ODbL）' + (o.base === 'jp' ? '・国土交通省 PLATEAU' : ''), roads, BACK: [0, 4, 7, 12], air: realAir(id), start: [sx, 0.2, sz, START[id][2]], bounds: { x0: b.x0, x1: b.x1, z0: b.z0, z1: b.z1 }, view: VIEW[id], areas: places.map((p) => ({ name: p.name, x0: p.x - p.r * 0.7, x1: p.x + p.r * 0.7, z0: p.z - p.r * 0.7, z1: p.z + p.r * 0.7, color: '' })), ring: null, places, get pic() { return got.get(id)?.v; }, kind, floor, walk: floor, ...o,
     addChunk(c) { if (c.raster) rasters.set(c.key, c.raster); }, dropChunk(c) { rasters.delete(c.key); },
     /** いちばん近い所の名前 */
     spotAt(x, z) { let best = '', m = 1.9; for (const p of places) { const d = Math.hypot(p.x - x, p.z - z) / p.r; if (d < m) { m = d; best = p.name; } } return best; },

@@ -74,7 +74,7 @@ body:not(.has-touch) .tb.top { display: none; }
 .veil.on { opacity: 1; visibility: visible; transition: opacity 0.6s; pointer-events: auto; }
 .veil b { font-size: clamp(22px, 4vw, 36px); }
 .veil span { color: var(--dim); }
-.gate { position: fixed; inset: 0; display: grid; align-content: end; justify-items: start; padding: calc(28px + var(--sat)) calc(32px + var(--sar)) calc(36px + var(--sab)) calc(32px + var(--sal)); background: linear-gradient(0deg, rgba(8, 12, 18, 0.86), rgba(8, 12, 18, 0.1) 62%); pointer-events: auto; transition: opacity 0.5s; }
+.gate { position: fixed; inset: 0; display: grid; align-content: end; justify-items: start; padding: calc(28px + var(--sat)) calc(32px + var(--sar)) calc(36px + var(--sab)) calc(32px + var(--sal)); background: radial-gradient(130% 120% at 0% 100%, rgba(8, 12, 18, 0.86), rgba(8, 12, 18, 0.42) 42%, rgba(8, 12, 18, 0) 74%), linear-gradient(0deg, rgba(8, 12, 18, 0.4), rgba(8, 12, 18, 0) 40%); pointer-events: auto; transition: opacity 0.5s; }
 body:has(.gate) #ui, #ui:has(.gauge:not([hidden])) .tip { visibility: hidden; }
 .gate h1 { margin: 0; font-size: clamp(34px, 7vw, 72px); line-height: 1; letter-spacing: 0.01em; }
 .gate p { margin: 8px 0 18px; color: #e3eaf1; text-shadow: 0 1px 4px rgba(0, 0, 0, 0.7); max-width: 34em; }

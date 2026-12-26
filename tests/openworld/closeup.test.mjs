@@ -10,8 +10,10 @@ import { PER_KIND, SHOP_KINDS, SHOP_NAMES, packDoor, shopList, unpackDoor } from
 import { slim, widthOf } from '../../openworld/src/world/real/slim.js';
 import { STYLES, STYLE_NAMES } from '../../openworld/src/world/real/styles.js';
 import { KIND, WALL, createTrimList, expandTrims, hash, shopSplit } from '../../openworld/src/world/real/trim.js';
+import { layerOf } from '../../openworld/src/world/jp/layers.js';
 import { FACADE_PARS } from '../../openworld/src/render/facade.js';
 
+test('質感の名前: 街の部品が使う名前は、全部が表にある（無いと、店の窓がこわれる）', () => { for (const f of ['world/chunk.js', 'world/real/houses.js', 'world/real/roof.js', 'world/real/props.js']) { const t = readFileSync(new URL('../../openworld/src/' + f, import.meta.url), 'utf8'), L = [...t.matchAll(/\[((?:'[a-z]+'(?:, )?)+)\]\.map\((?:\(k\) => \[k, )?layerOf/g)].flatMap((m) => m[1].match(/[a-z]+/g)).concat([...t.matchAll(/layerOf\('([a-z]+)'\)/g)].map((m) => m[1])); assert.ok(L.length > 0, f); for (const k of L) assert.ok(layerOf(k) >= 0, `${f} ${k}`); } });
 const wall = (o) => { const w = { ax: 0, az: 0, dx: 1, dz: 0, len: 21, y: 4, fh: 3.2, floors: 6, bays: 10, s: STYLE_NAMES.indexOf('tenement'), seed: 40, c: 0x8a5844, door: 0, G: 4, flags: 3, shut: 0, ...o }; return Float32Array.from([w.ax, w.az, w.dx, w.dz, w.len, w.y, w.fh, w.floors, w.bays, w.s, w.seed, w.c, w.door, w.G, w.flags, w.shut]); };
 const run = (L, at = [10, 1.7, -8], R = 42, cap = 4000) => expandTrims(L, ...at, R, createTrimList(cap));
 const kinds = (o, k) => { let n = 0; for (let i = 0; i < o.n; i++) if (o.d[i * 4 + 3] === k) n++; return n; };
