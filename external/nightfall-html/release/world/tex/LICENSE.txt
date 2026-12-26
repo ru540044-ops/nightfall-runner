@@ -34,3 +34,7 @@ wool: poly_wool_herringbone
 tatami: tatami_mat
 oak: oak_veneer_01
 marble: marble_01
+party: mixed_brick_wall
+ashlar: stone_tile_wall
+longtile: long_white_tiles
+mosaic: rectangular_facade_tiles_02
