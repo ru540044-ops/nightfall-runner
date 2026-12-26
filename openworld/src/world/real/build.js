@@ -1,4 +1,5 @@
 // 本物の街を、区画ごとに組み立てる（Worker の中で動く）。データ（store.js）→ 建物・高架・地面・道ばたの物 → 1 回で描ける束
+import { coverWalls } from './cover.js';
 import { BEND } from '../bend.js';
 import { bendPack } from '../bend-mesh.js';
 import { meshFar } from '../chunk.js';
@@ -54,7 +55,7 @@ export function createReal(id, base, shapes) {
       const raster = rasterOf(c.g, x0, z0), env = { S: T, put, us, taken: (a, b) => atBay(id, a, b), raster, x0, z0, high, marks, light, box: (a, y, b, w, h, d) => boxes.push(a, y, b, w, h, d), tree(kind, a, y, b, h, seed, thin) { if (thin) return plant.push({ t: 'tree', kind, x: a, z: b, h, seed, y0: y }); put('tree', a, y, b, { kind, h, seed }); } }, plant = [];
       const block = createBlock(around.flatMap((q) => q.b), x0, z0); const walls = []; const place = townOf(busyOf(id), raster, x0, z0, block); buildHouses(S, c.b, us, high, true, put, fronts, place, walls); keepFronts(id, walls, block, place.street); buildDecks(S, decks, all, us, high, 1, kind); buildGround(A, c.g, us, x0, z0, true); buildPaint(A, [...c.p, ...bayPaint(id, x0, z0, W, D)], us); buildProps(c.t, env); fillLamps(env, lights, lively(id, x, z)); parked(c.g, env); const halls = []; stops.build(T, n, t, { put, high, kind, light, marks, arts: halls }, all, c.b); meshFar(plant, shapes, x, z, N, F);
       const arts = [...clearFronts(id, reachable(buildSigns(fronts, us, high, light), high, block)), ...halls], g = bendPack(A.done(), x, z), solid = join([done(S), done(M), done(T), g, done(N)]), leaf = join([done(F)]); if (solid) { solid.big = solid.cuts[2]; solid.main = solid.cuts[4]; solid.wx = x; solid.wz = z; } if (leaf) { leaf.big = leaf.main = leaf.idx.length; leaf.wx = x; leaf.wz = z; }
-      return { n, t, x, z, solid, leaf, arts, solids: Float32Array.from(boxes), forms: [...formsOf(c, decks, all, us, kind), ...stops.forms(n, t)], raster, lights: Float32Array.from(lights), marks, walls: Float32Array.from(walls) };
+      return { n, t, x, z, solid, leaf, arts, solids: Float32Array.from(boxes), forms: [...formsOf(c, decks, all, us, kind), ...stops.forms(n, t)], raster, lights: Float32Array.from(lights), marks, walls: Float32Array.from(coverWalls(walls, arts, high)) };
     },
     async far(N0, T0) {
       await ready(); const x = (N0 + 0.5) * FAR * W, z = (T0 + 0.5) * FAR * D, L = await Promise.all(Array.from({ length: 16 }, (_, k) => store.chunk(N0 * FAR + Math.floor(k / 4), T0 * FAR + (k % 4)))); BEND.use(id); const parts = [], leaves = [], arts = [], kind = footing((a, b) => (a >= N0 * FAR && a < (N0 + 1) * FAR && b >= T0 * FAR && b < (T0 + 1) * FAR ? L[(a - N0 * FAR) * FAR + b - T0 * FAR] : null));
