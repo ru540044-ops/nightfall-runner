@@ -12,7 +12,8 @@ import { save, load } from '../../shogun/src/core/save.js';
 import { WAVE } from '../../shogun/src/core/config.js';
 
 const run = (s, sec) => { for (let i = 0; i < sec * 20; i++) tick(s, 0.05); };
-const quiet = () => { const s = newGame(7); s.wave.timer = 1e9; return s; };
+/** 敵も味方もいない静かな盤 */
+const quiet = () => { const s = newGame(7); s.wave.timer = s.wave.convoy = s.campTimer = 1e9; s.units.length = s.foes.length = 0; s.camp = null; return s; };
 const rich = (s) => { s.res = { rice: 999, wood: 999, stone: 999, gold: 999 }; return s; };
 
 test('最初は陣屋だけで、まわりは草', () => {
@@ -60,7 +61,7 @@ test('壁で囲んでも道はあり、敵は壊して入る', () => {
   const f = flowField(s);
   assert.ok(Number.isFinite(f.cost[0]));
   const n = s.buildings.length;
-  spawnFoe(s, 'ashigaru', CENTER, 2, 20);
+  spawnFoe(s, 'ashigaru', CENTER, 2, 40);
   run(s, 60);
   assert.ok(s.buildings.length < n);
 });
@@ -77,8 +78,11 @@ test('突撃は遠くへ向かい、守れは持ち場を離れない', () => {
   assert.ok(a.x > CENTER + 6);
   assert.ok(Math.hypot(b.x - bx, b.z - bz) < 0.5);
 });
-test('兵舎がないと兵は雇えない', () => {
-  assert.equal(recruit(rich(quiet()), 'ashigaru'), null);
+test('部隊の数は兵舎で増える', () => {
+  const s = rich(newGame(7));
+  assert.equal(recruit(s, 'ashigaru'), null);
+  place(s, 'barracks', CENTER + 3, CENTER);
+  assert.ok(recruit(s, 'ashigaru'));
 });
 test('荷駄隊を討つと物資が手に入る', () => {
   const s = rich(quiet());
@@ -103,7 +107,7 @@ test(`${WAVE.totalEvery} 回ごとに四方から総攻撃、前ぶれがある`
 });
 test('本陣が落ちたら負け', () => {
   const s = quiet();
-  spawnFoe(s, 'ashigaru', CENTER, CENTER - 3, 40);
+  spawnFoe(s, 'ashigaru', CENTER, CENTER - 3, 90);
   run(s, 90);
   assert.equal(s.over, 'lost');
 });

@@ -16,3 +16,13 @@
 | sky-sunset | belfast_sunset_puresky（HDRI） | 昼の空（2048×1024、簡易トーンマップ済み） |
 
 各ファイルの接尾辞: `_d` 色 / `_n` 法線(OpenGL) / `_a` AO(R)・粗さ(G)・金属(B)。
+
+## 天下布武（`shogun/`）で使う Poly Haven の素材（CC0 / パブリックドメイン）
+色と大きさを直して `shogun/public/` に入れている（作る道具は `shogun/tools/`）。
+
+| 用途 | Poly Haven ID |
+|---|---|
+| 質感（`layers.webp`・`layers-n.webp`） | `japanese_stone_wall` `grey_roof_tiles` `white_plaster_02` `dark_wooden_planks` `japanese_cedar_planks` `thatch_roof_angled` `rocky_terrain_02` `park_dirt` `forest_ground_04` `rock_face_04` `pebble_ground_01` |
+| 空（`sky.webp`） | `kloofendal_48d_partly_cloudy_puresky` |
+| 木と草の絵（`trees.webp`） | `fir_tree_01` `island_tree_02` `jacaranda_tree` `grass_medium_01` |
+| 岩（`rocks.json`） | `boulder_01` `rock_07` `rock_moss_set_01` |

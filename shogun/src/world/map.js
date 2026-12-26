@@ -15,7 +15,7 @@ export function createMap(s) {
     let x, z;
     do { x = Math.floor(rand(s) * SIZE); z = Math.floor(rand(s) * SIZE); } while (!free(x, z));
     for (let dz = -r; dz <= r; dz++) for (let dx = -r; dx <= r; dx++) {
-      if (dx * dx + dz * dz <= r * r * (0.6 + rand(s) * 0.6) && free(x + dx, z + dz)) setTile(s, x + dx, z + dz, type, amount);
+      if (dx * dx + dz * dz <= r * r * (0.6 + rand(s) * 0.6) && free(x + dx, z + dz) && tileAt(s, x + dx, z + dz) !== RIVER) setTile(s, x + dx, z + dz, type, amount);
     }
   };
   for (let z = 0; z < SIZE; z++) setTile(s, 5 + Math.round(Math.sin(z / 5) * 2), z, RIVER);

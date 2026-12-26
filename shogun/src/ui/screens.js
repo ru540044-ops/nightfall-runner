@@ -6,7 +6,7 @@ export function createScreens(root) {
   veil.hidden = true;
   let kind = null;
   const show = (name, title, lines, actions, cls = '') => {
-    kind = name;
+    kind = name; root.classList.toggle('title', name === 'title' || name === 'loading');
     veil.hidden = false; veil.className = `veil ${cls}`; veil.textContent = '';
     const card = el('div', 'card', null, veil);
     card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', title);
@@ -15,20 +15,23 @@ export function createScreens(root) {
     const row = el('div', 'row', null, card);
     for (const [label, fn, style, off] of actions) button(row, label, fn, style).disabled = !!off;
   };
-  const hide = () => { kind = null; veil.hidden = true; };
+  const hide = () => { kind = null; root.classList.remove('title'); veil.hidden = true; };
   return {
     hide,
     get kind() { return kind; },
+    loading() { show('loading', '天下布武', ['城下を整えております…'], []); },
+    failed(onRetry) { show('failed', '読み込めません', ['通信がとぎれたようです。電波のよい所で、もう一度ためしてください。'], [['もう一度', onRetry, 'gold']]); },
     title(hasSave, onNew, onContinue) {
       show('title', '天下布武', ['更地から城を建て、敵の総攻撃をしのげ。', '第一段: 天守を築き、総攻撃を退ける'],
-        [...(hasSave ? [['つづきから', onContinue, 'gold']] : []), ['はじめから', onNew, hasSave ? '' : 'gold']]);
+        [...(hasSave ? [['つづきから', onContinue, 'gold']] : []), ['はじめから', onNew, hasSave ? '' : 'gold']], 'open');
     },
     help(onClose) {
-      show('help', '遊び方', ['森・岩山をタップ → 村人が木と石を運ぶ。田んぼは米を生む。',
-        '敵を倒すと物資を奪える。荷駄隊（敵の運ぶ荷車）を襲うと大きい。',
-        '兵舎を建てて兵を雇い、部隊を選んで場所をタップ。「突撃」で打って出る。',
+      show('help', '遊び方', ['敵の陣が見えている。まもなく攻めて来る。',
+        '部隊をタップして、行き先か敵をタップ。「総突撃」で全員が打って出る。',
+        '森・岩山をタップすると、村人が木と石を運ぶ。敵を倒すか、敵の陣や荷車を襲うと、物資を奪える。',
+        '石垣や堀で敵を足止めし、やぐらと弓で射る。味方は門を通る。',
         `${WAVE.totalEvery}回に 1 回は四方から総攻撃。本陣が落ちたら負け。`,
-        '金色の旗の敵将を討つと、切腹か登用かを選べる。', '指 1 本で地図を動かし、2 本で拡大。'], [['とじる', onClose, 'gold']]);
+        '敵将を討つと、切腹か登用かを選べる。', '指 1 本で動かす・2 本で拡大と回転。'], [['いざ、出陣', onClose, 'gold']]);
     },
     captive(c, canRecruit, onPick) {
       show('captive', '敵将を捕らえた', [`${c.name} が引き出された。いかがする。`,

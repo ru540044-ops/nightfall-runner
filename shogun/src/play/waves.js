@@ -5,7 +5,7 @@ export function tickWaves(s, dt) {
   const w = s.wave;
   if ((w.convoy -= dt) <= 0) { w.convoy = WAVE.convoyEvery; spawnConvoy(s); s.events.push({ type: 'convoy' }); }
   // 総攻撃を退けた
-  if (w.total && !s.foes.some((f) => !f.goal)) {
+  if (w.total && !s.foes.some((f) => !f.goal && !f.guard)) {
     w.total = false;
     s.events.push({ type: 'repelled' });
     if (s.level === 2 && !s.won) { s.won = true; s.events.push({ type: 'win' }); }

@@ -15,6 +15,7 @@ export function addHonjin(s) {
   s.buildings.push({ id: s.nextId++, type: 'honjin', x: CENTER, z: CENTER, hp: HONJIN[0].hp, maxHp: HONJIN[0].hp });
 }
 export const canPlace = (s, type, x, z) => !!BUILD[type] && inMap(x, z) && tileAt(s, x, z) === GRASS && !buildingAt(s, x, z)
+  && !(s.camp && Math.max(Math.abs(s.camp.x - x), Math.abs(s.camp.z - z)) <= 2)
   && !s.foes.some((f) => Math.round(f.x) === x && Math.round(f.z) === z);
 export function place(s, type, x, z) {
   if (!canPlace(s, type, x, z) || !pay(s, BUILD[type].cost)) return false;

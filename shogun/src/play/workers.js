@@ -1,5 +1,6 @@
 // 村人: 森と岩山へ行って、木と石を本陣へ運ぶ（尽きるまでくり返す）
 import { WORKER } from '../core/config.js';
+import { advance } from '../world/path.js';
 import { SIZE, CENTER, GRASS, FOREST, ROCK, tileAt, setTile } from '../world/map.js';
 export function sendWorker(s, x, z) {
   const t = tileAt(s, x, z);
@@ -8,13 +9,6 @@ export function sendWorker(s, x, z) {
   if (!w) return false;
   Object.assign(w, { mode: 'go', tx: x, tz: z, timer: 0, carry: null });
   return true;
-}
-/** 目的地へ進む。着いたら true */
-export function walk(o, x, z, step) {
-  const dx = x - o.x, dz = z - o.z, d = Math.hypot(dx, dz);
-  if (d <= step) { o.x = x; o.z = z; return true; }
-  o.x += (dx / d) * step; o.z += (dz / d) * step;
-  return false;
 }
 /** 同じ種類の、いちばん近いマス（6 マス以内） */
 function nearest(s, type, x, z) {
@@ -27,7 +21,7 @@ function nearest(s, type, x, z) {
 }
 export function tickWorkers(s, dt) {
   for (const w of s.workers) {
-    if (w.mode === 'go') { if (walk(w, w.tx, w.tz, WORKER.speed * dt)) { w.mode = 'work'; w.timer = WORKER.work; } } else if (w.mode === 'work') {
+    if (w.mode === 'go') { if (advance(s, w, w.tx, w.tz, WORKER.speed * dt)) { w.mode = 'work'; w.timer = WORKER.work; } } else if (w.mode === 'work') {
       if ((w.timer -= dt) > 0) continue;
       const t = tileAt(s, w.tx, w.tz);
       if (t === FOREST || t === ROCK) {
@@ -37,7 +31,7 @@ export function tickWorkers(s, dt) {
         w.kind = t;
       }
       w.mode = 'back';
-    } else if (w.mode === 'back' && walk(w, CENTER, CENTER, WORKER.speed * dt)) {
+    } else if (w.mode === 'back' && advance(s, w, CENTER, CENTER, WORKER.speed * dt)) {
       if (w.carry) s.res[w.carry] += WORKER.carry[w.carry];
       w.carry = null;
       const again = tileAt(s, w.tx, w.tz) === w.kind ? [w.tx, w.tz] : nearest(s, w.kind, w.tx, w.tz);

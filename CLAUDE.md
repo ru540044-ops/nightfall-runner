@@ -74,7 +74,10 @@
 - `npm run ow:dev` で開発、`npm run ow:build` で `external/nightfall-html/release/world/` に出力（コミットする）。テスト = `tests/openworld/`。
 
 ## 将軍ゲーム「天下布武」（shogun/）
-ほかのゲームとは互いに触らない。`core/`=数値・乱数・保存 / `world/`・`play/`=地図と遊びの計算（DOM/three 非依存）/ `render/`・`input/`・`ui/`・`audio/`。仕様は `docs/GAME_DESIGN.md`。`npm run sg:dev` で開発、`npm run sg:build` で `external/nightfall-html/release/shogun/` に出力（コミットする）。テスト = `tests/shogun/`。
+ほかのゲームとは互いに触らない。`core/`=数値・乱数・保存 / `world/`・`play/`=地図・地面の高さ・道さがし・敵の陣と遊びの計算（DOM/three 非依存）/ `render/`・`input/`・`ui/`・`audio/`。仕様は `docs/GAME_DESIGN.md`。`npm run sg:dev` で開発、`npm run sg:build` で `external/nightfall-html/release/shogun/` に出力（コミットする）。テスト = `tests/shogun/`。
+- 建物の形は `render/kit.js` の `Shape` で組み、1 種 = 1 回の描画（`buildings.js`）。質感は 1 つの束（`shogun/public/layers.webp`、番号は `kit.js` の `L`）。素材は手で直さず `shogun/tools/` で作り直す。
+- 遊びの計算は部隊ごと。兵 1 人ずつの位置・歩き・倒れ方は `render/crowd.js` だけが持つ。
+- 見た目と遊びの確認は、敵を手で呼び出さず**始めからの流れ**でも必ず見る。
 
 ## ストーリー（docs/STORY_BIBLE.md が正本）
 - 全6章・選択分岐・サイド依頼・環境ログ・5 エンディングはデータ駆動。**章を足す**=`src/story/data/chN.js` + `chapters.js` に 1 行。**セリフ**=`story/radio.js`、**ログ**=`story/logs.js` + `world/story-layout.js` の `TERMINALS`、**サイド依頼**=`story/sideQuests.js`、**分岐/結末**=`choices.js` / `endings.js`。

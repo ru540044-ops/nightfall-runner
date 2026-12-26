@@ -10,6 +10,8 @@ export function load(store = globalThis.localStorage) {
     const d = JSON.parse(store.getItem(KEY));
     if (!d?.map?.tiles || !d.res || !d.buildings || d.over) return null;
     d.map.tiles = Uint8Array.from(d.map.tiles); d.map.amount = Uint8Array.from(d.map.amount);
+    // 前の版の保存には、敵の陣が無い
+    d.camp ??= null; d.campTimer ??= 5; d.shots = []; d.events = [];
     return d;
   } catch { return null; }
 }
