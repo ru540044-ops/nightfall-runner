@@ -16,6 +16,6 @@ const walk = (d) => {
     }
   }
 };
-for (const d of ['src', 'openworld/src', 'openworld/tools']) { try { walk(d); } catch (e) { if (e.code !== 'ENOENT') throw e; } }
+for (const d of ['src', 'openworld/src', 'openworld/tools', 'shogun/src']) { try { walk(d); } catch (e) { if (e.code !== 'ENOENT') throw e; } }
 if (bad) process.exit(1);
-console.log(`OK: all files within limits (src・openworld ${LIMIT} / src/story ${STORY_LIMIT})`);
+console.log(`OK: all files within limits (src・openworld・shogun ${LIMIT} / src/story ${STORY_LIMIT})`);

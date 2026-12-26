@@ -15,7 +15,9 @@
     "test": "node --test --test-reporter=spec tests/*/*.test.mjs external/nightfall-html/tests/*.test.mjs backend/tests/shared.test.mjs backend/tests/admin-pro.test.mjs backend/tests/admin-dev.test.mjs backend/tests/live-config.test.mjs backend/tests/admin-power.test.mjs backend/tests/ingame-cmd.test.mjs backend/tests/tiers.test.mjs backend/tests/duel.test.mjs backend/tests/powers.test.mjs",
     "test:backend": "cd backend && node tests/e2e-local.mjs",
     "ow:dev": "vite --config openworld/vite.config.js",
-    "ow:build": "vite build --config openworld/vite.config.js"
+    "ow:build": "vite build --config openworld/vite.config.js",
+    "sg:dev": "vite --config shogun/vite.config.js",
+    "sg:build": "vite build --config shogun/vite.config.js"
   },
   "dependencies": {
     "three": "0.187.0",
